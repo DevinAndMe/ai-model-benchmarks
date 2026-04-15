@@ -1,0 +1,175 @@
+import { notFound } from "next/navigation";
+import { prisma } from "@/lib/db";
+import { ScoreBadge } from "@/components/ScoreBadge";
+import { ModelBadge } from "@/components/ModelBadge";
+import { StatusBadge } from "@/components/StatusBadge";
+import { RunChallengeButton } from "./RunChallengeButton";
+import Link from "next/link";
+
+export const dynamic = "force-dynamic";
+
+export default async function ChallengeDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const challenge = await prisma.challenge.findUnique({
+    where: { slug },
+    include: {
+      tags: { include: { tag: true } },
+      runs: {
+        include: {
+          attempts: { select: { id: true, attemptNumber: true, rawScore: true } },
+          artifacts: { take: 1, select: { id: true, type: true } },
+        },
+        orderBy: { createdAt: "desc" },
+      },
+    },
+  });
+
+  if (!challenge) notFound();
+
+  // Ranked runs (completed + scored)
+  const scoredRuns = challenge.runs
+    .filter((r) => r.status === "completed" && r.finalScore !== null)
+    .sort((a, b) => (b.finalScore ?? 0) - (a.finalScore ?? 0));
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+      {/* Header */}
+      <div className="flex items-start justify-between mb-6">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="rounded bg-zinc-800 px-2 py-0.5 text-xs font-mono text-zinc-400 uppercase">
+              {challenge.type}
+            </span>
+            <span className="text-sm text-zinc-500">v{challenge.version}</span>
+            <span className="text-sm text-zinc-600">
+              {challenge.scoringMethod === "subjective" ? "Subjective" : "Numeric"} scoring
+            </span>
+          </div>
+          <h1 className="text-3xl font-bold">{challenge.title}</h1>
+          <p className="text-zinc-400 mt-1 max-w-2xl">{challenge.description}</p>
+
+          {challenge.tags.length > 0 && (
+            <div className="flex flex-wrap gap-1 mt-2">
+              {challenge.tags.map(({ tag }) => (
+                <span
+                  key={tag.id}
+                  className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs text-zinc-400"
+                >
+                  {tag.name}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <RunChallengeButton challengeId={challenge.id} />
+      </div>
+
+      {/* Prompt Template */}
+      <section className="mb-8">
+        <h2 className="text-lg font-semibold mb-2">Prompt Template</h2>
+        <pre className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 text-sm text-zinc-300 whitespace-pre-wrap overflow-x-auto">
+          {challenge.promptTemplate}
+        </pre>
+      </section>
+
+      {/* Config */}
+      <div className="grid grid-cols-3 gap-4 mb-8">
+        <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
+          <span className="text-xs text-zinc-500">Max Attempts</span>
+          <div className="text-lg font-bold">{challenge.maxAttempts}</div>
+        </div>
+        <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
+          <span className="text-xs text-zinc-500">Retry Penalty</span>
+          <div className="text-lg font-bold">{challenge.retryPenaltyPct}%</div>
+        </div>
+        <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
+          <span className="text-xs text-zinc-500">Total Runs</span>
+          <div className="text-lg font-bold">{challenge.runs.length}</div>
+        </div>
+      </div>
+
+      {/* Leaderboard */}
+      {scoredRuns.length > 0 && (
+        <section className="mb-8">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold">Leaderboard</h2>
+            {scoredRuns.length >= 2 && (
+              <Link
+                href={`/compare?challenge=${challenge.slug}`}
+                className="text-sm text-blue-400 hover:text-blue-300"
+              >
+                Compare all
+              </Link>
+            )}
+          </div>
+          <div className="space-y-2">
+            {scoredRuns.map((run, i) => (
+              <Link
+                key={run.id}
+                href={`/runs/${run.id}`}
+                className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 hover:bg-zinc-900 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="text-lg font-bold text-zinc-500 w-6 text-right">
+                    {i + 1}
+                  </span>
+                  <ModelBadge model={run.model} />
+                  <span className="text-xs text-zinc-500">
+                    {run.attempts.length} attempt{run.attempts.length !== 1 ? "s" : ""}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3">
+                  {run.durationMs && (
+                    <span className="text-xs text-zinc-500">
+                      {(run.durationMs / 1000).toFixed(1)}s
+                    </span>
+                  )}
+                  <ScoreBadge score={run.finalScore} label={run.scoreLabel} size="sm" />
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* All runs */}
+      <section>
+        <h2 className="text-lg font-semibold mb-4">All Runs</h2>
+        {challenge.runs.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-zinc-700 p-8 text-center text-zinc-500">
+            No runs yet. Click &quot;Run Challenge&quot; to test a model.
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {challenge.runs.map((run) => (
+              <Link
+                key={run.id}
+                href={`/runs/${run.id}`}
+                className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 hover:bg-zinc-900 transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <StatusBadge status={run.status as "completed"} />
+                  <ModelBadge model={run.model} />
+                  <span className="text-xs text-zinc-500">
+                    {new Date(run.createdAt).toLocaleDateString()}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-xs text-zinc-500">
+                    {run.totalInputTokens + run.totalOutputTokens} tokens
+                  </span>
+                  <ScoreBadge score={run.finalScore} label={run.scoreLabel} size="sm" />
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

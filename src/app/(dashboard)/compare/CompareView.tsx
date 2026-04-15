@@ -1,0 +1,357 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { ModelBadge } from "@/components/ModelBadge";
+import { ScoreBadge } from "@/components/ScoreBadge";
+import { ArtifactViewer } from "@/components/ArtifactViewer";
+import type { ArtifactDetail } from "@/lib/types";
+
+type CompareRun = {
+  id: string;
+  model: string;
+  finalScore: number | null;
+  scoreLabel: string | null;
+  durationMs: number | null;
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  totalCostUsd: number;
+  challengeVersion: number;
+  attempts: Array<{
+    id: string;
+    attemptNumber: number;
+    promptSent: string;
+    response: string;
+    durationMs: number | null;
+    artifacts: Array<{
+      id: string;
+      type: string;
+      label: string | null;
+      url: string | null;
+      content: string | null;
+      mimeType: string | null;
+      metadata: string | null;
+    }>;
+  }>;
+  artifacts: Array<{
+    id: string;
+    type: string;
+    label: string | null;
+    url: string | null;
+    content: string | null;
+    mimeType: string | null;
+    metadata: string | null;
+  }>;
+};
+
+type Challenge = {
+  id: string;
+  title: string;
+  slug: string;
+  type: string;
+};
+
+type ViewMode = "side-by-side" | "overlay" | "table";
+
+export function CompareView({
+  challenges,
+  initialRuns,
+  initialChallenge,
+}: {
+  challenges: Challenge[];
+  initialRuns: CompareRun[];
+  initialChallenge: string | null;
+}) {
+  const router = useRouter();
+  const [selectedChallenge, setSelectedChallenge] = useState(initialChallenge ?? "");
+  const [runs] = useState(initialRuns);
+  const [viewMode, setViewMode] = useState<ViewMode>("side-by-side");
+  const [selectedRuns, setSelectedRuns] = useState<Set<string>>(
+    new Set(initialRuns.map((r) => r.id))
+  );
+
+  function handleChallengeChange(slug: string) {
+    setSelectedChallenge(slug);
+    router.push(`/compare?challenge=${slug}`);
+  }
+
+  function toggleRun(id: string) {
+    setSelectedRuns((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  const visibleRuns = runs.filter((r) => selectedRuns.has(r.id));
+
+  return (
+    <div>
+      {/* Controls */}
+      <div className="flex flex-wrap items-center gap-4 mb-6">
+        <div>
+          <label className="block text-xs text-zinc-500 mb-1">Challenge</label>
+          <select
+            value={selectedChallenge}
+            onChange={(e) => handleChallengeChange(e.target.value)}
+            className="rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-sm text-zinc-100 focus:border-blue-500 focus:outline-none min-w-[200px]"
+          >
+            <option value="">Select a challenge...</option>
+            {challenges.map((c) => (
+              <option key={c.slug} value={c.slug}>
+                {c.title} ({c.type})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-xs text-zinc-500 mb-1">View</label>
+          <div className="flex rounded-md border border-zinc-700 overflow-hidden">
+            {(["side-by-side", "overlay", "table"] as ViewMode[]).map((mode) => (
+              <button
+                key={mode}
+                onClick={() => setViewMode(mode)}
+                className={`px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
+                  viewMode === mode
+                    ? "bg-zinc-700 text-white"
+                    : "bg-zinc-800 text-zinc-400 hover:bg-zinc-750"
+                }`}
+              >
+                {mode.replace("-", " ")}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Run selector chips */}
+      {runs.length > 0 && (
+        <div className="flex flex-wrap gap-2 mb-6">
+          {runs.map((run) => (
+            <button
+              key={run.id}
+              onClick={() => toggleRun(run.id)}
+              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm transition-colors ${
+                selectedRuns.has(run.id)
+                  ? "border-blue-500/50 bg-blue-500/10 text-blue-300"
+                  : "border-zinc-700 bg-zinc-800/50 text-zinc-500"
+              }`}
+            >
+              <ModelBadge model={run.model} />
+              {run.finalScore !== null && (
+                <span className="text-xs">{Math.round(run.finalScore)}pts</span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* No challenge selected */}
+      {!selectedChallenge && (
+        <div className="rounded-lg border border-dashed border-zinc-700 p-12 text-center text-zinc-500">
+          Select a challenge to compare model results
+        </div>
+      )}
+
+      {/* No runs */}
+      {selectedChallenge && runs.length === 0 && (
+        <div className="rounded-lg border border-dashed border-zinc-700 p-12 text-center text-zinc-500">
+          No completed runs for this challenge yet
+        </div>
+      )}
+
+      {/* Comparison views */}
+      {visibleRuns.length > 0 && viewMode === "side-by-side" && (
+        <SideBySideView runs={visibleRuns} />
+      )}
+      {visibleRuns.length > 0 && viewMode === "overlay" && (
+        <OverlayView runs={visibleRuns} />
+      )}
+      {visibleRuns.length > 0 && viewMode === "table" && (
+        <TableView runs={visibleRuns} />
+      )}
+    </div>
+  );
+}
+
+// ─── Side-by-side: each model gets a column ──────────────────────────────────
+
+function SideBySideView({ runs }: { runs: CompareRun[] }) {
+  return (
+    <div
+      className="grid gap-4"
+      style={{ gridTemplateColumns: `repeat(${Math.min(runs.length, 4)}, 1fr)` }}
+    >
+      {runs.map((run) => (
+        <div
+          key={run.id}
+          className="rounded-lg border border-zinc-800 bg-zinc-900/50 overflow-hidden flex flex-col"
+        >
+          {/* Header */}
+          <div className="border-b border-zinc-800 p-3 bg-zinc-900">
+            <div className="flex items-center justify-between mb-1">
+              <ModelBadge model={run.model} />
+              <ScoreBadge score={run.finalScore} label={run.scoreLabel} size="sm" />
+            </div>
+            <div className="flex items-center gap-3 text-xs text-zinc-500">
+              {run.durationMs && <span>{(run.durationMs / 1000).toFixed(1)}s</span>}
+              <span>
+                {(run.totalInputTokens + run.totalOutputTokens).toLocaleString()} tokens
+              </span>
+              <span>v{run.challengeVersion}</span>
+            </div>
+          </div>
+
+          {/* Artifacts (images, videos, iframes) */}
+          {run.artifacts.length > 0 && (
+            <div className="p-3 border-b border-zinc-800">
+              {run.artifacts.map((a) => (
+                <ArtifactViewer key={a.id} artifact={a as ArtifactDetail} />
+              ))}
+            </div>
+          )}
+
+          {/* Attempt artifacts */}
+          {run.attempts.map((attempt) =>
+            attempt.artifacts.length > 0 ? (
+              <div key={attempt.id} className="p-3 border-b border-zinc-800">
+                <span className="text-xs text-zinc-500 mb-1 block">
+                  Attempt #{attempt.attemptNumber}
+                </span>
+                {attempt.artifacts.map((a) => (
+                  <ArtifactViewer key={a.id} artifact={a as ArtifactDetail} />
+                ))}
+              </div>
+            ) : null
+          )}
+
+          {/* Response text (first attempt) */}
+          {run.attempts[0] && (
+            <div className="p-3 flex-1">
+              <span className="text-xs text-zinc-500 uppercase mb-1 block">Response</span>
+              <div className="text-sm text-zinc-300 whitespace-pre-wrap max-h-96 overflow-y-auto">
+                {run.attempts[0].response}
+              </div>
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─── Overlay: stacked cards for scrolling through ────────────────────────────
+
+function OverlayView({ runs }: { runs: CompareRun[] }) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const run = runs[activeIndex];
+
+  return (
+    <div>
+      {/* Tab bar */}
+      <div className="flex gap-2 mb-4">
+        {runs.map((r, i) => (
+          <button
+            key={r.id}
+            onClick={() => setActiveIndex(i)}
+            className={`inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+              i === activeIndex
+                ? "bg-zinc-700 text-white"
+                : "bg-zinc-800 text-zinc-400 hover:bg-zinc-750"
+            }`}
+          >
+            <ModelBadge model={r.model} />
+            <ScoreBadge score={r.finalScore} size="sm" />
+          </button>
+        ))}
+      </div>
+
+      {/* Active run */}
+      {run && (
+        <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+          <div className="flex items-center gap-3 mb-4">
+            <ModelBadge model={run.model} />
+            <ScoreBadge score={run.finalScore} label={run.scoreLabel} />
+            <span className="text-sm text-zinc-500">
+              {run.durationMs ? `${(run.durationMs / 1000).toFixed(1)}s` : ""} |{" "}
+              {(run.totalInputTokens + run.totalOutputTokens).toLocaleString()} tokens
+            </span>
+          </div>
+
+          {/* All artifacts */}
+          {[...run.artifacts, ...run.attempts.flatMap((a) => a.artifacts)].map((a) => (
+            <div key={a.id} className="mb-4">
+              <ArtifactViewer artifact={a as ArtifactDetail} />
+            </div>
+          ))}
+
+          {/* Response */}
+          {run.attempts[0] && (
+            <div>
+              <span className="text-xs text-zinc-500 uppercase mb-1 block">Response</span>
+              <div className="text-sm text-zinc-300 whitespace-pre-wrap">
+                {run.attempts[0].response}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Table: metrics comparison ───────────────────────────────────────────────
+
+function TableView({ runs }: { runs: CompareRun[] }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-zinc-800 text-left text-zinc-400">
+            <th className="pb-3 pr-4 font-medium">Model</th>
+            <th className="pb-3 pr-4 font-medium">Score</th>
+            <th className="pb-3 pr-4 font-medium">Duration</th>
+            <th className="pb-3 pr-4 font-medium">Input Tokens</th>
+            <th className="pb-3 pr-4 font-medium">Output Tokens</th>
+            <th className="pb-3 pr-4 font-medium">Total Tokens</th>
+            <th className="pb-3 pr-4 font-medium">Cost</th>
+            <th className="pb-3 font-medium">Version</th>
+          </tr>
+        </thead>
+        <tbody>
+          {runs.map((run) => (
+            <tr
+              key={run.id}
+              className="border-b border-zinc-800/50"
+            >
+              <td className="py-3 pr-4">
+                <ModelBadge model={run.model} />
+              </td>
+              <td className="py-3 pr-4">
+                <ScoreBadge score={run.finalScore} label={run.scoreLabel} size="sm" />
+              </td>
+              <td className="py-3 pr-4 text-zinc-400">
+                {run.durationMs ? `${(run.durationMs / 1000).toFixed(1)}s` : "—"}
+              </td>
+              <td className="py-3 pr-4 text-zinc-400">
+                {run.totalInputTokens.toLocaleString()}
+              </td>
+              <td className="py-3 pr-4 text-zinc-400">
+                {run.totalOutputTokens.toLocaleString()}
+              </td>
+              <td className="py-3 pr-4 text-zinc-400">
+                {(run.totalInputTokens + run.totalOutputTokens).toLocaleString()}
+              </td>
+              <td className="py-3 pr-4 text-zinc-400">
+                ${run.totalCostUsd.toFixed(4)}
+              </td>
+              <td className="py-3 text-zinc-400">v{run.challengeVersion}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

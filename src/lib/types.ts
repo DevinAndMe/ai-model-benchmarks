@@ -1,0 +1,80 @@
+// Shared types for API responses and component props
+
+export type ChallengeType = "text" | "image" | "tts" | "video" | "code" | "other";
+export type ScoringMethod = "numeric" | "subjective";
+export type RunStatus = "pending" | "running" | "completed" | "failed";
+export type ArtifactType = "image" | "video" | "audio" | "html" | "iframe" | "code" | "text" | "other";
+
+// Full challenge with relations
+export type ChallengeWithRuns = {
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  type: ChallengeType;
+  category: string | null;
+  promptTemplate: string;
+  scoringMethod: ScoringMethod;
+  maxScore: number;
+  version: number;
+  maxAttempts: number;
+  retryPenaltyPct: number;
+  createdAt: string;
+  updatedAt: string;
+  runs: RunSummary[];
+  tags: { tag: { id: string; name: string; color: string | null } }[];
+};
+
+export type RunSummary = {
+  id: string;
+  model: string;
+  status: RunStatus;
+  finalScore: number | null;
+  scoreLabel: string | null;
+  durationMs: number | null;
+  totalInputTokens: number;
+  totalOutputTokens: number;
+  challengeVersion: number;
+  createdAt: string;
+};
+
+export type RunDetail = RunSummary & {
+  challengeId: string;
+  challenge: { title: string; slug: string; type: ChallengeType; scoringMethod: ScoringMethod };
+  provider: string;
+  startedAt: string | null;
+  completedAt: string | null;
+  totalCostUsd: number;
+  scoreNotes: string | null;
+  externalId: string | null;
+  externalMeta: string | null;
+  attempts: AttemptDetail[];
+  artifacts: ArtifactDetail[];
+  tags: { tag: { id: string; name: string; color: string | null } }[];
+};
+
+export type AttemptDetail = {
+  id: string;
+  attemptNumber: number;
+  promptSent: string;
+  response: string;
+  inputTokens: number;
+  outputTokens: number;
+  durationMs: number | null;
+  costUsd: number;
+  rawScore: number | null;
+  refinementPrompt: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  artifacts: ArtifactDetail[];
+};
+
+export type ArtifactDetail = {
+  id: string;
+  type: ArtifactType;
+  label: string | null;
+  url: string | null;
+  content: string | null;
+  mimeType: string | null;
+  metadata: string | null;
+};

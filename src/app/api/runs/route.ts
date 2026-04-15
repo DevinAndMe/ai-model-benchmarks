@@ -1,0 +1,118 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
+import { runModel } from "@/lib/openrouter";
+import { calculateFinalScore } from "@/lib/scoring";
+
+// GET /api/runs — list runs, optionally filtered
+export async function GET(req: NextRequest) {
+  const { searchParams } = req.nextUrl;
+  const challengeId = searchParams.get("challengeId");
+  const model = searchParams.get("model");
+  const status = searchParams.get("status");
+
+  const runs = await prisma.run.findMany({
+    where: {
+      ...(challengeId ? { challengeId } : {}),
+      ...(model ? { model } : {}),
+      ...(status ? { status } : {}),
+    },
+    include: {
+      challenge: { select: { title: true, slug: true, type: true, scoringMethod: true } },
+      artifacts: true,
+      tags: { include: { tag: true } },
+      _count: { select: { attempts: true } },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+
+  return NextResponse.json(runs);
+}
+
+// POST /api/runs — execute a challenge against a model
+export async function POST(req: NextRequest) {
+  const body = await req.json();
+  const { challengeId, model, temperature, maxTokens } = body;
+
+  // Fetch the challenge
+  const challenge = await prisma.challenge.findUnique({ where: { id: challengeId } });
+  if (!challenge) {
+    return NextResponse.json({ error: "Challenge not found" }, { status: 404 });
+  }
+
+  // Create the run
+  const run = await prisma.run.create({
+    data: {
+      challengeId,
+      model,
+      status: "running",
+      startedAt: new Date(),
+      challengeVersion: challenge.version,
+    },
+  });
+
+  // Execute the first attempt
+  try {
+    const prompt = challenge.promptTemplate; // TODO: support {{variable}} interpolation
+
+    const result = await runModel({
+      model,
+      prompt,
+      temperature: temperature ?? 0.7,
+      maxTokens: maxTokens ?? 4096,
+    });
+
+    // Create the attempt
+    const attempt = await prisma.attempt.create({
+      data: {
+        runId: run.id,
+        attemptNumber: 1,
+        promptSent: prompt,
+        response: result.response,
+        inputTokens: result.inputTokens,
+        outputTokens: result.outputTokens,
+        durationMs: result.durationMs,
+        costUsd: result.costUsd,
+        startedAt: run.startedAt,
+        completedAt: new Date(),
+      },
+    });
+
+    // Update the run with aggregated metrics
+    const completedAt = new Date();
+    const updatedRun = await prisma.run.update({
+      where: { id: run.id },
+      data: {
+        status: "completed",
+        completedAt,
+        durationMs: completedAt.getTime() - (run.startedAt?.getTime() ?? completedAt.getTime()),
+        totalInputTokens: result.inputTokens,
+        totalOutputTokens: result.outputTokens,
+        totalCostUsd: result.costUsd,
+      },
+      include: {
+        challenge: { select: { title: true, slug: true, type: true, scoringMethod: true } },
+        attempts: { include: { artifacts: true } },
+        artifacts: true,
+        tags: { include: { tag: true } },
+      },
+    });
+
+    return NextResponse.json(updatedRun, { status: 201 });
+  } catch (error) {
+    // Mark run as failed
+    await prisma.run.update({
+      where: { id: run.id },
+      data: {
+        status: "failed",
+        completedAt: new Date(),
+        scoreNotes: error instanceof Error ? error.message : "Unknown error",
+      },
+    });
+
+    return NextResponse.json(
+      { error: "Run failed", details: error instanceof Error ? error.message : "Unknown error" },
+      { status: 500 }
+    );
+  }
+}

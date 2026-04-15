@@ -1,0 +1,112 @@
+"use client";
+
+import { useState } from "react";
+type ArtifactProps = {
+  id: string;
+  type: string;
+  label?: string | null;
+  url?: string | null;
+  content?: string | null;
+  mimeType?: string | null;
+  metadata?: string | null;
+};
+
+export function ArtifactViewer({ artifact }: { artifact: ArtifactProps }) {
+  const [expanded, setExpanded] = useState(false);
+
+  switch (artifact.type) {
+    case "image":
+      return (
+        <div className="rounded-lg overflow-hidden border border-zinc-700 bg-zinc-900">
+          {artifact.label && (
+            <div className="px-3 py-1.5 text-xs text-zinc-400 border-b border-zinc-700">
+              {artifact.label}
+            </div>
+          )}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={artifact.url ?? undefined}
+            alt={artifact.label ?? "Generated image"}
+            className="w-full h-auto"
+          />
+        </div>
+      );
+
+    case "video":
+      return (
+        <div className="rounded-lg overflow-hidden border border-zinc-700 bg-zinc-900">
+          {artifact.label && (
+            <div className="px-3 py-1.5 text-xs text-zinc-400 border-b border-zinc-700">
+              {artifact.label}
+            </div>
+          )}
+          <video
+            src={artifact.url ?? undefined}
+            controls
+            className="w-full"
+          />
+        </div>
+      );
+
+    case "audio":
+      return (
+        <div className="rounded-lg border border-zinc-700 bg-zinc-900 p-3">
+          {artifact.label && (
+            <div className="text-xs text-zinc-400 mb-2">{artifact.label}</div>
+          )}
+          <audio src={artifact.url ?? undefined} controls className="w-full" />
+        </div>
+      );
+
+    case "iframe":
+    case "html":
+      return (
+        <div className="rounded-lg overflow-hidden border border-zinc-700 bg-zinc-900">
+          <div className="flex items-center justify-between px-3 py-1.5 border-b border-zinc-700">
+            <span className="text-xs text-zinc-400">
+              {artifact.label ?? "Interactive preview"}
+            </span>
+            <button
+              onClick={() => setExpanded(!expanded)}
+              className="text-xs text-blue-400 hover:text-blue-300"
+            >
+              {expanded ? "Collapse" : "Expand"}
+            </button>
+          </div>
+          <iframe
+            src={artifact.url ?? undefined}
+            srcDoc={artifact.content ?? undefined}
+            sandbox="allow-scripts allow-same-origin"
+            className={`w-full border-0 transition-all ${expanded ? "h-[80vh]" : "h-64"}`}
+            title={artifact.label ?? "Preview"}
+          />
+        </div>
+      );
+
+    case "code":
+      return (
+        <div className="rounded-lg overflow-hidden border border-zinc-700 bg-zinc-900">
+          {artifact.label && (
+            <div className="px-3 py-1.5 text-xs text-zinc-400 border-b border-zinc-700">
+              {artifact.label}
+            </div>
+          )}
+          <pre className="p-4 text-sm overflow-x-auto text-zinc-300 max-h-96">
+            <code>{artifact.content ?? artifact.url}</code>
+          </pre>
+        </div>
+      );
+
+    default:
+      return (
+        <div className="rounded-lg border border-zinc-700 bg-zinc-900 p-4">
+          {artifact.label && (
+            <div className="text-xs text-zinc-400 mb-2">{artifact.label}</div>
+          )}
+          <p className="text-sm text-zinc-300 whitespace-pre-wrap">
+            {artifact.content ?? artifact.url}
+          </p>
+        </div>
+      );
+  }
+}

@@ -1,0 +1,57 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
+
+type Params = { params: Promise<{ id: string }> };
+
+// GET /api/runs/:id — get full run detail
+export async function GET(_req: NextRequest, { params }: Params) {
+  const { id } = await params;
+  const run = await prisma.run.findUnique({
+    where: { id },
+    include: {
+      challenge: { select: { title: true, slug: true, type: true, scoringMethod: true } },
+      attempts: {
+        include: { artifacts: true },
+        orderBy: { attemptNumber: "asc" },
+      },
+      artifacts: true,
+      tags: { include: { tag: true } },
+    },
+  });
+
+  if (!run) {
+    return NextResponse.json({ error: "Run not found" }, { status: 404 });
+  }
+
+  return NextResponse.json(run);
+}
+
+// PATCH /api/runs/:id — update score, notes, tags
+export async function PATCH(req: NextRequest, { params }: Params) {
+  const { id } = await params;
+  const body = await req.json();
+
+  const run = await prisma.run.update({
+    where: { id },
+    data: {
+      ...(body.finalScore !== undefined ? { finalScore: body.finalScore } : {}),
+      ...(body.scoreLabel !== undefined ? { scoreLabel: body.scoreLabel } : {}),
+      ...(body.scoreNotes !== undefined ? { scoreNotes: body.scoreNotes } : {}),
+    },
+    include: {
+      challenge: { select: { title: true, slug: true, type: true, scoringMethod: true } },
+      attempts: { include: { artifacts: true } },
+      artifacts: true,
+      tags: { include: { tag: true } },
+    },
+  });
+
+  return NextResponse.json(run);
+}
+
+// DELETE /api/runs/:id
+export async function DELETE(_req: NextRequest, { params }: Params) {
+  const { id } = await params;
+  await prisma.run.delete({ where: { id } });
+  return NextResponse.json({ ok: true });
+}

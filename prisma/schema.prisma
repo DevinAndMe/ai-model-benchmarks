@@ -1,0 +1,160 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+// ─── Challenge: a reusable test template ───────────────────────────────────
+
+model Challenge {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  description String   // what this challenge tests
+  type        String   // "text" | "image" | "tts" | "video" | "code" | "other"
+  category    String?  // grouping: "creative-writing", "logic", "visual", etc.
+
+  // The prompt template. Use {{variable}} placeholders for dynamic parts.
+  promptTemplate String
+
+  // Scoring config
+  scoringMethod String  @default("numeric") // "numeric" (1-100) | "subjective" (categorical)
+  maxScore      Int     @default(100)
+
+  // Versioning — bump when the prompt changes so old results stay comparable
+  version    Int      @default(1)
+
+  // Follow-up / refinement config
+  maxAttempts       Int @default(1) // how many tries allowed
+  retryPenaltyPct   Int @default(10) // percentage deducted per retry
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  runs Run[]
+  tags TagOnChallenge[]
+}
+
+// ─── Run: one execution of a challenge against a specific model ────────────
+
+model Run {
+  id          String   @id @default(cuid())
+  challengeId String
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  // Model info
+  model       String   // e.g. "openai/gpt-4o", "anthropic/claude-3.5-sonnet"
+  provider    String   @default("openrouter") // "openrouter" | "direct" | "external"
+
+  // Execution metadata
+  status      String   @default("pending") // "pending" | "running" | "completed" | "failed"
+  startedAt   DateTime?
+  completedAt DateTime?
+  durationMs  Int?     // total wall-clock time
+
+  // Token tracking (aggregated across all attempts)
+  totalInputTokens  Int @default(0)
+  totalOutputTokens Int @default(0)
+  totalCostUsd      Float @default(0)
+
+  // Final score (after penalties)
+  finalScore    Float?
+  scoreLabel    String?  // for subjective: "excellent", "good", "mediocre", "bad", "very bad"
+  scoreNotes    String?  // scorer's notes
+
+  // Which challenge version was used
+  challengeVersion Int @default(1)
+
+  // External run metadata (for runs ingested from external harness)
+  externalId   String?
+  externalMeta String?  // JSON blob for anything extra
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  attempts  Attempt[]
+  artifacts Artifact[]
+  tags      TagOnRun[]
+}
+
+// ─── Attempt: each try within a run (initial + refinements) ────────────────
+
+model Attempt {
+  id        String @id @default(cuid())
+  runId     String
+  run       Run    @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  attemptNumber Int    // 1-based
+  promptSent    String // the exact prompt sent
+  response      String // raw response text
+
+  // Per-attempt metrics
+  inputTokens   Int    @default(0)
+  outputTokens  Int    @default(0)
+  durationMs    Int?
+  costUsd       Float  @default(0)
+
+  // Raw score before penalties
+  rawScore      Float?
+
+  // If this was a refinement, what feedback was given
+  refinementPrompt String?
+
+  startedAt   DateTime?
+  completedAt DateTime?
+  createdAt   DateTime @default(now())
+
+  artifacts Artifact[]
+}
+
+// ─── Artifact: attached media (images, videos, iframe URLs, audio) ─────────
+
+model Artifact {
+  id        String @id @default(cuid())
+  runId     String
+  run       Run    @relation(fields: [runId], references: [id], onDelete: Cascade)
+  attemptId String?
+  attempt   Attempt? @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+
+  type      String  // "image" | "video" | "audio" | "html" | "iframe" | "code" | "text" | "other"
+  label     String? // display label
+  url       String? // external URL or local path
+  content   String? // inline content (HTML, code, text)
+  mimeType  String?
+  sizeBytes Int?
+  metadata  String? // JSON blob for extra info
+
+  createdAt DateTime @default(now())
+}
+
+// ─── Tags: flexible labeling system ────────────────────────────────────────
+
+model Tag {
+  id    String @id @default(cuid())
+  name  String @unique
+  color String? // hex color for UI
+
+  challenges TagOnChallenge[]
+  runs       TagOnRun[]
+}
+
+model TagOnChallenge {
+  challengeId String
+  tagId       String
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  tag         Tag       @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([challengeId, tagId])
+}
+
+model TagOnRun {
+  runId String
+  tagId String
+  run   Run @relation(fields: [runId], references: [id], onDelete: Cascade)
+  tag   Tag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([runId, tagId])
+}
