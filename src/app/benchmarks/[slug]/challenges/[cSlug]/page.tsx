@@ -11,12 +11,13 @@ export const dynamic = "force-dynamic";
 export default async function ChallengeDetailPage({
   params,
 }: {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ slug: string; cSlug: string }>;
 }) {
-  const { slug } = await params;
+  const { slug: benchmarkSlug, cSlug } = await params;
   const challenge = await prisma.challenge.findUnique({
-    where: { slug },
+    where: { slug: cSlug },
     include: {
+      benchmark: { select: { id: true, title: true, slug: true, color: true } },
       tags: { include: { tag: true } },
       runs: {
         include: {
@@ -66,7 +67,7 @@ export default async function ChallengeDetailPage({
           )}
         </div>
 
-        <RunChallengeButton challengeId={challenge.id} />
+        <RunChallengeButton challengeId={challenge.id} benchmarkSlug={benchmarkSlug} />
       </div>
 
       {/* Prompt Template */}
@@ -100,7 +101,7 @@ export default async function ChallengeDetailPage({
             <h2 className="text-lg font-semibold">Leaderboard</h2>
             {scoredRuns.length >= 2 && (
               <Link
-                href={`/compare?challenge=${challenge.slug}`}
+                href={`/benchmarks/${benchmarkSlug}/compare?challenge=${challenge.slug}`}
                 className="text-sm text-blue-400 hover:text-blue-300"
               >
                 Compare all
@@ -111,7 +112,7 @@ export default async function ChallengeDetailPage({
             {scoredRuns.map((run, i) => (
               <Link
                 key={run.id}
-                href={`/runs/${run.id}`}
+                href={`/benchmarks/${benchmarkSlug}/runs/${run.id}`}
                 className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 hover:bg-zinc-900 transition-colors"
               >
                 <div className="flex items-center gap-3">
@@ -149,7 +150,7 @@ export default async function ChallengeDetailPage({
             {challenge.runs.map((run) => (
               <Link
                 key={run.id}
-                href={`/runs/${run.id}`}
+                href={`/benchmarks/${benchmarkSlug}/runs/${run.id}`}
                 className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 hover:bg-zinc-900 transition-colors"
               >
                 <div className="flex items-center gap-3">

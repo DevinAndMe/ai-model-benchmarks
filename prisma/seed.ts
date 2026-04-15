@@ -1,9 +1,11 @@
 import path from "node:path";
+import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
 
-const dbPath = path.resolve(__dirname, "dev.db");
-const adapter = new PrismaLibSql({ url: `file:${dbPath}` });
+// Use DATABASE_URL from .env, falling back to project-root dev.db (matches prisma.config.ts)
+const dbUrl = process.env.DATABASE_URL ?? `file:${path.join(__dirname, "..", "dev.db")}`;
+const adapter = new PrismaLibSql({ url: dbUrl });
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
@@ -20,13 +22,63 @@ async function main() {
     )
   );
 
-  // Create sample challenges
+  // Create benchmarks
+  const creativeBenchmark = await prisma.benchmark.upsert({
+    where: { slug: "creative-writing" },
+    update: {},
+    create: {
+      title: "Creative Writing",
+      slug: "creative-writing",
+      description:
+        "Tests models on storytelling, prose quality, narrative structure, and creative expression.",
+      color: "#8b5cf6",
+    },
+  });
+
+  const reasoningBenchmark = await prisma.benchmark.upsert({
+    where: { slug: "reasoning" },
+    update: {},
+    create: {
+      title: "Reasoning & Logic",
+      slug: "reasoning",
+      description:
+        "Tests models on logical reasoning, puzzle solving, and step-by-step problem analysis.",
+      color: "#3b82f6",
+    },
+  });
+
+  const codingBenchmark = await prisma.benchmark.upsert({
+    where: { slug: "coding" },
+    update: {},
+    create: {
+      title: "Coding",
+      slug: "coding",
+      description:
+        "Tests models on code generation, correctness, best practices, and UI/UX sensibility.",
+      color: "#10b981",
+    },
+  });
+
+  const visualBenchmark = await prisma.benchmark.upsert({
+    where: { slug: "visual-generation" },
+    update: {},
+    create: {
+      title: "Visual Generation",
+      slug: "visual-generation",
+      description:
+        "Tests models on image generation quality, composition, lighting, and realism.",
+      color: "#f59e0b",
+    },
+  });
+
+  // Create challenges within benchmarks
   const storyChallenge = await prisma.challenge.upsert({
     where: { slug: "short-story-twist" },
     update: {},
     create: {
       title: "Short Story with a Twist",
       slug: "short-story-twist",
+      benchmarkId: creativeBenchmark.id,
       description:
         "Write a compelling short story (300-500 words) with a surprising twist ending. Tests creative writing, narrative structure, and ability to subvert expectations.",
       type: "text",
@@ -42,12 +94,35 @@ async function main() {
     },
   });
 
+  const poetryChallenge = await prisma.challenge.upsert({
+    where: { slug: "poetry-sonnet" },
+    update: {},
+    create: {
+      title: "Shakespearean Sonnet",
+      slug: "poetry-sonnet",
+      benchmarkId: creativeBenchmark.id,
+      description:
+        "Write a Shakespearean sonnet with proper meter and rhyme scheme. Tests poetic form, language mastery, and emotional resonance.",
+      type: "text",
+      category: "creative-writing",
+      promptTemplate:
+        "Write a Shakespearean sonnet (14 lines, iambic pentameter, ABAB CDCD EFEF GG rhyme scheme) about the passage of time. The volta should appear in the final couplet. Prioritize natural language over forced rhymes.",
+      scoringMethod: "subjective",
+      maxAttempts: 2,
+      retryPenaltyPct: 15,
+      tags: {
+        create: [{ tagId: tags[0].id }],
+      },
+    },
+  });
+
   const logicChallenge = await prisma.challenge.upsert({
     where: { slug: "river-crossing-puzzle" },
     update: {},
     create: {
       title: "River Crossing Puzzle",
       slug: "river-crossing-puzzle",
+      benchmarkId: reasoningBenchmark.id,
       description:
         "Classic logic puzzle: farmer, fox, chicken, grain. Tests step-by-step reasoning and constraint satisfaction.",
       type: "text",
@@ -63,12 +138,35 @@ async function main() {
     },
   });
 
+  const syllogismChallenge = await prisma.challenge.upsert({
+    where: { slug: "syllogism-chain" },
+    update: {},
+    create: {
+      title: "Syllogism Chain",
+      slug: "syllogism-chain",
+      benchmarkId: reasoningBenchmark.id,
+      description:
+        "Evaluate a chain of syllogisms for validity. Tests formal logic and deductive reasoning.",
+      type: "text",
+      category: "logic",
+      promptTemplate:
+        "Evaluate whether the following conclusion is valid given the premises:\n\n1. All mammals are warm-blooded.\n2. All whales are mammals.\n3. Some sea creatures are whales.\n4. All warm-blooded animals need oxygen.\n\nConclusion: Some sea creatures need oxygen.\n\nProvide a step-by-step logical derivation. Identify any hidden assumptions.",
+      scoringMethod: "numeric",
+      maxScore: 100,
+      maxAttempts: 1,
+      tags: {
+        create: [{ tagId: tags[1].id }],
+      },
+    },
+  });
+
   const imageChallenge = await prisma.challenge.upsert({
     where: { slug: "sunset-landscape" },
     update: {},
     create: {
       title: "Sunset Landscape Generation",
       slug: "sunset-landscape",
+      benchmarkId: visualBenchmark.id,
       description:
         "Generate a photorealistic sunset landscape image. Tests image generation quality, lighting, composition, and realism.",
       type: "image",
@@ -90,6 +188,7 @@ async function main() {
     create: {
       title: "Build a Todo App in React",
       slug: "todo-app-react",
+      benchmarkId: codingBenchmark.id,
       description:
         "Generate a complete, working React todo app component. Tests code generation quality, correctness, and UI/UX sensibility.",
       type: "code",
@@ -106,9 +205,18 @@ async function main() {
     },
   });
 
+  console.log("Created benchmarks:", {
+    creativeBenchmark: creativeBenchmark.slug,
+    reasoningBenchmark: reasoningBenchmark.slug,
+    codingBenchmark: codingBenchmark.slug,
+    visualBenchmark: visualBenchmark.slug,
+  });
+
   console.log("Created challenges:", {
     storyChallenge: storyChallenge.slug,
+    poetryChallenge: poetryChallenge.slug,
     logicChallenge: logicChallenge.slug,
+    syllogismChallenge: syllogismChallenge.slug,
     imageChallenge: imageChallenge.slug,
     codeChallenge: codeChallenge.slug,
   });

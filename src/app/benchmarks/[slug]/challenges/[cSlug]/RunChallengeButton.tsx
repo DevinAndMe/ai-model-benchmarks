@@ -4,7 +4,13 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Play } from "lucide-react";
 
-export function RunChallengeButton({ challengeId }: { challengeId: string }) {
+export function RunChallengeButton({
+  challengeId,
+  benchmarkSlug,
+}: {
+  challengeId: string;
+  benchmarkSlug: string;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [running, setRunning] = useState(false);
@@ -28,7 +34,7 @@ export function RunChallengeButton({ challengeId }: { challengeId: string }) {
       }
 
       const run = await res.json();
-      router.push(`/runs/${run.id}`);
+      router.push(`/benchmarks/${benchmarkSlug}/runs/${run.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
       setRunning(false);

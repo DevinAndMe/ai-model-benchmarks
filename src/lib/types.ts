@@ -5,9 +5,23 @@ export type ScoringMethod = "numeric" | "subjective";
 export type RunStatus = "pending" | "running" | "completed" | "failed";
 export type ArtifactType = "image" | "video" | "audio" | "html" | "iframe" | "code" | "text" | "other";
 
+// Benchmark summary (for lists)
+export type BenchmarkSummary = {
+  id: string;
+  title: string;
+  slug: string;
+  description: string;
+  color: string | null;
+  createdAt: string;
+  updatedAt: string;
+  _count: { challenges: number };
+};
+
 // Full challenge with relations
 export type ChallengeWithRuns = {
   id: string;
+  benchmarkId: string;
+  benchmark: { id: string; title: string; slug: string; color: string | null };
   title: string;
   slug: string;
   description: string;

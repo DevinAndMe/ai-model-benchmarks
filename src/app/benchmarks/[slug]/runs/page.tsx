@@ -6,8 +6,21 @@ import { StatusBadge } from "@/components/StatusBadge";
 
 export const dynamic = "force-dynamic";
 
-export default async function RunsPage() {
+export default async function RunsPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const benchmark = await prisma.benchmark.findUnique({
+    where: { slug },
+    select: { id: true },
+  });
+
+  if (!benchmark) return null;
+
   const runs = await prisma.run.findMany({
+    where: { challenge: { benchmarkId: benchmark.id } },
     take: 100,
     orderBy: { createdAt: "desc" },
     include: {
@@ -24,7 +37,7 @@ export default async function RunsPage() {
         <div className="rounded-lg border border-dashed border-zinc-700 p-12 text-center">
           <p className="text-zinc-500 mb-3">No runs yet.</p>
           <Link
-            href="/challenges"
+            href={`/benchmarks/${slug}/challenges`}
             className="inline-flex items-center rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-500 transition-colors"
           >
             Go to Challenges
@@ -56,7 +69,7 @@ export default async function RunsPage() {
                   </td>
                   <td className="py-3 pr-4">
                     <Link
-                      href={`/challenges/${run.challenge.slug}`}
+                      href={`/benchmarks/${slug}/challenges/${run.challenge.slug}`}
                       className="text-blue-400 hover:text-blue-300"
                     >
                       {run.challenge.title}
@@ -69,14 +82,14 @@ export default async function RunsPage() {
                     <ScoreBadge score={run.finalScore} label={run.scoreLabel} size="sm" />
                   </td>
                   <td className="py-3 pr-4 text-zinc-400">
-                    {run.durationMs ? `${(run.durationMs / 1000).toFixed(1)}s` : "—"}
+                    {run.durationMs ? `${(run.durationMs / 1000).toFixed(1)}s` : "\u2014"}
                   </td>
                   <td className="py-3 pr-4 text-zinc-400">
                     {(run.totalInputTokens + run.totalOutputTokens).toLocaleString()}
                   </td>
                   <td className="py-3 pr-4 text-zinc-400">{run._count.attempts}</td>
                   <td className="py-3 text-zinc-500">
-                    <Link href={`/runs/${run.id}`} className="hover:text-zinc-300">
+                    <Link href={`/benchmarks/${slug}/runs/${run.id}`} className="hover:text-zinc-300">
                       {new Date(run.createdAt).toLocaleDateString()}
                     </Link>
                   </td>

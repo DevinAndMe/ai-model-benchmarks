@@ -9,6 +9,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
   const challenge = await prisma.challenge.findUnique({
     where: { slug },
     include: {
+      benchmark: { select: { id: true, title: true, slug: true, color: true } },
       tags: { include: { tag: true } },
       runs: {
         include: {

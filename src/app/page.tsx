@@ -1,177 +1,133 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { ScoreBadge } from "@/components/ScoreBadge";
 import { ModelBadge } from "@/components/ModelBadge";
-import { StatusBadge } from "@/components/StatusBadge";
-import { FlaskConical, Play, GitCompareArrows, TrendingUp } from "lucide-react";
+import { FlaskConical, Trophy } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
-export default async function DashboardPage() {
-  const [challengeCount, runCount, completedRuns, recentRuns, distinctModels] =
-    await Promise.all([
-      prisma.challenge.count(),
-      prisma.run.count(),
-      prisma.run.count({ where: { status: "completed" } }),
-      prisma.run.findMany({
-        take: 10,
-        orderBy: { createdAt: "desc" },
-        include: {
-          challenge: { select: { title: true, slug: true, type: true } },
-          artifacts: { take: 1 },
-        },
-      }),
-      prisma.run.findMany({ select: { model: true }, distinct: ["model"] }),
-    ]);
-
-  const topScores = await prisma.run.findMany({
-    where: { status: "completed", finalScore: { not: null } },
-    orderBy: { finalScore: "desc" },
-    take: 10,
-    distinct: ["challengeId"],
+export default async function HomePage() {
+  const benchmarks = await prisma.benchmark.findMany({
     include: {
-      challenge: { select: { title: true, slug: true } },
+      _count: { select: { challenges: true } },
+      challenges: {
+        include: {
+          runs: {
+            where: { status: "completed", finalScore: { not: null } },
+            select: { model: true, finalScore: true },
+          },
+        },
+      },
     },
+    orderBy: { title: "asc" },
+  });
+
+  // Compute stats per benchmark
+  const benchmarkCards = benchmarks.map((b) => {
+    const modelScores: Record<string, number[]> = {};
+    let totalRuns = 0;
+
+    for (const challenge of b.challenges) {
+      for (const run of challenge.runs) {
+        totalRuns++;
+        if (run.finalScore !== null) {
+          if (!modelScores[run.model]) modelScores[run.model] = [];
+          modelScores[run.model].push(run.finalScore);
+        }
+      }
+    }
+
+    // Find model with highest average
+    let topModel: { model: string; avgScore: number } | null = null;
+    for (const [model, scores] of Object.entries(modelScores)) {
+      const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+      if (!topModel || avg > topModel.avgScore) {
+        topModel = { model, avgScore: Math.round(avg * 10) / 10 };
+      }
+    }
+
+    return {
+      ...b,
+      totalRuns,
+      modelsCount: Object.keys(modelScores).length,
+      topModel,
+    };
   });
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
-      <h1 className="text-3xl font-bold mb-8">Dashboard</h1>
-
-      {/* Stats cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        <StatCard
-          icon={<FlaskConical className="h-5 w-5 text-purple-400" />}
-          label="Challenges"
-          value={challengeCount}
-          href="/challenges"
-        />
-        <StatCard
-          icon={<Play className="h-5 w-5 text-blue-400" />}
-          label="Total Runs"
-          value={runCount}
-          href="/runs"
-        />
-        <StatCard
-          icon={<TrendingUp className="h-5 w-5 text-emerald-400" />}
-          label="Completed"
-          value={completedRuns}
-        />
-        <StatCard
-          icon={<GitCompareArrows className="h-5 w-5 text-amber-400" />}
-          label="Models Tested"
-          value={distinctModels.length}
-          href="/compare"
-        />
+      <div className="mb-8">
+        <h1 className="text-3xl font-bold">Benchmarks</h1>
+        <p className="text-zinc-400 mt-1">
+          Compare LLM models across themed challenge bundles
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        {/* Recent runs */}
-        <section>
-          <h2 className="text-xl font-semibold mb-4">Recent Runs</h2>
-          {recentRuns.length === 0 ? (
-            <EmptyState
-              message="No runs yet"
-              action={{ label: "Create a Challenge", href: "/challenges" }}
-            />
-          ) : (
-            <div className="space-y-2">
-              {recentRuns.map((run) => (
-                <Link
-                  key={run.id}
-                  href={`/runs/${run.id}`}
-                  className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 hover:bg-zinc-900 transition-colors"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <StatusBadge status={run.status as "completed"} />
-                    <div className="min-w-0">
-                      <div className="text-sm font-medium truncate">
-                        {run.challenge.title}
-                      </div>
-                      <ModelBadge model={run.model} />
-                    </div>
-                  </div>
-                  <ScoreBadge score={run.finalScore} label={run.scoreLabel} size="sm" />
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
+      {benchmarkCards.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-zinc-700 p-12 text-center">
+          <p className="text-zinc-500 mb-3">No benchmarks yet.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {benchmarkCards.map((b) => (
+            <Link
+              key={b.id}
+              href={`/benchmarks/${b.slug}`}
+              className="group rounded-lg border border-zinc-800 bg-zinc-900/50 p-5 hover:bg-zinc-900 hover:border-zinc-700 transition-all"
+            >
+              <div className="flex items-start justify-between mb-3">
+                <div>
+                  <h2
+                    className="text-xl font-bold group-hover:brightness-125 transition-all"
+                    style={{ color: b.color ?? "rgb(228 228 231)" }}
+                  >
+                    {b.title}
+                  </h2>
+                  <p className="text-sm text-zinc-400 mt-1 line-clamp-2">
+                    {b.description}
+                  </p>
+                </div>
+                {b.color && (
+                  <div
+                    className="h-3 w-3 rounded-full flex-shrink-0 mt-1.5"
+                    style={{ backgroundColor: b.color }}
+                  />
+                )}
+              </div>
 
-        {/* Leaderboard */}
-        <section>
-          <h2 className="text-xl font-semibold mb-4">Top Scores</h2>
-          {topScores.length === 0 ? (
-            <EmptyState message="No scored runs yet" />
-          ) : (
-            <div className="space-y-2">
-              {topScores.map((run, i) => (
-                <Link
-                  key={run.id}
-                  href={`/runs/${run.id}`}
-                  className="flex items-center justify-between rounded-lg border border-zinc-800 bg-zinc-900/50 p-3 hover:bg-zinc-900 transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="text-lg font-bold text-zinc-500 w-6 text-right">
-                      {i + 1}
-                    </span>
-                    <div>
-                      <div className="text-sm font-medium">{run.challenge.title}</div>
-                      <ModelBadge model={run.model} />
-                    </div>
-                  </div>
-                  <ScoreBadge score={run.finalScore} label={run.scoreLabel} size="sm" />
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
-    </div>
-  );
-}
+              {/* Stats row */}
+              <div className="flex items-center gap-4 text-xs text-zinc-500 mb-3">
+                <span className="flex items-center gap-1">
+                  <FlaskConical className="h-3.5 w-3.5" />
+                  {b._count.challenges} challenge{b._count.challenges !== 1 ? "s" : ""}
+                </span>
+                <span>
+                  {b.totalRuns} run{b.totalRuns !== 1 ? "s" : ""}
+                </span>
+                {b.modelsCount > 0 && (
+                  <span>
+                    {b.modelsCount} model{b.modelsCount !== 1 ? "s" : ""}
+                  </span>
+                )}
+              </div>
 
-function StatCard({
-  icon,
-  label,
-  value,
-  href,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: number;
-  href?: string;
-}) {
-  const content = (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 hover:bg-zinc-900 transition-colors">
-      <div className="flex items-center gap-2 mb-1">
-        {icon}
-        <span className="text-sm text-zinc-400">{label}</span>
-      </div>
-      <div className="text-2xl font-bold">{value}</div>
-    </div>
-  );
-
-  return href ? <Link href={href}>{content}</Link> : content;
-}
-
-function EmptyState({
-  message,
-  action,
-}: {
-  message: string;
-  action?: { label: string; href: string };
-}) {
-  return (
-    <div className="rounded-lg border border-dashed border-zinc-700 p-8 text-center">
-      <p className="text-zinc-500 mb-3">{message}</p>
-      {action && (
-        <Link
-          href={action.href}
-          className="inline-flex items-center rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-500 transition-colors"
-        >
-          {action.label}
-        </Link>
+              {/* Top model */}
+              {b.topModel ? (
+                <div className="flex items-center gap-2 rounded-md bg-zinc-800/50 border border-zinc-800 px-3 py-2">
+                  <Trophy className="h-4 w-4 text-amber-400" />
+                  <span className="text-xs text-zinc-400">Top:</span>
+                  <ModelBadge model={b.topModel.model} />
+                  <span className="text-xs font-medium text-zinc-300 ml-auto">
+                    {b.topModel.avgScore} avg
+                  </span>
+                </div>
+              ) : (
+                <div className="text-xs text-zinc-600 italic">
+                  No scored runs yet
+                </div>
+              )}
+            </Link>
+          ))}
+        </div>
       )}
     </div>
   );

@@ -1,18 +1,29 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect } from "react";
+import { useRouter, useParams } from "next/navigation";
 
 const TYPES = ["text", "image", "tts", "video", "code", "other"];
 const SCORING = ["numeric", "subjective"];
 
 export default function NewChallengePage() {
   const router = useRouter();
+  const params = useParams<{ slug: string }>();
+  const benchmarkSlug = params.slug;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [benchmarkId, setBenchmarkId] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch(`/api/benchmarks/${benchmarkSlug}`)
+      .then((r) => r.json())
+      .then((data) => setBenchmarkId(data.id))
+      .catch(() => setError("Failed to load benchmark"));
+  }, [benchmarkSlug]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!benchmarkId) return;
     setSaving(true);
     setError(null);
 
@@ -32,6 +43,7 @@ export default function NewChallengePage() {
       maxScore: Number(form.get("maxScore")) || 100,
       maxAttempts: Number(form.get("maxAttempts")) || 1,
       retryPenaltyPct: Number(form.get("retryPenaltyPct")) || 10,
+      benchmarkId,
       tags,
     };
 
@@ -48,7 +60,7 @@ export default function NewChallengePage() {
       }
 
       const challenge = await res.json();
-      router.push(`/challenges/${challenge.slug}`);
+      router.push(`/benchmarks/${benchmarkSlug}/challenges/${challenge.slug}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
       setSaving(false);
@@ -106,7 +118,7 @@ export default function NewChallengePage() {
 
         <button
           type="submit"
-          disabled={saving}
+          disabled={saving || !benchmarkId}
           className="w-full rounded-md bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-50 transition-colors"
         >
           {saving ? "Creating..." : "Create Challenge"}

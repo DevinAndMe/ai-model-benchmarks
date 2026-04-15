@@ -28,7 +28,13 @@ type ChallengeItem = {
   runs: { model: string; finalScore: number | null }[];
 };
 
-export function ChallengeList({ challenges }: { challenges: ChallengeItem[] }) {
+export function ChallengeList({
+  challenges,
+  benchmarkSlug,
+}: {
+  challenges: ChallengeItem[];
+  benchmarkSlug: string;
+}) {
   const [filter, setFilter] = useState<string>("all");
 
   const types = ["all", ...new Set(challenges.map((c) => c.type))];
@@ -63,7 +69,7 @@ export function ChallengeList({ challenges }: { challenges: ChallengeItem[] }) {
           {filtered.map((challenge) => (
             <Link
               key={challenge.id}
-              href={`/challenges/${challenge.slug}`}
+              href={`/benchmarks/${benchmarkSlug}/challenges/${challenge.slug}`}
               className="group rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 hover:bg-zinc-900 hover:border-zinc-700 transition-all"
             >
               <div className="flex items-start justify-between mb-2">

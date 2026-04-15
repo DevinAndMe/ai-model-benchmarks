@@ -2,37 +2,106 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, FlaskConical, GitCompareArrows, Play } from "lucide-react";
+import { useState, useEffect } from "react";
+import {
+  BarChart3,
+  FlaskConical,
+  GitCompareArrows,
+  Play,
+  ChevronRight,
+  Home,
+} from "lucide-react";
 
-const links = [
-  { href: "/", label: "Dashboard", icon: BarChart3 },
-  { href: "/challenges", label: "Challenges", icon: FlaskConical },
-  { href: "/runs", label: "Runs", icon: Play },
-  { href: "/compare", label: "Compare", icon: GitCompareArrows },
-];
+type BenchmarkInfo = { title: string; slug: string; color: string | null };
 
 export function Nav() {
   const pathname = usePathname();
+  const [benchmark, setBenchmark] = useState<BenchmarkInfo | null>(null);
+
+  // Extract benchmark slug from URL: /benchmarks/[slug]/...
+  const benchmarkMatch = pathname.match(/^\/benchmarks\/([^/]+)/);
+  const benchmarkSlug = benchmarkMatch?.[1] ?? null;
+
+  useEffect(() => {
+    if (!benchmarkSlug) {
+      setBenchmark(null);
+      return;
+    }
+    // Fetch benchmark info for the nav header
+    fetch(`/api/benchmarks/${benchmarkSlug}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data) setBenchmark({ title: data.title, slug: data.slug, color: data.color });
+      })
+      .catch(() => setBenchmark(null));
+  }, [benchmarkSlug]);
+
+  const base = benchmarkSlug ? `/benchmarks/${benchmarkSlug}` : "";
+
+  const links = benchmarkSlug
+    ? [
+        { href: `${base}`, label: "Overview", icon: BarChart3, exact: true },
+        { href: `${base}/challenges`, label: "Challenges", icon: FlaskConical },
+        { href: `${base}/runs`, label: "Runs", icon: Play },
+        { href: `${base}/compare`, label: "Compare", icon: GitCompareArrows },
+      ]
+    : [];
 
   return (
     <nav className="border-b border-zinc-800 bg-zinc-950">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-14 items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="text-lg font-bold text-white">Johanna</span>
-            <span className="text-lg text-zinc-400">Benchmarks</span>
-          </Link>
+          {/* Left: branding + benchmark context */}
+          <div className="flex items-center gap-2">
+            <Link href="/" className="flex items-center gap-2">
+              <span className="text-lg font-bold text-white">Johanna</span>
+              <span className="text-lg text-zinc-400">Benchmarks</span>
+            </Link>
 
+            {benchmark && (
+              <>
+                <ChevronRight className="h-4 w-4 text-zinc-600" />
+                <Link
+                  href={`/benchmarks/${benchmark.slug}`}
+                  className="flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold transition-colors hover:bg-zinc-800/50"
+                  style={{ color: benchmark.color ?? "rgb(228 228 231)" }}
+                >
+                  {benchmark.title}
+                </Link>
+              </>
+            )}
+          </div>
+
+          {/* Right: nav links */}
           <div className="flex items-center gap-1">
-            {links.map(({ href, label, icon: Icon }) => {
-              const active =
-                href === "/" ? pathname === "/" : pathname.startsWith(href);
+            {!benchmarkSlug && (
+              <Link
+                href="/"
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                  pathname === "/"
+                    ? "bg-zinc-800 text-white"
+                    : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"
+                }`}
+              >
+                <Home className="h-4 w-4" />
+                Home
+              </Link>
+            )}
+
+            {links.map(({ href, label, icon: Icon, exact }) => {
+              const active = exact
+                ? pathname === href
+                : pathname.startsWith(href) && !pathname.startsWith(href + "s");
+              // More precise: for non-exact, ensure it's a prefix match on the segment
+              const isActive = exact
+                ? pathname === href
+                : pathname === href || pathname.startsWith(href + "/");
               return (
                 <Link
                   key={href}
                   href={href}
                   className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                    active
+                    isActive
                       ? "bg-zinc-800 text-white"
                       : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"
                   }`}

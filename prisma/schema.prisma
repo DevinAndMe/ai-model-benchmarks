@@ -7,10 +7,28 @@ datasource db {
   provider = "sqlite"
 }
 
+// ─── Benchmark: a themed bundle of challenges ─────────────────────────────
+
+model Benchmark {
+  id          String   @id @default(cuid())
+  title       String
+  slug        String   @unique
+  description String
+  color       String?  // hex color for UI badges
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  challenges Challenge[]
+}
+
 // ─── Challenge: a reusable test template ───────────────────────────────────
 
 model Challenge {
   id          String   @id @default(cuid())
+  benchmarkId String
+  benchmark   Benchmark @relation(fields: [benchmarkId], references: [id], onDelete: Cascade)
+
   title       String
   slug        String   @unique
   description String   // what this challenge tests

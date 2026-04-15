@@ -7,14 +7,17 @@ export async function GET(req: NextRequest) {
   const type = searchParams.get("type");
   const category = searchParams.get("category");
   const tag = searchParams.get("tag");
+  const benchmarkId = searchParams.get("benchmarkId");
 
   const challenges = await prisma.challenge.findMany({
     where: {
+      ...(benchmarkId ? { benchmarkId } : {}),
       ...(type ? { type } : {}),
       ...(category ? { category } : {}),
       ...(tag ? { tags: { some: { tag: { name: tag } } } } : {}),
     },
     include: {
+      benchmark: { select: { id: true, title: true, slug: true, color: true } },
       tags: { include: { tag: true } },
       runs: {
         select: {
@@ -49,10 +52,15 @@ export async function POST(req: NextRequest) {
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/(^-|-$)/g, "");
 
+  if (!body.benchmarkId) {
+    return NextResponse.json({ error: "benchmarkId is required" }, { status: 400 });
+  }
+
   const challenge = await prisma.challenge.create({
     data: {
       title: body.title,
       slug,
+      benchmarkId: body.benchmarkId,
       description: body.description,
       type: body.type ?? "text",
       category: body.category ?? null,
@@ -78,7 +86,10 @@ export async function POST(req: NextRequest) {
           }
         : {}),
     },
-    include: { tags: { include: { tag: true } } },
+    include: {
+      benchmark: { select: { id: true, title: true, slug: true, color: true } },
+      tags: { include: { tag: true } },
+    },
   });
 
   return NextResponse.json(challenge, { status: 201 });

@@ -7,17 +7,24 @@ import { calculateFinalScore } from "@/lib/scoring";
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
   const challengeId = searchParams.get("challengeId");
+  const benchmarkId = searchParams.get("benchmarkId");
   const model = searchParams.get("model");
   const status = searchParams.get("status");
 
   const runs = await prisma.run.findMany({
     where: {
       ...(challengeId ? { challengeId } : {}),
+      ...(benchmarkId ? { challenge: { benchmarkId } } : {}),
       ...(model ? { model } : {}),
       ...(status ? { status } : {}),
     },
     include: {
-      challenge: { select: { title: true, slug: true, type: true, scoringMethod: true } },
+      challenge: {
+        select: {
+          title: true, slug: true, type: true, scoringMethod: true,
+          benchmark: { select: { id: true, title: true, slug: true, color: true } },
+        },
+      },
       artifacts: true,
       tags: { include: { tag: true } },
       _count: { select: { attempts: true } },

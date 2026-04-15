@@ -20,6 +20,7 @@ A Next.js benchmarking platform for comparing LLM models (text, image, TTS, vide
 - **File:** `src/lib/db.ts` — Prisma singleton using `@prisma/adapter-libsql`
 - Uses `PrismaLibSql` adapter (Prisma 7 requires adapters, no more direct `url` in schema)
 
+
 ### 4. OpenRouter Integration (COMPLETE)
 - **File:** `src/lib/openrouter.ts` — uses OpenAI SDK pointed at OpenRouter's API
 - `runModel()` function with timing, token tracking

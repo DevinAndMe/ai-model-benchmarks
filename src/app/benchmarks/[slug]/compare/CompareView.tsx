@@ -57,10 +57,12 @@ export function CompareView({
   challenges,
   initialRuns,
   initialChallenge,
+  benchmarkSlug,
 }: {
   challenges: Challenge[];
   initialRuns: CompareRun[];
   initialChallenge: string | null;
+  benchmarkSlug: string;
 }) {
   const router = useRouter();
   const [selectedChallenge, setSelectedChallenge] = useState(initialChallenge ?? "");
@@ -72,7 +74,7 @@ export function CompareView({
 
   function handleChallengeChange(slug: string) {
     setSelectedChallenge(slug);
-    router.push(`/compare?challenge=${slug}`);
+    router.push(`/benchmarks/${benchmarkSlug}/compare?challenge=${slug}`);
   }
 
   function toggleRun(id: string) {
@@ -148,21 +150,18 @@ export function CompareView({
         </div>
       )}
 
-      {/* No challenge selected */}
       {!selectedChallenge && (
         <div className="rounded-lg border border-dashed border-zinc-700 p-12 text-center text-zinc-500">
           Select a challenge to compare model results
         </div>
       )}
 
-      {/* No runs */}
       {selectedChallenge && runs.length === 0 && (
         <div className="rounded-lg border border-dashed border-zinc-700 p-12 text-center text-zinc-500">
           No completed runs for this challenge yet
         </div>
       )}
 
-      {/* Comparison views */}
       {visibleRuns.length > 0 && viewMode === "side-by-side" && (
         <SideBySideView runs={visibleRuns} />
       )}
@@ -176,8 +175,6 @@ export function CompareView({
   );
 }
 
-// ─── Side-by-side: each model gets a column ──────────────────────────────────
-
 function SideBySideView({ runs }: { runs: CompareRun[] }) {
   return (
     <div
@@ -189,7 +186,6 @@ function SideBySideView({ runs }: { runs: CompareRun[] }) {
           key={run.id}
           className="rounded-lg border border-zinc-800 bg-zinc-900/50 overflow-hidden flex flex-col"
         >
-          {/* Header */}
           <div className="border-b border-zinc-800 p-3 bg-zinc-900">
             <div className="flex items-center justify-between mb-1">
               <ModelBadge model={run.model} />
@@ -204,7 +200,6 @@ function SideBySideView({ runs }: { runs: CompareRun[] }) {
             </div>
           </div>
 
-          {/* Artifacts (images, videos, iframes) */}
           {run.artifacts.length > 0 && (
             <div className="p-3 border-b border-zinc-800">
               {run.artifacts.map((a) => (
@@ -213,7 +208,6 @@ function SideBySideView({ runs }: { runs: CompareRun[] }) {
             </div>
           )}
 
-          {/* Attempt artifacts */}
           {run.attempts.map((attempt) =>
             attempt.artifacts.length > 0 ? (
               <div key={attempt.id} className="p-3 border-b border-zinc-800">
@@ -227,7 +221,6 @@ function SideBySideView({ runs }: { runs: CompareRun[] }) {
             ) : null
           )}
 
-          {/* Response text (first attempt) */}
           {run.attempts[0] && (
             <div className="p-3 flex-1">
               <span className="text-xs text-zinc-500 uppercase mb-1 block">Response</span>
@@ -242,15 +235,12 @@ function SideBySideView({ runs }: { runs: CompareRun[] }) {
   );
 }
 
-// ─── Overlay: stacked cards for scrolling through ────────────────────────────
-
 function OverlayView({ runs }: { runs: CompareRun[] }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const run = runs[activeIndex];
 
   return (
     <div>
-      {/* Tab bar */}
       <div className="flex gap-2 mb-4">
         {runs.map((r, i) => (
           <button
@@ -268,7 +258,6 @@ function OverlayView({ runs }: { runs: CompareRun[] }) {
         ))}
       </div>
 
-      {/* Active run */}
       {run && (
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
           <div className="flex items-center gap-3 mb-4">
@@ -280,14 +269,12 @@ function OverlayView({ runs }: { runs: CompareRun[] }) {
             </span>
           </div>
 
-          {/* All artifacts */}
           {[...run.artifacts, ...run.attempts.flatMap((a) => a.artifacts)].map((a) => (
             <div key={a.id} className="mb-4">
               <ArtifactViewer artifact={a as ArtifactDetail} />
             </div>
           ))}
 
-          {/* Response */}
           {run.attempts[0] && (
             <div>
               <span className="text-xs text-zinc-500 uppercase mb-1 block">Response</span>
@@ -301,8 +288,6 @@ function OverlayView({ runs }: { runs: CompareRun[] }) {
     </div>
   );
 }
-
-// ─── Table: metrics comparison ───────────────────────────────────────────────
 
 function TableView({ runs }: { runs: CompareRun[] }) {
   return (
@@ -322,10 +307,7 @@ function TableView({ runs }: { runs: CompareRun[] }) {
         </thead>
         <tbody>
           {runs.map((run) => (
-            <tr
-              key={run.id}
-              className="border-b border-zinc-800/50"
-            >
+            <tr key={run.id} className="border-b border-zinc-800/50">
               <td className="py-3 pr-4">
                 <ModelBadge model={run.model} />
               </td>
@@ -333,7 +315,7 @@ function TableView({ runs }: { runs: CompareRun[] }) {
                 <ScoreBadge score={run.finalScore} label={run.scoreLabel} size="sm" />
               </td>
               <td className="py-3 pr-4 text-zinc-400">
-                {run.durationMs ? `${(run.durationMs / 1000).toFixed(1)}s` : "—"}
+                {run.durationMs ? `${(run.durationMs / 1000).toFixed(1)}s` : "\u2014"}
               </td>
               <td className="py-3 pr-4 text-zinc-400">
                 {run.totalInputTokens.toLocaleString()}

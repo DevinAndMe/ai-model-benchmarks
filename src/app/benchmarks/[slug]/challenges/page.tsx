@@ -5,8 +5,21 @@ import { ChallengeList } from "./ChallengeList";
 
 export const dynamic = "force-dynamic";
 
-export default async function ChallengesPage() {
+export default async function ChallengesPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const benchmark = await prisma.benchmark.findUnique({
+    where: { slug },
+    select: { id: true, title: true },
+  });
+
+  if (!benchmark) return null;
+
   const challenges = await prisma.challenge.findMany({
+    where: { benchmarkId: benchmark.id },
     include: {
       tags: { include: { tag: true } },
       _count: { select: { runs: true } },
@@ -25,7 +38,7 @@ export default async function ChallengesPage() {
       <div className="flex items-center justify-between mb-8">
         <h1 className="text-3xl font-bold">Challenges</h1>
         <Link
-          href="/challenges/new"
+          href={`/benchmarks/${slug}/challenges/new`}
           className="inline-flex items-center gap-1.5 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500 transition-colors"
         >
           <Plus className="h-4 w-4" />
@@ -33,7 +46,7 @@ export default async function ChallengesPage() {
         </Link>
       </div>
 
-      <ChallengeList challenges={challenges} />
+      <ChallengeList challenges={challenges} benchmarkSlug={slug} />
     </div>
   );
 }

@@ -12,13 +12,17 @@ export const dynamic = "force-dynamic";
 export default async function RunDetailPage({
   params,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ slug: string; id: string }>;
 }) {
-  const { id } = await params;
+  const { slug: benchmarkSlug, id } = await params;
   const run = await prisma.run.findUnique({
     where: { id },
     include: {
-      challenge: true,
+      challenge: {
+        include: {
+          benchmark: { select: { id: true, title: true, slug: true, color: true } },
+        },
+      },
       attempts: {
         include: { artifacts: true },
         orderBy: { attemptNumber: "asc" },
@@ -35,12 +39,12 @@ export default async function RunDetailPage({
       {/* Header */}
       <div className="mb-6">
         <div className="flex items-center gap-2 text-sm text-zinc-400 mb-1">
-          <Link href="/challenges" className="hover:text-zinc-300">
+          <Link href={`/benchmarks/${benchmarkSlug}/challenges`} className="hover:text-zinc-300">
             Challenges
           </Link>
           <span>/</span>
           <Link
-            href={`/challenges/${run.challenge.slug}`}
+            href={`/benchmarks/${benchmarkSlug}/challenges/${run.challenge.slug}`}
             className="hover:text-zinc-300"
           >
             {run.challenge.title}
@@ -65,7 +69,7 @@ export default async function RunDetailPage({
         <MetaCard label="Challenge Version" value={`v${run.challengeVersion}`} />
         <MetaCard
           label="Duration"
-          value={run.durationMs ? `${(run.durationMs / 1000).toFixed(1)}s` : "—"}
+          value={run.durationMs ? `${(run.durationMs / 1000).toFixed(1)}s` : "\u2014"}
         />
         <MetaCard
           label="Total Tokens"
@@ -76,7 +80,7 @@ export default async function RunDetailPage({
         <MetaCard label="Est. Cost" value={`$${run.totalCostUsd.toFixed(4)}`} />
         <MetaCard
           label="Started"
-          value={run.startedAt ? new Date(run.startedAt).toLocaleString() : "—"}
+          value={run.startedAt ? new Date(run.startedAt).toLocaleString() : "\u2014"}
         />
       </div>
 

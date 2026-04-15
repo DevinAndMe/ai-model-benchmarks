@@ -4,19 +4,29 @@ import { CompareView } from "./CompareView";
 export const dynamic = "force-dynamic";
 
 export default async function ComparePage({
+  params,
   searchParams,
 }: {
+  params: Promise<{ slug: string }>;
   searchParams: Promise<{ challenge?: string; runs?: string }>;
 }) {
+  const { slug } = await params;
   const sp = await searchParams;
 
-  // Fetch all challenges for the selector
+  const benchmark = await prisma.benchmark.findUnique({
+    where: { slug },
+    select: { id: true },
+  });
+
+  if (!benchmark) return null;
+
+  // Fetch challenges for this benchmark only
   const challenges = await prisma.challenge.findMany({
+    where: { benchmarkId: benchmark.id },
     select: { id: true, title: true, slug: true, type: true },
     orderBy: { title: "asc" },
   });
 
-  // If a challenge is specified, fetch its completed runs
   let runs: Array<{
     id: string;
     model: string;
@@ -73,7 +83,6 @@ export default async function ComparePage({
     }
   }
 
-  // If specific run IDs are provided
   if (sp.runs) {
     const runIds = sp.runs.split(",");
     runs = await prisma.run.findMany({
@@ -96,6 +105,7 @@ export default async function ComparePage({
         challenges={challenges}
         initialRuns={runs}
         initialChallenge={sp.challenge ?? null}
+        benchmarkSlug={slug}
       />
     </div>
   );
