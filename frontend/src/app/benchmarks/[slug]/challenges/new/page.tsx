@@ -2,9 +2,18 @@
 
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
+import { MediaPicker, toArtifact, type MediaItem } from "@/components/MediaPicker";
+import { isAdminMode } from "@/lib/adminMode";
 
 const TYPES = ["text", "image", "tts", "video", "code", "other"];
 const SCORING = ["numeric", "subjective"];
+const MODES = [
+  { value: "automatic", label: "Automatic", hint: "Runs via OpenRouter only" },
+  { value: "manual", label: "Manual", hint: "Upload results (screenshots, videos, YouTube)" },
+  { value: "both", label: "Both", hint: "Supports OpenRouter runs and manual uploads" },
+] as const;
+
+type Mode = (typeof MODES)[number]["value"];
 
 export default function NewChallengePage() {
   const router = useRouter();
@@ -13,6 +22,8 @@ export default function NewChallengePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [benchmarkId, setBenchmarkId] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>("automatic");
+  const [media, setMedia] = useState<MediaItem[]>([]);
 
   useEffect(() => {
     fetch(`/api/benchmarks/${benchmarkSlug}`)
@@ -20,6 +31,14 @@ export default function NewChallengePage() {
       .then((data) => setBenchmarkId(data.id))
       .catch(() => setError("Failed to load benchmark"));
   }, [benchmarkSlug]);
+
+  if (!isAdminMode()) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 py-8">
+        <p className="text-zinc-400">Not available in production.</p>
+      </div>
+    );
+  }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -33,18 +52,23 @@ export default function NewChallengePage() {
       .map((t) => t.trim())
       .filter(Boolean);
 
+    const promptTemplate = (form.get("promptTemplate") as string) || "";
+
     const body = {
       title: form.get("title"),
       description: form.get("description"),
+      details: form.get("details") || null,
+      mode,
       type: form.get("type"),
       category: form.get("category") || null,
-      promptTemplate: form.get("promptTemplate"),
+      promptTemplate: mode === "manual" ? null : promptTemplate,
       scoringMethod: form.get("scoringMethod"),
       maxScore: Number(form.get("maxScore")) || 100,
       maxAttempts: Number(form.get("maxAttempts")) || 1,
       retryPenaltyPct: Number(form.get("retryPenaltyPct")) || 10,
       benchmarkId,
       tags,
+      artifacts: media.map(toArtifact),
     };
 
     try {
@@ -81,12 +105,42 @@ export default function NewChallengePage() {
         <Field label="Title" name="title" required placeholder="E.g., Creative Short Story" />
 
         <Field
-          label="Description"
+          label="Description (short, for lists)"
           name="description"
           required
           multiline
-          placeholder="What does this challenge test? What should models produce?"
+          rows={2}
+          placeholder="One-to-two sentence summary shown in challenge lists."
         />
+
+        <Field
+          label="Details (scoring criteria)"
+          name="details"
+          multiline
+          rows={6}
+          placeholder="Long-form notes on what makes a good, mediocre, or bad response."
+        />
+
+        <div>
+          <label className="block text-sm font-medium text-zinc-300 mb-2">Mode</label>
+          <div className="grid grid-cols-3 gap-2">
+            {MODES.map((m) => (
+              <button
+                type="button"
+                key={m.value}
+                onClick={() => setMode(m.value)}
+                className={`rounded-md border px-3 py-2 text-left text-sm transition-colors ${
+                  mode === m.value
+                    ? "border-blue-500 bg-blue-500/10 text-zinc-100"
+                    : "border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+                }`}
+              >
+                <div className="font-medium">{m.label}</div>
+                <div className="text-xs text-zinc-500 mt-0.5">{m.hint}</div>
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="grid grid-cols-2 gap-4">
           <SelectField label="Type" name="type" options={TYPES} />
@@ -99,14 +153,16 @@ export default function NewChallengePage() {
           placeholder="E.g., creative-writing, logic, visual"
         />
 
-        <Field
-          label="Prompt Template"
-          name="promptTemplate"
-          required
-          multiline
-          rows={6}
-          placeholder="The exact prompt sent to models. Use {{variable}} for dynamic parts."
-        />
+        {mode !== "manual" && (
+          <Field
+            label="Prompt Template"
+            name="promptTemplate"
+            required
+            multiline
+            rows={6}
+            placeholder="The exact prompt sent to models. Use {{variable}} for dynamic parts."
+          />
+        )}
 
         <div className="grid grid-cols-3 gap-4">
           <Field label="Max Score" name="maxScore" type="number" defaultValue="100" />
@@ -115,6 +171,14 @@ export default function NewChallengePage() {
         </div>
 
         <Field label="Tags" name="tags" placeholder="Comma-separated: creative, writing, gpt" />
+
+        <MediaPicker
+          items={media}
+          onChange={setMedia}
+          uploadPrefix="challenges"
+          title="Challenge media (optional)"
+          hint="Screenshots, videos, or YouTube clips that illustrate the goal."
+        />
 
         <button
           type="submit"

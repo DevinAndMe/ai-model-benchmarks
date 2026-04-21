@@ -3,8 +3,11 @@ import { prisma } from "@/lib/db";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { ModelBadge } from "@/components/ModelBadge";
 import { StatusBadge } from "@/components/StatusBadge";
+import { ArtifactViewer } from "@/components/ArtifactViewer";
+import { AdminOnly } from "@/components/AdminOnly";
 import { RunChallengeButton } from "./RunChallengeButton";
 import Link from "next/link";
+import { Upload } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +22,7 @@ export default async function ChallengeDetailPage({
     include: {
       benchmark: { select: { id: true, title: true, slug: true, color: true } },
       tags: { include: { tag: true } },
+      artifacts: { orderBy: { createdAt: "asc" } },
       runs: {
         include: {
           attempts: { select: { id: true, attemptNumber: true, rawScore: true } },
@@ -31,6 +35,10 @@ export default async function ChallengeDetailPage({
 
   if (!challenge) notFound();
 
+  const mode = challenge.mode ?? "automatic";
+  const canAutomatic = mode === "automatic" || mode === "both";
+  const canManual = mode === "manual" || mode === "both";
+
   // Ranked runs (completed + scored)
   const scoredRuns = challenge.runs
     .filter((r) => r.status === "completed" && r.finalScore !== null)
@@ -39,11 +47,14 @@ export default async function ChallengeDetailPage({
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
-      <div className="flex items-start justify-between mb-6">
+      <div className="flex items-start justify-between gap-4 mb-6">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="rounded bg-zinc-800 px-2 py-0.5 text-xs font-mono text-zinc-400 uppercase">
               {challenge.type}
+            </span>
+            <span className="rounded bg-zinc-800 px-2 py-0.5 text-xs font-mono text-zinc-300 uppercase">
+              {mode}
             </span>
             <span className="text-sm text-zinc-500">v{challenge.version}</span>
             <span className="text-sm text-zinc-600">
@@ -67,16 +78,55 @@ export default async function ChallengeDetailPage({
           )}
         </div>
 
-        <RunChallengeButton challengeId={challenge.id} benchmarkSlug={benchmarkSlug} />
+        <AdminOnly>
+          <div className="flex flex-col items-end gap-2">
+            {canAutomatic && (
+              <RunChallengeButton challengeId={challenge.id} benchmarkSlug={benchmarkSlug} />
+            )}
+            {canManual && (
+              <Link
+                href={`/benchmarks/${benchmarkSlug}/challenges/${challenge.slug}/add-result`}
+                className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 transition-colors"
+              >
+                <Upload className="h-4 w-4" />
+                Add Manual Result
+              </Link>
+            )}
+          </div>
+        </AdminOnly>
       </div>
 
+      {/* Details */}
+      {challenge.details && (
+        <section className="mb-8">
+          <h2 className="text-lg font-semibold mb-2">Details</h2>
+          <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-sm text-zinc-300 whitespace-pre-wrap">
+            {challenge.details}
+          </div>
+        </section>
+      )}
+
+      {/* Challenge-level media */}
+      {challenge.artifacts.length > 0 && (
+        <section className="mb-8">
+          <h2 className="text-lg font-semibold mb-3">Media</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {challenge.artifacts.map((artifact) => (
+              <ArtifactViewer key={artifact.id} artifact={artifact} />
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Prompt Template */}
-      <section className="mb-8">
-        <h2 className="text-lg font-semibold mb-2">Prompt Template</h2>
-        <pre className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 text-sm text-zinc-300 whitespace-pre-wrap overflow-x-auto">
-          {challenge.promptTemplate}
-        </pre>
-      </section>
+      {challenge.promptTemplate && (
+        <section className="mb-8">
+          <h2 className="text-lg font-semibold mb-2">Prompt Template</h2>
+          <pre className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 text-sm text-zinc-300 whitespace-pre-wrap overflow-x-auto">
+            {challenge.promptTemplate}
+          </pre>
+        </section>
+      )}
 
       {/* Config */}
       <div className="grid grid-cols-3 gap-4 mb-8">
@@ -143,7 +193,9 @@ export default async function ChallengeDetailPage({
         <h2 className="text-lg font-semibold mb-4">All Runs</h2>
         {challenge.runs.length === 0 ? (
           <div className="rounded-lg border border-dashed border-zinc-700 p-8 text-center text-zinc-500">
-            No runs yet. Click &quot;Run Challenge&quot; to test a model.
+            No runs yet.
+            {canAutomatic && " Click “Run Challenge” to test a model."}
+            {canManual && " Use “Add Manual Result” to record a real-world session."}
           </div>
         ) : (
           <div className="space-y-2">
@@ -157,13 +209,20 @@ export default async function ChallengeDetailPage({
                   <StatusBadge status={run.status as "completed"} />
                   <ModelBadge model={run.model} />
                   <span className="text-xs text-zinc-500">
-                    {new Date(run.createdAt).toLocaleDateString()}
+                    {new Date(run.runDate ?? run.createdAt).toLocaleDateString()}
                   </span>
+                  {run.provider === "manual" && (
+                    <span className="rounded bg-emerald-500/10 border border-emerald-500/30 px-1.5 py-0.5 text-xs text-emerald-400">
+                      manual
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-xs text-zinc-500">
-                    {run.totalInputTokens + run.totalOutputTokens} tokens
-                  </span>
+                  {run.provider !== "manual" && (
+                    <span className="text-xs text-zinc-500">
+                      {run.totalInputTokens + run.totalOutputTokens} tokens
+                    </span>
+                  )}
                   <ScoreBadge score={run.finalScore} label={run.scoreLabel} size="sm" />
                 </div>
               </Link>

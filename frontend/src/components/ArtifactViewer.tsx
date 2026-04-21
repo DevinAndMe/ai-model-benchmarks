@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { YouTubeEmbed } from "./YouTubeEmbed";
+
 type ArtifactProps = {
   id: string;
   type: string;
@@ -11,10 +13,35 @@ type ArtifactProps = {
   metadata?: string | null;
 };
 
+function parseMeta(metadata: string | null | undefined): Record<string, unknown> {
+  if (!metadata) return {};
+  try {
+    return JSON.parse(metadata) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+}
+
 export function ArtifactViewer({ artifact }: { artifact: ArtifactProps }) {
   const [expanded, setExpanded] = useState(false);
 
   switch (artifact.type) {
+    case "youtube": {
+      const meta = parseMeta(artifact.metadata);
+      const videoId = typeof meta.videoId === "string" ? meta.videoId : "";
+      if (!videoId) return null;
+      const startSec = typeof meta.startSec === "number" ? meta.startSec : null;
+      const endSec = typeof meta.endSec === "number" ? meta.endSec : null;
+      return (
+        <YouTubeEmbed
+          videoId={videoId}
+          startSec={startSec}
+          endSec={endSec}
+          label={artifact.label}
+        />
+      );
+    }
+
     case "image":
       return (
         <div className="rounded-lg overflow-hidden border border-zinc-700 bg-zinc-900">

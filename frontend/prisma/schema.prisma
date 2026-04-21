@@ -31,12 +31,19 @@ model Challenge {
 
   title       String
   slug        String   @unique
-  description String   // what this challenge tests
+  description String   // short, list-friendly summary of what this challenge tests
+  details     String?  // long-form criteria: what counts as good / mediocre / bad results
   type        String   // "text" | "image" | "tts" | "video" | "code" | "other"
   category    String?  // grouping: "creative-writing", "logic", "visual", etc.
 
-  // The prompt template. Use {{variable}} placeholders for dynamic parts.
-  promptTemplate String
+  // How this challenge can be run:
+  //   "automatic" — OpenRouter only, promptTemplate required
+  //   "manual"    — only manual result uploads (video/screenshots)
+  //   "both"      — either path is allowed
+  mode        String   @default("automatic")
+
+  // The prompt template. Required for automatic/both. Use {{variable}} placeholders.
+  promptTemplate String?
 
   // Scoring config
   scoringMethod String  @default("numeric") // "numeric" (1-100) | "subjective" (categorical)
@@ -52,8 +59,9 @@ model Challenge {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  runs Run[]
-  tags TagOnChallenge[]
+  runs      Run[]
+  artifacts Artifact[]
+  tags      TagOnChallenge[]
 }
 
 // ─── Run: one execution of a challenge against a specific model ────────────
@@ -64,8 +72,13 @@ model Run {
   challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
 
   // Model info
-  model       String   // e.g. "openai/gpt-4o", "anthropic/claude-3.5-sonnet"
-  provider    String   @default("openrouter") // "openrouter" | "direct" | "external"
+  model       String   // e.g. "openai/gpt-4o", or for manual: "ChatGPT Plus (GPT-5)", "Claude.ai"
+  provider    String   @default("openrouter") // "openrouter" | "direct" | "external" | "manual"
+
+  // Manual-run-only metadata
+  runDate     DateTime? // when the conversation actually happened (for historic / manual entries)
+  billingMode String?   // "api" (per-token) | "subscription" | null (for openrouter runs)
+  manualNotes String?   // long-form description of what was done in the manual session
 
   // Execution metadata
   status      String   @default("pending") // "pending" | "running" | "completed" | "failed"
@@ -131,19 +144,24 @@ model Attempt {
 // ─── Artifact: attached media (images, videos, iframe URLs, audio) ─────────
 
 model Artifact {
-  id        String @id @default(cuid())
-  runId     String
-  run       Run    @relation(fields: [runId], references: [id], onDelete: Cascade)
-  attemptId String?
-  attempt   Attempt? @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+  id          String  @id @default(cuid())
+  // An artifact belongs to exactly one of: a run, or a challenge (goal media).
+  // attemptId (when set) further specifies which attempt inside a run it came from.
+  runId       String?
+  run         Run?    @relation(fields: [runId], references: [id], onDelete: Cascade)
+  attemptId   String?
+  attempt     Attempt? @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+  challengeId String?
+  challenge   Challenge? @relation(fields: [challengeId], references: [id], onDelete: Cascade)
 
-  type      String  // "image" | "video" | "audio" | "html" | "iframe" | "code" | "text" | "other"
+  type      String  // "image" | "video" | "audio" | "html" | "iframe" | "code" | "text" | "youtube" | "other"
   label     String? // display label
   url       String? // external URL or local path
   content   String? // inline content (HTML, code, text)
   mimeType  String?
   sizeBytes Int?
-  metadata  String? // JSON blob for extra info
+  // JSON blob. For youtube: { videoId, startSec?, endSec? }
+  metadata  String?
 
   createdAt DateTime @default(now())
 }

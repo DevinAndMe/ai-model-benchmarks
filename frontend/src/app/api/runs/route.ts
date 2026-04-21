@@ -46,6 +46,18 @@ export async function POST(req: NextRequest) {
   if (!challenge) {
     return NextResponse.json({ error: "Challenge not found" }, { status: 404 });
   }
+  if (challenge.mode === "manual") {
+    return NextResponse.json(
+      { error: "This challenge is manual-only. Use POST /api/runs/manual." },
+      { status: 400 }
+    );
+  }
+  if (!challenge.promptTemplate) {
+    return NextResponse.json(
+      { error: "Challenge has no promptTemplate; cannot run via OpenRouter" },
+      { status: 400 }
+    );
+  }
 
   // Create the run
   const run = await prisma.run.create({

@@ -11,6 +11,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
     include: {
       benchmark: { select: { id: true, title: true, slug: true, color: true } },
       tags: { include: { tag: true } },
+      artifacts: { orderBy: { createdAt: "asc" } },
       runs: {
         include: {
           attempts: { orderBy: { attemptNumber: "asc" } },
@@ -39,6 +40,8 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     data: {
       ...(body.title !== undefined ? { title: body.title } : {}),
       ...(body.description !== undefined ? { description: body.description } : {}),
+      ...(body.details !== undefined ? { details: body.details } : {}),
+      ...(body.mode !== undefined ? { mode: body.mode } : {}),
       ...(body.promptTemplate !== undefined
         ? { promptTemplate: body.promptTemplate, version: { increment: 1 } }
         : {}),
@@ -46,7 +49,10 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       ...(body.maxAttempts !== undefined ? { maxAttempts: body.maxAttempts } : {}),
       ...(body.retryPenaltyPct !== undefined ? { retryPenaltyPct: body.retryPenaltyPct } : {}),
     },
-    include: { tags: { include: { tag: true } } },
+    include: {
+      tags: { include: { tag: true } },
+      artifacts: { orderBy: { createdAt: "asc" } },
+    },
   });
 
   return NextResponse.json(challenge);

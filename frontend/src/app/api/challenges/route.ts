@@ -56,15 +56,28 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "benchmarkId is required" }, { status: 400 });
   }
 
+  const mode: string = body.mode ?? "automatic";
+  if (!["automatic", "manual", "both"].includes(mode)) {
+    return NextResponse.json({ error: "mode must be automatic|manual|both" }, { status: 400 });
+  }
+  if (mode !== "manual" && !body.promptTemplate) {
+    return NextResponse.json(
+      { error: "promptTemplate is required when mode is 'automatic' or 'both'" },
+      { status: 400 }
+    );
+  }
+
   const challenge = await prisma.challenge.create({
     data: {
       title: body.title,
       slug,
       benchmarkId: body.benchmarkId,
       description: body.description,
+      details: body.details ?? null,
       type: body.type ?? "text",
       category: body.category ?? null,
-      promptTemplate: body.promptTemplate,
+      mode,
+      promptTemplate: body.promptTemplate ?? null,
       scoringMethod: body.scoringMethod ?? "numeric",
       maxScore: body.maxScore ?? 100,
       maxAttempts: body.maxAttempts ?? 1,
@@ -82,6 +95,27 @@ export async function POST(req: NextRequest) {
                   return { tagId: tag.id };
                 })
               ),
+            },
+          }
+        : {}),
+      ...(Array.isArray(body.artifacts) && body.artifacts.length
+        ? {
+            artifacts: {
+              create: body.artifacts.map((a: {
+                type: string;
+                url?: string | null;
+                label?: string | null;
+                mimeType?: string | null;
+                sizeBytes?: number | null;
+                metadata?: Record<string, unknown> | null;
+              }) => ({
+                type: a.type,
+                url: a.url ?? null,
+                label: a.label ?? null,
+                mimeType: a.mimeType ?? null,
+                sizeBytes: a.sizeBytes ?? null,
+                metadata: a.metadata ? JSON.stringify(a.metadata) : null,
+              })),
             },
           }
         : {}),

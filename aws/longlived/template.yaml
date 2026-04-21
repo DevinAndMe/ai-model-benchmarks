@@ -1,0 +1,69 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Long-lived infrastructure for the Johanna Benchmarks site.
+  Deploy once, leave running. Currently just a public S3 bucket used
+  to host screenshots and short MP4 clips linked from benchmark results.
+
+Parameters:
+  AssetsBucketName:
+    Type: String
+    Default: johanna-benchmarks-assets
+    Description: Name of the public S3 bucket for benchmark media.
+
+Resources:
+  AssetsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref AssetsBucketName
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: false
+        BlockPublicPolicy: false
+        IgnorePublicAcls: false
+        RestrictPublicBuckets: false
+      # CORS: admin uploads run from localhost during dev, public reads from anywhere.
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins:
+              - "*"
+            AllowedMethods:
+              - GET
+              - PUT
+              - POST
+              - DELETE
+              - HEAD
+            AllowedHeaders:
+              - "*"
+            ExposedHeaders:
+              - ETag
+              - x-amz-version-id
+            MaxAge: 3000
+
+  AssetsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref AssetsBucket
+      PolicyDocument:
+        Statement:
+          - Sid: PublicReadForAllObjects
+            Effect: Allow
+            Principal: "*"
+            Action: s3:GetObject
+            Resource: !Sub "arn:aws:s3:::${AssetsBucket}/*"
+
+Outputs:
+  AssetsBucketName:
+    Description: Name of the public assets bucket.
+    Value: !Ref AssetsBucket
+    Export:
+      Name: !Sub "${AWS::StackName}-AssetsBucketName"
+
+  AssetsBucketArn:
+    Description: ARN of the public assets bucket.
+    Value: !GetAtt AssetsBucket.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-AssetsBucketArn"
+
+  AssetsBucketDomain:
+    Description: Public HTTPS URL prefix for bucket objects.
+    Value: !Sub "https://${AssetsBucket}.s3.amazonaws.com"
