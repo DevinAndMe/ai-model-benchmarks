@@ -42,8 +42,10 @@ model Challenge {
   //   "both"      — either path is allowed
   mode        String   @default("automatic")
 
-  // The prompt template. Required for automatic/both. Use {{variable}} placeholders.
-  promptTemplate String?
+  // The opening user prompt for this challenge. Required for automatic/both. May contain
+  // {{variable}} placeholders (interpolation is TODO). For multi-turn challenges, this is
+  // still just the first user message — subsequent turns live on Turn rows.
+  openingPrompt String?
 
   // Scoring config
   scoringMethod String  @default("numeric") // "numeric" (1-100) | "subjective" (categorical)
@@ -52,9 +54,9 @@ model Challenge {
   // Versioning — bump when the prompt changes so old results stay comparable
   version    Int      @default(1)
 
-  // Follow-up / refinement config
-  maxAttempts       Int @default(1) // how many tries allowed
-  retryPenaltyPct   Int @default(10) // percentage deducted per retry
+  // Multi-turn / refinement config
+  maxTurns          Int @default(1) // max conversation turns (1 = single-shot, no follow-ups)
+  retryPenaltyPct   Int @default(10) // percentage deducted per turn beyond the first
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -106,23 +108,29 @@ model Run {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  attempts  Attempt[]
+  turns     Turn[]
   artifacts Artifact[]
   tags      TagOnRun[]
 }
 
-// ─── Attempt: each try within a run (initial + refinements) ────────────────
+// ─── Turn: one conversation turn within a run (user message + model response) ─
 
-model Attempt {
+model Turn {
   id        String @id @default(cuid())
   runId     String
   run       Run    @relation(fields: [runId], references: [id], onDelete: Cascade)
 
-  attemptNumber Int    // 1-based
-  promptSent    String // the exact prompt sent
-  response      String // raw response text
+  turnNumber  Int    // 1-based. Turn 1 = opening prompt. Turn 2+ = follow-ups.
+  userMessage String // the user message for this turn
+  response    String // the assistant response for this turn
 
-  // Per-attempt metrics
+  // Full chat state after this turn, as JSON-encoded
+  //   [{ role: "system" | "user" | "assistant", content: string }]
+  // Includes this turn's user message AND assistant response, plus all prior turns.
+  // Nullable for legacy rows created before multi-turn support landed.
+  messages String?
+
+  // Per-turn metrics
   inputTokens   Int    @default(0)
   outputTokens  Int    @default(0)
   durationMs    Int?
@@ -130,9 +138,6 @@ model Attempt {
 
   // Raw score before penalties
   rawScore      Float?
-
-  // If this was a refinement, what feedback was given
-  refinementPrompt String?
 
   startedAt   DateTime?
   completedAt DateTime?
@@ -146,11 +151,11 @@ model Attempt {
 model Artifact {
   id          String  @id @default(cuid())
   // An artifact belongs to exactly one of: a run, or a challenge (goal media).
-  // attemptId (when set) further specifies which attempt inside a run it came from.
+  // turnId (when set) further specifies which turn inside a run it came from.
   runId       String?
   run         Run?    @relation(fields: [runId], references: [id], onDelete: Cascade)
-  attemptId   String?
-  attempt     Attempt? @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+  turnId      String?
+  turn        Turn?   @relation(fields: [turnId], references: [id], onDelete: SetNull)
   challengeId String?
   challenge   Challenge? @relation(fields: [challengeId], references: [id], onDelete: Cascade)
 

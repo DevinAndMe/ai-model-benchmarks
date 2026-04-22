@@ -17,11 +17,12 @@ type CompareRun = {
   totalOutputTokens: number;
   totalCostUsd: number;
   challengeVersion: number;
-  attempts: Array<{
+  turns: Array<{
     id: string;
-    attemptNumber: number;
-    promptSent: string;
+    turnNumber: number;
+    userMessage: string;
     response: string;
+    messages: string | null;
     durationMs: number | null;
     artifacts: Array<{
       id: string;
@@ -208,29 +209,74 @@ function SideBySideView({ runs }: { runs: CompareRun[] }) {
             </div>
           )}
 
-          {run.attempts.map((attempt) =>
-            attempt.artifacts.length > 0 ? (
-              <div key={attempt.id} className="p-3 border-b border-zinc-800">
+          {run.turns.map((turn) =>
+            turn.artifacts.length > 0 ? (
+              <div key={turn.id} className="p-3 border-b border-zinc-800">
                 <span className="text-xs text-zinc-500 mb-1 block">
-                  Attempt #{attempt.attemptNumber}
+                  Turn #{turn.turnNumber}
                 </span>
-                {attempt.artifacts.map((a) => (
+                {turn.artifacts.map((a) => (
                   <ArtifactViewer key={a.id} artifact={a as ArtifactDetail} />
                 ))}
               </div>
             ) : null
           )}
 
-          {run.attempts[0] && (
+          {run.turns.length > 0 && (
             <div className="p-3 flex-1">
-              <span className="text-xs text-zinc-500 uppercase mb-1 block">Response</span>
-              <div className="text-sm text-zinc-300 whitespace-pre-wrap max-h-96 overflow-y-auto">
-                {run.attempts[0].response}
-              </div>
+              <TranscriptBlock turns={run.turns} />
             </div>
           )}
         </div>
       ))}
+    </div>
+  );
+}
+
+function TranscriptBlock({ turns }: { turns: CompareRun["turns"] }) {
+  const [expanded, setExpanded] = useState(false);
+  const multiTurn = turns.length > 1;
+  const lastTurn = turns[turns.length - 1];
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-1">
+        <span className="text-xs text-zinc-500 uppercase">
+          {multiTurn && !expanded ? `Final response (turn ${lastTurn.turnNumber})` : "Response"}
+        </span>
+        {multiTurn && (
+          <button
+            type="button"
+            onClick={() => setExpanded((x) => !x)}
+            className="text-xs text-blue-400 hover:text-blue-300"
+          >
+            {expanded ? "Collapse" : `Show full transcript (${turns.length} turns)`}
+          </button>
+        )}
+      </div>
+      {!expanded ? (
+        <div className="text-sm text-zinc-300 whitespace-pre-wrap max-h-96 overflow-y-auto">
+          {lastTurn.response}
+        </div>
+      ) : (
+        <div className="space-y-2 max-h-[32rem] overflow-y-auto">
+          {turns.map((turn) => (
+            <div key={turn.id} className="space-y-1">
+              <div className="text-[10px] uppercase text-zinc-500">
+                Turn {turn.turnNumber}
+              </div>
+              <div className="rounded bg-blue-500/10 border border-blue-500/20 px-2 py-1.5 text-xs text-zinc-100 whitespace-pre-wrap">
+                <span className="text-[10px] uppercase text-zinc-500 block mb-0.5">user</span>
+                {turn.userMessage}
+              </div>
+              <div className="rounded bg-zinc-800/70 border border-zinc-700 px-2 py-1.5 text-xs text-zinc-200 whitespace-pre-wrap">
+                <span className="text-[10px] uppercase text-zinc-500 block mb-0.5">assistant</span>
+                {turn.response}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -269,20 +315,13 @@ function OverlayView({ runs }: { runs: CompareRun[] }) {
             </span>
           </div>
 
-          {[...run.artifacts, ...run.attempts.flatMap((a) => a.artifacts)].map((a) => (
+          {[...run.artifacts, ...run.turns.flatMap((t) => t.artifacts)].map((a) => (
             <div key={a.id} className="mb-4">
               <ArtifactViewer artifact={a as ArtifactDetail} />
             </div>
           ))}
 
-          {run.attempts[0] && (
-            <div>
-              <span className="text-xs text-zinc-500 uppercase mb-1 block">Response</span>
-              <div className="text-sm text-zinc-300 whitespace-pre-wrap">
-                {run.attempts[0].response}
-              </div>
-            </div>
-          )}
+          {run.turns.length > 0 && <TranscriptBlock turns={run.turns} />}
         </div>
       )}
     </div>

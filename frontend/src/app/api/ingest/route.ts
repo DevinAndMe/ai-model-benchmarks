@@ -56,40 +56,44 @@ export async function POST(req: NextRequest) {
       externalId: body.externalId ?? null,
       externalMeta: body.externalMeta ? JSON.stringify(body.externalMeta) : null,
 
-      // Create attempts if provided
-      ...(body.attempts?.length
-        ? {
-            attempts: {
-              create: body.attempts.map(
-                (a: {
-                  attemptNumber: number;
-                  promptSent: string;
-                  response: string;
-                  inputTokens?: number;
-                  outputTokens?: number;
-                  durationMs?: number;
-                  costUsd?: number;
-                  rawScore?: number;
-                  refinementPrompt?: string;
-                  startedAt?: string;
-                  completedAt?: string;
-                }) => ({
-                  attemptNumber: a.attemptNumber,
-                  promptSent: a.promptSent,
-                  response: a.response,
-                  inputTokens: a.inputTokens ?? 0,
-                  outputTokens: a.outputTokens ?? 0,
-                  durationMs: a.durationMs ?? null,
-                  costUsd: a.costUsd ?? 0,
-                  rawScore: a.rawScore ?? null,
-                  refinementPrompt: a.refinementPrompt ?? null,
-                  startedAt: a.startedAt ? new Date(a.startedAt) : null,
-                  completedAt: a.completedAt ? new Date(a.completedAt) : null,
-                })
-              ),
-            },
-          }
-        : {}),
+      // Create turns if provided. Accepts either `turns` (preferred) or the legacy
+      // `attempts` key from older harness clients.
+      ...(() => {
+        const rawTurns = body.turns ?? body.attempts;
+        if (!rawTurns?.length) return {};
+        type TurnInput = {
+          turnNumber?: number;
+          attemptNumber?: number; // legacy alias
+          userMessage?: string;
+          promptSent?: string; // legacy alias
+          response: string;
+          messages?: Array<{ role: "system" | "user" | "assistant"; content: string }>;
+          inputTokens?: number;
+          outputTokens?: number;
+          durationMs?: number;
+          costUsd?: number;
+          rawScore?: number;
+          startedAt?: string;
+          completedAt?: string;
+        };
+        return {
+          turns: {
+            create: (rawTurns as TurnInput[]).map((t) => ({
+              turnNumber: t.turnNumber ?? t.attemptNumber ?? 1,
+              userMessage: t.userMessage ?? t.promptSent ?? "",
+              response: t.response,
+              messages: t.messages ? JSON.stringify(t.messages) : null,
+              inputTokens: t.inputTokens ?? 0,
+              outputTokens: t.outputTokens ?? 0,
+              durationMs: t.durationMs ?? null,
+              costUsd: t.costUsd ?? 0,
+              rawScore: t.rawScore ?? null,
+              startedAt: t.startedAt ? new Date(t.startedAt) : null,
+              completedAt: t.completedAt ? new Date(t.completedAt) : null,
+            })),
+          },
+        };
+      })(),
 
       // Create artifacts if provided
       ...(body.artifacts?.length
@@ -117,7 +121,7 @@ export async function POST(req: NextRequest) {
         : {}),
     },
     include: {
-      attempts: true,
+      turns: true,
       artifacts: true,
     },
   });

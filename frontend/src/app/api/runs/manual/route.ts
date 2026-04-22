@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import type { ChatMessage } from "@/lib/openrouter";
 
 type ArtifactInput = {
   type: string;
@@ -11,17 +12,25 @@ type ArtifactInput = {
   metadata?: Record<string, unknown> | null;
 };
 
+type ManualTurnInput = {
+  userMessage: string;
+  response: string;
+  artifacts?: ArtifactInput[];
+};
+
 // POST /api/runs/manual
 // Body: {
 //   challengeId: string,
 //   model: string,
-//   runDate?: string,        // ISO date of when conversation happened
+//   runDate?: string,
 //   billingMode?: "api" | "subscription",
 //   manualNotes?: string,
 //   finalScore?: number,
 //   scoreLabel?: string,
 //   scoreNotes?: string,
-//   artifacts?: ArtifactInput[]
+//   systemPrompt?: string,                    // prepended to every turn's messages[]
+//   turns?: ManualTurnInput[],                // each pair becomes a Turn row
+//   artifacts?: ArtifactInput[],              // run-level evidence
 // }
 export async function POST(req: NextRequest) {
   const body = await req.json();
@@ -48,7 +57,51 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const artifacts = (body.artifacts ?? []) as ArtifactInput[];
+  const runArtifacts = (body.artifacts ?? []) as ArtifactInput[];
+  const turnInputs = (body.turns ?? []) as ManualTurnInput[];
+  const systemPrompt = typeof body.systemPrompt === "string" && body.systemPrompt.trim()
+    ? body.systemPrompt
+    : null;
+
+  // Build accumulated messages[] for each turn.
+  const systemPrefix: ChatMessage[] = systemPrompt
+    ? [{ role: "system", content: systemPrompt }]
+    : [];
+  const turnsToCreate = turnInputs.map((turn, i) => {
+    const priorPairs: ChatMessage[] = turnInputs.slice(0, i).flatMap((t) => [
+      { role: "user", content: t.userMessage },
+      { role: "assistant", content: t.response },
+    ]);
+    const accumulated: ChatMessage[] = [
+      ...systemPrefix,
+      ...priorPairs,
+      { role: "user", content: turn.userMessage },
+      { role: "assistant", content: turn.response },
+    ];
+    const turnArtifacts = turn.artifacts ?? [];
+    return {
+      turnNumber: i + 1,
+      userMessage: turn.userMessage,
+      response: turn.response,
+      messages: JSON.stringify(accumulated),
+      completedAt: new Date(),
+      ...(turnArtifacts.length
+        ? {
+            artifacts: {
+              create: turnArtifacts.map((a) => ({
+                type: a.type,
+                label: a.label ?? null,
+                url: a.url ?? null,
+                content: a.content ?? null,
+                mimeType: a.mimeType ?? null,
+                sizeBytes: a.sizeBytes ?? null,
+                metadata: a.metadata ? JSON.stringify(a.metadata) : null,
+              })),
+            },
+          }
+        : {}),
+    };
+  });
 
   const run = await prisma.run.create({
     data: {
@@ -64,19 +117,22 @@ export async function POST(req: NextRequest) {
       scoreLabel: body.scoreLabel ?? null,
       scoreNotes: body.scoreNotes ?? null,
       completedAt: new Date(),
-      artifacts: artifacts.length
+      ...(runArtifacts.length
         ? {
-            create: artifacts.map((a) => ({
-              type: a.type,
-              label: a.label ?? null,
-              url: a.url ?? null,
-              content: a.content ?? null,
-              mimeType: a.mimeType ?? null,
-              sizeBytes: a.sizeBytes ?? null,
-              metadata: a.metadata ? JSON.stringify(a.metadata) : null,
-            })),
+            artifacts: {
+              create: runArtifacts.map((a) => ({
+                type: a.type,
+                label: a.label ?? null,
+                url: a.url ?? null,
+                content: a.content ?? null,
+                mimeType: a.mimeType ?? null,
+                sizeBytes: a.sizeBytes ?? null,
+                metadata: a.metadata ? JSON.stringify(a.metadata) : null,
+              })),
+            },
           }
-        : undefined,
+        : {}),
+      ...(turnsToCreate.length ? { turns: { create: turnsToCreate } } : {}),
     },
     include: {
       challenge: {
@@ -88,6 +144,7 @@ export async function POST(req: NextRequest) {
           benchmark: { select: { id: true, title: true, slug: true, color: true } },
         },
       },
+      turns: { include: { artifacts: true } },
       artifacts: true,
     },
   });

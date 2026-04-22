@@ -10,9 +10,9 @@ export async function GET(_req: NextRequest, { params }: Params) {
     where: { id },
     include: {
       challenge: { select: { title: true, slug: true, type: true, scoringMethod: true } },
-      attempts: {
+      turns: {
         include: { artifacts: true },
-        orderBy: { attemptNumber: "asc" },
+        orderBy: { turnNumber: "asc" },
       },
       artifacts: true,
       tags: { include: { tag: true } },
@@ -40,7 +40,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     },
     include: {
       challenge: { select: { title: true, slug: true, type: true, scoringMethod: true } },
-      attempts: { include: { artifacts: true } },
+      turns: { include: { artifacts: true } },
       artifacts: true,
       tags: { include: { tag: true } },
     },

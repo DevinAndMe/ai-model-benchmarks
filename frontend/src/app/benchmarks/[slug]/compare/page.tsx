@@ -37,11 +37,12 @@ export default async function ComparePage({
     totalOutputTokens: number;
     totalCostUsd: number;
     challengeVersion: number;
-    attempts: Array<{
+    turns: Array<{
       id: string;
-      attemptNumber: number;
-      promptSent: string;
+      turnNumber: number;
+      userMessage: string;
       response: string;
+      messages: string | null;
       durationMs: number | null;
       artifacts: Array<{
         id: string;
@@ -72,9 +73,9 @@ export default async function ComparePage({
       runs = await prisma.run.findMany({
         where: { challengeId: challenge.id, status: "completed" },
         include: {
-          attempts: {
+          turns: {
             include: { artifacts: true },
-            orderBy: { attemptNumber: "asc" },
+            orderBy: { turnNumber: "asc" },
           },
           artifacts: true,
         },
@@ -88,9 +89,9 @@ export default async function ComparePage({
     runs = await prisma.run.findMany({
       where: { id: { in: runIds } },
       include: {
-        attempts: {
+        turns: {
           include: { artifacts: true },
-          orderBy: { attemptNumber: "asc" },
+          orderBy: { turnNumber: "asc" },
         },
         artifacts: true,
       },

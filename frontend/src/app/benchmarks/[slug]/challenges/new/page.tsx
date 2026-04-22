@@ -52,7 +52,7 @@ export default function NewChallengePage() {
       .map((t) => t.trim())
       .filter(Boolean);
 
-    const promptTemplate = (form.get("promptTemplate") as string) || "";
+    const openingPrompt = (form.get("openingPrompt") as string) || "";
 
     const body = {
       title: form.get("title"),
@@ -61,10 +61,10 @@ export default function NewChallengePage() {
       mode,
       type: form.get("type"),
       category: form.get("category") || null,
-      promptTemplate: mode === "manual" ? null : promptTemplate,
+      openingPrompt: mode === "manual" ? null : openingPrompt,
       scoringMethod: form.get("scoringMethod"),
       maxScore: Number(form.get("maxScore")) || 100,
-      maxAttempts: Number(form.get("maxAttempts")) || 1,
+      maxTurns: Number(form.get("maxTurns")) || 1,
       retryPenaltyPct: Number(form.get("retryPenaltyPct")) || 10,
       benchmarkId,
       tags,
@@ -155,19 +155,25 @@ export default function NewChallengePage() {
 
         {mode !== "manual" && (
           <Field
-            label="Prompt Template"
-            name="promptTemplate"
+            label="Opening prompt"
+            name="openingPrompt"
             required
             multiline
             rows={6}
-            placeholder="The exact prompt sent to models. Use {{variable}} for dynamic parts."
+            placeholder="The first user message sent to the model. For multi-turn challenges this is just the opener — follow-up turns are captured per run."
           />
         )}
 
         <div className="grid grid-cols-3 gap-4">
-          <Field label="Max Score" name="maxScore" type="number" defaultValue="100" />
-          <Field label="Max Attempts" name="maxAttempts" type="number" defaultValue="1" />
-          <Field label="Retry Penalty %" name="retryPenaltyPct" type="number" defaultValue="10" />
+          <Field label="Max score" name="maxScore" type="number" defaultValue="100" />
+          <Field
+            label="Max turns"
+            name="maxTurns"
+            type="number"
+            defaultValue="1"
+            placeholder="1 = single-shot"
+          />
+          <Field label="Retry penalty %" name="retryPenaltyPct" type="number" defaultValue="10" />
         </div>
 
         <Field label="Tags" name="tags" placeholder="Comma-separated: creative, writing, gpt" />

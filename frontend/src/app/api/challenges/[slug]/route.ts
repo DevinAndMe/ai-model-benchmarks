@@ -14,7 +14,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
       artifacts: { orderBy: { createdAt: "asc" } },
       runs: {
         include: {
-          attempts: { orderBy: { attemptNumber: "asc" } },
+          turns: { orderBy: { turnNumber: "asc" } },
           artifacts: true,
           tags: { include: { tag: true } },
         },
@@ -42,11 +42,11 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       ...(body.description !== undefined ? { description: body.description } : {}),
       ...(body.details !== undefined ? { details: body.details } : {}),
       ...(body.mode !== undefined ? { mode: body.mode } : {}),
-      ...(body.promptTemplate !== undefined
-        ? { promptTemplate: body.promptTemplate, version: { increment: 1 } }
+      ...(body.openingPrompt !== undefined
+        ? { openingPrompt: body.openingPrompt, version: { increment: 1 } }
         : {}),
       ...(body.category !== undefined ? { category: body.category } : {}),
-      ...(body.maxAttempts !== undefined ? { maxAttempts: body.maxAttempts } : {}),
+      ...(body.maxTurns !== undefined ? { maxTurns: body.maxTurns } : {}),
       ...(body.retryPenaltyPct !== undefined ? { retryPenaltyPct: body.retryPenaltyPct } : {}),
     },
     include: {

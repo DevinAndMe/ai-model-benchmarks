@@ -6,6 +6,7 @@ import { ModelBadge } from "@/components/ModelBadge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ArtifactViewer } from "@/components/ArtifactViewer";
 import { ScoreForm } from "./ScoreForm";
+import { TurnsSection } from "./TurnsSection";
 
 export const dynamic = "force-dynamic";
 
@@ -23,9 +24,9 @@ export default async function RunDetailPage({
           benchmark: { select: { id: true, title: true, slug: true, color: true } },
         },
       },
-      attempts: {
+      turns: {
         include: { artifacts: true },
-        orderBy: { attemptNumber: "asc" },
+        orderBy: { turnNumber: "asc" },
       },
       artifacts: true,
       tags: { include: { tag: true } },
@@ -108,82 +109,12 @@ export default async function RunDetailPage({
         </section>
       )}
 
-      {/* Attempts */}
+      {/* Turns */}
       <section>
         <h2 className="text-lg font-semibold mb-4">
-          Attempts ({run.attempts.length})
+          Turns ({run.turns.length})
         </h2>
-        <div className="space-y-6">
-          {run.attempts.map((attempt) => (
-            <div
-              key={attempt.id}
-              className="rounded-lg border border-zinc-800 bg-zinc-900/50 overflow-hidden"
-            >
-              <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-2 bg-zinc-900">
-                <div className="flex items-center gap-3">
-                  <span className="text-sm font-semibold">
-                    Attempt #{attempt.attemptNumber}
-                  </span>
-                  {attempt.rawScore !== null && (
-                    <span className="text-xs text-zinc-400">
-                      Raw score: {attempt.rawScore}
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-center gap-3 text-xs text-zinc-500">
-                  <span>{attempt.inputTokens + attempt.outputTokens} tokens</span>
-                  {attempt.durationMs && (
-                    <span>{(attempt.durationMs / 1000).toFixed(1)}s</span>
-                  )}
-                </div>
-              </div>
-
-              {attempt.refinementPrompt && (
-                <div className="border-b border-zinc-800 px-4 py-2 bg-amber-500/5">
-                  <span className="text-xs font-medium text-amber-400">
-                    Refinement prompt:
-                  </span>
-                  <p className="text-sm text-zinc-300 mt-1">
-                    {attempt.refinementPrompt}
-                  </p>
-                </div>
-              )}
-
-              <div className="px-4 py-3">
-                <div className="mb-2">
-                  <span className="text-xs font-medium text-zinc-500 uppercase">
-                    Prompt Sent
-                  </span>
-                  <pre className="mt-1 text-sm text-zinc-400 whitespace-pre-wrap max-h-40 overflow-y-auto">
-                    {attempt.promptSent}
-                  </pre>
-                </div>
-
-                <div>
-                  <span className="text-xs font-medium text-zinc-500 uppercase">
-                    Response
-                  </span>
-                  <div className="mt-1 text-sm text-zinc-300 whitespace-pre-wrap max-h-96 overflow-y-auto">
-                    {attempt.response}
-                  </div>
-                </div>
-              </div>
-
-              {attempt.artifacts.length > 0 && (
-                <div className="border-t border-zinc-800 px-4 py-3">
-                  <span className="text-xs font-medium text-zinc-500 uppercase mb-2 block">
-                    Artifacts
-                  </span>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {attempt.artifacts.map((artifact) => (
-                      <ArtifactViewer key={artifact.id} artifact={artifact} />
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+        <TurnsSection turns={run.turns} />
       </section>
     </div>
   );

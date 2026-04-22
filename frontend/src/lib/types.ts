@@ -27,11 +27,11 @@ export type ChallengeWithRuns = {
   description: string;
   type: ChallengeType;
   category: string | null;
-  promptTemplate: string;
+  openingPrompt: string;
   scoringMethod: ScoringMethod;
   maxScore: number;
   version: number;
-  maxAttempts: number;
+  maxTurns: number;
   retryPenaltyPct: number;
   createdAt: string;
   updatedAt: string;
@@ -62,22 +62,25 @@ export type RunDetail = RunSummary & {
   scoreNotes: string | null;
   externalId: string | null;
   externalMeta: string | null;
-  attempts: AttemptDetail[];
+  turns: TurnDetail[];
   artifacts: ArtifactDetail[];
   tags: { tag: { id: string; name: string; color: string | null } }[];
 };
 
-export type AttemptDetail = {
+export type ChatRole = "system" | "user" | "assistant";
+export type ChatMessage = { role: ChatRole; content: string };
+
+export type TurnDetail = {
   id: string;
-  attemptNumber: number;
-  promptSent: string;
+  turnNumber: number;
+  userMessage: string;
   response: string;
+  messages: string | null; // JSON-encoded ChatMessage[]
   inputTokens: number;
   outputTokens: number;
   durationMs: number | null;
   costUsd: number;
   rawScore: number | null;
-  refinementPrompt: string | null;
   startedAt: string | null;
   completedAt: string | null;
   artifacts: ArtifactDetail[];

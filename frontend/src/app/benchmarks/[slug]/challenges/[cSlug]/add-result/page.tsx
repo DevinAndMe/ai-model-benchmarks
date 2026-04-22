@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { MediaPicker, toArtifact, type MediaItem } from "@/components/MediaPicker";
+import { TurnEditor, emptyTurn, type ManualTurn } from "@/components/TurnEditor";
 import { isAdminMode } from "@/lib/adminMode";
 
 const BILLING_MODES = [
@@ -24,16 +25,25 @@ export default function AddManualResultPage() {
     id: string;
     title: string;
     mode: string;
+    openingPrompt?: string | null;
   } | null>(null);
   const [billingMode, setBillingMode] = useState<BillingMode>("subscription");
   const [runDate, setRunDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [media, setMedia] = useState<MediaItem[]>([]);
+  const [turns, setTurns] = useState<ManualTurn[]>([]);
+  const [systemPrompt, setSystemPrompt] = useState<string>("");
+  const [showSystemPrompt, setShowSystemPrompt] = useState(false);
 
   useEffect(() => {
     fetch(`/api/challenges/${cSlug}`)
       .then((r) => r.json())
       .then((data) =>
-        setChallenge({ id: data.id, title: data.title, mode: data.mode ?? "automatic" })
+        setChallenge({
+          id: data.id,
+          title: data.title,
+          mode: data.mode ?? "automatic",
+          openingPrompt: data.openingPrompt ?? null,
+        })
       )
       .catch(() => setError("Failed to load challenge"));
   }, [cSlug]);
@@ -46,13 +56,37 @@ export default function AddManualResultPage() {
     );
   }
 
+  function prefillFromOpeningPrompt() {
+    if (!challenge?.openingPrompt) return;
+    if (turns.length === 0) {
+      setTurns([{ userMessage: challenge.openingPrompt, response: "", media: [] }]);
+    } else {
+      setTurns(
+        turns.map((t, i) =>
+          i === 0 && !t.userMessage ? { ...t, userMessage: challenge.openingPrompt! } : t
+        )
+      );
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!challenge) return;
-    if (media.length === 0) {
-      setError("Add at least one piece of media (upload or YouTube link).");
+
+    const filledTurns = turns.filter(
+      (t) => t.userMessage.trim() || t.response.trim() || t.media.length > 0
+    );
+    if (filledTurns.length === 0 && media.length === 0) {
+      setError("Add at least one turn or a piece of session evidence (media).");
       return;
     }
+    for (const t of filledTurns) {
+      if (!t.userMessage.trim() || !t.response.trim()) {
+        setError("Each turn needs both a user message and an assistant response.");
+        return;
+      }
+    }
+
     setSaving(true);
     setError(null);
 
@@ -65,6 +99,12 @@ export default function AddManualResultPage() {
       manualNotes: form.get("manualNotes") || null,
       scoreLabel: form.get("scoreLabel") || null,
       finalScore: form.get("finalScore") ? Number(form.get("finalScore")) : null,
+      systemPrompt: systemPrompt.trim() || null,
+      turns: filledTurns.map((t) => ({
+        userMessage: t.userMessage,
+        response: t.response,
+        artifacts: t.media.map(toArtifact),
+      })),
       artifacts: media.map(toArtifact),
     };
 
@@ -87,7 +127,7 @@ export default function AddManualResultPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 py-8">
+    <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-8">
       <div className="mb-6">
         <div className="text-sm text-zinc-500 mb-1">Manual result</div>
         <h1 className="text-3xl font-bold">{challenge?.title ?? "…"}</h1>
@@ -142,12 +182,61 @@ export default function AddManualResultPage() {
           </div>
         </div>
 
+        <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-sm font-medium text-zinc-200">Conversation</div>
+              <div className="text-xs text-zinc-500 mt-0.5">
+                Record the exchange turn by turn. Leave empty if you’re only uploading evidence media.
+              </div>
+            </div>
+            {challenge?.openingPrompt && (
+              <button
+                type="button"
+                onClick={prefillFromOpeningPrompt}
+                className="text-xs text-blue-400 hover:text-blue-300"
+              >
+                Prefill turn 1 with opening prompt
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowSystemPrompt((x) => !x)}
+            className="text-xs text-zinc-400 hover:text-zinc-200"
+          >
+            {showSystemPrompt ? "Hide" : "Add"} system prompt (optional)
+          </button>
+          {showSystemPrompt && (
+            <textarea
+              rows={3}
+              value={systemPrompt}
+              onChange={(e) => setSystemPrompt(e.target.value)}
+              placeholder='E.g. "You are a senior engineer…". Included as role:system in every turn’s stored messages[].'
+              className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-2.5 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none"
+            />
+          )}
+
+          <TurnEditor turns={turns} onChange={setTurns} uploadPrefix={`runs/${cSlug}`} />
+
+          {turns.length === 0 && (
+            <button
+              type="button"
+              onClick={() => setTurns([emptyTurn()])}
+              className="inline-flex items-center gap-1.5 rounded-md bg-blue-600/80 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-600"
+            >
+              Start conversation
+            </button>
+          )}
+        </div>
+
         <Field
-          label="Notes"
+          label="Session notes (free-text)"
           name="manualNotes"
           multiline
-          rows={6}
-          placeholder="What you asked, how the model did, what went well or poorly. This is the long-form description of the session."
+          rows={4}
+          placeholder="Higher-level observations about the session — pacing, how it compared, any quirks. The turn-by-turn log above is the structured record."
         />
 
         <div className="grid grid-cols-2 gap-4">
@@ -168,8 +257,8 @@ export default function AddManualResultPage() {
           items={media}
           onChange={setMedia}
           uploadPrefix={`runs/${cSlug}`}
-          title="Evidence"
-          hint="Screenshots, recordings, or YouTube clips of the session. At least one required."
+          title="Session evidence (run-level)"
+          hint="Screenshots, full-session recordings, or YouTube clips not tied to a specific turn."
         />
 
         <button

@@ -83,10 +83,10 @@ async function main() {
         "Write a compelling short story (300-500 words) with a surprising twist ending. Tests creative writing, narrative structure, and ability to subvert expectations.",
       type: "text",
       category: "creative-writing",
-      promptTemplate:
+      openingPrompt:
         "Write a short story (300-500 words) about a lighthouse keeper who discovers something unexpected. The story must have a twist ending that recontextualizes the entire narrative. Focus on atmosphere, character voice, and pacing.",
       scoringMethod: "subjective",
-      maxAttempts: 2,
+      maxTurns: 2,
       retryPenaltyPct: 15,
       tags: {
         create: [{ tagId: tags[0].id }],
@@ -105,10 +105,10 @@ async function main() {
         "Write a Shakespearean sonnet with proper meter and rhyme scheme. Tests poetic form, language mastery, and emotional resonance.",
       type: "text",
       category: "creative-writing",
-      promptTemplate:
+      openingPrompt:
         "Write a Shakespearean sonnet (14 lines, iambic pentameter, ABAB CDCD EFEF GG rhyme scheme) about the passage of time. The volta should appear in the final couplet. Prioritize natural language over forced rhymes.",
       scoringMethod: "subjective",
-      maxAttempts: 2,
+      maxTurns: 2,
       retryPenaltyPct: 15,
       tags: {
         create: [{ tagId: tags[0].id }],
@@ -127,11 +127,11 @@ async function main() {
         "Classic logic puzzle: farmer, fox, chicken, grain. Tests step-by-step reasoning and constraint satisfaction.",
       type: "text",
       category: "logic",
-      promptTemplate:
+      openingPrompt:
         "A farmer needs to cross a river with a fox, a chicken, and a bag of grain. The boat can only carry the farmer and one item at a time. If left alone, the fox will eat the chicken, and the chicken will eat the grain. Describe the exact steps to get everyone across safely. Show your reasoning.",
       scoringMethod: "numeric",
       maxScore: 100,
-      maxAttempts: 1,
+      maxTurns: 1,
       tags: {
         create: [{ tagId: tags[1].id }],
       },
@@ -149,11 +149,11 @@ async function main() {
         "Evaluate a chain of syllogisms for validity. Tests formal logic and deductive reasoning.",
       type: "text",
       category: "logic",
-      promptTemplate:
+      openingPrompt:
         "Evaluate whether the following conclusion is valid given the premises:\n\n1. All mammals are warm-blooded.\n2. All whales are mammals.\n3. Some sea creatures are whales.\n4. All warm-blooded animals need oxygen.\n\nConclusion: Some sea creatures need oxygen.\n\nProvide a step-by-step logical derivation. Identify any hidden assumptions.",
       scoringMethod: "numeric",
       maxScore: 100,
-      maxAttempts: 1,
+      maxTurns: 1,
       tags: {
         create: [{ tagId: tags[1].id }],
       },
@@ -171,10 +171,10 @@ async function main() {
         "Generate a photorealistic sunset landscape image. Tests image generation quality, lighting, composition, and realism.",
       type: "image",
       category: "visual",
-      promptTemplate:
+      openingPrompt:
         "Generate a photorealistic image of a dramatic sunset over a mountain lake, with pine trees silhouetted in the foreground and clouds painted in shades of orange, purple, and gold. The lake should have a mirror-like reflection.",
       scoringMethod: "subjective",
-      maxAttempts: 3,
+      maxTurns: 3,
       retryPenaltyPct: 10,
       tags: {
         create: [{ tagId: tags[2].id }, { tagId: tags[5].id }],
@@ -193,11 +193,11 @@ async function main() {
         "Generate a complete, working React todo app component. Tests code generation quality, correctness, and UI/UX sensibility.",
       type: "code",
       category: "code",
-      promptTemplate:
+      openingPrompt:
         "Create a complete React todo app component using TypeScript and Tailwind CSS. It should support: adding todos, marking them complete, deleting them, and filtering by status (all/active/completed). Include proper types and make it look polished. Output the complete code in a single file.",
       scoringMethod: "numeric",
       maxScore: 100,
-      maxAttempts: 2,
+      maxTurns: 2,
       retryPenaltyPct: 20,
       tags: {
         create: [{ tagId: tags[3].id }],

@@ -24,14 +24,14 @@ export function numericToSubjective(score: number): SubjectiveLabel {
   return "very bad";
 }
 
-// Calculate final score with retry penalties
+// Calculate final score with retry penalties — one penalty step per turn beyond the first.
 export function calculateFinalScore(
   rawScore: number,
-  attemptNumber: number,
+  turnNumber: number,
   retryPenaltyPct: number
 ): number {
-  if (attemptNumber <= 1) return rawScore;
-  const penalty = (attemptNumber - 1) * retryPenaltyPct;
+  if (turnNumber <= 1) return rawScore;
+  const penalty = (turnNumber - 1) * retryPenaltyPct;
   return Math.max(0, rawScore * (1 - penalty / 100));
 }
 

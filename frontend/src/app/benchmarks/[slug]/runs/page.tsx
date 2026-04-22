@@ -25,7 +25,7 @@ export default async function RunsPage({
     orderBy: { createdAt: "desc" },
     include: {
       challenge: { select: { title: true, slug: true, type: true } },
-      _count: { select: { attempts: true, artifacts: true } },
+      _count: { select: { turns: true, artifacts: true } },
     },
   });
 
@@ -54,7 +54,7 @@ export default async function RunsPage({
                 <th className="pb-3 pr-4 font-medium">Score</th>
                 <th className="pb-3 pr-4 font-medium">Duration</th>
                 <th className="pb-3 pr-4 font-medium">Tokens</th>
-                <th className="pb-3 pr-4 font-medium">Attempts</th>
+                <th className="pb-3 pr-4 font-medium">Turns</th>
                 <th className="pb-3 font-medium">Date</th>
               </tr>
             </thead>
@@ -87,7 +87,7 @@ export default async function RunsPage({
                   <td className="py-3 pr-4 text-zinc-400">
                     {(run.totalInputTokens + run.totalOutputTokens).toLocaleString()}
                   </td>
-                  <td className="py-3 pr-4 text-zinc-400">{run._count.attempts}</td>
+                  <td className="py-3 pr-4 text-zinc-400">{run._count.turns}</td>
                   <td className="py-3 text-zinc-500">
                     <Link href={`/benchmarks/${slug}/runs/${run.id}`} className="hover:text-zinc-300">
                       {new Date(run.createdAt).toLocaleDateString()}

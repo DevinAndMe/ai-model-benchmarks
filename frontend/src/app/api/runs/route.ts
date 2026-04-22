@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
       },
       artifacts: true,
       tags: { include: { tag: true } },
-      _count: { select: { attempts: true } },
+      _count: { select: { turns: true } },
     },
     orderBy: { createdAt: "desc" },
     take: 100,
@@ -53,9 +53,9 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
-  if (!challenge.promptTemplate) {
+  if (!challenge.openingPrompt) {
     return NextResponse.json(
-      { error: "Challenge has no promptTemplate; cannot run via OpenRouter" },
+      { error: "Challenge has no openingPrompt; cannot run via OpenRouter" },
       { status: 400 }
     );
   }
@@ -71,9 +71,9 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  // Execute the first attempt
+  // Execute the first turn
   try {
-    const prompt = challenge.promptTemplate; // TODO: support {{variable}} interpolation
+    const openingPrompt = challenge.openingPrompt; // TODO: support {{variable}} interpolation
 
     // For image/video/tts challenges, request the matching output modality.
     // OpenRouter forwards `modalities` to the provider for image-capable models.
@@ -86,19 +86,25 @@ export async function POST(req: NextRequest) {
 
     const result = await runModel({
       model,
-      prompt,
+      prompt: openingPrompt,
       temperature: temperature ?? 0.7,
       maxTokens: maxTokens ?? 4096,
       modalities,
     });
 
-    // Create the attempt
-    const attempt = await prisma.attempt.create({
+    // Full chat state after this turn. Refinement turns reload this and append.
+    const messagesAfterTurn = [
+      { role: "user" as const, content: openingPrompt },
+      { role: "assistant" as const, content: result.response },
+    ];
+
+    const turn = await prisma.turn.create({
       data: {
         runId: run.id,
-        attemptNumber: 1,
-        promptSent: prompt,
+        turnNumber: 1,
+        userMessage: openingPrompt,
         response: result.response,
+        messages: JSON.stringify(messagesAfterTurn),
         inputTokens: result.inputTokens,
         outputTokens: result.outputTokens,
         durationMs: result.durationMs,
@@ -109,19 +115,19 @@ export async function POST(req: NextRequest) {
     });
 
     // Persist any images returned by the model. Uploaded to S3 and linked as
-    // artifacts on both the run and this attempt.
+    // artifacts on both the run and this turn.
     if (result.images.length > 0) {
       for (let i = 0; i < result.images.length; i++) {
         try {
           const stored = await storeGeneratedImage(
             result.images[i].source,
             `runs/${run.id}`,
-            `image-${attempt.attemptNumber}-${i + 1}`
+            `image-${turn.turnNumber}-${i + 1}`
           );
           await prisma.artifact.create({
             data: {
               runId: run.id,
-              attemptId: attempt.id,
+              turnId: turn.id,
               type: "image",
               url: stored.publicUrl,
               mimeType: stored.mimeType,
@@ -134,7 +140,7 @@ export async function POST(req: NextRequest) {
           await prisma.artifact.create({
             data: {
               runId: run.id,
-              attemptId: attempt.id,
+              turnId: turn.id,
               type: "text",
               label: "Image upload failed",
               content:
@@ -159,7 +165,7 @@ export async function POST(req: NextRequest) {
       },
       include: {
         challenge: { select: { title: true, slug: true, type: true, scoringMethod: true } },
-        attempts: { include: { artifacts: true } },
+        turns: { include: { artifacts: true } },
         artifacts: true,
         tags: { include: { tag: true } },
       },

@@ -1,21 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { runModel } from "@/lib/openrouter";
+import { runModel, type ChatMessage } from "@/lib/openrouter";
 import { storeGeneratedImage } from "@/lib/s3";
-import { calculateFinalScore } from "@/lib/scoring";
 
 type Params = { params: Promise<{ id: string }> };
 
-// POST /api/runs/:id/refine — submit a follow-up prompt for refinement
+// POST /api/runs/:id/refine — submit a follow-up user message for the next turn
 export async function POST(req: NextRequest, { params }: Params) {
   const { id } = await params;
   const { refinementPrompt, temperature, maxTokens } = await req.json();
+
+  if (typeof refinementPrompt !== "string" || !refinementPrompt.trim()) {
+    return NextResponse.json(
+      { error: "refinementPrompt is required" },
+      { status: 400 }
+    );
+  }
 
   const run = await prisma.run.findUnique({
     where: { id },
     include: {
       challenge: true,
-      attempts: { orderBy: { attemptNumber: "desc" }, take: 1 },
+      turns: { orderBy: { turnNumber: "desc" }, take: 1 },
     },
   });
 
@@ -23,18 +29,44 @@ export async function POST(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Run not found" }, { status: 404 });
   }
 
-  const currentAttemptCount = await prisma.attempt.count({ where: { runId: id } });
+  const currentTurnCount = await prisma.turn.count({ where: { runId: id } });
 
-  if (currentAttemptCount >= run.challenge.maxAttempts) {
+  if (currentTurnCount >= run.challenge.maxTurns) {
     return NextResponse.json(
-      { error: `Max attempts (${run.challenge.maxAttempts}) reached` },
+      { error: `Max turns (${run.challenge.maxTurns}) reached` },
       { status: 400 }
     );
   }
 
-  const lastAttempt = run.attempts[0];
-  // Build the refinement prompt: original response + feedback
-  const fullPrompt = `Previous response:\n${lastAttempt.response}\n\nFeedback/refinement request:\n${refinementPrompt}`;
+  const lastTurn = run.turns[0];
+  if (!lastTurn) {
+    return NextResponse.json(
+      { error: "Cannot refine a run with no prior turns" },
+      { status: 400 }
+    );
+  }
+
+  // Reconstruct history from the last turn's messages. Fall back to synthesizing
+  // from userMessage/response for legacy rows that pre-date the messages column.
+  let history: ChatMessage[];
+  if (lastTurn.messages) {
+    try {
+      history = JSON.parse(lastTurn.messages) as ChatMessage[];
+    } catch {
+      history = [
+        { role: "user", content: lastTurn.userMessage },
+        { role: "assistant", content: lastTurn.response },
+      ];
+    }
+  } else {
+    history = [
+      { role: "user", content: lastTurn.userMessage },
+      { role: "assistant", content: lastTurn.response },
+    ];
+  }
+
+  const nextUserMessage: ChatMessage = { role: "user", content: refinementPrompt };
+  const messagesToSend: ChatMessage[] = [...history, nextUserMessage];
 
   try {
     const modalities: Array<"text" | "image" | "audio"> | undefined =
@@ -46,19 +78,24 @@ export async function POST(req: NextRequest, { params }: Params) {
 
     const result = await runModel({
       model: run.model,
-      prompt: fullPrompt,
+      messages: messagesToSend,
       temperature: temperature ?? 0.7,
       maxTokens: maxTokens ?? 4096,
       modalities,
     });
 
-    const attempt = await prisma.attempt.create({
+    const messagesAfterTurn: ChatMessage[] = [
+      ...messagesToSend,
+      { role: "assistant", content: result.response },
+    ];
+
+    const turn = await prisma.turn.create({
       data: {
         runId: id,
-        attemptNumber: currentAttemptCount + 1,
-        promptSent: fullPrompt,
+        turnNumber: currentTurnCount + 1,
+        userMessage: refinementPrompt,
         response: result.response,
-        refinementPrompt,
+        messages: JSON.stringify(messagesAfterTurn),
         inputTokens: result.inputTokens,
         outputTokens: result.outputTokens,
         durationMs: result.durationMs,
@@ -73,12 +110,12 @@ export async function POST(req: NextRequest, { params }: Params) {
         const stored = await storeGeneratedImage(
           result.images[i].source,
           `runs/${id}`,
-          `image-${attempt.attemptNumber}-${i + 1}`
+          `image-${turn.turnNumber}-${i + 1}`
         );
         await prisma.artifact.create({
           data: {
             runId: id,
-            attemptId: attempt.id,
+            turnId: turn.id,
             type: "image",
             url: stored.publicUrl,
             mimeType: stored.mimeType,
@@ -90,7 +127,7 @@ export async function POST(req: NextRequest, { params }: Params) {
         await prisma.artifact.create({
           data: {
             runId: id,
-            attemptId: attempt.id,
+            turnId: turn.id,
             type: "text",
             label: "Image upload failed",
             content:
@@ -100,20 +137,17 @@ export async function POST(req: NextRequest, { params }: Params) {
       }
     }
 
-    // Update aggregated run metrics
     await prisma.run.update({
       where: { id },
       data: {
         totalInputTokens: { increment: result.inputTokens },
         totalOutputTokens: { increment: result.outputTokens },
         totalCostUsd: { increment: result.costUsd },
-        durationMs: {
-          increment: result.durationMs,
-        },
+        durationMs: { increment: result.durationMs },
       },
     });
 
-    return NextResponse.json(attempt, { status: 201 });
+    return NextResponse.json(turn, { status: 201 });
   } catch (error) {
     return NextResponse.json(
       { error: "Refinement failed", details: error instanceof Error ? error.message : "Unknown" },

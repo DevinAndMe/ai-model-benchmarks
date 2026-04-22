@@ -10,10 +10,18 @@ const openrouter = new OpenAI({
   },
 });
 
+export type ChatRole = "system" | "user" | "assistant";
+export type ChatMessage = { role: ChatRole; content: string };
+
+// Two calling styles are supported:
+//   1. Single-prompt convenience: pass `prompt` (+ optional `systemPrompt`).
+//   2. Multi-turn: pass a prebuilt `messages[]`. When present, `prompt` /
+//      `systemPrompt` are ignored.
 export type RunModelParams = {
   model: string;
-  prompt: string;
+  prompt?: string;
   systemPrompt?: string;
+  messages?: ChatMessage[];
   maxTokens?: number;
   temperature?: number;
   /** Requested output modalities — pass ["image","text"] for image gen. */
@@ -61,11 +69,19 @@ function extractImages(message: unknown): InlineImage[] {
 export async function runModel(params: RunModelParams): Promise<RunModelResult> {
   const start = Date.now();
 
-  const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [];
-  if (params.systemPrompt) {
-    messages.push({ role: "system", content: params.systemPrompt });
+  let messages: OpenAI.Chat.ChatCompletionMessageParam[];
+  if (params.messages && params.messages.length > 0) {
+    messages = params.messages as OpenAI.Chat.ChatCompletionMessageParam[];
+  } else {
+    if (typeof params.prompt !== "string") {
+      throw new Error("runModel: must provide either `messages` or `prompt`");
+    }
+    messages = [];
+    if (params.systemPrompt) {
+      messages.push({ role: "system", content: params.systemPrompt });
+    }
+    messages.push({ role: "user", content: params.prompt });
   }
-  messages.push({ role: "user", content: params.prompt });
 
   // `modalities` isn't part of the core OpenAI chat schema but OpenRouter passes
   // extra fields through. Cast to a widened type to include it.

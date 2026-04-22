@@ -25,7 +25,7 @@ export default async function ChallengeDetailPage({
       artifacts: { orderBy: { createdAt: "asc" } },
       runs: {
         include: {
-          attempts: { select: { id: true, attemptNumber: true, rawScore: true } },
+          turns: { select: { id: true, turnNumber: true, rawScore: true } },
           artifacts: { take: 1, select: { id: true, type: true } },
         },
         orderBy: { createdAt: "desc" },
@@ -122,12 +122,12 @@ export default async function ChallengeDetailPage({
         </section>
       )}
 
-      {/* Prompt Template */}
-      {challenge.promptTemplate && (
+      {/* Opening prompt */}
+      {challenge.openingPrompt && (
         <section className="mb-8">
-          <h2 className="text-lg font-semibold mb-2">Prompt Template</h2>
+          <h2 className="text-lg font-semibold mb-2">Opening prompt</h2>
           <pre className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 text-sm text-zinc-300 whitespace-pre-wrap overflow-x-auto">
-            {challenge.promptTemplate}
+            {challenge.openingPrompt}
           </pre>
         </section>
       )}
@@ -135,15 +135,15 @@ export default async function ChallengeDetailPage({
       {/* Config */}
       <div className="grid grid-cols-3 gap-4 mb-8">
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
-          <span className="text-xs text-zinc-500">Max Attempts</span>
-          <div className="text-lg font-bold">{challenge.maxAttempts}</div>
+          <span className="text-xs text-zinc-500">Max turns</span>
+          <div className="text-lg font-bold">{challenge.maxTurns}</div>
         </div>
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
-          <span className="text-xs text-zinc-500">Retry Penalty</span>
+          <span className="text-xs text-zinc-500">Retry penalty</span>
           <div className="text-lg font-bold">{challenge.retryPenaltyPct}%</div>
         </div>
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
-          <span className="text-xs text-zinc-500">Total Runs</span>
+          <span className="text-xs text-zinc-500">Total runs</span>
           <div className="text-lg font-bold">{challenge.runs.length}</div>
         </div>
       </div>
@@ -175,7 +175,7 @@ export default async function ChallengeDetailPage({
                   </span>
                   <ModelBadge model={run.model} />
                   <span className="text-xs text-zinc-500">
-                    {run.attempts.length} attempt{run.attempts.length !== 1 ? "s" : ""}
+                    {run.turns.length} turn{run.turns.length !== 1 ? "s" : ""}
                   </span>
                 </div>
                 <div className="flex items-center gap-3">

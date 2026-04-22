@@ -60,9 +60,9 @@ export async function POST(req: NextRequest) {
   if (!["automatic", "manual", "both"].includes(mode)) {
     return NextResponse.json({ error: "mode must be automatic|manual|both" }, { status: 400 });
   }
-  if (mode !== "manual" && !body.promptTemplate) {
+  if (mode !== "manual" && !body.openingPrompt) {
     return NextResponse.json(
-      { error: "promptTemplate is required when mode is 'automatic' or 'both'" },
+      { error: "openingPrompt is required when mode is 'automatic' or 'both'" },
       { status: 400 }
     );
   }
@@ -77,10 +77,10 @@ export async function POST(req: NextRequest) {
       type: body.type ?? "text",
       category: body.category ?? null,
       mode,
-      promptTemplate: body.promptTemplate ?? null,
+      openingPrompt: body.openingPrompt ?? null,
       scoringMethod: body.scoringMethod ?? "numeric",
       maxScore: body.maxScore ?? 100,
-      maxAttempts: body.maxAttempts ?? 1,
+      maxTurns: body.maxTurns ?? 1,
       retryPenaltyPct: body.retryPenaltyPct ?? 10,
       ...(body.tags?.length
         ? {
