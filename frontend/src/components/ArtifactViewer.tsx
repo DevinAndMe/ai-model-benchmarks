@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { YouTubeEmbed } from "./YouTubeEmbed";
 
 type ArtifactProps = {
@@ -43,21 +43,7 @@ export function ArtifactViewer({ artifact }: { artifact: ArtifactProps }) {
     }
 
     case "image":
-      return (
-        <div className="rounded-lg overflow-hidden border border-zinc-700 bg-zinc-900">
-          {artifact.label && (
-            <div className="px-3 py-1.5 text-xs text-zinc-400 border-b border-zinc-700">
-              {artifact.label}
-            </div>
-          )}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={artifact.url ?? undefined}
-            alt={artifact.label ?? "Generated image"}
-            className="w-full h-auto"
-          />
-        </div>
-      );
+      return <ImageArtifact artifact={artifact} />;
 
     case "video":
       return (
@@ -136,4 +122,61 @@ export function ArtifactViewer({ artifact }: { artifact: ArtifactProps }) {
         </div>
       );
   }
+}
+
+function ImageArtifact({ artifact }: { artifact: ArtifactProps }) {
+  const [lightbox, setLightbox] = useState(false);
+
+  useEffect(() => {
+    if (!lightbox) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setLightbox(false);
+    }
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [lightbox]);
+
+  const src = artifact.url ?? undefined;
+  const alt = artifact.label ?? "Generated image";
+
+  return (
+    <>
+      <div className="rounded-lg overflow-hidden border border-zinc-700 bg-zinc-900">
+        {artifact.label && (
+          <div className="px-3 py-1.5 text-xs text-zinc-400 border-b border-zinc-700">
+            {artifact.label}
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={() => setLightbox(true)}
+          className="block w-full cursor-zoom-in"
+          aria-label="Enlarge image"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt={alt} className="w-full h-auto" />
+        </button>
+      </div>
+
+      {lightbox && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 cursor-zoom-out"
+          onClick={() => setLightbox(false)}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={src}
+            alt={alt}
+            className="max-h-full max-w-full object-contain"
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      )}
+    </>
+  );
 }

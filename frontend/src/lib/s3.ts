@@ -1,4 +1,4 @@
-import { S3Client } from "@aws-sdk/client-s3";
+import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 
 let cached: S3Client | null = null;
 
@@ -28,4 +28,65 @@ export function publicUrlFor(key: string) {
 
 export function isAdminModeRequest() {
   return process.env.NODE_ENV === "development";
+}
+
+const MIME_EXT: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+
+export type StoredImage = {
+  key: string;
+  publicUrl: string;
+  mimeType: string;
+  sizeBytes: number;
+};
+
+// Upload an image produced by a model (either a data URL or an https URL) to S3.
+// Returns the stored object's public URL and metadata.
+export async function storeGeneratedImage(
+  source: string,
+  keyPrefix: string,
+  filename: string
+): Promise<StoredImage> {
+  let buffer: Buffer;
+  let mimeType = "image/png";
+
+  if (source.startsWith("data:")) {
+    const match = source.match(/^data:([^;]+);base64,([\s\S]*)$/);
+    if (!match) throw new Error("Invalid data URL");
+    mimeType = match[1];
+    buffer = Buffer.from(match[2], "base64");
+  } else if (source.startsWith("http://") || source.startsWith("https://")) {
+    const res = await fetch(source);
+    if (!res.ok) throw new Error(`Failed to fetch image: ${res.status}`);
+    mimeType = res.headers.get("content-type") ?? "image/png";
+    const arr = await res.arrayBuffer();
+    buffer = Buffer.from(arr);
+  } else {
+    throw new Error("Unsupported image source");
+  }
+
+  const ext = MIME_EXT[mimeType] ?? "bin";
+  const safePrefix = keyPrefix.replace(/[^a-zA-Z0-9/_-]+/g, "_");
+  const safeName = `${filename.replace(/[^a-zA-Z0-9._-]+/g, "_")}.${ext}`;
+  const key = `${safePrefix}/${safeName}`;
+
+  await s3().send(
+    new PutObjectCommand({
+      Bucket: assetsBucket(),
+      Key: key,
+      Body: buffer,
+      ContentType: mimeType,
+    })
+  );
+
+  return {
+    key,
+    publicUrl: publicUrlFor(key),
+    mimeType,
+    sizeBytes: buffer.length,
+  };
 }

@@ -194,3 +194,42 @@ model TagOnRun {
 
   @@id([runId, tagId])
 }
+
+// ─── OpenRouterModel: cached catalog of models available on OpenRouter ─────
+// Populated by `pnpm db:sync-models`. Manual entries (isManual = true) are for
+// models not on OpenRouter (e.g., ChatGPT Plus sessions, direct provider runs).
+
+model OpenRouterModel {
+  id                   String   @id   // e.g. "openai/gpt-4o"
+  canonicalSlug        String?
+  name                 String
+  description          String
+
+  // Architecture
+  group                String?  // ModelGroup tokenizer enum, e.g. "GPT", "Gemini", "Claude"
+  contextLength        Int?
+  maxCompletionTokens  Int?
+  primaryModality      String?  // architecture.modality
+  inputModalities      String   // JSON array, e.g. ["text","image"]
+  outputModalities     String   // JSON array, e.g. ["text"] or ["image"]
+
+  // Capabilities / params
+  supportedParameters  String   // JSON array of Parameter enum values
+  pricing              String   // JSON object from OpenRouter
+  defaultParameters    String?  // JSON object
+
+  // Release / lifecycle — openrouterCreatedAt is the "newest first" sort key
+  openrouterCreatedAt  DateTime
+  knowledgeCutoff      String?  // ISO date or null
+  expirationDate       String?  // ISO date or null
+  huggingFaceId        String?
+  isModerated          Boolean  @default(false)
+
+  // Local-only metadata
+  isManual             Boolean  @default(false)  // true = user-entered, not from OpenRouter
+  notes                String?                    // free-text for manual entries
+  fetchedAt            DateTime @default(now()) @updatedAt
+
+  @@index([openrouterCreatedAt])
+  @@index([group])
+}

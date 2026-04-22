@@ -81,7 +81,11 @@ export default async function ChallengeDetailPage({
         <AdminOnly>
           <div className="flex flex-col items-end gap-2">
             {canAutomatic && (
-              <RunChallengeButton challengeId={challenge.id} benchmarkSlug={benchmarkSlug} />
+              <RunChallengeButton
+                challengeId={challenge.id}
+                challengeType={challenge.type}
+                benchmarkSlug={benchmarkSlug}
+              />
             )}
             {canManual && (
               <Link
