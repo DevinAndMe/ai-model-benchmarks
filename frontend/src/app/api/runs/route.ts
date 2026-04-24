@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { runModel, summarizeRunModelError } from "@/lib/openrouter";
+import { runModel, resolveModalities, summarizeRunModelError } from "@/lib/openrouter";
 import { storeGeneratedImage } from "@/lib/s3";
 import { devLog } from "@/lib/devLog";
 
@@ -86,14 +86,10 @@ export async function POST(req: NextRequest) {
   try {
     const openingPrompt = challenge.openingPrompt; // TODO: support {{variable}} interpolation
 
-    // For image/video/tts challenges, request the matching output modality.
-    // OpenRouter forwards `modalities` to the provider for image-capable models.
-    const modalities: Array<"text" | "image" | "audio"> | undefined =
-      challenge.type === "image"
-        ? ["image", "text"]
-        : challenge.type === "tts"
-        ? ["audio", "text"]
-        : undefined;
+    // Pick modalities from the model's actual outputModalities (cached) so
+    // pure-image models like Flux get ["image"] and image+caption models get
+    // ["image","text"]. See resolveModalities for the rationale.
+    const modalities = await resolveModalities(model, challenge.type);
 
     const result = await runModel({
       model,

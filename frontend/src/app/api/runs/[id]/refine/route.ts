@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { runModel, summarizeRunModelError, type ChatMessage } from "@/lib/openrouter";
+import {
+  runModel,
+  resolveModalities,
+  summarizeRunModelError,
+  type ChatMessage,
+} from "@/lib/openrouter";
 import { storeGeneratedImage } from "@/lib/s3";
 import { devLog } from "@/lib/devLog";
 
@@ -70,12 +75,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   const messagesToSend: ChatMessage[] = [...history, nextUserMessage];
 
   try {
-    const modalities: Array<"text" | "image" | "audio"> | undefined =
-      run.challenge.type === "image"
-        ? ["image", "text"]
-        : run.challenge.type === "tts"
-        ? ["audio", "text"]
-        : undefined;
+    const modalities = await resolveModalities(run.model, run.challenge.type);
 
     devLog.info("runs.refine", `run ${id} → calling ${run.model} (turn ${currentTurnCount + 1})`, {
       historyTurns: history.length / 2,

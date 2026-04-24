@@ -10,6 +10,7 @@ import {
   Play,
   ChevronRight,
   Home,
+  Cpu,
 } from "lucide-react";
 
 type BenchmarkInfo = { title: string; slug: string; color: string | null };
@@ -87,6 +88,19 @@ export function Nav() {
                 Home
               </Link>
             )}
+
+            {/* Models — always visible, not benchmark-scoped */}
+            <Link
+              href="/models"
+              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                pathname === "/models" || pathname.startsWith("/models/")
+                  ? "bg-zinc-800 text-white"
+                  : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"
+              }`}
+            >
+              <Cpu className="h-4 w-4" />
+              Models
+            </Link>
 
             {links.map(({ href, label, icon: Icon, exact }) => {
               const active = exact

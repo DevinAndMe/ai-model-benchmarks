@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { prisma } from "@/lib/db";
 
 // OpenRouter uses an OpenAI-compatible API
 const openrouter = new OpenAI({
@@ -106,6 +107,52 @@ function pickNumber(obj: unknown, key: string): number | null {
   if (!obj || typeof obj !== "object") return null;
   const v = (obj as Record<string, unknown>)[key];
   return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
+// Pick the `modalities` array for an OpenRouter request, given the challenge
+// type and the model id. OpenRouter treats `modalities` as an *intersection*
+// requirement — `["image","text"]` means "I want both image AND text in the
+// response," which fails for pure-image models like Flux. So we look up the
+// model's actual outputModalities from our cache and intersect with what the
+// challenge needs. Returns undefined for plain-text challenges (the default).
+export async function resolveModalities(
+  modelId: string,
+  challengeType: string
+): Promise<Array<"text" | "image" | "audio"> | undefined> {
+  // Text challenges: use the API default (no `modalities` field).
+  if (challengeType !== "image" && challengeType !== "tts") return undefined;
+
+  const required: "image" | "audio" = challengeType === "image" ? "image" : "audio";
+
+  const cached = await prisma.openRouterModel.findUnique({
+    where: { id: modelId },
+    select: { outputModalities: true },
+  });
+
+  // Fallback when we have no cache entry: send only the required modality.
+  // This matches Flux-style image-only models and is a safe default.
+  if (!cached) return [required];
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(cached.outputModalities);
+  } catch {
+    return [required];
+  }
+  if (!Array.isArray(parsed)) return [required];
+
+  const supported = parsed.filter(
+    (m): m is "text" | "image" | "audio" =>
+      m === "text" || m === "image" || m === "audio"
+  );
+
+  if (!supported.includes(required)) {
+    // Model can't produce what the challenge needs — let OpenRouter reject
+    // with a clear error rather than silently passing wrong modalities.
+    return [required];
+  }
+
+  return supported;
 }
 
 export async function runModel(params: RunModelParams): Promise<RunModelResult> {

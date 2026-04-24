@@ -1,62 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { isAdminMode } from "@/lib/adminMode";
+import { serializeModel } from "@/lib/models";
 
 export const dynamic = "force-dynamic";
-
-// Shape returned to clients: JSON string columns parsed back into arrays/objects.
-function serialize(m: {
-  id: string;
-  canonicalSlug: string | null;
-  name: string;
-  description: string;
-  group: string | null;
-  contextLength: number | null;
-  maxCompletionTokens: number | null;
-  primaryModality: string | null;
-  inputModalities: string;
-  outputModalities: string;
-  supportedParameters: string;
-  pricing: string;
-  defaultParameters: string | null;
-  openrouterCreatedAt: Date;
-  knowledgeCutoff: string | null;
-  expirationDate: string | null;
-  huggingFaceId: string | null;
-  isModerated: boolean;
-  isManual: boolean;
-  notes: string | null;
-  fetchedAt: Date;
-}) {
-  const safeParse = <T,>(s: string | null, fallback: T): T => {
-    if (!s) return fallback;
-    try { return JSON.parse(s) as T; } catch { return fallback; }
-  };
-
-  return {
-    id: m.id,
-    canonicalSlug: m.canonicalSlug,
-    name: m.name,
-    description: m.description,
-    group: m.group,
-    contextLength: m.contextLength,
-    maxCompletionTokens: m.maxCompletionTokens,
-    primaryModality: m.primaryModality,
-    inputModalities: safeParse<string[]>(m.inputModalities, []),
-    outputModalities: safeParse<string[]>(m.outputModalities, []),
-    supportedParameters: safeParse<string[]>(m.supportedParameters, []),
-    pricing: safeParse<Record<string, unknown>>(m.pricing, {}),
-    defaultParameters: safeParse<Record<string, unknown> | null>(m.defaultParameters, null),
-    openrouterCreatedAt: m.openrouterCreatedAt.toISOString(),
-    knowledgeCutoff: m.knowledgeCutoff,
-    expirationDate: m.expirationDate,
-    huggingFaceId: m.huggingFaceId,
-    isModerated: m.isModerated,
-    isManual: m.isManual,
-    notes: m.notes,
-    fetchedAt: m.fetchedAt.toISOString(),
-  };
-}
 
 // GET /api/admin/models?outputModality=image&group=Gemini&q=flash&limit=50
 export async function GET(req: NextRequest) {
@@ -93,7 +40,7 @@ export async function GET(req: NextRequest) {
     take: limit,
   });
 
-  return NextResponse.json(rows.map(serialize));
+  return NextResponse.json(rows.map(serializeModel));
 }
 
 // POST /api/admin/models — manual entry (for models not on OpenRouter)
@@ -144,5 +91,5 @@ export async function POST(req: NextRequest) {
     create: { id, ...record },
   });
 
-  return NextResponse.json(serialize(created), { status: 201 });
+  return NextResponse.json(serializeModel(created), { status: 201 });
 }
