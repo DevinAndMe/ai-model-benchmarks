@@ -41,7 +41,12 @@ export type RunModelResult = {
   outputTokens: number;
   durationMs: number;
   costUsd: number;
-  rawResponse: unknown;
+  // OpenRouter provenance — useful for tracing, debugging, and billing reconciliation.
+  openrouterId: string | null;   // generation id; key for /api/v1/generation
+  providerName: string | null;   // e.g. "Together", "Fireworks"
+  resolvedModel: string | null;  // model OR routed to (may differ from requested)
+  finishReason: string | null;   // "stop" | "length" | "content_filter" | "tool_calls" | ...
+  rawResponse: unknown;          // full completion JSON
 };
 
 // OpenRouter returns image outputs on the assistant message as `images: [{type, image_url:{url}}]`.
@@ -66,6 +71,43 @@ function extractImages(message: unknown): InlineImage[] {
   return out;
 }
 
+// Produce a JSON-serializable summary of an error thrown from openrouter.chat.completions.create.
+// The OpenAI SDK wraps HTTP errors as APIError with `status`, `message`, and `error` (server body).
+// Anything else (network errors, JSON parse failures) gets a best-effort shape.
+export type RunModelErrorMeta = {
+  message: string;
+  status?: number;
+  code?: string | null;
+  type?: string | null;
+  body?: unknown;
+};
+
+export function summarizeRunModelError(err: unknown): RunModelErrorMeta {
+  if (err instanceof OpenAI.APIError) {
+    return {
+      message: err.message,
+      status: err.status,
+      code: err.code ?? null,
+      type: err.type ?? null,
+      body: err.error ?? null,
+    };
+  }
+  if (err instanceof Error) return { message: err.message };
+  return { message: typeof err === "string" ? err : "Unknown error" };
+}
+
+function pickString(obj: unknown, key: string): string | null {
+  if (!obj || typeof obj !== "object") return null;
+  const v = (obj as Record<string, unknown>)[key];
+  return typeof v === "string" && v ? v : null;
+}
+
+function pickNumber(obj: unknown, key: string): number | null {
+  if (!obj || typeof obj !== "object") return null;
+  const v = (obj as Record<string, unknown>)[key];
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
 export async function runModel(params: RunModelParams): Promise<RunModelResult> {
   const start = Date.now();
 
@@ -83,13 +125,16 @@ export async function runModel(params: RunModelParams): Promise<RunModelResult> 
     messages.push({ role: "user", content: params.prompt });
   }
 
-  // `modalities` isn't part of the core OpenAI chat schema but OpenRouter passes
-  // extra fields through. Cast to a widened type to include it.
+  // `modalities` and `usage:{include:true}` aren't part of the core OpenAI
+  // chat schema but OpenRouter forwards/honors extra fields. `usage.include`
+  // makes OpenRouter return a `cost` field on usage so we don't have to make
+  // a second call to /api/v1/generation just to know what we paid.
   const request: Record<string, unknown> = {
     model: params.model,
     messages,
     max_tokens: params.maxTokens ?? 4096,
     temperature: params.temperature ?? 0.7,
+    usage: { include: true },
   };
   if (params.modalities && params.modalities.length) {
     request.modalities = params.modalities;
@@ -110,7 +155,11 @@ export async function runModel(params: RunModelParams): Promise<RunModelResult> 
     inputTokens: usage?.prompt_tokens ?? 0,
     outputTokens: usage?.completion_tokens ?? 0,
     durationMs,
-    costUsd: 0,
+    costUsd: pickNumber(usage, "cost") ?? 0,
+    openrouterId: pickString(completion, "id"),
+    providerName: pickString(completion, "provider"),
+    resolvedModel: pickString(completion, "model"),
+    finishReason: pickString(choice, "finish_reason"),
     rawResponse: completion,
   };
 }

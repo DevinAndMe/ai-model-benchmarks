@@ -5,9 +5,10 @@ import { ModelBadge } from "@/components/ModelBadge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ArtifactViewer } from "@/components/ArtifactViewer";
 import { AdminOnly } from "@/components/AdminOnly";
+import { Markdown } from "@/components/Markdown";
 import { RunChallengeButton } from "./RunChallengeButton";
 import Link from "next/link";
-import { Upload } from "lucide-react";
+import { Upload, Pencil } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +63,9 @@ export default async function ChallengeDetailPage({
             </span>
           </div>
           <h1 className="text-3xl font-bold">{challenge.title}</h1>
-          <p className="text-zinc-400 mt-1 max-w-2xl">{challenge.description}</p>
+          <div className="text-zinc-400 mt-1 max-w-2xl">
+            <Markdown>{challenge.description}</Markdown>
+          </div>
 
           {challenge.tags.length > 0 && (
             <div className="flex flex-wrap gap-1 mt-2">
@@ -96,6 +99,13 @@ export default async function ChallengeDetailPage({
                 Add Manual Result
               </Link>
             )}
+            <Link
+              href={`/benchmarks/${benchmarkSlug}/challenges/${challenge.slug}/edit`}
+              className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-700 transition-colors"
+            >
+              <Pencil className="h-4 w-4" />
+              Edit
+            </Link>
           </div>
         </AdminOnly>
       </div>
@@ -104,8 +114,8 @@ export default async function ChallengeDetailPage({
       {challenge.details && (
         <section className="mb-8">
           <h2 className="text-lg font-semibold mb-2">Details</h2>
-          <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-sm text-zinc-300 whitespace-pre-wrap">
-            {challenge.details}
+          <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-sm text-zinc-300">
+            <Markdown>{challenge.details}</Markdown>
           </div>
         </section>
       )}
@@ -126,9 +136,9 @@ export default async function ChallengeDetailPage({
       {challenge.openingPrompt && (
         <section className="mb-8">
           <h2 className="text-lg font-semibold mb-2">Opening prompt</h2>
-          <pre className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 text-sm text-zinc-300 whitespace-pre-wrap overflow-x-auto">
-            {challenge.openingPrompt}
-          </pre>
+          <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 text-sm text-zinc-300">
+            <Markdown>{challenge.openingPrompt}</Markdown>
+          </div>
         </section>
       )}
 

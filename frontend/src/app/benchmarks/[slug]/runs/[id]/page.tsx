@@ -35,6 +35,8 @@ export default async function RunDetailPage({
 
   if (!run) notFound();
 
+  const isFailed = run.status === "failed";
+
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
@@ -60,9 +62,23 @@ export default async function RunDetailPage({
             <StatusBadge status={run.status as "completed"} />
             <ModelBadge model={run.model} />
           </div>
-          <ScoreBadge score={run.finalScore} label={run.scoreLabel} size="lg" />
+          {!isFailed && (
+            <ScoreBadge score={run.finalScore} label={run.scoreLabel} size="lg" />
+          )}
         </div>
       </div>
+
+      {isFailed && (
+        <div className="mb-6 rounded-lg border border-red-500/30 bg-red-500/5 p-4">
+          <div className="text-sm font-semibold text-red-300 mb-1">Run failed</div>
+          <div className="text-sm text-red-200/90 whitespace-pre-wrap break-words">
+            {run.errorMessage ?? "No error details recorded."}
+          </div>
+          <div className="text-xs text-red-300/60 mt-2">
+            Failed runs are not scored and do not appear in leaderboards or comparisons.
+          </div>
+        </div>
+      )}
 
       {/* Metadata grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
@@ -83,19 +99,28 @@ export default async function RunDetailPage({
           label="Started"
           value={run.startedAt ? new Date(run.startedAt).toLocaleString() : "\u2014"}
         />
+        {run.providerName && <MetaCard label="OR Provider" value={run.providerName} />}
+        {run.resolvedModel && run.resolvedModel !== run.model && (
+          <MetaCard label="Resolved Model" value={run.resolvedModel} />
+        )}
+        {run.finishReason && <MetaCard label="Finish Reason" value={run.finishReason} />}
+        {run.openrouterId && <MetaCard label="Generation ID" value={run.openrouterId} />}
       </div>
 
-      {/* Score form */}
-      <section className="mb-8">
-        <h2 className="text-lg font-semibold mb-3">Score</h2>
-        <ScoreForm
-          runId={run.id}
-          scoringMethod={run.challenge.scoringMethod as "numeric" | "subjective"}
-          currentScore={run.finalScore}
-          currentLabel={run.scoreLabel}
-          currentNotes={run.scoreNotes}
-        />
-      </section>
+      {/* Score form \u2014 only for non-failed runs. Failed runs are intentionally
+          unscored and excluded from leaderboards/aggregations. */}
+      {!isFailed && (
+        <section className="mb-8">
+          <h2 className="text-lg font-semibold mb-3">Score</h2>
+          <ScoreForm
+            runId={run.id}
+            scoringMethod={run.challenge.scoringMethod as "numeric" | "subjective"}
+            currentScore={run.finalScore}
+            currentLabel={run.scoreLabel}
+            currentNotes={run.scoreNotes}
+          />
+        </section>
+      )}
 
       {/* Run-level artifacts */}
       {run.artifacts.length > 0 && (

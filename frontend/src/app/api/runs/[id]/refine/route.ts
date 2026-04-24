@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { runModel, type ChatMessage } from "@/lib/openrouter";
+import { runModel, summarizeRunModelError, type ChatMessage } from "@/lib/openrouter";
 import { storeGeneratedImage } from "@/lib/s3";
+import { devLog } from "@/lib/devLog";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -76,12 +77,24 @@ export async function POST(req: NextRequest, { params }: Params) {
         ? ["audio", "text"]
         : undefined;
 
+    devLog.info("runs.refine", `run ${id} → calling ${run.model} (turn ${currentTurnCount + 1})`, {
+      historyTurns: history.length / 2,
+      promptLength: refinementPrompt.length,
+    });
+
     const result = await runModel({
       model: run.model,
       messages: messagesToSend,
       temperature: temperature ?? 0.7,
       maxTokens: maxTokens ?? 4096,
       modalities,
+    });
+
+    devLog.info("runs.refine", `openrouter responded in ${result.durationMs}ms`, {
+      run: id,
+      inputTokens: result.inputTokens,
+      outputTokens: result.outputTokens,
+      images: result.images.length,
     });
 
     const messagesAfterTurn: ChatMessage[] = [
@@ -100,6 +113,11 @@ export async function POST(req: NextRequest, { params }: Params) {
         outputTokens: result.outputTokens,
         durationMs: result.durationMs,
         costUsd: result.costUsd,
+        openrouterId: result.openrouterId,
+        providerName: result.providerName,
+        resolvedModel: result.resolvedModel,
+        finishReason: result.finishReason,
+        rawResponse: JSON.stringify(result.rawResponse),
         startedAt: new Date(Date.now() - result.durationMs),
         completedAt: new Date(),
       },
@@ -124,6 +142,7 @@ export async function POST(req: NextRequest, { params }: Params) {
           },
         });
       } catch (err) {
+        devLog.error("runs.refine", `image ${i + 1} upload failed`, err, { run: id });
         await prisma.artifact.create({
           data: {
             runId: id,
@@ -144,13 +163,33 @@ export async function POST(req: NextRequest, { params }: Params) {
         totalOutputTokens: { increment: result.outputTokens },
         totalCostUsd: { increment: result.costUsd },
         durationMs: { increment: result.durationMs },
+        // Refresh provenance to reflect the latest completion in the run.
+        openrouterId: result.openrouterId,
+        providerName: result.providerName,
+        resolvedModel: result.resolvedModel,
+        finishReason: result.finishReason,
       },
     });
 
     return NextResponse.json(turn, { status: 201 });
   } catch (error) {
+    devLog.error("runs.refine", `run ${id} refinement failed`, error, { model: run.model });
+
+    // A refinement failure marks the entire run as failed — the prior turns'
+    // data is preserved on their Turn rows; only the run-level status changes.
+    const errMeta = summarizeRunModelError(error);
+    await prisma.run.update({
+      where: { id },
+      data: {
+        status: "failed",
+        completedAt: new Date(),
+        errorMessage: errMeta.message,
+        externalMeta: JSON.stringify(errMeta),
+      },
+    });
+
     return NextResponse.json(
-      { error: "Refinement failed", details: error instanceof Error ? error.message : "Unknown" },
+      { error: "Refinement failed", details: errMeta.message },
       { status: 500 }
     );
   }

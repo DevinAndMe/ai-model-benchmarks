@@ -1,0 +1,428 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useRouter, useParams } from "next/navigation";
+import { MediaPicker, toArtifact, type MediaItem } from "@/components/MediaPicker";
+import { isAdminMode } from "@/lib/adminMode";
+import { Trash2 } from "lucide-react";
+
+const TYPES = ["text", "image", "tts", "video", "code", "other"];
+const SCORING = ["numeric", "subjective"];
+const MODES = [
+  { value: "automatic", label: "Automatic", hint: "Runs via OpenRouter only" },
+  { value: "manual", label: "Manual", hint: "Upload results (screenshots, videos, YouTube)" },
+  { value: "both", label: "Both", hint: "Supports OpenRouter runs and manual uploads" },
+] as const;
+
+type Mode = (typeof MODES)[number]["value"];
+
+type ExistingArtifact = {
+  id: string;
+  type: string;
+  label: string | null;
+  url: string | null;
+};
+
+type ChallengeData = {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  details: string | null;
+  type: string;
+  category: string | null;
+  mode: Mode;
+  openingPrompt: string | null;
+  scoringMethod: string;
+  maxScore: number;
+  maxTurns: number;
+  retryPenaltyPct: number;
+  tags: { tag: { name: string } }[];
+  artifacts: ExistingArtifact[];
+};
+
+export default function EditChallengePage() {
+  const router = useRouter();
+  const params = useParams<{ slug: string; cSlug: string }>();
+  const benchmarkSlug = params.slug;
+  const cSlug = params.cSlug;
+
+  const [challenge, setChallenge] = useState<ChallengeData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>("automatic");
+  const [type, setType] = useState<string>("text");
+  const [scoringMethod, setScoringMethod] = useState<string>("numeric");
+  const [existing, setExisting] = useState<ExistingArtifact[]>([]);
+  const [newMedia, setNewMedia] = useState<MediaItem[]>([]);
+
+  useEffect(() => {
+    fetch(`/api/challenges/${cSlug}`)
+      .then((r) => r.json())
+      .then((data: ChallengeData) => {
+        setChallenge(data);
+        setMode((data.mode as Mode) ?? "automatic");
+        setType(data.type ?? "text");
+        setScoringMethod(data.scoringMethod ?? "numeric");
+        setExisting(data.artifacts ?? []);
+        setLoading(false);
+      })
+      .catch(() => {
+        setError("Failed to load challenge");
+        setLoading(false);
+      });
+  }, [cSlug]);
+
+  if (!isAdminMode()) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 py-8">
+        <p className="text-zinc-400">Not available in production.</p>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 py-8">
+        <p className="text-zinc-400">Loading…</p>
+      </div>
+    );
+  }
+
+  if (!challenge) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 py-8">
+        <p className="text-red-400">{error ?? "Challenge not found"}</p>
+      </div>
+    );
+  }
+
+  async function removeExisting(artifactId: string) {
+    const res = await fetch(`/api/artifacts/${artifactId}`, { method: "DELETE" });
+    if (res.ok) {
+      setExisting((prev) => prev.filter((a) => a.id !== artifactId));
+    } else {
+      setError("Failed to remove media");
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!challenge) return;
+    setSaving(true);
+    setError(null);
+
+    const form = new FormData(e.currentTarget);
+    const tags = (form.get("tags") as string)
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+
+    const openingPrompt = (form.get("openingPrompt") as string) || "";
+
+    const body = {
+      title: form.get("title"),
+      description: form.get("description"),
+      details: form.get("details") || null,
+      mode,
+      type,
+      category: form.get("category") || null,
+      openingPrompt: mode === "manual" ? null : openingPrompt,
+      scoringMethod,
+      maxScore: Number(form.get("maxScore")) || 100,
+      maxTurns: Number(form.get("maxTurns")) || 1,
+      retryPenaltyPct: Number(form.get("retryPenaltyPct")) || 10,
+      tags,
+    };
+
+    try {
+      const res = await fetch(`/api/challenges/${challenge.slug}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error ?? "Failed to update challenge");
+      }
+
+      if (newMedia.length > 0) {
+        const artRes = await fetch(`/api/challenges/${challenge.slug}/artifacts`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ artifacts: newMedia.map(toArtifact) }),
+        });
+        if (!artRes.ok) {
+          const data = await artRes.json();
+          throw new Error(data.error ?? "Failed to upload new media");
+        }
+      }
+
+      router.push(`/benchmarks/${benchmarkSlug}/challenges/${challenge.slug}`);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unknown error");
+      setSaving(false);
+    }
+  }
+
+  const defaultTags = challenge.tags.map((t) => t.tag.name).join(", ");
+
+  return (
+    <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 py-8">
+      <h1 className="text-3xl font-bold mb-1">Edit Challenge</h1>
+      <p className="text-sm text-zinc-500 mb-8">{challenge.title}</p>
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        {error && (
+          <div className="rounded-md bg-red-500/10 border border-red-500/30 p-3 text-sm text-red-400">
+            {error}
+          </div>
+        )}
+
+        <Field
+          label="Title"
+          name="title"
+          required
+          placeholder="E.g., Creative Short Story"
+          defaultValue={challenge.title}
+        />
+
+        <Field
+          label="Description (short, for lists)"
+          name="description"
+          required
+          multiline
+          rows={4}
+          placeholder="Supports Markdown."
+          defaultValue={challenge.description}
+        />
+
+        <Field
+          label="Details (scoring criteria)"
+          name="details"
+          multiline
+          rows={8}
+          placeholder="Supports Markdown. Long-form notes on what makes a good, mediocre, or bad response."
+          defaultValue={challenge.details ?? ""}
+        />
+
+        <div>
+          <label className="block text-sm font-medium text-zinc-300 mb-2">Mode</label>
+          <div className="grid grid-cols-3 gap-2">
+            {MODES.map((m) => (
+              <button
+                type="button"
+                key={m.value}
+                onClick={() => setMode(m.value)}
+                className={`rounded-md border px-3 py-2 text-left text-sm transition-colors ${
+                  mode === m.value
+                    ? "border-blue-500 bg-blue-500/10 text-zinc-100"
+                    : "border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+                }`}
+              >
+                <div className="font-medium">{m.label}</div>
+                <div className="text-xs text-zinc-500 mt-0.5">{m.hint}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <SelectField label="Type" value={type} onChange={setType} options={TYPES} />
+          <SelectField
+            label="Scoring Method"
+            value={scoringMethod}
+            onChange={setScoringMethod}
+            options={SCORING}
+          />
+        </div>
+
+        <Field
+          label="Category"
+          name="category"
+          placeholder="E.g., creative-writing, logic, visual"
+          defaultValue={challenge.category ?? ""}
+        />
+
+        {mode !== "manual" && (
+          <Field
+            label="Opening prompt"
+            name="openingPrompt"
+            required
+            multiline
+            rows={8}
+            placeholder="Supports Markdown. The first user message sent to the model."
+            defaultValue={challenge.openingPrompt ?? ""}
+          />
+        )}
+
+        <div className="grid grid-cols-3 gap-4">
+          <Field
+            label="Max score"
+            name="maxScore"
+            type="number"
+            defaultValue={String(challenge.maxScore)}
+          />
+          <Field
+            label="Max turns"
+            name="maxTurns"
+            type="number"
+            placeholder="1 = single-shot"
+            defaultValue={String(challenge.maxTurns)}
+          />
+          <Field
+            label="Retry penalty %"
+            name="retryPenaltyPct"
+            type="number"
+            defaultValue={String(challenge.retryPenaltyPct)}
+          />
+        </div>
+
+        <Field
+          label="Tags"
+          name="tags"
+          placeholder="Comma-separated: creative, writing, gpt"
+          defaultValue={defaultTags}
+        />
+
+        {existing.length > 0 && (
+          <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-4 space-y-2">
+            <div className="text-sm font-medium text-zinc-200">Existing media</div>
+            <ul className="space-y-1.5">
+              {existing.map((a) => (
+                <li
+                  key={a.id}
+                  className="flex items-center justify-between gap-2 rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-xs"
+                >
+                  <span className="flex items-center gap-2 min-w-0 truncate">
+                    <span className="rounded bg-zinc-800 px-1.5 py-0.5 font-mono uppercase text-zinc-400">
+                      {a.type}
+                    </span>
+                    <span className="truncate text-zinc-300">{a.label ?? a.url ?? a.id}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => removeExisting(a.id)}
+                    className="text-zinc-500 hover:text-red-400"
+                    aria-label="Remove"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-zinc-500">Removals happen immediately.</p>
+          </div>
+        )}
+
+        <MediaPicker
+          items={newMedia}
+          onChange={setNewMedia}
+          uploadPrefix="challenges"
+          title="Add new media"
+          hint="Uploaded on save."
+        />
+
+        <div className="flex gap-3">
+          <button
+            type="submit"
+            disabled={saving}
+            className="flex-1 rounded-md bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-50 transition-colors"
+          >
+            {saving ? "Saving…" : "Save changes"}
+          </button>
+          <button
+            type="button"
+            onClick={() => router.push(`/benchmarks/${benchmarkSlug}/challenges/${cSlug}`)}
+            className="rounded-md border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-sm font-medium text-zinc-300 hover:bg-zinc-700 transition-colors"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+function Field({
+  label,
+  name,
+  required,
+  multiline,
+  rows,
+  type = "text",
+  placeholder,
+  defaultValue,
+}: {
+  label: string;
+  name: string;
+  required?: boolean;
+  multiline?: boolean;
+  rows?: number;
+  type?: string;
+  placeholder?: string;
+  defaultValue?: string;
+}) {
+  const cls =
+    "w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono";
+
+  return (
+    <div>
+      <label htmlFor={name} className="block text-sm font-medium text-zinc-300 mb-1">
+        {label}
+      </label>
+      {multiline ? (
+        <textarea
+          id={name}
+          name={name}
+          required={required}
+          rows={rows ?? 3}
+          placeholder={placeholder}
+          defaultValue={defaultValue}
+          className={cls}
+        />
+      ) : (
+        <input
+          id={name}
+          name={name}
+          type={type}
+          required={required}
+          placeholder={placeholder}
+          defaultValue={defaultValue}
+          className={cls.replace(" font-mono", "")}
+        />
+      )}
+    </div>
+  );
+}
+
+function SelectField({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: string[];
+}) {
+  return (
+    <div>
+      <label className="block text-sm font-medium text-zinc-300 mb-1">{label}</label>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+      >
+        {options.map((opt) => (
+          <option key={opt} value={opt}>
+            {opt.charAt(0).toUpperCase() + opt.slice(1)}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}

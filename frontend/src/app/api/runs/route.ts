@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { runModel } from "@/lib/openrouter";
+import { runModel, summarizeRunModelError } from "@/lib/openrouter";
 import { storeGeneratedImage } from "@/lib/s3";
-import { calculateFinalScore } from "@/lib/scoring";
+import { devLog } from "@/lib/devLog";
 
 // GET /api/runs — list runs, optionally filtered
 export async function GET(req: NextRequest) {
@@ -42,18 +42,23 @@ export async function POST(req: NextRequest) {
   const body = await req.json();
   const { challengeId, model, temperature, maxTokens } = body;
 
+  devLog.info("runs.POST", "received", { challengeId, model, temperature, maxTokens });
+
   // Fetch the challenge
   const challenge = await prisma.challenge.findUnique({ where: { id: challengeId } });
   if (!challenge) {
+    devLog.warn("runs.POST", "challenge not found", { challengeId });
     return NextResponse.json({ error: "Challenge not found" }, { status: 404 });
   }
   if (challenge.mode === "manual") {
+    devLog.warn("runs.POST", "manual-only challenge rejected", { slug: challenge.slug });
     return NextResponse.json(
       { error: "This challenge is manual-only. Use POST /api/runs/manual." },
       { status: 400 }
     );
   }
   if (!challenge.openingPrompt) {
+    devLog.warn("runs.POST", "challenge missing openingPrompt", { slug: challenge.slug });
     return NextResponse.json(
       { error: "Challenge has no openingPrompt; cannot run via OpenRouter" },
       { status: 400 }
@@ -69,6 +74,12 @@ export async function POST(req: NextRequest) {
       startedAt: new Date(),
       challengeVersion: challenge.version,
     },
+  });
+
+  devLog.info("runs.POST", `run ${run.id} created → calling ${model}`, {
+    challenge: challenge.slug,
+    type: challenge.type,
+    promptLength: challenge.openingPrompt.length,
   });
 
   // Execute the first turn
@@ -92,6 +103,14 @@ export async function POST(req: NextRequest) {
       modalities,
     });
 
+    devLog.info("runs.POST", `openrouter responded in ${result.durationMs}ms`, {
+      run: run.id,
+      inputTokens: result.inputTokens,
+      outputTokens: result.outputTokens,
+      responseChars: result.response.length,
+      images: result.images.length,
+    });
+
     // Full chat state after this turn. Refinement turns reload this and append.
     const messagesAfterTurn = [
       { role: "user" as const, content: openingPrompt },
@@ -109,6 +128,11 @@ export async function POST(req: NextRequest) {
         outputTokens: result.outputTokens,
         durationMs: result.durationMs,
         costUsd: result.costUsd,
+        openrouterId: result.openrouterId,
+        providerName: result.providerName,
+        resolvedModel: result.resolvedModel,
+        finishReason: result.finishReason,
+        rawResponse: JSON.stringify(result.rawResponse),
         startedAt: run.startedAt,
         completedAt: new Date(),
       },
@@ -124,6 +148,10 @@ export async function POST(req: NextRequest) {
             `runs/${run.id}`,
             `image-${turn.turnNumber}-${i + 1}`
           );
+          devLog.info("runs.POST", `image ${i + 1} uploaded → ${stored.key}`, {
+            run: run.id,
+            sizeBytes: stored.sizeBytes,
+          });
           await prisma.artifact.create({
             data: {
               runId: run.id,
@@ -137,6 +165,7 @@ export async function POST(req: NextRequest) {
           });
         } catch (err) {
           // Don't fail the whole run on upload error; record as a text artifact instead.
+          devLog.error("runs.POST", `image ${i + 1} upload failed`, err, { run: run.id });
           await prisma.artifact.create({
             data: {
               runId: run.id,
@@ -162,6 +191,10 @@ export async function POST(req: NextRequest) {
         totalInputTokens: result.inputTokens,
         totalOutputTokens: result.outputTokens,
         totalCostUsd: result.costUsd,
+        openrouterId: result.openrouterId,
+        providerName: result.providerName,
+        resolvedModel: result.resolvedModel,
+        finishReason: result.finishReason,
       },
       include: {
         challenge: { select: { title: true, slug: true, type: true, scoringMethod: true } },
@@ -171,20 +204,27 @@ export async function POST(req: NextRequest) {
       },
     });
 
+    devLog.info("runs.POST", `run ${run.id} completed in ${updatedRun.durationMs}ms`);
     return NextResponse.json(updatedRun, { status: 201 });
   } catch (error) {
-    // Mark run as failed
+    devLog.error("runs.POST", `run ${run.id} failed`, error, { challenge: challenge.slug, model });
+
+    const failedAt = new Date();
+    const errMeta = summarizeRunModelError(error);
+
     await prisma.run.update({
       where: { id: run.id },
       data: {
         status: "failed",
-        completedAt: new Date(),
-        scoreNotes: error instanceof Error ? error.message : "Unknown error",
+        completedAt: failedAt,
+        durationMs: failedAt.getTime() - (run.startedAt?.getTime() ?? failedAt.getTime()),
+        errorMessage: errMeta.message,
+        externalMeta: JSON.stringify(errMeta),
       },
     });
 
     return NextResponse.json(
-      { error: "Run failed", details: error instanceof Error ? error.message : "Unknown error" },
+      { error: "Run failed", details: errMeta.message },
       { status: 500 }
     );
   }

@@ -31,6 +31,27 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   const { id } = await params;
   const body = await req.json();
 
+  const touchesScore =
+    body.finalScore !== undefined ||
+    body.scoreLabel !== undefined ||
+    body.scoreNotes !== undefined;
+
+  if (touchesScore) {
+    const existing = await prisma.run.findUnique({
+      where: { id },
+      select: { status: true },
+    });
+    if (!existing) {
+      return NextResponse.json({ error: "Run not found" }, { status: 404 });
+    }
+    if (existing.status === "failed") {
+      return NextResponse.json(
+        { error: "Cannot score a failed run" },
+        { status: 400 }
+      );
+    }
+  }
+
   const run = await prisma.run.update({
     where: { id },
     data: {

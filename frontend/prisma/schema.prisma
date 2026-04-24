@@ -98,6 +98,16 @@ model Run {
   scoreLabel    String?  // for subjective: "excellent", "good", "mediocre", "bad", "very bad"
   scoreNotes    String?  // scorer's notes
 
+  // Failure metadata. Set when status = "failed". Kept separate from scoreNotes
+  // so a harness/transport failure can never look like a low-quality model run.
+  errorMessage  String?
+
+  // OpenRouter provenance (last completion in the run)
+  openrouterId   String?  // generation id for /api/v1/generation lookups
+  providerName   String?  // underlying provider that served the request
+  resolvedModel  String?  // model OpenRouter actually routed to (may differ from `model`)
+  finishReason   String?  // last completion's finish_reason
+
   // Which challenge version was used
   challengeVersion Int @default(1)
 
@@ -135,6 +145,13 @@ model Turn {
   outputTokens  Int    @default(0)
   durationMs    Int?
   costUsd       Float  @default(0)
+
+  // OpenRouter provenance for this turn's completion
+  openrouterId   String?
+  providerName   String?
+  resolvedModel  String?
+  finishReason   String?
+  rawResponse    String?  // JSON blob of the OpenRouter completion payload
 
   // Raw score before penalties
   rawScore      Float?

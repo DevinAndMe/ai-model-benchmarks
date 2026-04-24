@@ -109,16 +109,16 @@ export default function NewChallengePage() {
           name="description"
           required
           multiline
-          rows={2}
-          placeholder="One-to-two sentence summary shown in challenge lists."
+          rows={4}
+          placeholder="Supports Markdown. One-to-two sentence summary shown in challenge lists."
         />
 
         <Field
           label="Details (scoring criteria)"
           name="details"
           multiline
-          rows={6}
-          placeholder="Long-form notes on what makes a good, mediocre, or bad response."
+          rows={8}
+          placeholder="Supports Markdown. Long-form notes on what makes a good, mediocre, or bad response."
         />
 
         <div>
@@ -159,8 +159,8 @@ export default function NewChallengePage() {
             name="openingPrompt"
             required
             multiline
-            rows={6}
-            placeholder="The first user message sent to the model. For multi-turn challenges this is just the opener — follow-up turns are captured per run."
+            rows={8}
+            placeholder="Supports Markdown. The first user message sent to the model. For multi-turn challenges this is just the opener — follow-up turns are captured per run."
           />
         )}
 
