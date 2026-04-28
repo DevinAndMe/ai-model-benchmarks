@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
           durationMs: true,
           totalInputTokens: true,
           totalOutputTokens: true,
-          challengeVersion: true,
+          challengeVersion: { select: { majorVersion: true, minorVersion: true } },
           createdAt: true,
         },
         orderBy: { finalScore: "desc" },
@@ -82,6 +82,16 @@ export async function POST(req: NextRequest) {
       maxScore: body.maxScore ?? 100,
       maxTurns: body.maxTurns ?? 1,
       retryPenaltyPct: body.retryPenaltyPct ?? 10,
+      // Initial 1.0 snapshot. Manual-only challenges still get a row so
+      // there's a stable handle for "the prompt as authored", even if empty.
+      versions: {
+        create: {
+          majorVersion: 1,
+          minorVersion: 0,
+          openingPrompt: body.openingPrompt ?? "",
+          changeNote: "Initial version",
+        },
+      },
       ...(body.tags?.length
         ? {
             tags: {

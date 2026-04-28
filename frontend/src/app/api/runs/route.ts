@@ -40,9 +40,9 @@ export async function GET(req: NextRequest) {
 // POST /api/runs — execute a challenge against a model
 export async function POST(req: NextRequest) {
   const body = await req.json();
-  const { challengeId, model, temperature, maxTokens } = body;
+  const { challengeId, model, temperature, maxTokens, challengeVersionId } = body;
 
-  devLog.info("runs.POST", "received", { challengeId, model, temperature, maxTokens });
+  devLog.info("runs.POST", "received", { challengeId, model, temperature, maxTokens, challengeVersionId });
 
   // Fetch the challenge
   const challenge = await prisma.challenge.findUnique({ where: { id: challengeId } });
@@ -57,10 +57,40 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
-  if (!challenge.openingPrompt) {
-    devLog.warn("runs.POST", "challenge missing openingPrompt", { slug: challenge.slug });
+
+  // Resolve the version to run. If the caller specifies challengeVersionId, we
+  // run that historical snapshot's prompt. Otherwise we run the latest, which
+  // is the row matching the challenge's current major.minor.
+  const version = challengeVersionId
+    ? await prisma.challengeVersion.findFirst({
+        where: { id: challengeVersionId, challengeId: challenge.id },
+      })
+    : await prisma.challengeVersion.findFirst({
+        where: {
+          challengeId: challenge.id,
+          majorVersion: challenge.majorVersion,
+          minorVersion: challenge.minorVersion,
+        },
+      });
+
+  if (!version) {
+    devLog.warn("runs.POST", "challenge version not found", {
+      slug: challenge.slug,
+      challengeVersionId,
+    });
     return NextResponse.json(
-      { error: "Challenge has no openingPrompt; cannot run via OpenRouter" },
+      { error: "Challenge version not found for this challenge" },
+      { status: 400 }
+    );
+  }
+
+  const openingPromptForRun = version.openingPrompt;
+  if (!openingPromptForRun) {
+    devLog.warn("runs.POST", "challenge version has empty openingPrompt", {
+      slug: challenge.slug,
+    });
+    return NextResponse.json(
+      { error: "Selected version has no openingPrompt; cannot run via OpenRouter" },
       { status: 400 }
     );
   }
@@ -72,19 +102,20 @@ export async function POST(req: NextRequest) {
       model,
       status: "running",
       startedAt: new Date(),
-      challengeVersion: challenge.version,
+      challengeVersionId: version.id,
     },
   });
 
   devLog.info("runs.POST", `run ${run.id} created → calling ${model}`, {
     challenge: challenge.slug,
     type: challenge.type,
-    promptLength: challenge.openingPrompt.length,
+    version: `${version.majorVersion}.${version.minorVersion}`,
+    promptLength: openingPromptForRun.length,
   });
 
   // Execute the first turn
   try {
-    const openingPrompt = challenge.openingPrompt; // TODO: support {{variable}} interpolation
+    const openingPrompt = openingPromptForRun; // TODO: support {{variable}} interpolation
 
     // Pick modalities from the model's actual outputModalities (cached) so
     // pure-image models like Flux get ["image"] and image+caption models get

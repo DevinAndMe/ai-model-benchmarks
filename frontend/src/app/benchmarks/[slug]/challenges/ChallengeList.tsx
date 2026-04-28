@@ -22,7 +22,8 @@ type ChallengeItem = {
   description: string;
   type: string;
   category: string | null;
-  version: number;
+  majorVersion: number;
+  minorVersion: number;
   tags: { tag: { id: string; name: string; color: string | null } }[];
   _count: { runs: number };
   runs: { model: string; finalScore: number | null }[];
@@ -76,7 +77,7 @@ export function ChallengeList({
                 <span className="inline-flex items-center rounded bg-zinc-800 px-2 py-0.5 text-xs font-mono text-zinc-400">
                   {typeIcons[challenge.type as ChallengeType] ?? challenge.type}
                 </span>
-                <span className="text-xs text-zinc-500">v{challenge.version}</span>
+                <span className="text-xs text-zinc-500">v{challenge.majorVersion}.{challenge.minorVersion}</span>
               </div>
 
               <h3 className="text-base font-semibold mb-1 group-hover:text-blue-400 transition-colors">

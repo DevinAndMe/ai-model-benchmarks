@@ -24,6 +24,9 @@ export default async function RunDetailPage({
           benchmark: { select: { id: true, title: true, slug: true, color: true } },
         },
       },
+      challengeVersion: {
+        select: { id: true, majorVersion: true, minorVersion: true, changeNote: true },
+      },
       turns: {
         include: { artifacts: true },
         orderBy: { turnNumber: "asc" },
@@ -83,7 +86,14 @@ export default async function RunDetailPage({
       {/* Metadata grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
         <MetaCard label="Provider" value={run.provider} />
-        <MetaCard label="Challenge Version" value={`v${run.challengeVersion}`} />
+        <MetaCard
+          label="Challenge Version"
+          value={
+            run.challengeVersion
+              ? `v${run.challengeVersion.majorVersion}.${run.challengeVersion.minorVersion}`
+              : "—"
+          }
+        />
         <MetaCard
           label="Duration"
           value={run.durationMs ? `${(run.durationMs / 1000).toFixed(1)}s` : "\u2014"}

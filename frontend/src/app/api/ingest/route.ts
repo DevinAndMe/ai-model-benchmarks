@@ -36,6 +36,24 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Challenge not found" }, { status: 404 });
   }
 
+  // Resolve the version snapshot for this run. Callers can specify either:
+  //   - challengeVersionId (preferred, exact)
+  //   - challengeMajorVersion + challengeMinorVersion (looked up)
+  // If neither is given we default to the challenge's current version.
+  const version = body.challengeVersionId
+    ? await prisma.challengeVersion.findFirst({
+        where: { id: body.challengeVersionId, challengeId: challenge.id },
+        select: { id: true },
+      })
+    : await prisma.challengeVersion.findFirst({
+        where: {
+          challengeId: challenge.id,
+          majorVersion: body.challengeMajorVersion ?? challenge.majorVersion,
+          minorVersion: body.challengeMinorVersion ?? challenge.minorVersion,
+        },
+        select: { id: true },
+      });
+
   // Create the run with all provided data
   const run = await prisma.run.create({
     data: {
@@ -52,7 +70,7 @@ export async function POST(req: NextRequest) {
       finalScore: body.finalScore ?? null,
       scoreLabel: body.scoreLabel ?? null,
       scoreNotes: body.scoreNotes ?? null,
-      challengeVersion: body.challengeVersion ?? challenge.version,
+      challengeVersionId: version?.id ?? null,
       externalId: body.externalId ?? null,
       externalMeta: body.externalMeta ? JSON.stringify(body.externalMeta) : null,
 

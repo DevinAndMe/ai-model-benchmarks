@@ -7,6 +7,7 @@ import { ArtifactViewer } from "@/components/ArtifactViewer";
 import { AdminOnly } from "@/components/AdminOnly";
 import { Markdown } from "@/components/Markdown";
 import { RunChallengeButton } from "./RunChallengeButton";
+import { VersionHistoryButton } from "@/components/VersionHistoryModal";
 import Link from "next/link";
 import { Upload, Pencil } from "lucide-react";
 
@@ -24,10 +25,16 @@ export default async function ChallengeDetailPage({
       benchmark: { select: { id: true, title: true, slug: true, color: true } },
       tags: { include: { tag: true } },
       artifacts: { orderBy: { createdAt: "asc" } },
+      versions: {
+        orderBy: [{ majorVersion: "desc" }, { minorVersion: "desc" }],
+      },
       runs: {
         include: {
           turns: { select: { id: true, turnNumber: true, rawScore: true } },
           artifacts: { take: 1, select: { id: true, type: true } },
+          challengeVersion: {
+            select: { id: true, majorVersion: true, minorVersion: true },
+          },
         },
         orderBy: { createdAt: "desc" },
       },
@@ -57,13 +64,29 @@ export default async function ChallengeDetailPage({
             <span className="rounded bg-zinc-800 px-2 py-0.5 text-xs font-mono text-zinc-300 uppercase">
               {mode}
             </span>
-            <span className="text-sm text-zinc-500">v{challenge.version}</span>
             <span className="text-sm text-zinc-600">
               {challenge.scoringMethod === "subjective" ? "Subjective" : "Numeric"} scoring
             </span>
           </div>
           <h1 className="text-3xl font-bold">{challenge.title}</h1>
-          <div className="text-zinc-400 mt-1 max-w-2xl">
+          <div className="flex items-center gap-1.5 mt-1.5 text-sm text-zinc-400">
+            <span>
+              Current version: <span className="font-mono text-zinc-200">{challenge.majorVersion}.{challenge.minorVersion}</span>
+            </span>
+            <VersionHistoryButton
+              versions={challenge.versions.map((v) => ({
+                id: v.id,
+                majorVersion: v.majorVersion,
+                minorVersion: v.minorVersion,
+                openingPrompt: v.openingPrompt,
+                changeNote: v.changeNote,
+                createdAt: v.createdAt.toISOString(),
+              }))}
+              currentMajor={challenge.majorVersion}
+              currentMinor={challenge.minorVersion}
+            />
+          </div>
+          <div className="text-zinc-400 mt-2 max-w-2xl">
             <Markdown>{challenge.description}</Markdown>
           </div>
 
@@ -88,6 +111,14 @@ export default async function ChallengeDetailPage({
                 challengeId={challenge.id}
                 challengeType={challenge.type}
                 benchmarkSlug={benchmarkSlug}
+                versions={challenge.versions.map((v) => ({
+                  id: v.id,
+                  majorVersion: v.majorVersion,
+                  minorVersion: v.minorVersion,
+                  changeNote: v.changeNote,
+                }))}
+                currentMajor={challenge.majorVersion}
+                currentMinor={challenge.minorVersion}
               />
             )}
             {canManual && (
@@ -187,6 +218,7 @@ export default async function ChallengeDetailPage({
                   <span className="text-xs text-zinc-500">
                     {run.turns.length} turn{run.turns.length !== 1 ? "s" : ""}
                   </span>
+                  <VersionChip version={run.challengeVersion} />
                 </div>
                 <div className="flex items-center gap-3">
                   {run.durationMs && (
@@ -230,6 +262,7 @@ export default async function ChallengeDetailPage({
                       manual
                     </span>
                   )}
+                  <VersionChip version={run.challengeVersion} />
                 </div>
                 <div className="flex items-center gap-3">
                   {run.provider !== "manual" && (
@@ -245,5 +278,24 @@ export default async function ChallengeDetailPage({
         )}
       </section>
     </div>
+  );
+}
+
+function VersionChip({
+  version,
+}: {
+  version: { majorVersion: number; minorVersion: number } | null;
+}) {
+  if (!version) {
+    return (
+      <span className="rounded bg-zinc-800/60 px-1.5 py-0.5 text-[10px] font-mono text-zinc-600">
+        v?
+      </span>
+    );
+  }
+  return (
+    <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-mono text-zinc-400">
+      v{version.majorVersion}.{version.minorVersion}
+    </span>
   );
 }

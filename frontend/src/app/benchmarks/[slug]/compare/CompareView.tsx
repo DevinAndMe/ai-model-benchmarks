@@ -16,7 +16,7 @@ type CompareRun = {
   totalInputTokens: number;
   totalOutputTokens: number;
   totalCostUsd: number;
-  challengeVersion: number;
+  challengeVersion: { majorVersion: number; minorVersion: number } | null;
   turns: Array<{
     id: string;
     turnNumber: number;
@@ -197,7 +197,7 @@ function SideBySideView({ runs }: { runs: CompareRun[] }) {
               <span>
                 {(run.totalInputTokens + run.totalOutputTokens).toLocaleString()} tokens
               </span>
-              <span>v{run.challengeVersion}</span>
+              <span>{run.challengeVersion ? `v${run.challengeVersion.majorVersion}.${run.challengeVersion.minorVersion}` : "v?"}</span>
             </div>
           </div>
 
@@ -368,7 +368,11 @@ function TableView({ runs }: { runs: CompareRun[] }) {
               <td className="py-3 pr-4 text-zinc-400">
                 ${run.totalCostUsd.toFixed(4)}
               </td>
-              <td className="py-3 text-zinc-400">v{run.challengeVersion}</td>
+              <td className="py-3 text-zinc-400">
+                {run.challengeVersion
+                  ? `v${run.challengeVersion.majorVersion}.${run.challengeVersion.minorVersion}`
+                  : "—"}
+              </td>
             </tr>
           ))}
         </tbody>

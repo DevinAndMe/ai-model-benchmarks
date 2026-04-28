@@ -51,8 +51,12 @@ model Challenge {
   scoringMethod String  @default("numeric") // "numeric" (1-100) | "subjective" (categorical)
   maxScore      Int     @default(100)
 
-  // Versioning — bump when the prompt changes so old results stay comparable
-  version    Int      @default(1)
+  // Versioning — bumped when the opening prompt changes so old results stay comparable.
+  // Major bumps reset minor to 0. Display as "{major}.{minor}". Title/description tweaks
+  // do NOT bump these. Each (major, minor) pair has a corresponding ChallengeVersion row
+  // capturing the prompt snapshot and a user-supplied change note.
+  majorVersion Int @default(1)
+  minorVersion Int @default(0)
 
   // Multi-turn / refinement config
   maxTurns          Int @default(1) // max conversation turns (1 = single-shot, no follow-ups)
@@ -64,6 +68,31 @@ model Challenge {
   runs      Run[]
   artifacts Artifact[]
   tags      TagOnChallenge[]
+  versions  ChallengeVersion[]
+}
+
+// ─── ChallengeVersion: immutable snapshot of a prompt version ───────────────
+// One row per (challenge, major, minor). Created when the challenge is first
+// authored (1.0) and on every subsequent prompt change. Runs reference the
+// version they were executed against so older results remain interpretable
+// after the prompt is refined.
+
+model ChallengeVersion {
+  id          String    @id @default(cuid())
+  challengeId String
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  majorVersion  Int
+  minorVersion  Int
+  openingPrompt String  // snapshot of Challenge.openingPrompt at this version
+  changeNote    String  // user-supplied "what changed" — placeholder "changes" allowed for backfill
+
+  createdAt DateTime @default(now())
+
+  runs Run[]
+
+  @@unique([challengeId, majorVersion, minorVersion])
+  @@index([challengeId])
 }
 
 // ─── Run: one execution of a challenge against a specific model ────────────
@@ -108,8 +137,11 @@ model Run {
   resolvedModel  String?  // model OpenRouter actually routed to (may differ from `model`)
   finishReason   String?  // last completion's finish_reason
 
-  // Which challenge version was used
-  challengeVersion Int @default(1)
+  // Which challenge version (snapshot) this run was executed against.
+  // Nullable because runs can outlive their version row (onDelete: SetNull) and to
+  // keep ingest backwards-compatible.
+  challengeVersionId String?
+  challengeVersion   ChallengeVersion? @relation(fields: [challengeVersionId], references: [id], onDelete: SetNull)
 
   // External run metadata (for runs ingested from external harness)
   externalId   String?

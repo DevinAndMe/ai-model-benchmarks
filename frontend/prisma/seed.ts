@@ -212,6 +212,38 @@ async function main() {
     visualBenchmark: visualBenchmark.slug,
   });
 
+  // Backfill the initial 1.0 ChallengeVersion for each seeded challenge if it
+  // doesn't already exist. Idempotent: re-runs are no-ops.
+  for (const c of [
+    storyChallenge,
+    poetryChallenge,
+    logicChallenge,
+    syllogismChallenge,
+    imageChallenge,
+    codeChallenge,
+  ]) {
+    const existing = await prisma.challengeVersion.findUnique({
+      where: {
+        challengeId_majorVersion_minorVersion: {
+          challengeId: c.id,
+          majorVersion: 1,
+          minorVersion: 0,
+        },
+      },
+    });
+    if (!existing) {
+      await prisma.challengeVersion.create({
+        data: {
+          challengeId: c.id,
+          majorVersion: 1,
+          minorVersion: 0,
+          openingPrompt: c.openingPrompt ?? "",
+          changeNote: "Initial version",
+        },
+      });
+    }
+  }
+
   console.log("Created challenges:", {
     storyChallenge: storyChallenge.slug,
     poetryChallenge: poetryChallenge.slug,

@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
 
   const challenge = await prisma.challenge.findUnique({
     where: { id: challengeId },
-    select: { id: true, version: true, mode: true },
+    select: { id: true, majorVersion: true, minorVersion: true, mode: true },
   });
   if (!challenge) {
     return NextResponse.json({ error: "Challenge not found" }, { status: 404 });
@@ -56,6 +56,22 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
+
+  // Resolve the version snapshot. Defaults to current; caller can pin to an
+  // older version for manual runs of pre-refinement prompts.
+  const version = body.challengeVersionId
+    ? await prisma.challengeVersion.findFirst({
+        where: { id: body.challengeVersionId, challengeId: challenge.id },
+        select: { id: true },
+      })
+    : await prisma.challengeVersion.findFirst({
+        where: {
+          challengeId: challenge.id,
+          majorVersion: challenge.majorVersion,
+          minorVersion: challenge.minorVersion,
+        },
+        select: { id: true },
+      });
 
   const runArtifacts = (body.artifacts ?? []) as ArtifactInput[];
   const turnInputs = (body.turns ?? []) as ManualTurnInput[];
@@ -109,7 +125,7 @@ export async function POST(req: NextRequest) {
       model,
       provider: "manual",
       status: "completed",
-      challengeVersion: challenge.version,
+      challengeVersionId: version?.id ?? null,
       runDate: body.runDate ? new Date(body.runDate) : null,
       billingMode: body.billingMode ?? null,
       manualNotes: body.manualNotes ?? null,

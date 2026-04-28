@@ -6,6 +6,8 @@ import { MediaPicker, toArtifact, type MediaItem } from "@/components/MediaPicke
 import { isAdminMode } from "@/lib/adminMode";
 import { Trash2 } from "lucide-react";
 
+type VersionBump = "major" | "minor";
+
 const TYPES = ["text", "image", "tts", "video", "code", "other"];
 const SCORING = ["numeric", "subjective"];
 const MODES = [
@@ -37,6 +39,8 @@ type ChallengeData = {
   maxScore: number;
   maxTurns: number;
   retryPenaltyPct: number;
+  majorVersion: number;
+  minorVersion: number;
   tags: { tag: { name: string } }[];
   artifacts: ExistingArtifact[];
 };
@@ -56,6 +60,12 @@ export default function EditChallengePage() {
   const [scoringMethod, setScoringMethod] = useState<string>("numeric");
   const [existing, setExisting] = useState<ExistingArtifact[]>([]);
   const [newMedia, setNewMedia] = useState<MediaItem[]>([]);
+  // Tracked separately so we can detect prompt edits and surface the
+  // version-bump + changeNote inputs only when needed.
+  const [openingPrompt, setOpeningPrompt] = useState<string>("");
+  const [originalOpeningPrompt, setOriginalOpeningPrompt] = useState<string>("");
+  const [versionBump, setVersionBump] = useState<VersionBump>("minor");
+  const [changeNote, setChangeNote] = useState<string>("");
 
   useEffect(() => {
     fetch(`/api/challenges/${cSlug}`)
@@ -66,6 +76,8 @@ export default function EditChallengePage() {
         setType(data.type ?? "text");
         setScoringMethod(data.scoringMethod ?? "numeric");
         setExisting(data.artifacts ?? []);
+        setOpeningPrompt(data.openingPrompt ?? "");
+        setOriginalOpeningPrompt(data.openingPrompt ?? "");
         setLoading(false);
       })
       .catch(() => {
@@ -110,8 +122,6 @@ export default function EditChallengePage() {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!challenge) return;
-    setSaving(true);
-    setError(null);
 
     const form = new FormData(e.currentTarget);
     const tags = (form.get("tags") as string)
@@ -119,22 +129,36 @@ export default function EditChallengePage() {
       .map((t) => t.trim())
       .filter(Boolean);
 
-    const openingPrompt = (form.get("openingPrompt") as string) || "";
+    const submittedPrompt = mode === "manual" ? null : openingPrompt;
+    const promptChanged = mode !== "manual" && openingPrompt !== originalOpeningPrompt;
 
-    const body = {
+    if (promptChanged && !changeNote.trim()) {
+      setError("Opening prompt changed — please describe what changed before saving.");
+      return;
+    }
+
+    setSaving(true);
+    setError(null);
+
+    const body: Record<string, unknown> = {
       title: form.get("title"),
       description: form.get("description"),
       details: form.get("details") || null,
       mode,
       type,
       category: form.get("category") || null,
-      openingPrompt: mode === "manual" ? null : openingPrompt,
+      openingPrompt: submittedPrompt,
       scoringMethod,
       maxScore: Number(form.get("maxScore")) || 100,
       maxTurns: Number(form.get("maxTurns")) || 1,
       retryPenaltyPct: Number(form.get("retryPenaltyPct")) || 10,
       tags,
     };
+
+    if (promptChanged) {
+      body.versionBump = versionBump;
+      body.changeNote = changeNote.trim();
+    }
 
     try {
       const res = await fetch(`/api/challenges/${challenge.slug}`, {
@@ -247,15 +271,35 @@ export default function EditChallengePage() {
         />
 
         {mode !== "manual" && (
-          <Field
-            label="Opening prompt"
-            name="openingPrompt"
-            required
-            multiline
-            rows={8}
-            placeholder="Supports Markdown. The first user message sent to the model."
-            defaultValue={challenge.openingPrompt ?? ""}
-          />
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label htmlFor="openingPrompt" className="block text-sm font-medium text-zinc-300">
+                Opening prompt
+              </label>
+              <span className="text-xs text-zinc-500">
+                Current: <span className="font-mono">v{challenge.majorVersion}.{challenge.minorVersion}</span>
+              </span>
+            </div>
+            <textarea
+              id="openingPrompt"
+              name="openingPrompt"
+              required
+              rows={8}
+              placeholder="Supports Markdown. The first user message sent to the model."
+              value={openingPrompt}
+              onChange={(e) => setOpeningPrompt(e.target.value)}
+              className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 font-mono"
+            />
+            {openingPrompt !== originalOpeningPrompt && (
+              <PromptChangeBlock
+                challenge={challenge}
+                versionBump={versionBump}
+                onBumpChange={setVersionBump}
+                changeNote={changeNote}
+                onNoteChange={setChangeNote}
+              />
+            )}
+          </div>
         )}
 
         <div className="grid grid-cols-3 gap-4">
@@ -394,6 +438,81 @@ function Field({
           className={cls.replace(" font-mono", "")}
         />
       )}
+    </div>
+  );
+}
+
+function PromptChangeBlock({
+  challenge,
+  versionBump,
+  onBumpChange,
+  changeNote,
+  onNoteChange,
+}: {
+  challenge: { majorVersion: number; minorVersion: number };
+  versionBump: VersionBump;
+  onBumpChange: (b: VersionBump) => void;
+  changeNote: string;
+  onNoteChange: (s: string) => void;
+}) {
+  const nextMajor = `${challenge.majorVersion + 1}.0`;
+  const nextMinor = `${challenge.majorVersion}.${challenge.minorVersion + 1}`;
+
+  return (
+    <div className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/5 p-3 space-y-3">
+      <div className="text-xs font-medium text-amber-300">
+        You changed the opening prompt — pick a version bump and describe the change.
+        Existing runs keep pointing at the old version.
+      </div>
+
+      <div>
+        <div className="text-xs text-zinc-400 mb-1.5">Bump</div>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={() => onBumpChange("minor")}
+            className={`rounded-md border px-3 py-2 text-left text-xs transition-colors ${
+              versionBump === "minor"
+                ? "border-blue-500 bg-blue-500/10 text-zinc-100"
+                : "border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+            }`}
+          >
+            <div className="font-medium">
+              Minor → <span className="font-mono">v{nextMinor}</span>
+            </div>
+            <div className="text-zinc-500 mt-0.5">Tweak / refinement</div>
+          </button>
+          <button
+            type="button"
+            onClick={() => onBumpChange("major")}
+            className={`rounded-md border px-3 py-2 text-left text-xs transition-colors ${
+              versionBump === "major"
+                ? "border-blue-500 bg-blue-500/10 text-zinc-100"
+                : "border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+            }`}
+          >
+            <div className="font-medium">
+              Major → <span className="font-mono">v{nextMajor}</span>
+            </div>
+            <div className="text-zinc-500 mt-0.5">Substantial rework</div>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <label htmlFor="changeNote" className="block text-xs text-zinc-400 mb-1">
+          What changed <span className="text-amber-400">*</span>
+        </label>
+        <textarea
+          id="changeNote"
+          rows={2}
+          required
+          placeholder="e.g., add black-and-white requirement to image prompt"
+          value={changeNote}
+          onChange={(e) => onNoteChange(e.target.value)}
+          className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+        />
+      </div>
     </div>
   );
 }

@@ -17,6 +17,14 @@ export type BenchmarkSummary = {
   _count: { challenges: number };
 };
 
+export type ChallengeVersionSummary = {
+  id: string;
+  majorVersion: number;
+  minorVersion: number;
+  changeNote: string;
+  createdAt: string;
+};
+
 // Full challenge with relations
 export type ChallengeWithRuns = {
   id: string;
@@ -30,12 +38,14 @@ export type ChallengeWithRuns = {
   openingPrompt: string;
   scoringMethod: ScoringMethod;
   maxScore: number;
-  version: number;
+  majorVersion: number;
+  minorVersion: number;
   maxTurns: number;
   retryPenaltyPct: number;
   createdAt: string;
   updatedAt: string;
   runs: RunSummary[];
+  versions?: ChallengeVersionSummary[];
   tags: { tag: { id: string; name: string; color: string | null } }[];
 };
 
@@ -48,7 +58,7 @@ export type RunSummary = {
   durationMs: number | null;
   totalInputTokens: number;
   totalOutputTokens: number;
-  challengeVersion: number;
+  challengeVersion: { majorVersion: number; minorVersion: number } | null;
   createdAt: string;
 };
 

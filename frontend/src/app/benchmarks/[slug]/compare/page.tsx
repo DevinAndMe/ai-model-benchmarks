@@ -36,7 +36,7 @@ export default async function ComparePage({
     totalInputTokens: number;
     totalOutputTokens: number;
     totalCostUsd: number;
-    challengeVersion: number;
+    challengeVersion: { majorVersion: number; minorVersion: number } | null;
     turns: Array<{
       id: string;
       turnNumber: number;
@@ -78,6 +78,7 @@ export default async function ComparePage({
             orderBy: { turnNumber: "asc" },
           },
           artifacts: true,
+          challengeVersion: { select: { majorVersion: true, minorVersion: true } },
         },
         orderBy: { finalScore: "desc" },
       });
@@ -94,6 +95,7 @@ export default async function ComparePage({
           orderBy: { turnNumber: "asc" },
         },
         artifacts: true,
+        challengeVersion: { select: { majorVersion: true, minorVersion: true } },
       },
       orderBy: { finalScore: "desc" },
     });
