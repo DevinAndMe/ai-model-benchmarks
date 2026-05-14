@@ -7,6 +7,8 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { ArtifactViewer } from "@/components/ArtifactViewer";
 import { ScoreForm } from "./ScoreForm";
 import { TurnsSection } from "./TurnsSection";
+import { ContinueChainButtons } from "./ContinueChainButtons";
+import { ChainBadge } from "@/components/ChainBadge";
 
 export const dynamic = "force-dynamic";
 
@@ -64,6 +66,7 @@ export default async function RunDetailPage({
             <h1 className="text-2xl font-bold">Run Detail</h1>
             <StatusBadge status={run.status as "completed"} />
             <ModelBadge model={run.model} />
+            <ChainBadge chainMode={run.challenge.chainMode} count={run.turns.length} />
           </div>
           {!isFailed && (
             <ScoreBadge score={run.finalScore} label={run.scoreLabel} size="lg" />
@@ -132,6 +135,21 @@ export default async function RunDetailPage({
         </section>
       )}
 
+      {/* Chain controls \u2014 only for OpenRouter-runnable runs. Manual runs grow
+          via the add-result TurnEditor instead. */}
+      {!isFailed &&
+        run.provider === "openrouter" &&
+        run.challenge.chainMode !== "single" && (
+          <section className="mb-8">
+            <ContinueChainButtons
+              runId={run.id}
+              chainMode={run.challenge.chainMode as "chat" | "sampler"}
+              turnsUsed={run.turns.length}
+              maxTurns={run.challenge.maxTurns}
+            />
+          </section>
+        )}
+
       {/* Run-level artifacts */}
       {run.artifacts.length > 0 && (
         <section className="mb-8">
@@ -144,12 +162,15 @@ export default async function RunDetailPage({
         </section>
       )}
 
-      {/* Turns */}
+      {/* Turns / samples */}
       <section>
         <h2 className="text-lg font-semibold mb-4">
-          Turns ({run.turns.length})
+          {run.challenge.chainMode === "sampler" ? "Samples" : "Turns"} ({run.turns.length})
         </h2>
-        <TurnsSection turns={run.turns} />
+        <TurnsSection
+          turns={run.turns}
+          chainMode={run.challenge.chainMode as "single" | "chat" | "sampler"}
+        />
       </section>
     </div>
   );

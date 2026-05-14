@@ -58,9 +58,16 @@ model Challenge {
   majorVersion Int @default(1)
   minorVersion Int @default(0)
 
+  // Chain mode — controls how follow-up submissions work.
+  //   "single"  — one-shot, no follow-ups.
+  //   "chat"    — multi-turn refinement. Follow-ups send full history.
+  //   "sampler" — same opening prompt resubmitted N times, no shared history. Score is
+  //               the user's holistic judgment of the distribution; retryPenaltyPct is ignored.
+  chainMode         String @default("single")
+
   // Multi-turn / refinement config
   maxTurns          Int @default(1) // max conversation turns (1 = single-shot, no follow-ups)
-  retryPenaltyPct   Int @default(10) // percentage deducted per turn beyond the first
+  retryPenaltyPct   Int @default(10) // percentage deducted per turn beyond the first (chat mode only)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

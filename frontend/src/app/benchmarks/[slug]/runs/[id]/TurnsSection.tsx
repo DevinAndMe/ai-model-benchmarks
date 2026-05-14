@@ -1,3 +1,8 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { ThumbsUp, ThumbsDown, X } from "lucide-react";
 import { ArtifactViewer } from "@/components/ArtifactViewer";
 import type { ArtifactDetail } from "@/lib/types";
 
@@ -24,7 +29,15 @@ type Turn = {
   artifacts: TurnArtifact[];
 };
 
-export function TurnsSection({ turns }: { turns: Turn[] }) {
+type ChainMode = "single" | "chat" | "sampler";
+
+export function TurnsSection({
+  turns,
+  chainMode = "chat",
+}: {
+  turns: Turn[];
+  chainMode?: ChainMode;
+}) {
   if (turns.length === 0) {
     return (
       <div className="rounded-lg border border-dashed border-zinc-700 p-6 text-center text-zinc-500">
@@ -36,22 +49,26 @@ export function TurnsSection({ turns }: { turns: Turn[] }) {
   return (
     <div className="space-y-4">
       {turns.map((turn) => (
-        <TurnCard key={turn.id} turn={turn} />
+        <TurnCard key={turn.id} turn={turn} chainMode={chainMode} />
       ))}
     </div>
   );
 }
 
-function TurnCard({ turn }: { turn: Turn }) {
+function TurnCard({ turn, chainMode }: { turn: Turn; chainMode: ChainMode }) {
   const totalTokens = turn.inputTokens + turn.outputTokens;
+  const isSampler = chainMode === "sampler";
   return (
     <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 overflow-hidden">
       <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-2 bg-zinc-900">
         <div className="flex items-center gap-3">
-          <span className="text-sm font-semibold">Turn #{turn.turnNumber}</span>
-          {turn.rawScore !== null && (
+          <span className="text-sm font-semibold">
+            {isSampler ? "Sample" : "Turn"} #{turn.turnNumber}
+          </span>
+          {!isSampler && turn.rawScore !== null && (
             <span className="text-xs text-zinc-400">Raw score: {turn.rawScore}</span>
           )}
+          {isSampler && <SampleFlagControl turn={turn} />}
         </div>
         <div className="flex items-center gap-3 text-xs text-zinc-500">
           {totalTokens > 0 && <span>{totalTokens} tokens</span>}
@@ -62,7 +79,11 @@ function TurnCard({ turn }: { turn: Turn }) {
       </div>
 
       <div className="p-4 space-y-3">
-        <ChatBubble role="user" content={turn.userMessage} />
+        {/* For samplers the user prompt is identical across samples and adds
+            noise — hide it on samples 2+ since sample #1 already shows it. */}
+        {(!isSampler || turn.turnNumber === 1) && (
+          <ChatBubble role="user" content={turn.userMessage} />
+        )}
         <ChatBubble role="assistant" content={turn.response} />
       </div>
 
@@ -98,6 +119,79 @@ function ChatBubble({ role, content }: { role: "user" | "assistant"; content: st
         </div>
         <div className="max-h-96 overflow-y-auto">{content}</div>
       </div>
+    </div>
+  );
+}
+
+// Optional 3-state flag on a sample: unmarked / good / bad.
+// Maps to Turn.rawScore: null | 100 | 0. Skipping is the default.
+function SampleFlagControl({ turn }: { turn: Turn }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [score, setScore] = useState<number | null>(turn.rawScore);
+
+  async function setFlag(next: number | null) {
+    if (busy) return;
+    setBusy(true);
+    const prev = score;
+    setScore(next);
+    try {
+      const res = await fetch(`/api/turns/${turn.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rawScore: next }),
+      });
+      if (!res.ok) throw new Error("save failed");
+      router.refresh();
+    } catch {
+      setScore(prev);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const isGood = score !== null && score >= 50;
+  const isBad = score !== null && score < 50;
+
+  return (
+    <div className="flex items-center gap-1">
+      <button
+        type="button"
+        title="Mark good"
+        onClick={() => setFlag(isGood ? null : 100)}
+        disabled={busy}
+        className={`rounded p-1 transition-colors ${
+          isGood
+            ? "bg-emerald-500/20 text-emerald-400"
+            : "text-zinc-500 hover:text-emerald-400 hover:bg-emerald-500/10"
+        }`}
+      >
+        <ThumbsUp className="h-3.5 w-3.5" />
+      </button>
+      <button
+        type="button"
+        title="Mark off"
+        onClick={() => setFlag(isBad ? null : 0)}
+        disabled={busy}
+        className={`rounded p-1 transition-colors ${
+          isBad
+            ? "bg-red-500/20 text-red-400"
+            : "text-zinc-500 hover:text-red-400 hover:bg-red-500/10"
+        }`}
+      >
+        <ThumbsDown className="h-3.5 w-3.5" />
+      </button>
+      {score !== null && (
+        <button
+          type="button"
+          title="Clear"
+          onClick={() => setFlag(null)}
+          disabled={busy}
+          className="rounded p-1 text-zinc-500 hover:text-zinc-300"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+      )}
     </div>
   );
 }

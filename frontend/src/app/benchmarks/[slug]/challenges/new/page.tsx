@@ -13,7 +13,18 @@ const MODES = [
   { value: "both", label: "Both", hint: "Supports OpenRouter runs and manual uploads" },
 ] as const;
 
+const CHAIN_MODES = [
+  { value: "single", label: "Single", hint: "One submission, one response." },
+  { value: "chat", label: "Chat", hint: "Multi-turn refinement; follow-ups carry history." },
+  {
+    value: "sampler",
+    label: "Sampler",
+    hint: "Resubmit same prompt fresh; observe distribution / bias.",
+  },
+] as const;
+
 type Mode = (typeof MODES)[number]["value"];
+type ChainMode = (typeof CHAIN_MODES)[number]["value"];
 
 export default function NewChallengePage() {
   const router = useRouter();
@@ -23,6 +34,7 @@ export default function NewChallengePage() {
   const [error, setError] = useState<string | null>(null);
   const [benchmarkId, setBenchmarkId] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("automatic");
+  const [chainMode, setChainMode] = useState<ChainMode>("single");
   const [media, setMedia] = useState<MediaItem[]>([]);
 
   useEffect(() => {
@@ -54,18 +66,26 @@ export default function NewChallengePage() {
 
     const openingPrompt = (form.get("openingPrompt") as string) || "";
 
+    // Defaults per chainMode when the field isn't shown.
+    const defaultMaxTurns = chainMode === "single" ? 1 : chainMode === "chat" ? 5 : 50;
+    const submittedMaxTurns =
+      chainMode === "single" ? 1 : Number(form.get("maxTurns")) || defaultMaxTurns;
+    const submittedPenalty =
+      chainMode === "chat" ? Number(form.get("retryPenaltyPct")) || 10 : 0;
+
     const body = {
       title: form.get("title"),
       description: form.get("description"),
       details: form.get("details") || null,
       mode,
+      chainMode,
       type: form.get("type"),
       category: form.get("category") || null,
       openingPrompt: mode === "manual" ? null : openingPrompt,
       scoringMethod: form.get("scoringMethod"),
       maxScore: Number(form.get("maxScore")) || 100,
-      maxTurns: Number(form.get("maxTurns")) || 1,
-      retryPenaltyPct: Number(form.get("retryPenaltyPct")) || 10,
+      maxTurns: submittedMaxTurns,
+      retryPenaltyPct: submittedPenalty,
       benchmarkId,
       tags,
       artifacts: media.map(toArtifact),
@@ -142,6 +162,27 @@ export default function NewChallengePage() {
           </div>
         </div>
 
+        <div>
+          <label className="block text-sm font-medium text-zinc-300 mb-2">Chain</label>
+          <div className="grid grid-cols-3 gap-2">
+            {CHAIN_MODES.map((c) => (
+              <button
+                type="button"
+                key={c.value}
+                onClick={() => setChainMode(c.value)}
+                className={`rounded-md border px-3 py-2 text-left text-sm transition-colors ${
+                  chainMode === c.value
+                    ? "border-blue-500 bg-blue-500/10 text-zinc-100"
+                    : "border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+                }`}
+              >
+                <div className="font-medium">{c.label}</div>
+                <div className="text-xs text-zinc-500 mt-0.5">{c.hint}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="grid grid-cols-2 gap-4">
           <SelectField label="Type" name="type" options={TYPES} />
           <SelectField label="Scoring Method" name="scoringMethod" options={SCORING} />
@@ -164,16 +205,42 @@ export default function NewChallengePage() {
           />
         )}
 
-        <div className="grid grid-cols-3 gap-4">
+        <div
+          className={`grid gap-4 ${
+            chainMode === "single"
+              ? "grid-cols-1"
+              : chainMode === "sampler"
+                ? "grid-cols-2"
+                : "grid-cols-3"
+          }`}
+        >
           <Field label="Max score" name="maxScore" type="number" defaultValue="100" />
-          <Field
-            label="Max turns"
-            name="maxTurns"
-            type="number"
-            defaultValue="1"
-            placeholder="1 = single-shot"
-          />
-          <Field label="Retry penalty %" name="retryPenaltyPct" type="number" defaultValue="10" />
+          {chainMode === "chat" && (
+            <Field
+              label="Max turns"
+              name="maxTurns"
+              type="number"
+              defaultValue="5"
+              placeholder="Conversation length cap"
+            />
+          )}
+          {chainMode === "sampler" && (
+            <Field
+              label="Max samples"
+              name="maxTurns"
+              type="number"
+              defaultValue="50"
+              placeholder="Safety cap on resubmissions"
+            />
+          )}
+          {chainMode === "chat" && (
+            <Field
+              label="Retry penalty %"
+              name="retryPenaltyPct"
+              type="number"
+              defaultValue="10"
+            />
+          )}
         </div>
 
         <Field label="Tags" name="tags" placeholder="Comma-separated: creative, writing, gpt" />

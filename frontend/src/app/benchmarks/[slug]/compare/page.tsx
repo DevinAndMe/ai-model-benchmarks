@@ -23,7 +23,7 @@ export default async function ComparePage({
   // Fetch challenges for this benchmark only
   const challenges = await prisma.challenge.findMany({
     where: { benchmarkId: benchmark.id },
-    select: { id: true, title: true, slug: true, type: true },
+    select: { id: true, title: true, slug: true, type: true, chainMode: true },
     orderBy: { title: "asc" },
   });
 

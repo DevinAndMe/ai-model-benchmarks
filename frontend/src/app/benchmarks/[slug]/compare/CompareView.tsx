@@ -50,6 +50,7 @@ type Challenge = {
   title: string;
   slug: string;
   type: string;
+  chainMode: string;
 };
 
 type ViewMode = "side-by-side" | "overlay" | "table";
@@ -88,6 +89,8 @@ export function CompareView({
   }
 
   const visibleRuns = runs.filter((r) => selectedRuns.has(r.id));
+  const currentChainMode =
+    challenges.find((c) => c.slug === selectedChallenge)?.chainMode ?? "single";
 
   return (
     <div>
@@ -164,10 +167,10 @@ export function CompareView({
       )}
 
       {visibleRuns.length > 0 && viewMode === "side-by-side" && (
-        <SideBySideView runs={visibleRuns} />
+        <SideBySideView runs={visibleRuns} chainMode={currentChainMode} />
       )}
       {visibleRuns.length > 0 && viewMode === "overlay" && (
-        <OverlayView runs={visibleRuns} />
+        <OverlayView runs={visibleRuns} chainMode={currentChainMode} />
       )}
       {visibleRuns.length > 0 && viewMode === "table" && (
         <TableView runs={visibleRuns} />
@@ -176,7 +179,7 @@ export function CompareView({
   );
 }
 
-function SideBySideView({ runs }: { runs: CompareRun[] }) {
+function SideBySideView({ runs, chainMode }: { runs: CompareRun[]; chainMode: string }) {
   return (
     <div
       className="grid gap-4"
@@ -224,7 +227,7 @@ function SideBySideView({ runs }: { runs: CompareRun[] }) {
 
           {run.turns.length > 0 && (
             <div className="p-3 flex-1">
-              <TranscriptBlock turns={run.turns} />
+              <TranscriptBlock turns={run.turns} chainMode={chainMode} />
             </div>
           )}
         </div>
@@ -233,16 +236,28 @@ function SideBySideView({ runs }: { runs: CompareRun[] }) {
   );
 }
 
-function TranscriptBlock({ turns }: { turns: CompareRun["turns"] }) {
+function TranscriptBlock({
+  turns,
+  chainMode,
+}: {
+  turns: CompareRun["turns"];
+  chainMode: string;
+}) {
   const [expanded, setExpanded] = useState(false);
   const multiTurn = turns.length > 1;
   const lastTurn = turns[turns.length - 1];
+  const isSampler = chainMode === "sampler";
+  const unit = isSampler ? "sample" : "turn";
 
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
         <span className="text-xs text-zinc-500 uppercase">
-          {multiTurn && !expanded ? `Final response (turn ${lastTurn.turnNumber})` : "Response"}
+          {multiTurn && !expanded
+            ? isSampler
+              ? `Latest sample (#${lastTurn.turnNumber})`
+              : `Final response (turn ${lastTurn.turnNumber})`
+            : "Response"}
         </span>
         {multiTurn && (
           <button
@@ -250,7 +265,9 @@ function TranscriptBlock({ turns }: { turns: CompareRun["turns"] }) {
             onClick={() => setExpanded((x) => !x)}
             className="text-xs text-blue-400 hover:text-blue-300"
           >
-            {expanded ? "Collapse" : `Show full transcript (${turns.length} turns)`}
+            {expanded
+              ? "Collapse"
+              : `Show ${isSampler ? "all" : "full transcript"} (${turns.length} ${unit}s)`}
           </button>
         )}
       </div>
@@ -263,7 +280,7 @@ function TranscriptBlock({ turns }: { turns: CompareRun["turns"] }) {
           {turns.map((turn) => (
             <div key={turn.id} className="space-y-1">
               <div className="text-[10px] uppercase text-zinc-500">
-                Turn {turn.turnNumber}
+                {isSampler ? "Sample" : "Turn"} {turn.turnNumber}
               </div>
               <div className="rounded bg-blue-500/10 border border-blue-500/20 px-2 py-1.5 text-xs text-zinc-100 whitespace-pre-wrap">
                 <span className="text-[10px] uppercase text-zinc-500 block mb-0.5">user</span>
@@ -281,7 +298,7 @@ function TranscriptBlock({ turns }: { turns: CompareRun["turns"] }) {
   );
 }
 
-function OverlayView({ runs }: { runs: CompareRun[] }) {
+function OverlayView({ runs, chainMode }: { runs: CompareRun[]; chainMode: string }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const run = runs[activeIndex];
 
@@ -321,7 +338,7 @@ function OverlayView({ runs }: { runs: CompareRun[] }) {
             </div>
           ))}
 
-          {run.turns.length > 0 && <TranscriptBlock turns={run.turns} />}
+          {run.turns.length > 0 && <TranscriptBlock turns={run.turns} chainMode={chainMode} />}
         </div>
       )}
     </div>

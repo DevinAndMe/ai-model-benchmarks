@@ -35,6 +35,19 @@ export async function POST(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Run not found" }, { status: 404 });
   }
 
+  if (run.challenge.chainMode === "single") {
+    return NextResponse.json(
+      { error: "Refine is not allowed on single-shot challenges." },
+      { status: 400 }
+    );
+  }
+  if (run.challenge.chainMode === "sampler") {
+    return NextResponse.json(
+      { error: "Sampler challenges do not chat — use /api/runs/:id/resubmit instead." },
+      { status: 400 }
+    );
+  }
+
   const currentTurnCount = await prisma.turn.count({ where: { runId: id } });
 
   if (currentTurnCount >= run.challenge.maxTurns) {

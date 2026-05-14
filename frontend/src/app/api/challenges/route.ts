@@ -67,6 +67,19 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const chainMode: string = body.chainMode ?? "single";
+  if (!["single", "chat", "sampler"].includes(chainMode)) {
+    return NextResponse.json(
+      { error: "chainMode must be single|chat|sampler" },
+      { status: 400 }
+    );
+  }
+
+  // Default maxTurns per chainMode if the caller didn't specify one explicitly:
+  // single → 1, chat → 5, sampler → 50 (the cap is just a safety stop).
+  const defaultMaxTurns =
+    chainMode === "single" ? 1 : chainMode === "chat" ? 5 : 50;
+
   const challenge = await prisma.challenge.create({
     data: {
       title: body.title,
@@ -77,10 +90,11 @@ export async function POST(req: NextRequest) {
       type: body.type ?? "text",
       category: body.category ?? null,
       mode,
+      chainMode,
       openingPrompt: body.openingPrompt ?? null,
       scoringMethod: body.scoringMethod ?? "numeric",
       maxScore: body.maxScore ?? 100,
-      maxTurns: body.maxTurns ?? 1,
+      maxTurns: body.maxTurns ?? defaultMaxTurns,
       retryPenaltyPct: body.retryPenaltyPct ?? 10,
       // Initial 1.0 snapshot. Manual-only challenges still get a row so
       // there's a stable handle for "the prompt as authored", even if empty.

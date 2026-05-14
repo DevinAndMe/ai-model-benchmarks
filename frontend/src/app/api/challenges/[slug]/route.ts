@@ -116,6 +116,10 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       });
     }
 
+    if (body.chainMode !== undefined && !["single", "chat", "sampler"].includes(body.chainMode)) {
+      throw new Error("chainMode must be single|chat|sampler");
+    }
+
     return tx.challenge.update({
       where: { slug },
       data: {
@@ -124,6 +128,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         ...(body.details !== undefined ? { details: body.details } : {}),
         ...(body.type !== undefined ? { type: body.type } : {}),
         ...(body.mode !== undefined ? { mode: body.mode } : {}),
+        ...(body.chainMode !== undefined ? { chainMode: body.chainMode } : {}),
         ...(body.openingPrompt !== undefined ? { openingPrompt: body.openingPrompt } : {}),
         ...(promptChanged ? { majorVersion: nextMajor, minorVersion: nextMinor } : {}),
         ...(body.category !== undefined ? { category: body.category } : {}),

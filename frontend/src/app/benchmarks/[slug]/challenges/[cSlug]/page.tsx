@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { ModelBadge } from "@/components/ModelBadge";
 import { StatusBadge } from "@/components/StatusBadge";
+import { ChainBadge } from "@/components/ChainBadge";
 import { ArtifactViewer } from "@/components/ArtifactViewer";
 import { AdminOnly } from "@/components/AdminOnly";
 import { Markdown } from "@/components/Markdown";
@@ -215,9 +216,7 @@ export default async function ChallengeDetailPage({
                     {i + 1}
                   </span>
                   <ModelBadge model={run.model} />
-                  <span className="text-xs text-zinc-500">
-                    {run.turns.length} turn{run.turns.length !== 1 ? "s" : ""}
-                  </span>
+                  <ChainBadge chainMode={challenge.chainMode} count={run.turns.length} />
                   <VersionChip version={run.challengeVersion} />
                 </div>
                 <div className="flex items-center gap-3">
@@ -262,6 +261,7 @@ export default async function ChallengeDetailPage({
                       manual
                     </span>
                   )}
+                  <ChainBadge chainMode={challenge.chainMode} count={run.turns.length} />
                   <VersionChip version={run.challengeVersion} />
                 </div>
                 <div className="flex items-center gap-3">
