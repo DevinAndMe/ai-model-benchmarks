@@ -24,17 +24,6 @@ export function numericToSubjective(score: number): SubjectiveLabel {
   return "very bad";
 }
 
-// Calculate final score with retry penalties — one penalty step per turn beyond the first.
-export function calculateFinalScore(
-  rawScore: number,
-  turnNumber: number,
-  retryPenaltyPct: number
-): number {
-  if (turnNumber <= 1) return rawScore;
-  const penalty = (turnNumber - 1) * retryPenaltyPct;
-  return Math.max(0, rawScore * (1 - penalty / 100));
-}
-
 // Color coding for scores
 export function scoreColor(score: number): string {
   if (score >= 80) return "text-emerald-500";

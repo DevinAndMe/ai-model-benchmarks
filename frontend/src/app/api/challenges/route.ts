@@ -103,7 +103,6 @@ export async function POST(req: NextRequest) {
       scoringMethod: body.scoringMethod ?? "numeric",
       maxScore: body.maxScore ?? 100,
       maxTurns: body.maxTurns ?? defaultMaxTurns,
-      retryPenaltyPct: body.retryPenaltyPct ?? 10,
       // Initial 1.0 snapshot. Manual-only challenges still get a row so
       // there's a stable handle for "the prompt as authored", even if empty.
       versions: {

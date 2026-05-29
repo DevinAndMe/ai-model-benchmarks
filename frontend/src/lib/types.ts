@@ -41,7 +41,6 @@ export type ChallengeWithRuns = {
   majorVersion: number;
   minorVersion: number;
   maxTurns: number;
-  retryPenaltyPct: number;
   createdAt: string;
   updatedAt: string;
   runs: RunSummary[];

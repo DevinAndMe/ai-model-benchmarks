@@ -140,7 +140,6 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         ...(body.scoringMethod !== undefined ? { scoringMethod: body.scoringMethod } : {}),
         ...(body.maxScore !== undefined ? { maxScore: body.maxScore } : {}),
         ...(body.maxTurns !== undefined ? { maxTurns: body.maxTurns } : {}),
-        ...(body.retryPenaltyPct !== undefined ? { retryPenaltyPct: body.retryPenaltyPct } : {}),
         ...(tagCreates !== null
           ? { tags: { deleteMany: {}, create: tagCreates } }
           : {}),

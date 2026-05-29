@@ -177,12 +177,14 @@ export default async function ChallengeDetailPage({
       {/* Config */}
       <div className="grid grid-cols-3 gap-4 mb-8">
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
-          <span className="text-xs text-zinc-500">Max turns</span>
-          <div className="text-lg font-bold">{challenge.maxTurns}</div>
+          <span className="text-xs text-zinc-500">Chain mode</span>
+          <div className="text-lg font-bold capitalize">{challenge.chainMode}</div>
         </div>
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
-          <span className="text-xs text-zinc-500">Retry penalty</span>
-          <div className="text-lg font-bold">{challenge.retryPenaltyPct}%</div>
+          <span className="text-xs text-zinc-500">
+            {challenge.chainMode === "sampler" ? "Max samples" : "Max turns"}
+          </span>
+          <div className="text-lg font-bold">{challenge.maxTurns}</div>
         </div>
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
           <span className="text-xs text-zinc-500">Total runs</span>

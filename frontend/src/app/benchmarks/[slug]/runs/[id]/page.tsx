@@ -99,6 +99,10 @@ export default async function RunDetailPage({
           }
         />
         <MetaCard
+          label={run.challenge.chainMode === "sampler" ? "Samples" : "Turns"}
+          value={String(run.turns.length)}
+        />
+        <MetaCard
           label="Duration"
           value={run.durationMs ? `${(run.durationMs / 1000).toFixed(1)}s` : "\u2014"}
         />

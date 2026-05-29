@@ -14,7 +14,7 @@ A Next.js benchmarking platform for comparing LLM models (text, image, TTS, vide
 - **File:** `prisma/schema.prisma`
 - Models: `Challenge`, `Run`, `Attempt`, `Artifact`, `Tag`, `TagOnChallenge`, `TagOnRun`
 - SQLite for local dev (configured in `prisma.config.ts`)
-- Challenge versioning, retry penalties, flexible scoring (numeric + subjective)
+- Challenge versioning, flexible scoring (numeric + subjective)
 
 ### 3. Database Client (COMPLETE)
 - **File:** `src/lib/db.ts` — Prisma singleton using `@prisma/adapter-libsql`
@@ -27,7 +27,7 @@ A Next.js benchmarking platform for comparing LLM models (text, image, TTS, vide
 - `fetchAvailableModels()` for model list
 
 ### 5. Scoring Utilities (COMPLETE)
-- **File:** `src/lib/scoring.ts` — subjective-to-numeric mapping, retry penalty calc, color coding
+- **File:** `src/lib/scoring.ts` — subjective-to-numeric mapping, color coding
 
 ### 6. API Routes (COMPLETE)
 All routes compile and are registered:
@@ -35,7 +35,7 @@ All routes compile and are registered:
 - `GET/PATCH/DELETE /api/challenges/[slug]` — challenge CRUD
 - `GET/POST /api/runs` — list runs / execute a challenge against a model
 - `GET/PATCH/DELETE /api/runs/[id]` — run detail / update score / delete
-- `POST /api/runs/[id]/refine` — submit follow-up prompt (retry with penalty)
+- `POST /api/runs/[id]/refine` — submit follow-up prompt (chat-mode multi-turn)
 - `POST /api/ingest` — external harness result ingestion (API key auth)
 - `GET /api/models` — proxy OpenRouter model list
 

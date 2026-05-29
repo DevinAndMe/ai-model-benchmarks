@@ -29,9 +29,10 @@ changed. Summary:
 - **Deploy ✅** — `scripts/publish-deploy.mjs` + `DEPLOY_DETAILS.md` added, mirroring johanna-showcase; admin routes/pages physically stripped from the deploy. Three-layer admin suppression (runtime gate + UI gating + build-time strip).
 - **H2 🟡** — record-not-found now → 404 on delete/patch routes; full schema validation still open.
 - **H3 ✅** — `?runs=` scoped to the benchmark; CompareView warns (banner + per-chip version labels) when the selection mixes prompt versions or challenges.
-- **H5 🟡** — Turso/remote-libSQL support wired (`DATABASE_AUTH_TOKEN`) + documented; choosing/provisioning the prod DB is still on you.
+- **H5 🟡** — Turso/remote-libSQL support wired (`DATABASE_AUTH_TOKEN`) + documented; the Turso DB is now **created and migrated** (all 9 migrations applied via `pnpm db:deploy-turso`). Remaining: set `DATABASE_URL`/`DATABASE_AUTH_TOKEN` in Vercel (and optionally seed/sync-models).
 - **M1 ✅, M2 ✅, M3 ✅, L1 ✅, L6 ✅** — see inline notes.
-- **Still open:** H1 (retry penalty), H4 (turn-number race), M4–M8, L2/L3/L4/L5/L7/L8.
+- **H1 ✅** — retry penalty deleted (field/helper/seed/forms/docs); scoring is now purely the scorer's holistic judgment, with turn count surfaced as context. See `ABOUT_SCORING_AND_COMPARING_MODELS.md`.
+- **Still open:** H4 (turn-number race), M4–M8, L2/L3/L4/L5/L7/L8.
 
 ---
 
@@ -128,7 +129,16 @@ Per the HTML spec, `allow-scripts` + `allow-same-origin` together effectively di
 
 ## 🟠 High — correctness / data integrity
 
-### H1. The retry-penalty feature is **dead code**
+### H1. The retry-penalty feature is **dead code** — ✅ ADDRESSED
+> **Editor's note (2026-05-28):** Resolved via **option 2 (delete)**. Removed
+> `calculateFinalScore` from `scoring.ts`, the `retryPenaltyPct` column from the
+> schema (migration `20260528120000_remove_retry_penalty`), the seed values, the
+> new/edit challenge form fields, the create/patch API handlers, and the
+> challenge-page config card. Scoring is now explicitly the scorer's single
+> holistic judgment; the turn/sample count is surfaced as context instead (run
+> header `ChainBadge`, a new Turns/Samples metadata card, and the challenge
+> config panel). Rationale + the full scoring/comparison model are written up in
+> `ABOUT_SCORING_AND_COMPARING_MODELS.md`.
 `calculateFinalScore(rawScore, turnNumber, retryPenaltyPct)` (`src/lib/scoring.ts:28`) is defined and exported but **never called** (verified by grep). The schema documents `retryPenaltyPct` ("percentage deducted per turn beyond the first, chat mode only"), the seed sets per-challenge values (15/20/10), and the chain-mode docs lean on it — but `ScoreForm.tsx:28` saves `finalScore = score` (the raw slider) with no penalty applied.
 
 So a model that needed 3 chat turns scores identically to one that nailed it in one. The headline differentiator of "chat" vs "single" mode isn't reflected in the score.
@@ -183,8 +193,17 @@ Low risk for a solo dev tool; real once the endpoints are reachable by others (a
 > `libsql://…turso.io` DB works with no code change. The default fallback was
 > also corrected to `file:./dev.db` (was the empty `prisma/dev.db`). The deploy
 > playbook (`DEPLOY_DETAILS.md`) documents the Turso model (local dev writes,
-> Vercel reads the same remote DB). **Still on you:** create + migrate the Turso
-> DB and set the env vars.
+> Vercel reads the same remote DB).
+>
+> **Update (2026-05-29):** Turso DB provisioned
+> (`libsql://jbenchmarks-johanna0709…turso.io`) and **migrated** — all 9
+> migrations applied and recorded in `_prisma_migrations`. Note: Prisma 7's
+> `migrate deploy` can't target `libsql://` (it rejects the scheme and requires
+> `datasource.url`), so migrations are applied with `pnpm db:deploy-turso`
+> (`scripts/migrate-turso.mjs`), which runs the migration files over the libSQL
+> protocol with Prisma's checksum bookkeeping (idempotent). **Still on you:** set
+> `DATABASE_URL` + `DATABASE_AUTH_TOKEN` in Vercel, and optionally seed /
+> sync-models against the Turso URL.
 `schema.prisma` hardcodes `provider = "sqlite"`; `db.ts` wires the libSQL **file** adapter (`file:./dev.db`). On serverless hosts (Vercel/Lambda — the natural deploy for a Next app, and there's an `aws/` SAM dir) the filesystem is ephemeral and effectively read-only, so:
 - Writes are lost between invocations or fail outright.
 - A file-based SQLite DB can't be the shared source of truth for a public site.
@@ -290,7 +309,7 @@ Switching `chainMode` to `chat`/`sampler` doesn't bump `maxTurns` off its `singl
 2. ~~**C3** — get `dev.db` out of git.~~ ✅ done (untracked + ignored; history scrub still optional).
 3. ~~**C4** — fix the iframe sandbox.~~ ✅ done.
 4. **H5** — settle the production database story. 🟡 Turso support + docs landed; **provision + migrate the Turso DB** and set `DATABASE_URL`/`DATABASE_AUTH_TOKEN` in Vercel.
-5. **H1** — decide whether retry penalties are real; wire up or delete. (open)
+5. ~~**H1** — decide whether retry penalties are real; wire up or delete.~~ ✅ done (deleted; scoring is holistic + turn count shown as context).
 6. ~~**H3**~~ ✅ done. **H4**, then the remaining Medium/Low items as time allows.
 
 ### Deploy pipeline (new, 2026-05-28)

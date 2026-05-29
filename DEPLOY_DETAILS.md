@@ -82,11 +82,25 @@ DATABASE_AUTH_TOKEN=<token>
 When `DATABASE_AUTH_TOKEN` is set the libSQL adapter connects to the remote DB;
 when it's absent it falls back to `file:./dev.db` for local work.
 
-> Migration path: create a Turso DB, run `prisma migrate deploy` against it (or
-> `turso db shell ... < migration.sql`), then `pnpm db:seed` / `pnpm
-> db:sync-models` pointed at the Turso URL. Day-to-day you can keep `pnpm dev`
-> on local `file:./dev.db` and only switch to Turso when you want to publish a
-> data snapshot — or run dev against Turso directly so the public site is live.
+> **Migrating the Turso DB.** Prisma 7's `prisma migrate deploy` only speaks the
+> `file:` SQLite URL — it rejects `libsql://` and demands `datasource.url`, so it
+> **cannot** target Turso directly. Use the bundled script instead, which applies
+> `prisma/migrations/*` over the libSQL protocol and records them in
+> `_prisma_migrations` with Prisma's exact checksum scheme (idempotent, safe to
+> re-run):
+>
+> ```powershell
+> # from frontend/  (PowerShell)
+> $env:DATABASE_URL="libsql://<your-db>.turso.io"
+> $env:DATABASE_AUTH_TOKEN="<token>"
+> pnpm db:deploy-turso
+> ```
+>
+> Run it again after every new local migration to bring Turso up to date. Then
+> `pnpm db:seed` / `pnpm db:sync-models` with the same env set to populate data.
+> Day-to-day you can keep `pnpm dev` on local `file:./dev.db` and only switch to
+> Turso when you want to publish a data snapshot — or run dev against Turso
+> directly so the public site is live.
 
 ---
 
@@ -103,7 +117,8 @@ when it's absent it falls back to `file:./dev.db` for local work.
    (auto). Install command `pnpm install` (auto from lockfile). Build command
    defaults to `pnpm build` → `prisma generate && next build`. Set env vars
    (below).
-4. **Turso DB** created and migrated; set `DATABASE_URL` + `DATABASE_AUTH_TOKEN`.
+4. **Turso DB** created and migrated (`pnpm db:deploy-turso`, see the Database
+   section); set `DATABASE_URL` + `DATABASE_AUTH_TOKEN` in Vercel.
 
 ---
 
@@ -165,9 +180,10 @@ To change what ships, edit `PUBLISH_PATHS` / `EXCLUDE_PATTERNS` at the top of
 
 ## Known / deferred
 
-- **Cross-version & cross-benchmark compare** (analysis H3) and the **retry
-  penalty being unwired** (H1) are unchanged — tracked in
-  `20260528_NEW_ANALYSIS_CLAUDE.md`.
+- **Cross-version & cross-benchmark compare** (analysis H3) is addressed with an
+  advisory warning, not hard grouping — tracked in
+  `20260528_NEW_ANALYSIS_CLAUDE.md`. The **retry penalty** (H1) has been removed
+  entirely; scoring is holistic (see `ABOUT_SCORING_AND_COMPARING_MODELS.md`).
 - **Data freshness:** if you keep local dev on `file:./dev.db` and only sync to
   Turso periodically, the public site is as fresh as your last sync. Running
   dev directly against Turso makes it live.

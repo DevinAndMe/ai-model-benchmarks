@@ -10,6 +10,7 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma migrate reset",
+    "db:deploy-turso": "node scripts/migrate-turso.mjs",
     "db:studio": "prisma studio",
     "db:sync-models": "tsx scripts/sync-openrouter-models.ts",
     "publish-deploy": "node scripts/publish-deploy.mjs"

@@ -62,12 +62,14 @@ model Challenge {
   //   "single"  — one-shot, no follow-ups.
   //   "chat"    — multi-turn refinement. Follow-ups send full history.
   //   "sampler" — same opening prompt resubmitted N times, no shared history. Score is
-  //               the user's holistic judgment of the distribution; retryPenaltyPct is ignored.
+  //               the user's holistic judgment of the distribution.
   chainMode         String @default("single")
 
-  // Multi-turn / refinement config
+  // Multi-turn / refinement config.
+  // Scoring is the scorer's single holistic judgment of the run — there is no
+  // automatic per-turn penalty (the turn count is surfaced in the UI as context
+  // so the scorer can weigh "needed hand-holding" themselves).
   maxTurns          Int @default(1) // max conversation turns (1 = single-shot, no follow-ups)
-  retryPenaltyPct   Int @default(10) // percentage deducted per turn beyond the first (chat mode only)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -192,7 +194,9 @@ model Turn {
   finishReason   String?
   rawResponse    String?  // JSON blob of the OpenRouter completion payload
 
-  // Raw score before penalties
+  // Optional per-turn / per-sample score. In sampler runs this captures the
+  // scorer's verdict on an individual sample (the run's finalScore is the
+  // holistic judgment across all samples). Not used to derive finalScore.
   rawScore      Float?
 
   startedAt   DateTime?

@@ -50,7 +50,6 @@ type ChallengeData = {
   scoringMethod: string;
   maxScore: number;
   maxTurns: number;
-  retryPenaltyPct: number;
   majorVersion: number;
   minorVersion: number;
   tags: { tag: { name: string } }[];
@@ -157,8 +156,6 @@ export default function EditChallengePage() {
     const defaultMaxTurns = chainMode === "single" ? 1 : chainMode === "chat" ? 5 : 50;
     const submittedMaxTurns =
       chainMode === "single" ? 1 : Number(form.get("maxTurns")) || defaultMaxTurns;
-    const submittedPenalty =
-      chainMode === "chat" ? Number(form.get("retryPenaltyPct")) || 10 : 0;
 
     const body: Record<string, unknown> = {
       title: form.get("title"),
@@ -172,7 +169,6 @@ export default function EditChallengePage() {
       scoringMethod,
       maxScore: Number(form.get("maxScore")) || 100,
       maxTurns: submittedMaxTurns,
-      retryPenaltyPct: submittedPenalty,
       tags,
     };
 
@@ -348,9 +344,7 @@ export default function EditChallengePage() {
           className={`grid gap-4 ${
             chainMode === "single"
               ? "grid-cols-1"
-              : chainMode === "sampler"
-                ? "grid-cols-2"
-                : "grid-cols-3"
+              : "grid-cols-2"
           }`}
         >
           <Field
@@ -375,14 +369,6 @@ export default function EditChallengePage() {
               type="number"
               placeholder="Safety cap on resubmissions"
               defaultValue={String(challenge.maxTurns)}
-            />
-          )}
-          {chainMode === "chat" && (
-            <Field
-              label="Retry penalty %"
-              name="retryPenaltyPct"
-              type="number"
-              defaultValue={String(challenge.retryPenaltyPct)}
             />
           )}
         </div>

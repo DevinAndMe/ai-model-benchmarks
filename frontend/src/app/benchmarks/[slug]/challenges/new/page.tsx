@@ -70,8 +70,6 @@ export default function NewChallengePage() {
     const defaultMaxTurns = chainMode === "single" ? 1 : chainMode === "chat" ? 5 : 50;
     const submittedMaxTurns =
       chainMode === "single" ? 1 : Number(form.get("maxTurns")) || defaultMaxTurns;
-    const submittedPenalty =
-      chainMode === "chat" ? Number(form.get("retryPenaltyPct")) || 10 : 0;
 
     const body = {
       title: form.get("title"),
@@ -85,7 +83,6 @@ export default function NewChallengePage() {
       scoringMethod: form.get("scoringMethod"),
       maxScore: Number(form.get("maxScore")) || 100,
       maxTurns: submittedMaxTurns,
-      retryPenaltyPct: submittedPenalty,
       benchmarkId,
       tags,
       artifacts: media.map(toArtifact),
@@ -207,11 +204,7 @@ export default function NewChallengePage() {
 
         <div
           className={`grid gap-4 ${
-            chainMode === "single"
-              ? "grid-cols-1"
-              : chainMode === "sampler"
-                ? "grid-cols-2"
-                : "grid-cols-3"
+            chainMode === "single" ? "grid-cols-1" : "grid-cols-2"
           }`}
         >
           <Field label="Max score" name="maxScore" type="number" defaultValue="100" />
@@ -231,14 +224,6 @@ export default function NewChallengePage() {
               type="number"
               defaultValue="50"
               placeholder="Safety cap on resubmissions"
-            />
-          )}
-          {chainMode === "chat" && (
-            <Field
-              label="Retry penalty %"
-              name="retryPenaltyPct"
-              type="number"
-              defaultValue="10"
             />
           )}
         </div>

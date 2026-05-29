@@ -87,7 +87,6 @@ async function main() {
         "Write a short story (300-500 words) about a lighthouse keeper who discovers something unexpected. The story must have a twist ending that recontextualizes the entire narrative. Focus on atmosphere, character voice, and pacing.",
       scoringMethod: "subjective",
       maxTurns: 2,
-      retryPenaltyPct: 15,
       tags: {
         create: [{ tagId: tags[0].id }],
       },
@@ -109,7 +108,6 @@ async function main() {
         "Write a Shakespearean sonnet (14 lines, iambic pentameter, ABAB CDCD EFEF GG rhyme scheme) about the passage of time. The volta should appear in the final couplet. Prioritize natural language over forced rhymes.",
       scoringMethod: "subjective",
       maxTurns: 2,
-      retryPenaltyPct: 15,
       tags: {
         create: [{ tagId: tags[0].id }],
       },
@@ -175,7 +173,6 @@ async function main() {
         "Generate a photorealistic image of a dramatic sunset over a mountain lake, with pine trees silhouetted in the foreground and clouds painted in shades of orange, purple, and gold. The lake should have a mirror-like reflection.",
       scoringMethod: "subjective",
       maxTurns: 3,
-      retryPenaltyPct: 10,
       tags: {
         create: [{ tagId: tags[2].id }, { tagId: tags[5].id }],
       },
@@ -198,7 +195,6 @@ async function main() {
       scoringMethod: "numeric",
       maxScore: 100,
       maxTurns: 2,
-      retryPenaltyPct: 20,
       tags: {
         create: [{ tagId: tags[3].id }],
       },
