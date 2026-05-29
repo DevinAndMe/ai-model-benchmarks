@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { adminGate } from "@/lib/adminGuard";
+import { isRecordNotFound } from "@/lib/apiErrors";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -28,6 +30,9 @@ export async function GET(_req: NextRequest, { params }: Params) {
 
 // PATCH /api/runs/:id — update score, notes, tags
 export async function PATCH(req: NextRequest, { params }: Params) {
+  const denied = adminGate();
+  if (denied) return denied;
+
   const { id } = await params;
   const body = await req.json();
 
@@ -72,7 +77,17 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
 // DELETE /api/runs/:id
 export async function DELETE(_req: NextRequest, { params }: Params) {
+  const denied = adminGate();
+  if (denied) return denied;
+
   const { id } = await params;
-  await prisma.run.delete({ where: { id } });
+  try {
+    await prisma.run.delete({ where: { id } });
+  } catch (err) {
+    if (isRecordNotFound(err)) {
+      return NextResponse.json({ error: "Run not found" }, { status: 404 });
+    }
+    throw err;
+  }
   return NextResponse.json({ ok: true });
 }

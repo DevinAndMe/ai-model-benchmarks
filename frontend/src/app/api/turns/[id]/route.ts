@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { adminGate } from "@/lib/adminGuard";
+import { isRecordNotFound } from "@/lib/apiErrors";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -9,6 +11,9 @@ type Params = { params: Promise<{ id: string }> };
 // optional 3-state flag (null = unmarked, ≥50 = good, <50 = bad) the scorer
 // uses to mark individual generations. Pass `null` to clear.
 export async function PATCH(req: NextRequest, { params }: Params) {
+  const denied = adminGate();
+  if (denied) return denied;
+
   const { id } = await params;
   const body = await req.json();
 
@@ -23,10 +28,15 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "No mutable fields provided" }, { status: 400 });
   }
 
-  const turn = await prisma.turn.update({
-    where: { id },
-    data,
-  });
+  let turn;
+  try {
+    turn = await prisma.turn.update({ where: { id }, data });
+  } catch (err) {
+    if (isRecordNotFound(err)) {
+      return NextResponse.json({ error: "Turn not found" }, { status: 404 });
+    }
+    throw err;
+  }
 
   return NextResponse.json(turn);
 }

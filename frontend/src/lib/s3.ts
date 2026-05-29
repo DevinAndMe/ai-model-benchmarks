@@ -1,4 +1,5 @@
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { isAdminMode } from "@/lib/adminMode";
 
 let cached: S3Client | null = null;
 
@@ -26,8 +27,9 @@ export function publicUrlFor(key: string) {
   return `${assetsBaseUrl()}/${key.split("/").map(encodeURIComponent).join("/")}`;
 }
 
+// Upload endpoints share the same admin gate as the rest of the write surface.
 export function isAdminModeRequest() {
-  return process.env.NODE_ENV === "development";
+  return isAdminMode();
 }
 
 const MIME_EXT: Record<string, string> = {

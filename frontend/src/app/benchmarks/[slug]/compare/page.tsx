@@ -30,6 +30,8 @@ export default async function ComparePage({
   let runs: Array<{
     id: string;
     model: string;
+    challengeId: string;
+    challenge: { title: string; slug: string } | null;
     finalScore: number | null;
     scoreLabel: string | null;
     durationMs: number | null;
@@ -78,6 +80,7 @@ export default async function ComparePage({
             orderBy: { turnNumber: "asc" },
           },
           artifacts: true,
+          challenge: { select: { title: true, slug: true } },
           challengeVersion: { select: { majorVersion: true, minorVersion: true } },
         },
         orderBy: { finalScore: "desc" },
@@ -87,14 +90,18 @@ export default async function ComparePage({
 
   if (sp.runs) {
     const runIds = sp.runs.split(",");
+    // Scope to this benchmark so an arbitrary ?runs= list can't pull in runs
+    // from other benchmarks/challenges. Cross-challenge mixing within the
+    // benchmark is still possible here, but CompareView warns when it happens.
     runs = await prisma.run.findMany({
-      where: { id: { in: runIds } },
+      where: { id: { in: runIds }, challenge: { benchmarkId: benchmark.id } },
       include: {
         turns: {
           include: { artifacts: true },
           orderBy: { turnNumber: "asc" },
         },
         artifacts: true,
+        challenge: { select: { title: true, slug: true } },
         challengeVersion: { select: { majorVersion: true, minorVersion: true } },
       },
       orderBy: { finalScore: "desc" },

@@ -3,9 +3,17 @@ import { prisma } from "@/lib/db";
 
 // POST /api/ingest — accept results from external harness (CLI tools, coding agents, etc.)
 export async function POST(req: NextRequest) {
-  // Simple API key auth
+  // Simple API key auth. Refuse outright if no key is configured, so an unset
+  // env var can never collapse into "anyone with an empty header gets in".
+  const configured = process.env.INGEST_API_KEY;
+  if (!configured) {
+    return NextResponse.json(
+      { error: "Ingest endpoint is not configured" },
+      { status: 503 }
+    );
+  }
   const apiKey = req.headers.get("x-api-key");
-  if (apiKey !== process.env.INGEST_API_KEY) {
+  if (apiKey !== configured) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

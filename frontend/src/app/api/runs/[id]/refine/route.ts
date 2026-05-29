@@ -8,11 +8,15 @@ import {
 } from "@/lib/openrouter";
 import { storeGeneratedImage } from "@/lib/s3";
 import { devLog } from "@/lib/devLog";
+import { adminGate } from "@/lib/adminGuard";
 
 type Params = { params: Promise<{ id: string }> };
 
 // POST /api/runs/:id/refine — submit a follow-up user message for the next turn
 export async function POST(req: NextRequest, { params }: Params) {
+  const denied = adminGate();
+  if (denied) return denied;
+
   const { id } = await params;
   const { refinementPrompt, temperature, maxTokens } = await req.json();
 

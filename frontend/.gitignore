@@ -42,7 +42,12 @@ next-env.d.ts
 
 src/generated/prisma
 
-# prisma
+# prisma / sqlite — local databases must never be committed (contains run data
+# and raw model responses). Production uses a remote libSQL/Turso DB instead.
+dev.db
+dev.db-journal
+*.db
+*.db-journal
 prisma/dev.db
 prisma/dev.db-journal
 

@@ -10,6 +10,8 @@ import type { ArtifactDetail } from "@/lib/types";
 type CompareRun = {
   id: string;
   model: string;
+  challengeId: string;
+  challenge: { title: string; slug: string } | null;
   finalScore: number | null;
   scoreLabel: string | null;
   durationMs: number | null;
@@ -55,6 +57,12 @@ type Challenge = {
 
 type ViewMode = "side-by-side" | "overlay" | "table";
 
+function versionLabel(run: CompareRun): string {
+  return run.challengeVersion
+    ? `v${run.challengeVersion.majorVersion}.${run.challengeVersion.minorVersion}`
+    : "v?";
+}
+
 export function CompareView({
   challenges,
   initialRuns,
@@ -91,6 +99,17 @@ export function CompareView({
   const visibleRuns = runs.filter((r) => selectedRuns.has(r.id));
   const currentChainMode =
     challenges.find((c) => c.slug === selectedChallenge)?.chainMode ?? "single";
+
+  // Comparing scores across different prompt versions — or different challenges
+  // entirely (only reachable via a ?runs= URL) — isn't apples-to-apples. Warn
+  // when the visible selection spans more than one of either.
+  const versionKeys = Array.from(new Set(visibleRuns.map(versionLabel))).sort();
+  const challengeKeys = new Set(visibleRuns.map((r) => r.challengeId));
+  const challengeTitles = Array.from(
+    new Set(visibleRuns.map((r) => r.challenge?.title ?? "Unknown challenge"))
+  ).sort();
+  const mixedVersions = versionKeys.length > 1;
+  const mixedChallenges = challengeKeys.size > 1;
 
   return (
     <div>
@@ -149,8 +168,26 @@ export function CompareView({
               {run.finalScore !== null && (
                 <span className="text-xs">{Math.round(run.finalScore)}pts</span>
               )}
+              <span className="text-[10px] font-mono text-zinc-500">
+                {versionLabel(run)}
+              </span>
             </button>
           ))}
+        </div>
+      )}
+
+      {(mixedVersions || mixedChallenges) && (
+        <div className="mb-6 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
+          <div className="text-sm font-semibold text-amber-300 mb-0.5">
+            {mixedChallenges
+              ? "Comparing runs from different challenges"
+              : "Comparing across prompt versions"}
+          </div>
+          <div className="text-xs text-amber-200/80">
+            {mixedChallenges
+              ? `The selected runs come from more than one challenge (${challengeTitles.join(", ")}), so their prompts differ — scores are not directly comparable. Deselect runs to compare like with like.`
+              : `The selected runs span multiple prompt versions (${versionKeys.join(", ")}). Scores from different versions may not be directly comparable.`}
+          </div>
         </div>
       )}
 

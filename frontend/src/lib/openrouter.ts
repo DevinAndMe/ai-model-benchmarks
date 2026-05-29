@@ -155,6 +155,20 @@ export async function resolveModalities(
   return supported;
 }
 
+// Defensive bounds so a caller can't request a pathologically expensive
+// completion (cost runs roughly with max_tokens). Tune as needed.
+const MAX_OUTPUT_TOKENS_CEILING = 32000;
+
+function clampMaxTokens(requested: number | undefined): number {
+  const n = typeof requested === "number" && Number.isFinite(requested) ? requested : 4096;
+  return Math.min(Math.max(Math.floor(n), 1), MAX_OUTPUT_TOKENS_CEILING);
+}
+
+function clampTemperature(requested: number | undefined): number {
+  const n = typeof requested === "number" && Number.isFinite(requested) ? requested : 0.7;
+  return Math.min(Math.max(n, 0), 2);
+}
+
 export async function runModel(params: RunModelParams): Promise<RunModelResult> {
   const start = Date.now();
 
@@ -179,8 +193,8 @@ export async function runModel(params: RunModelParams): Promise<RunModelResult> 
   const request: Record<string, unknown> = {
     model: params.model,
     messages,
-    max_tokens: params.maxTokens ?? 4096,
-    temperature: params.temperature ?? 0.7,
+    max_tokens: clampMaxTokens(params.maxTokens),
+    temperature: clampTemperature(params.temperature),
     usage: { include: true },
   };
   if (params.modalities && params.modalities.length) {

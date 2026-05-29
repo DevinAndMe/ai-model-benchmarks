@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { adminGate } from "@/lib/adminGuard";
 
 type ArtifactInput = {
   type: string;
@@ -17,6 +18,9 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
 ) {
+  const denied = adminGate();
+  if (denied) return denied;
+
   const { slug } = await params;
   const body = await req.json();
 

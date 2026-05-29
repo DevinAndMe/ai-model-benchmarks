@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { adminGate } from "@/lib/adminGuard";
+import { isRecordNotFound } from "@/lib/apiErrors";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -44,6 +46,9 @@ export async function GET(_req: NextRequest, { params }: Params) {
 // description / scoring tweaks do NOT bump the version — they overwrite in
 // place.
 export async function PATCH(req: NextRequest, { params }: Params) {
+  const denied = adminGate();
+  if (denied) return denied;
+
   const { slug } = await params;
   const body = await req.json();
 
@@ -155,7 +160,17 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
 // DELETE /api/challenges/:slug
 export async function DELETE(_req: NextRequest, { params }: Params) {
+  const denied = adminGate();
+  if (denied) return denied;
+
   const { slug } = await params;
-  await prisma.challenge.delete({ where: { slug } });
+  try {
+    await prisma.challenge.delete({ where: { slug } });
+  } catch (err) {
+    if (isRecordNotFound(err)) {
+      return NextResponse.json({ error: "Challenge not found" }, { status: 404 });
+    }
+    throw err;
+  }
   return NextResponse.json({ ok: true });
 }

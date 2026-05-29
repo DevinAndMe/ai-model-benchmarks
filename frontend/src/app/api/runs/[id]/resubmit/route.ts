@@ -8,6 +8,7 @@ import {
 } from "@/lib/openrouter";
 import { storeGeneratedImage } from "@/lib/s3";
 import { devLog } from "@/lib/devLog";
+import { adminGate } from "@/lib/adminGuard";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -16,6 +17,9 @@ type Params = { params: Promise<{ id: string }> };
 // a sampler is to observe distribution / bias across independent generations of
 // the same prompt, so each turn must be a clean submission.
 export async function POST(req: NextRequest, { params }: Params) {
+  const denied = adminGate();
+  if (denied) return denied;
+
   const { id } = await params;
   const { temperature, maxTokens } = await req.json().catch(() => ({}));
 

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { adminGate } from "@/lib/adminGuard";
 
 // GET /api/benchmarks — list all benchmarks with challenge count and top model per benchmark
 export async function GET() {
@@ -60,7 +61,14 @@ export async function GET() {
 
 // POST /api/benchmarks — create a new benchmark
 export async function POST(req: NextRequest) {
+  const denied = adminGate();
+  if (denied) return denied;
+
   const body = await req.json();
+
+  if (typeof body.title !== "string" || !body.title.trim()) {
+    return NextResponse.json({ error: "title is required" }, { status: 400 });
+  }
 
   const slug =
     body.slug ??

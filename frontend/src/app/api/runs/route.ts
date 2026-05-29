@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { runModel, resolveModalities, summarizeRunModelError } from "@/lib/openrouter";
 import { storeGeneratedImage } from "@/lib/s3";
 import { devLog } from "@/lib/devLog";
+import { adminGate } from "@/lib/adminGuard";
 
 // GET /api/runs — list runs, optionally filtered
 export async function GET(req: NextRequest) {
@@ -39,6 +40,9 @@ export async function GET(req: NextRequest) {
 
 // POST /api/runs — execute a challenge against a model
 export async function POST(req: NextRequest) {
+  const denied = adminGate();
+  if (denied) return denied;
+
   const body = await req.json();
   const { challengeId, model, temperature, maxTokens, challengeVersionId } = body;
 

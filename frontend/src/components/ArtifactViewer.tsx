@@ -86,10 +86,15 @@ export function ArtifactViewer({ artifact }: { artifact: ArtifactProps }) {
               {expanded ? "Collapse" : "Expand"}
             </button>
           </div>
+          {/* sandbox WITHOUT allow-same-origin: artifact HTML can come from model
+              output or external ingest. allow-scripts + allow-same-origin together
+              is spec-defined as effectively unsandboxed (the frame could reach the
+              parent origin and call admin APIs / read storage). Dropping
+              allow-same-origin keeps scripts running but in a null origin. */}
           <iframe
             src={artifact.url ?? undefined}
             srcDoc={artifact.content ?? undefined}
-            sandbox="allow-scripts allow-same-origin"
+            sandbox="allow-scripts"
             className={`w-full border-0 transition-all ${expanded ? "h-[80vh]" : "h-64"}`}
             title={artifact.label ?? "Preview"}
           />

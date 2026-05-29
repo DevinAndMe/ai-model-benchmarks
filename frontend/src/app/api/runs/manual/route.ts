@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import type { ChatMessage } from "@/lib/openrouter";
+import { adminGate } from "@/lib/adminGuard";
 
 type ArtifactInput = {
   type: string;
@@ -33,6 +34,9 @@ type ManualTurnInput = {
 //   artifacts?: ArtifactInput[],              // run-level evidence
 // }
 export async function POST(req: NextRequest) {
+  const denied = adminGate();
+  if (denied) return denied;
+
   const body = await req.json();
   const { challengeId, model } = body as { challengeId?: string; model?: string };
 

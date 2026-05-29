@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { adminGate } from "@/lib/adminGuard";
 
 // GET /api/challenges — list all challenges
 export async function GET(req: NextRequest) {
@@ -43,7 +44,14 @@ export async function GET(req: NextRequest) {
 
 // POST /api/challenges — create a new challenge
 export async function POST(req: NextRequest) {
+  const denied = adminGate();
+  if (denied) return denied;
+
   const body = await req.json();
+
+  if (typeof body.title !== "string" || !body.title.trim()) {
+    return NextResponse.json({ error: "title is required" }, { status: 400 });
+  }
 
   const slug =
     body.slug ??

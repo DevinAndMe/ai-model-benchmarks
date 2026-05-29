@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { adminGate } from "@/lib/adminGuard";
+import { isRecordNotFound } from "@/lib/apiErrors";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -30,24 +32,43 @@ export async function GET(_req: NextRequest, { params }: Params) {
 
 // PATCH /api/benchmarks/:slug — update a benchmark
 export async function PATCH(req: NextRequest, { params }: Params) {
+  const denied = adminGate();
+  if (denied) return denied;
+
   const { slug } = await params;
   const body = await req.json();
 
-  const benchmark = await prisma.benchmark.update({
-    where: { slug },
-    data: {
-      ...(body.title !== undefined ? { title: body.title } : {}),
-      ...(body.description !== undefined ? { description: body.description } : {}),
-      ...(body.color !== undefined ? { color: body.color } : {}),
-    },
-  });
-
-  return NextResponse.json(benchmark);
+  try {
+    const benchmark = await prisma.benchmark.update({
+      where: { slug },
+      data: {
+        ...(body.title !== undefined ? { title: body.title } : {}),
+        ...(body.description !== undefined ? { description: body.description } : {}),
+        ...(body.color !== undefined ? { color: body.color } : {}),
+      },
+    });
+    return NextResponse.json(benchmark);
+  } catch (err) {
+    if (isRecordNotFound(err)) {
+      return NextResponse.json({ error: "Benchmark not found" }, { status: 404 });
+    }
+    throw err;
+  }
 }
 
 // DELETE /api/benchmarks/:slug
 export async function DELETE(_req: NextRequest, { params }: Params) {
+  const denied = adminGate();
+  if (denied) return denied;
+
   const { slug } = await params;
-  await prisma.benchmark.delete({ where: { slug } });
+  try {
+    await prisma.benchmark.delete({ where: { slug } });
+  } catch (err) {
+    if (isRecordNotFound(err)) {
+      return NextResponse.json({ error: "Benchmark not found" }, { status: 404 });
+    }
+    throw err;
+  }
   return NextResponse.json({ ok: true });
 }

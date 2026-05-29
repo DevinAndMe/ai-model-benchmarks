@@ -9,6 +9,7 @@ import { ScoreForm } from "./ScoreForm";
 import { TurnsSection } from "./TurnsSection";
 import { ContinueChainButtons } from "./ContinueChainButtons";
 import { ChainBadge } from "@/components/ChainBadge";
+import { AdminOnly } from "@/components/AdminOnly";
 
 export const dynamic = "force-dynamic";
 
@@ -120,34 +121,39 @@ export default async function RunDetailPage({
         {run.openrouterId && <MetaCard label="Generation ID" value={run.openrouterId} />}
       </div>
 
-      {/* Score form \u2014 only for non-failed runs. Failed runs are intentionally
-          unscored and excluded from leaderboards/aggregations. */}
+      {/* Score form \u2014 admin-only; only for non-failed runs. Failed runs are
+          intentionally unscored and excluded from leaderboards/aggregations. */}
       {!isFailed && (
-        <section className="mb-8">
-          <h2 className="text-lg font-semibold mb-3">Score</h2>
-          <ScoreForm
-            runId={run.id}
-            scoringMethod={run.challenge.scoringMethod as "numeric" | "subjective"}
-            currentScore={run.finalScore}
-            currentLabel={run.scoreLabel}
-            currentNotes={run.scoreNotes}
-          />
-        </section>
+        <AdminOnly>
+          <section className="mb-8">
+            <h2 className="text-lg font-semibold mb-3">Score</h2>
+            <ScoreForm
+              runId={run.id}
+              scoringMethod={run.challenge.scoringMethod as "numeric" | "subjective"}
+              currentScore={run.finalScore}
+              currentLabel={run.scoreLabel}
+              currentNotes={run.scoreNotes}
+            />
+          </section>
+        </AdminOnly>
       )}
 
-      {/* Chain controls \u2014 only for OpenRouter-runnable runs. Manual runs grow
-          via the add-result TurnEditor instead. */}
+      {/* Chain controls \u2014 admin-only; only for OpenRouter-runnable runs. Manual
+          runs grow via the add-result TurnEditor instead. These spend OpenRouter
+          credits, so they must never render on the public site. */}
       {!isFailed &&
         run.provider === "openrouter" &&
         run.challenge.chainMode !== "single" && (
-          <section className="mb-8">
-            <ContinueChainButtons
-              runId={run.id}
-              chainMode={run.challenge.chainMode as "chat" | "sampler"}
-              turnsUsed={run.turns.length}
-              maxTurns={run.challenge.maxTurns}
-            />
-          </section>
+          <AdminOnly>
+            <section className="mb-8">
+              <ContinueChainButtons
+                runId={run.id}
+                chainMode={run.challenge.chainMode as "chat" | "sampler"}
+                turnsUsed={run.turns.length}
+                maxTurns={run.challenge.maxTurns}
+              />
+            </section>
+          </AdminOnly>
         )}
 
       {/* Run-level artifacts */}
