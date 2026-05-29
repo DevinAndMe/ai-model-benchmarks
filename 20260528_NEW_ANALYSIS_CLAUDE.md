@@ -29,7 +29,7 @@ changed. Summary:
 - **Deploy ✅** — `scripts/publish-deploy.mjs` + `DEPLOY_DETAILS.md` added, mirroring johanna-showcase; admin routes/pages physically stripped from the deploy. Three-layer admin suppression (runtime gate + UI gating + build-time strip).
 - **H2 🟡** — record-not-found now → 404 on delete/patch routes; full schema validation still open.
 - **H3 ✅** — `?runs=` scoped to the benchmark; CompareView warns (banner + per-chip version labels) when the selection mixes prompt versions or challenges.
-- **H5 🟡** — Turso/remote-libSQL support wired (`DATABASE_AUTH_TOKEN`) + documented; the Turso DB is now **created and migrated** (all 9 migrations applied via `pnpm db:deploy-turso`). Remaining: set `DATABASE_URL`/`DATABASE_AUTH_TOKEN` in Vercel (and optionally seed/sync-models).
+- **H5 🟡** — separate dev/prod model: local dev on `file:./dev.db`, Turso updated by explicit snapshot publish. Turso is **created, migrated, and published** (`pnpm db:publish-snapshot`). Remaining: set runtime `DATABASE_URL`/`DATABASE_AUTH_TOKEN` in Vercel.
 - **M1 ✅, M2 ✅, M3 ✅, L1 ✅, L6 ✅** — see inline notes.
 - **H1 ✅** — retry penalty deleted (field/helper/seed/forms/docs); scoring is now purely the scorer's holistic judgment, with turn count surfaced as context. See `ABOUT_SCORING_AND_COMPARING_MODELS.md`.
 - **Still open:** H4 (turn-number race), M4–M8, L2/L3/L4/L5/L7/L8.
@@ -195,15 +195,25 @@ Low risk for a solo dev tool; real once the endpoints are reachable by others (a
 > playbook (`DEPLOY_DETAILS.md`) documents the Turso model (local dev writes,
 > Vercel reads the same remote DB).
 >
-> **Update (2026-05-29):** Turso DB provisioned
-> (`libsql://jbenchmarks-johanna0709…turso.io`) and **migrated** — all 9
-> migrations applied and recorded in `_prisma_migrations`. Note: Prisma 7's
-> `migrate deploy` can't target `libsql://` (it rejects the scheme and requires
-> `datasource.url`), so migrations are applied with `pnpm db:deploy-turso`
-> (`scripts/migrate-turso.mjs`), which runs the migration files over the libSQL
-> protocol with Prisma's checksum bookkeeping (idempotent). **Still on you:** set
-> `DATABASE_URL` + `DATABASE_AUTH_TOKEN` in Vercel, and optionally seed /
-> sync-models against the Turso URL.
+> **Update (2026-05-29):** Settled on a **separate dev/prod** model: local dev
+> stays on `file:./dev.db`; the Turso DB
+> (`libsql://jbenchmarks-johanna0709…turso.io`) is updated only by an explicit
+> snapshot publish. Turso is provisioned, **migrated**, and **seeded with a first
+> snapshot** (432 rows across 10 tables mirrored from `dev.db`).
+>
+> Prisma 7's `migrate deploy` can't target `libsql://` (rejects the scheme,
+> requires `datasource.url`), so two scripts handle it over the libSQL protocol
+> with Prisma-compatible checksum bookkeeping (both idempotent):
+> - `pnpm db:deploy-turso` (`scripts/migrate-turso.mjs`) — schema only.
+> - `pnpm db:publish-snapshot` (`scripts/publish-snapshot.mjs`) — migrate +
+>   replace all data with `dev.db`'s contents (FK-ordered; `--dry-run` to
+>   preview). This is the "go live" command.
+>
+> The publish target uses dedicated `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN`
+> env vars, kept separate from the app's runtime `DATABASE_URL` /
+> `DATABASE_AUTH_TOKEN` so a publish can't hit local. **Still on you:** set the
+> runtime `DATABASE_URL` + `DATABASE_AUTH_TOKEN` in Vercel. Full workflow in
+> `DEPLOY_DETAILS.md`.
 `schema.prisma` hardcodes `provider = "sqlite"`; `db.ts` wires the libSQL **file** adapter (`file:./dev.db`). On serverless hosts (Vercel/Lambda — the natural deploy for a Next app, and there's an `aws/` SAM dir) the filesystem is ephemeral and effectively read-only, so:
 - Writes are lost between invocations or fail outright.
 - A file-based SQLite DB can't be the shared source of truth for a public site.

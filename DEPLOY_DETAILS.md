@@ -66,41 +66,54 @@ The showcase is fully static/in-repo. This app is database-backed (Prisma +
 libSQL). **A file-based SQLite DB cannot back the Vercel deploy** — serverless
 filesystems are ephemeral/read-only.
 
-**Use a remote libSQL DB ([Turso](https://turso.tech)).** Both your local admin
-instance and the deployed site point at the **same** remote DB:
+### The model: separate dev and prod, publish snapshots on demand
 
-- Local `pnpm dev` (admin) **writes** results.
-- The Vercel site **reads** them.
+There are **two distinct databases**, and they are kept separate on purpose:
 
-`src/lib/db.ts` already supports this — no code change needed:
+- **Local `file:./dev.db`** — your private authoring DB. `pnpm dev` always runs
+  against this. You create challenges, run models, score, upload — all locally.
+  Nothing here is visible to anyone.
+- **Remote Turso DB** (`libsql://…turso.io`) — what the public Vercel site reads.
+  It only ever changes when **you** explicitly publish a snapshot.
 
+So the public site is exactly as fresh as your last publish, and you never risk
+half-finished authoring leaking live.
+
+Two **independent** sets of env vars, for two independent purposes — don't
+conflate them:
+
+| Env vars | Read by | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL`, `DATABASE_AUTH_TOKEN` | the **app at runtime** (`src/lib/db.ts`) | Vercel sets these to the Turso DB so the site reads it. **Leave them unset locally** so dev falls back to `file:./dev.db`. |
+| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | the **admin scripts** (`db:deploy-turso`, `db:publish-snapshot`) | The publish target. Kept separate so a publish can never accidentally hit your local DB. |
+
+> `src/lib/db.ts` needs no code change: when `DATABASE_AUTH_TOKEN` is set the
+> libSQL adapter connects to the remote DB; absent, it uses `file:./dev.db`.
+
+### Publishing a snapshot (the "go live" step)
+
+```powershell
+# from frontend/  (PowerShell)
+$env:TURSO_DATABASE_URL="libsql://<your-db>.turso.io"
+$env:TURSO_AUTH_TOKEN="<token>"
+pnpm db:publish-snapshot          # mirror ./dev.db → Turso
 ```
-DATABASE_URL=libsql://<your-db>.turso.io
-DATABASE_AUTH_TOKEN=<token>
-```
 
-When `DATABASE_AUTH_TOKEN` is set the libSQL adapter connects to the remote DB;
-when it's absent it falls back to `file:./dev.db` for local work.
+`db:publish-snapshot` (1) ensures the remote **schema** is migrated, then (2)
+**replaces all data** in the remote DB with the current contents of `dev.db`,
+table by table in foreign-key order — the remote becomes an exact mirror of your
+local data. It's idempotent (a re-publish replaces, never duplicates) and leaves
+`_prisma_migrations` untouched. Use `-- --dry-run` to preview row counts without
+changing anything.
 
-> **Migrating the Turso DB.** Prisma 7's `prisma migrate deploy` only speaks the
-> `file:` SQLite URL — it rejects `libsql://` and demands `datasource.url`, so it
-> **cannot** target Turso directly. Use the bundled script instead, which applies
-> `prisma/migrations/*` over the libSQL protocol and records them in
-> `_prisma_migrations` with Prisma's exact checksum scheme (idempotent, safe to
-> re-run):
->
-> ```powershell
-> # from frontend/  (PowerShell)
-> $env:DATABASE_URL="libsql://<your-db>.turso.io"
-> $env:DATABASE_AUTH_TOKEN="<token>"
-> pnpm db:deploy-turso
-> ```
->
-> Run it again after every new local migration to bring Turso up to date. Then
-> `pnpm db:seed` / `pnpm db:sync-models` with the same env set to populate data.
-> Day-to-day you can keep `pnpm dev` on local `file:./dev.db` and only switch to
-> Turso when you want to publish a data snapshot — or run dev against Turso
-> directly so the public site is live.
+> **Schema-only migrate.** `pnpm db:publish-snapshot` already migrates before
+> copying, so you rarely need this separately — but `pnpm db:deploy-turso`
+> applies migrations to Turso **without** touching data (e.g. to migrate prod
+> ahead of a code deploy). Why a custom script at all: Prisma 7's `migrate
+> deploy` only speaks `file:` URLs — it rejects `libsql://` and demands
+> `datasource.url`, so it can't target Turso. Both scripts apply
+> `prisma/migrations/*` over the libSQL protocol and record them in
+> `_prisma_migrations` with Prisma's exact checksum scheme.
 
 ---
 
@@ -117,8 +130,10 @@ when it's absent it falls back to `file:./dev.db` for local work.
    (auto). Install command `pnpm install` (auto from lockfile). Build command
    defaults to `pnpm build` → `prisma generate && next build`. Set env vars
    (below).
-4. **Turso DB** created and migrated (`pnpm db:deploy-turso`, see the Database
-   section); set `DATABASE_URL` + `DATABASE_AUTH_TOKEN` in Vercel.
+4. **Turso DB** created, then populated with a first snapshot
+   (`pnpm db:publish-snapshot`, see the Database section). In Vercel set
+   `DATABASE_URL` + `DATABASE_AUTH_TOKEN` to that DB (these are the app's runtime
+   vars — distinct from the `TURSO_*` vars the publish script uses locally).
 
 ---
 
@@ -184,9 +199,12 @@ To change what ships, edit `PUBLISH_PATHS` / `EXCLUDE_PATTERNS` at the top of
   advisory warning, not hard grouping — tracked in
   `20260528_NEW_ANALYSIS_CLAUDE.md`. The **retry penalty** (H1) has been removed
   entirely; scoring is holistic (see `ABOUT_SCORING_AND_COMPARING_MODELS.md`).
-- **Data freshness:** if you keep local dev on `file:./dev.db` and only sync to
-  Turso periodically, the public site is as fresh as your last sync. Running
-  dev directly against Turso makes it live.
+- **Data freshness is by design:** dev runs on `file:./dev.db`; the public site
+  shows whatever you last pushed with `pnpm db:publish-snapshot`. There is no
+  live link — publishing is always an explicit choice.
+- **Publish replaces, doesn't merge:** a snapshot mirrors `dev.db` wholesale, so
+  anything only in the remote DB (e.g. rows added directly to Turso) is
+  overwritten. `dev.db` is the single source of truth for published data.
 - **Stripped admin pages still linked:** the kept challenge-detail page may link
   to `/edit` etc., which 404 on the public site. Harmless; those links are
   inside `<AdminOnly>` so they don't render in production anyway.

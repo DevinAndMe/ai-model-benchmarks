@@ -1,0 +1,164 @@
+// Publish a data snapshot: mirror the local dev.db into the remote Turso DB.
+//
+// This is the explicit "go live" step. Local `pnpm dev` always runs against
+// file:./dev.db (your private authoring DB); the public Vercel site reads the
+// Turso DB. Nothing reaches the public site until you run this.
+//
+// What it does:
+//   1. Ensures the remote schema is migrated (idempotent — same logic as
+//      pnpm db:deploy-turso).
+//   2. Replaces ALL data in the remote DB with the current contents of dev.db,
+//      table by table in foreign-key order. The remote becomes an exact mirror
+//      of your local data at publish time.
+//
+// `_prisma_migrations` is never touched by the data copy — the remote keeps its
+// own migration bookkeeping.
+//
+// Usage (PowerShell, from frontend/):
+//   $env:TURSO_DATABASE_URL="libsql://<db>.turso.io"
+//   $env:TURSO_AUTH_TOKEN="<token>"
+//   pnpm db:publish-snapshot                 # mirror ./dev.db → Turso
+//   pnpm db:publish-snapshot -- --source other.db
+//   pnpm db:publish-snapshot -- --dry-run    # report row counts, change nothing
+
+import { createClient } from "@libsql/client";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { resolveTarget, applyMigrations } from "./migrate-turso.mjs";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const FRONTEND_DIR = path.join(__dirname, "..");
+
+const INSERT_CHUNK = 200; // statements per write batch
+
+function parseArgs(argv) {
+  const args = { source: "dev.db", dryRun: false };
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--dry-run") args.dryRun = true;
+    else if (argv[i] === "--source") args.source = argv[++i];
+  }
+  return args;
+}
+
+// Tables holding application data (everything except Prisma bookkeeping).
+async function dataTables(db) {
+  const res = await db.execute(
+    "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name != '_prisma_migrations'"
+  );
+  return res.rows.map((r) => r.name);
+}
+
+// Topologically sort tables so a referenced (parent) table comes before the
+// tables that reference it. Returns parents-first order.
+async function topoSort(db, tables) {
+  const set = new Set(tables);
+  const deps = new Map(); // table -> set of parent tables it references
+  for (const t of tables) {
+    const fks = await db.execute(`PRAGMA foreign_key_list(${JSON.stringify(t)})`);
+    const parents = new Set(
+      fks.rows.map((r) => r.table).filter((p) => set.has(p) && p !== t)
+    );
+    deps.set(t, parents);
+  }
+
+  const ordered = [];
+  const placed = new Set();
+  // Stable, deterministic: repeatedly emit any table whose parents are all placed.
+  while (ordered.length < tables.length) {
+    const ready = tables
+      .filter((t) => !placed.has(t))
+      .filter((t) => [...deps.get(t)].every((p) => placed.has(p)));
+    if (ready.length === 0) {
+      throw new Error(
+        "Cycle in foreign-key graph among: " +
+          tables.filter((t) => !placed.has(t)).join(", ")
+      );
+    }
+    for (const t of ready.sort()) {
+      ordered.push(t);
+      placed.add(t);
+    }
+  }
+  return ordered;
+}
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const { url, authToken } = resolveTarget();
+
+  const sourcePath = path.isAbsolute(args.source)
+    ? args.source
+    : path.join(FRONTEND_DIR, args.source);
+  const sourceUrl = `file:${sourcePath}`;
+
+  console.log(`Source: ${sourceUrl}`);
+  console.log(`Target: ${url}${args.dryRun ? "  (dry run)" : ""}`);
+
+  const source = createClient({ url: sourceUrl });
+  const target = createClient({ url, authToken });
+
+  // 1. Make sure the remote schema is current before copying data.
+  if (!args.dryRun) {
+    const applied = await applyMigrations(target);
+    console.log(
+      applied === 0 ? "Remote schema already up to date." : `Applied ${applied} migration(s).`
+    );
+  }
+
+  // 2. Determine table set + a safe copy order from the SOURCE schema.
+  const tables = await dataTables(source);
+  const order = await topoSort(source, tables);
+
+  // Pull every row, grouped by table, plus column lists.
+  const snapshot = [];
+  for (const t of order) {
+    const cols = (await source.execute(`PRAGMA table_info(${JSON.stringify(t)})`)).rows.map(
+      (r) => r.name
+    );
+    const rows = (await source.execute(`SELECT * FROM ${JSON.stringify(t)}`)).rows;
+    snapshot.push({ table: t, cols, rows });
+  }
+
+  console.log("\nSnapshot to publish:");
+  for (const { table, rows } of snapshot) {
+    console.log(`  ${table.padEnd(20)} ${rows.length} rows`);
+  }
+
+  if (args.dryRun) {
+    console.log("\nDry run — remote left unchanged.");
+    return;
+  }
+
+  // 3. Wipe remote data in reverse FK order (children before parents), in one
+  //    transaction.
+  const deletes = [...order]
+    .reverse()
+    .map((t) => ({ sql: `DELETE FROM ${JSON.stringify(t)}` }));
+  await target.batch(deletes, "write");
+
+  // 4. Insert in FK order (parents before children), chunked.
+  let total = 0;
+  for (const { table, cols, rows } of snapshot) {
+    if (rows.length === 0) continue;
+    const colList = cols.map((c) => JSON.stringify(c)).join(", ");
+    const placeholders = `(${cols.map(() => "?").join(", ")})`;
+
+    for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
+      const chunk = rows.slice(i, i + INSERT_CHUNK);
+      const stmts = chunk.map((row) => ({
+        sql: `INSERT INTO ${JSON.stringify(table)} (${colList}) VALUES ${placeholders}`,
+        args: cols.map((c) => (row[c] === undefined ? null : row[c])),
+      }));
+      await target.batch(stmts, "write");
+    }
+    total += rows.length;
+    console.log(`  ✓ ${table.padEnd(20)} ${rows.length} rows`);
+  }
+
+  console.log(`\nPublished ${total} rows across ${snapshot.length} tables.`);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

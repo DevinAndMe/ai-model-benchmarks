@@ -2,16 +2,23 @@
 //
 // Why this exists: Prisma 7's `migrate deploy` only understands `file:` SQLite
 // URLs — it rejects `libsql://…` and requires `datasource.url`, so it can't
-// target Turso directly. This script applies the same migration files the CLI
-// uses (prisma/migrations/*/migration.sql) over the libSQL HTTP protocol and
-// records them in `_prisma_migrations` with the exact same checksum scheme
-// Prisma uses (sha256 hex of the migration file), so the remote DB's migration
-// history stays consistent and idempotent across runs.
+// target Turso directly. This applies the same migration files the CLI uses
+// (prisma/migrations/*/migration.sql) over the libSQL HTTP protocol and records
+// them in `_prisma_migrations` with the exact same checksum scheme Prisma uses
+// (sha256 hex of the migration file), so the remote DB's migration history
+// stays consistent and idempotent across runs.
 //
-// Usage (PowerShell):
-//   $env:DATABASE_URL="libsql://<db>.turso.io"; $env:DATABASE_AUTH_TOKEN="<token>"; node scripts/migrate-turso.mjs
+// The remote target is read from TURSO_DATABASE_URL / TURSO_AUTH_TOKEN — kept
+// deliberately separate from the app's runtime DATABASE_URL (which stays on the
+// local dev.db) so these admin scripts can never accidentally target local.
 //
-// It only applies migrations not already recorded, so it's safe to re-run.
+// Usage (PowerShell, from frontend/):
+//   $env:TURSO_DATABASE_URL="libsql://<db>.turso.io"
+//   $env:TURSO_AUTH_TOKEN="<token>"
+//   pnpm db:deploy-turso
+//
+// Importable: other scripts (publish-snapshot) reuse resolveTarget /
+// applyMigrations. main() only runs when invoked directly.
 
 import { createClient } from "@libsql/client";
 import crypto from "node:crypto";
@@ -19,8 +26,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Load .env if dotenv happens to be available; env vars passed on the command
-// line take precedence and are all this script strictly needs.
+// Load .env if dotenv happens to be available; explicit env vars win.
 try {
   await import("dotenv/config");
 } catch {
@@ -28,7 +34,7 @@ try {
 }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const MIGRATIONS_DIR = path.join(__dirname, "..", "prisma", "migrations");
+export const MIGRATIONS_DIR = path.join(__dirname, "..", "prisma", "migrations");
 
 const PRISMA_MIGRATIONS_DDL = `CREATE TABLE IF NOT EXISTS "_prisma_migrations" (
     "id"                    TEXT PRIMARY KEY NOT NULL,
@@ -41,28 +47,40 @@ const PRISMA_MIGRATIONS_DDL = `CREATE TABLE IF NOT EXISTS "_prisma_migrations" (
     "applied_steps_count"   INTEGER UNSIGNED NOT NULL DEFAULT 0
 )`;
 
-function sha256Hex(buf) {
+export function sha256Hex(buf) {
   return crypto.createHash("sha256").update(buf).digest("hex");
 }
 
-async function main() {
-  const url = process.env.DATABASE_URL;
-  const authToken = process.env.DATABASE_AUTH_TOKEN;
+// Resolve the remote Turso target. Prefers the dedicated TURSO_* vars; falls
+// back to DATABASE_URL / DATABASE_AUTH_TOKEN for convenience. Exits if the
+// result isn't a usable remote libSQL target.
+export function resolveTarget() {
+  const url = process.env.TURSO_DATABASE_URL ?? process.env.DATABASE_URL;
+  const authToken = process.env.TURSO_AUTH_TOKEN ?? process.env.DATABASE_AUTH_TOKEN;
 
   if (!url) {
-    console.error("DATABASE_URL is required (e.g. libsql://<db>.turso.io).");
+    console.error(
+      "Set TURSO_DATABASE_URL (e.g. libsql://<db>.turso.io) and TURSO_AUTH_TOKEN."
+    );
     process.exit(1);
   }
-  if (url.startsWith("libsql://") && !authToken) {
-    console.error("DATABASE_AUTH_TOKEN is required for a remote libsql:// URL.");
+  if (!url.startsWith("libsql://")) {
+    console.error(
+      `Refusing to run against a non-remote target (${url}). ` +
+        "TURSO_DATABASE_URL must be a libsql:// URL."
+    );
     process.exit(1);
   }
+  if (!authToken) {
+    console.error("TURSO_AUTH_TOKEN is required for a remote libsql:// URL.");
+    process.exit(1);
+  }
+  return { url, authToken };
+}
 
-  const db = createClient(authToken ? { url, authToken } : { url });
-
-  // Mask credentials in log output.
-  console.log(`Target: ${url.replace(/\?.*$/, "")}`);
-
+// Apply any migrations not yet recorded on `db`. Idempotent. Returns the number
+// of migrations newly applied.
+export async function applyMigrations(db, { log = console.log } = {}) {
   await db.execute(PRISMA_MIGRATIONS_DDL);
 
   const appliedRes = await db.execute(
@@ -80,44 +98,38 @@ async function main() {
   for (const name of dirs) {
     const sqlPath = path.join(MIGRATIONS_DIR, name, "migration.sql");
     if (!fs.existsSync(sqlPath)) continue;
-
-    if (applied.has(name)) {
-      console.log(`✓ already applied: ${name}`);
-      continue;
-    }
+    if (applied.has(name)) continue;
 
     const sqlBuf = fs.readFileSync(sqlPath);
-    const checksum = sha256Hex(sqlBuf);
-    process.stdout.write(`→ applying ${name} ... `);
-
-    try {
-      await db.executeMultiple(sqlBuf.toString("utf8"));
-    } catch (err) {
-      console.log("FAILED");
-      console.error(err);
-      process.exit(1);
-    }
+    await db.executeMultiple(sqlBuf.toString("utf8"));
 
     const now = new Date().toISOString();
     await db.execute({
       sql: `INSERT INTO _prisma_migrations
         (id, checksum, finished_at, migration_name, logs, rolled_back_at, started_at, applied_steps_count)
         VALUES (?, ?, ?, ?, NULL, NULL, ?, 1)`,
-      args: [crypto.randomUUID(), checksum, now, name, now],
+      args: [crypto.randomUUID(), sha256Hex(sqlBuf), now, name, now],
     });
 
-    console.log("done");
+    log(`→ applied migration ${name}`);
     appliedCount++;
   }
-
-  console.log(
-    appliedCount === 0
-      ? "Database already up to date."
-      : `Applied ${appliedCount} migration(s).`
-  );
+  return appliedCount;
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+async function main() {
+  const { url, authToken } = resolveTarget();
+  console.log(`Target: ${url}`);
+  const db = createClient({ url, authToken });
+  const n = await applyMigrations(db);
+  console.log(n === 0 ? "Schema already up to date." : `Applied ${n} migration(s).`);
+}
+
+const invokedDirectly =
+  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (invokedDirectly) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}
