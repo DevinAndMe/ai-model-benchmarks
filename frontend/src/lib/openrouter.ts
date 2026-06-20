@@ -27,6 +27,13 @@ export type RunModelParams = {
   temperature?: number;
   /** Requested output modalities — pass ["image","text"] for image gen. */
   modalities?: Array<"text" | "image" | "audio">;
+  /**
+   * Input images to attach to the user prompt (vision tasks). Only honored with
+   * the single-prompt calling style; ignored when `messages[]` is supplied (build
+   * the multimodal content into the messages yourself in that case). Each source
+   * may be a data URL or an https URL — OpenRouter accepts both.
+   */
+  inputImages?: InlineImage[];
 };
 
 export type InlineImage = {
@@ -40,6 +47,12 @@ export type RunModelResult = {
   images: InlineImage[];
   inputTokens: number;
   outputTokens: number;
+  /** Hidden reasoning tokens (reasoning models). Billed as output; 0 if none. */
+  reasoningTokens: number;
+  /** Prompt tokens served from cache (cheaper). 0 if none/unknown. */
+  cachedInputTokens: number;
+  /** Grand total tokens (provider-reported, else input+output). */
+  totalTokens: number;
   durationMs: number;
   costUsd: number;
   // OpenRouter provenance — useful for tracing, debugging, and billing reconciliation.
@@ -109,6 +122,52 @@ function pickNumber(obj: unknown, key: string): number | null {
   return typeof v === "number" && Number.isFinite(v) ? v : null;
 }
 
+function nestedNumber(obj: unknown, k1: string, k2: string): number {
+  if (!obj || typeof obj !== "object") return 0;
+  return pickNumber((obj as Record<string, unknown>)[k1], k2) ?? 0;
+}
+
+// Normalized token breakdown from an OpenRouter/OpenAI `usage` object. Captures
+// the headline counts plus the nested details (reasoning, cached) that are easy
+// to miss but interesting to surface.
+export type UsageDetails = {
+  inputTokens: number;
+  outputTokens: number;
+  reasoningTokens: number;
+  cachedInputTokens: number;
+  totalTokens: number;
+};
+
+export function extractUsage(usage: unknown): UsageDetails {
+  const inputTokens = pickNumber(usage, "prompt_tokens") ?? 0;
+  const outputTokens = pickNumber(usage, "completion_tokens") ?? 0;
+  const totalReported = pickNumber(usage, "total_tokens") ?? 0;
+  return {
+    inputTokens,
+    outputTokens,
+    reasoningTokens: nestedNumber(usage, "completion_tokens_details", "reasoning_tokens"),
+    cachedInputTokens: nestedNumber(usage, "prompt_tokens_details", "cached_tokens"),
+    totalTokens: totalReported || inputTokens + outputTokens,
+  };
+}
+
+// Pull a UsageDetails out of a stored Turn.rawResponse (JSON string or object).
+// Lets us surface reasoning/cached tokens for historical runs without a schema
+// change — the full completion (including usage) is already persisted per turn.
+export function usageFromRaw(raw: unknown): UsageDetails {
+  let obj: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      obj = JSON.parse(raw);
+    } catch {
+      return extractUsage(undefined);
+    }
+  }
+  const usage =
+    obj && typeof obj === "object" ? (obj as Record<string, unknown>).usage : undefined;
+  return extractUsage(usage);
+}
+
 // Pick the `modalities` array for an OpenRouter request, given the challenge
 // type and the model id. OpenRouter treats `modalities` as an *intersection*
 // requirement — `["image","text"]` means "I want both image AND text in the
@@ -157,10 +216,10 @@ export async function resolveModalities(
 
 // Defensive bounds so a caller can't request a pathologically expensive
 // completion (cost runs roughly with max_tokens). Tune as needed.
-const MAX_OUTPUT_TOKENS_CEILING = 32000;
+const MAX_OUTPUT_TOKENS_CEILING = 64000;
 
 function clampMaxTokens(requested: number | undefined): number {
-  const n = typeof requested === "number" && Number.isFinite(requested) ? requested : 4096;
+  const n = typeof requested === "number" && Number.isFinite(requested) ? requested : 8000;
   return Math.min(Math.max(Math.floor(n), 1), MAX_OUTPUT_TOKENS_CEILING);
 }
 
@@ -183,7 +242,23 @@ export async function runModel(params: RunModelParams): Promise<RunModelResult> 
     if (params.systemPrompt) {
       messages.push({ role: "system", content: params.systemPrompt });
     }
-    messages.push({ role: "user", content: params.prompt });
+    // With input images, the user message becomes a multimodal content array:
+    // a text part followed by one image_url part per image. Without images it
+    // stays a plain string so text-only models are unaffected.
+    if (params.inputImages && params.inputImages.length > 0) {
+      const content: OpenAI.Chat.ChatCompletionContentPart[] = [
+        { type: "text", text: params.prompt },
+        ...params.inputImages.map(
+          (img): OpenAI.Chat.ChatCompletionContentPart => ({
+            type: "image_url",
+            image_url: { url: img.source },
+          })
+        ),
+      ];
+      messages.push({ role: "user", content });
+    } else {
+      messages.push({ role: "user", content: params.prompt });
+    }
   }
 
   // `modalities` and `usage:{include:true}` aren't part of the core OpenAI
@@ -208,13 +283,17 @@ export async function runModel(params: RunModelParams): Promise<RunModelResult> 
   const durationMs = Date.now() - start;
   const choice = completion.choices?.[0];
   const usage = completion.usage;
+  const usageDetails = extractUsage(usage);
   const images = extractImages(choice?.message);
 
   return {
     response: choice?.message?.content ?? "",
     images,
-    inputTokens: usage?.prompt_tokens ?? 0,
-    outputTokens: usage?.completion_tokens ?? 0,
+    inputTokens: usageDetails.inputTokens,
+    outputTokens: usageDetails.outputTokens,
+    reasoningTokens: usageDetails.reasoningTokens,
+    cachedInputTokens: usageDetails.cachedInputTokens,
+    totalTokens: usageDetails.totalTokens,
     durationMs,
     costUsd: pickNumber(usage, "cost") ?? 0,
     openrouterId: pickString(completion, "id"),

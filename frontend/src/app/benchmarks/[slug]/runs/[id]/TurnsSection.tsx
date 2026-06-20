@@ -16,6 +16,14 @@ type TurnArtifact = {
   metadata: string | null;
 };
 
+type TurnUsage = {
+  inputTokens: number;
+  outputTokens: number;
+  reasoningTokens: number;
+  cachedInputTokens: number;
+  totalTokens: number;
+};
+
 type Turn = {
   id: string;
   turnNumber: number;
@@ -26,6 +34,7 @@ type Turn = {
   outputTokens: number;
   durationMs: number | null;
   rawScore: number | null;
+  usage?: TurnUsage;
   artifacts: TurnArtifact[];
 };
 
@@ -56,7 +65,9 @@ export function TurnsSection({
 }
 
 function TurnCard({ turn, chainMode }: { turn: Turn; chainMode: ChainMode }) {
-  const totalTokens = turn.inputTokens + turn.outputTokens;
+  const totalTokens = turn.usage?.totalTokens || turn.inputTokens + turn.outputTokens;
+  const reasoning = turn.usage?.reasoningTokens ?? 0;
+  const cached = turn.usage?.cachedInputTokens ?? 0;
   const isSampler = chainMode === "sampler";
   return (
     <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 overflow-hidden">
@@ -71,7 +82,15 @@ function TurnCard({ turn, chainMode }: { turn: Turn; chainMode: ChainMode }) {
           {isSampler && <SampleFlagControl turn={turn} />}
         </div>
         <div className="flex items-center gap-3 text-xs text-zinc-500">
-          {totalTokens > 0 && <span>{totalTokens} tokens</span>}
+          {turn.inputTokens > 0 && <span>{turn.inputTokens.toLocaleString()} in</span>}
+          {turn.outputTokens > 0 && <span>{turn.outputTokens.toLocaleString()} out</span>}
+          {reasoning > 0 && (
+            <span className="text-violet-300">{reasoning.toLocaleString()} reasoning</span>
+          )}
+          {cached > 0 && (
+            <span className="text-sky-300">{cached.toLocaleString()} cached</span>
+          )}
+          {totalTokens > 0 && <span>{totalTokens.toLocaleString()} total</span>}
           {turn.durationMs !== null && (
             <span>{(turn.durationMs / 1000).toFixed(1)}s</span>
           )}

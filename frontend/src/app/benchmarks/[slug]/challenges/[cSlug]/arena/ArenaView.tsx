@@ -1,0 +1,911 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  Film,
+  Camera,
+  Dice5,
+  ImageUp,
+  Play,
+  Loader2,
+  ExternalLink,
+  AlertTriangle,
+  CheckCircle2,
+  Maximize2,
+  SkipBack,
+  SkipForward,
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+  X,
+} from "lucide-react";
+import { ModelBadge } from "@/components/ModelBadge";
+import { Markdown } from "@/components/Markdown";
+import { uploadFileViaMultipart } from "@/lib/uploadMultipart";
+import { ModelBrowserModal } from "./ModelBrowserModal";
+
+// A sensible default lineup (see 20260619_CAR_ID_VISION_MODELS.md): three Western
+// frontier labs + two Chinese challengers. The preset just selects these ids; if
+// one isn't in the synced catalog it's still selectable and runnable.
+const PRESET_LINEUP = [
+  "openai/gpt-5.5",
+  "anthropic/claude-opus-4.8",
+  "google/gemini-3.5-flash",
+  "qwen/qwen3.7-plus",
+  "minimax/minimax-m3",
+];
+
+// Cap the long edge of grabbed frames. Vision models tile/cap images anyway, so
+// this trims upload size, latency, and per-image token cost with no real accuracy
+// loss for "what cars are these" tasks.
+const MAX_FRAME_EDGE = 1536;
+
+// Turn an upstream HTTP status into a short, stream-friendly explanation.
+function friendlyError(status: number | null | undefined, details: string): string {
+  switch (status) {
+    case 429:
+      return "Rate-limited / overloaded (429) — the endpoint (often a free one) is busy. Wait a moment and retry, or pick a paid model.";
+    case 404:
+      return "No endpoints available (404) — this model isn't currently servable on OpenRouter (or its id changed).";
+    case 402:
+      return "Out of credits (402) — top up your OpenRouter balance.";
+    case 401:
+    case 403:
+      return "Auth error — check OPENROUTER_API_KEY.";
+    case 408:
+    case 504:
+      return "Upstream timeout — the provider took too long. Try again.";
+    default:
+      if (typeof status === "number" && status >= 500)
+        return `Provider error (${status}) — usually transient. Try again.`;
+      return details || "Request failed.";
+  }
+}
+
+type PickedModel = { id: string; name: string; group: string | null };
+
+type RunStatus = "running" | "done" | "error";
+type Usage = {
+  inputTokens: number;
+  outputTokens: number;
+  reasoningTokens: number;
+  cachedInputTokens: number;
+  totalTokens: number;
+};
+type RunResult = {
+  status: RunStatus;
+  text?: string;
+  error?: string;
+  errorDetail?: string;
+  durationMs?: number | null;
+  costUsd?: number;
+  provider?: string | null;
+  resolved?: string | null;
+  openrouterId?: string | null;
+  finishReason?: string | null;
+  usage?: Usage;
+  runId?: string;
+};
+
+export function ArenaView({
+  benchmarkSlug,
+  challengeId,
+  challengeSlug,
+  challengeTitle,
+  challengeType,
+  openingPrompt,
+  versionLabel,
+}: {
+  benchmarkSlug: string;
+  challengeId: string;
+  challengeSlug: string;
+  challengeTitle: string;
+  challengeType: string;
+  openingPrompt: string;
+  versionLabel: string;
+}) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [frameUrl, setFrameUrl] = useState<string | null>(null); // object URL for preview
+  const frameBlobRef = useRef<Blob | null>(null);
+  // S3 URL of the frame used in the most recent fan-out, so "retry failed" can
+  // re-send the exact same image without re-uploading.
+  const lastImageUrlRef = useRef<string | undefined>(undefined);
+
+  const [models, setModels] = useState<PickedModel[]>([]);
+  const [modelQuery, setModelQuery] = useState("");
+  const [selected, setSelected] = useState<Set<string>>(new Set(PRESET_LINEUP));
+
+  const [maxTokens, setMaxTokens] = useState(8000);
+  const [temperature, setTemperature] = useState(0.3);
+
+  const [results, setResults] = useState<Map<string, RunResult>>(new Map());
+  const [running, setRunning] = useState(false);
+  const [uploadingFrame, setUploadingFrame] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const [fps, setFps] = useState(30);
+  const [browserOpen, setBrowserOpen] = useState(false);
+  const [largeResult, setLargeResult] = useState<string | null>(null);
+
+  const isVision = challengeType === "vision";
+
+  // Load image-input models for the picker.
+  useEffect(() => {
+    fetch("/api/admin/models?inputModality=image&outputModality=text&limit=1000")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((data: Array<{ id: string; name: string; group: string | null }>) =>
+        setModels(data.map((m) => ({ id: m.id, name: m.name, group: m.group })))
+      )
+      .catch(() => {
+        /* picker still works by typing ids; preset is preselected */
+      });
+  }, []);
+
+  // ─── Frame capture ───────────────────────────────────────────────────────
+
+  // Draw any image source onto the canvas, downscaled so its long edge is at
+  // most MAX_FRAME_EDGE, and stash the resulting JPEG as the frame to submit.
+  // Re-encoding here means even a huge still or 4K frame is auto-resampled to a
+  // sane size before it ever leaves the browser — no server-side ffmpeg needed.
+  function drawScaledToFrame(source: CanvasImageSource, w: number, h: number) {
+    const c = canvasRef.current;
+    if (!c || !w || !h) return;
+    const scale = Math.min(1, MAX_FRAME_EDGE / Math.max(w, h));
+    c.width = Math.round(w * scale);
+    c.height = Math.round(h * scale);
+    const ctx = c.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(source, 0, 0, c.width, c.height);
+    c.toBlob(
+      (blob) => {
+        if (!blob) return;
+        frameBlobRef.current = blob;
+        setFrameUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return URL.createObjectURL(blob);
+        });
+      },
+      "image/jpeg",
+      0.9
+    );
+  }
+
+  function captureCurrentFrame() {
+    const v = videoRef.current;
+    if (!v || !v.videoWidth) return;
+    drawScaledToFrame(v, v.videoWidth, v.videoHeight);
+  }
+
+  function grabRandomFrame() {
+    const v = videoRef.current;
+    if (!v || !v.duration || Number.isNaN(v.duration)) return;
+    const t = Math.random() * v.duration;
+    const onSeeked = () => {
+      v.removeEventListener("seeked", onSeeked);
+      captureCurrentFrame();
+    };
+    v.addEventListener("seeked", onSeeked);
+    v.currentTime = t;
+  }
+
+  // Step the paused video by N frames (negative = back), using the user-set fps.
+  // HTML5 video has no native frame step, so we nudge currentTime by N/fps.
+  function stepFrames(frames: number) {
+    const v = videoRef.current;
+    if (!v) return;
+    v.pause();
+    const dur = v.duration || 0;
+    v.currentTime = Math.max(0, Math.min(dur, v.currentTime + frames / (fps || 30)));
+  }
+
+  function onVideoFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setVideoUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(file);
+    });
+  }
+
+  function onImageFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    // Run the still through the same downscale path so oversized images get
+    // resampled rather than uploaded at full resolution.
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      drawScaledToFrame(img, img.naturalWidth, img.naturalHeight);
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+    e.target.value = "";
+  }
+
+  // ─── Model selection ─────────────────────────────────────────────────────
+
+  function toggleModel(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  const filteredModels = modelQuery.trim()
+    ? models.filter(
+        (m) =>
+          m.id.toLowerCase().includes(modelQuery.toLowerCase()) ||
+          m.name.toLowerCase().includes(modelQuery.toLowerCase())
+      )
+    : models;
+
+  // ─── Fan-out ─────────────────────────────────────────────────────────────
+
+  function patchResult(id: string, patch: Partial<RunResult>) {
+    setResults((prev) => {
+      const next = new Map(prev);
+      next.set(id, { ...(next.get(id) ?? { status: "running" }), ...patch });
+      return next;
+    });
+  }
+
+  async function runOne(model: string, imageUrl: string | undefined) {
+    try {
+      const res = await fetch("/api/runs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          challengeId,
+          model,
+          maxTokens,
+          temperature,
+          ...(imageUrl ? { inputImageUrls: [imageUrl] } : {}),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        const raw = data.details ?? data.error ?? `HTTP ${res.status}`;
+        patchResult(model, {
+          status: "error",
+          error: friendlyError(data.upstreamStatus, raw),
+          errorDetail: raw,
+        });
+        return;
+      }
+      patchResult(model, {
+        status: "done",
+        text: data.turns?.[0]?.response ?? "(no text returned)",
+        durationMs: data.durationMs,
+        costUsd: data.totalCostUsd,
+        provider: data.providerName,
+        resolved: data.resolvedModel,
+        openrouterId: data.openrouterId,
+        finishReason: data.finishReason,
+        usage: data.latestUsage,
+        runId: data.id,
+      });
+    } catch (err) {
+      patchResult(model, { status: "error", error: err instanceof Error ? err.message : "Request failed" });
+    }
+  }
+
+  async function runAll() {
+    setError(null);
+    const ids = Array.from(selected);
+    if (ids.length === 0) {
+      setError("Select at least one model.");
+      return;
+    }
+    if (isVision && !frameBlobRef.current) {
+      setError("Grab a frame (or upload an image) first — this is a vision challenge.");
+      return;
+    }
+
+    setRunning(true);
+    setResults(new Map(ids.map((id) => [id, { status: "running" }])));
+
+    // Upload the frame once; every model gets the same S3 URL.
+    let imageUrl: string | undefined;
+    if (frameBlobRef.current) {
+      try {
+        setUploadingFrame(true);
+        const file = new File([frameBlobRef.current], `frame-${Date.now()}.jpg`, {
+          type: "image/jpeg",
+        });
+        const up = await uploadFileViaMultipart(file, { prefix: "arena-frames" });
+        imageUrl = up.publicUrl;
+      } catch (err) {
+        setError(`Frame upload failed: ${err instanceof Error ? err.message : "unknown"}`);
+        setRunning(false);
+        setUploadingFrame(false);
+        return;
+      } finally {
+        setUploadingFrame(false);
+      }
+    }
+
+    lastImageUrlRef.current = imageUrl;
+    await Promise.allSettled(ids.map((id) => runOne(id, imageUrl)));
+    setRunning(false);
+  }
+
+  // Re-run only the columns that errored, reusing the already-uploaded frame.
+  // Handy when a free endpoint 429s mid-recording — no need to redo the others.
+  async function retryFailed() {
+    const failed = Array.from(results.entries())
+      .filter(([, r]) => r.status === "error")
+      .map(([id]) => id);
+    if (failed.length === 0) return;
+
+    setRunning(true);
+    setResults((prev) => {
+      const next = new Map(prev);
+      for (const id of failed) next.set(id, { status: "running" });
+      return next;
+    });
+    await Promise.allSettled(failed.map((id) => runOne(id, lastImageUrlRef.current)));
+    setRunning(false);
+  }
+
+  const anyDone = Array.from(results.values()).some((r) => r.status === "done");
+  const failedCount = Array.from(results.values()).filter((r) => r.status === "error").length;
+  const resultIds = Array.from(results.keys());
+
+  return (
+    <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8 py-8">
+      {/* Header */}
+      <div className="mb-6">
+        <Link
+          href={`/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}`}
+          className="text-sm text-zinc-500 hover:text-zinc-300"
+        >
+          ← {challengeTitle}
+        </Link>
+        <h1 className="text-3xl font-bold mt-1 flex items-center gap-2">
+          <Film className="h-7 w-7 text-blue-400" /> Arena
+        </h1>
+        <p className="text-zinc-400 mt-1 text-sm">
+          Grab a frame, fan it out to every selected model at once, watch the answers race in.
+          Same prompt, same image, side by side — nothing to copy-paste on camera.
+        </p>
+      </div>
+
+      {error && (
+        <div className="mb-4 flex items-center gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
+          <AlertTriangle className="h-4 w-4" /> {error}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-6">
+        {/* ─── Left: controls ─────────────────────────────────────────── */}
+        <div className="space-y-4">
+          {/* Frame source */}
+          <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+            <h2 className="text-sm font-semibold mb-3">1 · Frame source</h2>
+
+            <div className="flex flex-wrap gap-2 mb-3">
+              <label className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-700 cursor-pointer">
+                <Film className="h-3.5 w-3.5" /> Load video
+                <input type="file" accept="video/*" className="hidden" onChange={onVideoFile} />
+              </label>
+              <label className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-700 cursor-pointer">
+                <ImageUp className="h-3.5 w-3.5" /> Use an image
+                <input type="file" accept="image/*" className="hidden" onChange={onImageFile} />
+              </label>
+            </div>
+
+            {videoUrl && (
+              <div className="space-y-2">
+                {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+                <video
+                  ref={videoRef}
+                  src={videoUrl}
+                  controls
+                  className="w-full rounded-md border border-zinc-800 bg-black"
+                />
+                {/* Frame stepping (when paused). Nudges currentTime by N frames. */}
+                <div className="flex items-center gap-1">
+                  <FrameStepButton onClick={() => stepFrames(-20)} title="Back 20 frames">
+                    <SkipBack className="h-3.5 w-3.5" />
+                    <span>20</span>
+                  </FrameStepButton>
+                  <FrameStepButton onClick={() => stepFrames(-1)} title="Back 1 frame">
+                    <ChevronLeft className="h-4 w-4" />
+                  </FrameStepButton>
+                  <FrameStepButton onClick={() => stepFrames(1)} title="Forward 1 frame">
+                    <ChevronRight className="h-4 w-4" />
+                  </FrameStepButton>
+                  <FrameStepButton onClick={() => stepFrames(20)} title="Forward 20 frames">
+                    <span>20</span>
+                    <SkipForward className="h-3.5 w-3.5" />
+                  </FrameStepButton>
+                  <label className="ml-auto flex items-center gap-1 text-[11px] text-zinc-500">
+                    fps
+                    <input
+                      type="number"
+                      value={fps}
+                      min={1}
+                      max={120}
+                      onChange={(e) => setFps(Number(e.target.value) || 30)}
+                      className="w-12 rounded border border-zinc-700 bg-zinc-800 px-1 py-0.5 text-center text-xs text-zinc-200"
+                    />
+                  </label>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    onClick={captureCurrentFrame}
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md bg-zinc-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-zinc-600"
+                  >
+                    <Camera className="h-3.5 w-3.5" /> Grab current frame
+                  </button>
+                  <button
+                    onClick={grabRandomFrame}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
+                  >
+                    <Dice5 className="h-3.5 w-3.5" /> Random
+                  </button>
+                </div>
+              </div>
+            )}
+            {!videoUrl && (
+              <p className="text-xs text-zinc-500">
+                Load a local video to scrub and grab frames, or drop in a single image.
+                The video stays on your machine — only the grabbed frame is uploaded.
+              </p>
+            )}
+            <canvas ref={canvasRef} className="hidden" />
+          </section>
+
+          {/* Models */}
+          <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-sm font-semibold">
+                2 · Models <span className="text-zinc-500">({selected.size})</span>
+              </h2>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setBrowserOpen(true)}
+                  className="inline-flex items-center gap-1 rounded border border-blue-500/40 bg-blue-500/10 px-2 py-0.5 text-xs text-blue-200 hover:bg-blue-500/20"
+                >
+                  <Maximize2 className="h-3 w-3" /> Browse
+                </button>
+                <button
+                  onClick={() => setSelected(new Set(PRESET_LINEUP))}
+                  className="rounded border border-zinc-700 px-2 py-0.5 text-xs text-zinc-300 hover:bg-zinc-800"
+                >
+                  Preset lineup
+                </button>
+                <button
+                  onClick={() => setSelected(new Set())}
+                  className="rounded border border-zinc-700 px-2 py-0.5 text-xs text-zinc-400 hover:bg-zinc-800"
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+
+            {/* Selected chips */}
+            {selected.size > 0 && (
+              <div className="flex flex-wrap gap-1.5 mb-3">
+                {Array.from(selected).map((id) => (
+                  <button
+                    key={id}
+                    onClick={() => toggleModel(id)}
+                    className="inline-flex items-center gap-1 rounded-full border border-blue-500/40 bg-blue-500/10 px-2 py-0.5 text-[11px] font-mono text-blue-200 hover:border-red-500/40 hover:bg-red-500/10"
+                    title="Click to remove"
+                  >
+                    {id} ×
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <input
+              type="text"
+              value={modelQuery}
+              onChange={(e) => setModelQuery(e.target.value)}
+              placeholder="Filter image-input models…"
+              className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none mb-2"
+            />
+            <div className="max-h-56 overflow-y-auto rounded-md border border-zinc-800 divide-y divide-zinc-800/60">
+              {filteredModels.length === 0 && (
+                <div className="p-3 text-xs text-zinc-500">
+                  No models loaded. Run <code className="font-mono">pnpm db:sync-models</code> to
+                  populate the catalog, or just keep the preset selected.
+                </div>
+              )}
+              {filteredModels.slice(0, 200).map((m) => (
+                <label
+                  key={m.id}
+                  className="flex items-center gap-2 px-2.5 py-1.5 text-xs hover:bg-zinc-800/50 cursor-pointer"
+                >
+                  <input
+                    type="checkbox"
+                    checked={selected.has(m.id)}
+                    onChange={() => toggleModel(m.id)}
+                    className="accent-blue-500"
+                  />
+                  <span className="font-mono text-zinc-300 truncate">{m.id}</span>
+                  {m.group && <span className="ml-auto text-[10px] text-zinc-600">{m.group}</span>}
+                </label>
+              ))}
+            </div>
+          </section>
+
+          {/* Run */}
+          <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 space-y-3">
+            <h2 className="text-sm font-semibold">3 · Run</h2>
+            <div className="flex gap-3">
+              <label className="flex-1 text-xs text-zinc-400">
+                Max tokens
+                <input
+                  type="number"
+                  value={maxTokens}
+                  min={256}
+                  max={64000}
+                  step={1000}
+                  onChange={(e) => setMaxTokens(Number(e.target.value))}
+                  className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-sm text-zinc-100"
+                />
+              </label>
+              <label className="flex-1 text-xs text-zinc-400">
+                Temperature
+                <input
+                  type="number"
+                  value={temperature}
+                  min={0}
+                  max={2}
+                  step={0.1}
+                  onChange={(e) => setTemperature(Number(e.target.value))}
+                  className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-sm text-zinc-100"
+                />
+              </label>
+            </div>
+            <button
+              onClick={runAll}
+              disabled={running}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-500 disabled:opacity-50 transition-colors"
+            >
+              {running ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  {uploadingFrame ? "Uploading frame…" : "Running…"}
+                </>
+              ) : (
+                <>
+                  <Play className="h-4 w-4" /> Run on all {selected.size} model{selected.size === 1 ? "" : "s"}
+                </>
+              )}
+            </button>
+            {failedCount > 0 && (
+              <button
+                onClick={retryFailed}
+                disabled={running}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-sm font-medium text-amber-200 hover:bg-amber-500/20 disabled:opacity-50 transition-colors"
+              >
+                <RotateCcw className="h-4 w-4" /> Retry {failedCount} failed
+              </button>
+            )}
+            {anyDone && (
+              <Link
+                href={`/benchmarks/${benchmarkSlug}/compare?challenge=${challengeSlug}`}
+                className="block text-center text-xs text-blue-400 hover:text-blue-300"
+              >
+                Open these in the compare gallery →
+              </Link>
+            )}
+          </section>
+        </div>
+
+        {/* ─── Right: frame + prompt + columns ─────────────────────────── */}
+        <div className="space-y-4">
+          {/* The exact input, shown once */}
+          <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+            <h2 className="text-sm font-semibold mb-3">
+              The exact input every model receives{" "}
+              <span className="font-mono text-xs text-zinc-500">v{versionLabel}</span>
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <div className="text-xs uppercase text-zinc-500 mb-1">Frame</div>
+                {frameUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={frameUrl}
+                    alt="Captured frame"
+                    className="w-full rounded-md border border-zinc-800"
+                  />
+                ) : (
+                  <div className="flex aspect-video items-center justify-center rounded-md border border-dashed border-zinc-700 text-xs text-zinc-600">
+                    No frame grabbed yet
+                  </div>
+                )}
+              </div>
+              <div>
+                <div className="text-xs uppercase text-zinc-500 mb-1">Prompt (locked)</div>
+                <div className="rounded-md border border-zinc-800 bg-zinc-950/50 p-3 text-sm text-zinc-300 max-h-72 overflow-y-auto">
+                  {openingPrompt ? (
+                    <Markdown>{openingPrompt}</Markdown>
+                  ) : (
+                    <span className="text-zinc-600">
+                      This challenge has no opening prompt — add one on the challenge edit page.
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Result columns */}
+          {resultIds.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-zinc-700 p-12 text-center text-zinc-500">
+              Results will stream in here, one column per model.
+            </div>
+          ) : (
+            <div
+              className="grid gap-4"
+              style={{
+                gridTemplateColumns: `repeat(${Math.min(resultIds.length, 3)}, minmax(0, 1fr))`,
+              }}
+            >
+              {resultIds.map((id) => (
+                <ResultColumn
+                  key={id}
+                  model={id}
+                  result={results.get(id)!}
+                  onExpand={() => setLargeResult(id)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <ModelBrowserModal
+        open={browserOpen}
+        onClose={() => setBrowserOpen(false)}
+        selected={selected}
+        onToggle={toggleModel}
+        onSetSelected={(ids) => setSelected(new Set(ids))}
+        presetLineup={PRESET_LINEUP}
+      />
+
+      {largeResult && results.get(largeResult) && (
+        <LargeResultModal
+          model={largeResult}
+          result={results.get(largeResult)!}
+          frameUrl={frameUrl}
+          onClose={() => setLargeResult(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+function FrameStepButton({
+  onClick,
+  title,
+  children,
+}: {
+  onClick: () => void;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      className="inline-flex items-center gap-0.5 rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-[11px] font-medium text-zinc-200 hover:bg-zinc-700"
+    >
+      {children}
+    </button>
+  );
+}
+
+function TokenPill({
+  label,
+  value,
+  accent = "zinc",
+}: {
+  label: string;
+  value: number;
+  accent?: "zinc" | "violet" | "sky";
+}) {
+  const colors = {
+    zinc: "border-zinc-700 bg-zinc-800/60 text-zinc-400",
+    violet: "border-violet-500/40 bg-violet-500/10 text-violet-300",
+    sky: "border-sky-500/40 bg-sky-500/10 text-sky-300",
+  }[accent];
+  return (
+    <span className={`rounded border px-1.5 py-0.5 font-mono ${colors}`}>
+      {value.toLocaleString()} {label}
+    </span>
+  );
+}
+
+function ResultColumn({
+  model,
+  result,
+  onExpand,
+}: {
+  model: string;
+  result: RunResult;
+  onExpand: () => void;
+}) {
+  const canExpand = result.status === "done";
+  return (
+    <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 overflow-hidden flex flex-col">
+      <div className="border-b border-zinc-800 bg-zinc-900 p-3">
+        <div className="flex items-center justify-between gap-2 mb-1">
+          <ModelBadge model={model} />
+          <div className="flex items-center gap-1.5">
+            {result.status === "running" && (
+              <Loader2 className="h-4 w-4 animate-spin text-zinc-500" />
+            )}
+            {result.status === "done" && <CheckCircle2 className="h-4 w-4 text-emerald-500" />}
+            {result.status === "error" && <AlertTriangle className="h-4 w-4 text-red-500" />}
+            {canExpand && (
+              <button
+                onClick={onExpand}
+                title="View large"
+                className="rounded p-1 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
+              >
+                <Maximize2 className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        </div>
+        {result.status === "done" && (
+          <>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-zinc-500">
+              {result.durationMs != null && <span>{(result.durationMs / 1000).toFixed(1)}s</span>}
+              {typeof result.costUsd === "number" && (
+                <span className="text-emerald-400/90">${result.costUsd.toFixed(4)}</span>
+              )}
+              {result.provider && <span>via {result.provider}</span>}
+              {result.finishReason === "length" && (
+                <span className="text-amber-400">⚠ truncated</span>
+              )}
+              {result.openrouterId && (
+                <a
+                  href="https://openrouter.ai/activity"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-0.5 text-blue-400 hover:text-blue-300"
+                  title={`generation ${result.openrouterId}`}
+                >
+                  verify <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+            </div>
+            {result.usage && (
+              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px]">
+                <TokenPill label="in" value={result.usage.inputTokens} />
+                <TokenPill label="out" value={result.usage.outputTokens} />
+                {result.usage.reasoningTokens > 0 && (
+                  <TokenPill label="reasoning" value={result.usage.reasoningTokens} accent="violet" />
+                )}
+                {result.usage.cachedInputTokens > 0 && (
+                  <TokenPill label="cached" value={result.usage.cachedInputTokens} accent="sky" />
+                )}
+                <TokenPill label="total" value={result.usage.totalTokens} accent="zinc" />
+              </div>
+            )}
+          </>
+        )}
+        {result.resolved && result.resolved !== model && (
+          <div className="text-[10px] text-zinc-600 font-mono mt-0.5">→ {result.resolved}</div>
+        )}
+      </div>
+
+      <div className="p-3 flex-1 min-h-[120px]">
+        {result.status === "running" && (
+          <div className="flex h-full items-center justify-center text-xs text-zinc-600">
+            thinking…
+          </div>
+        )}
+        {result.status === "error" && (
+          <div className="space-y-1.5">
+            <div className="text-xs text-red-300 whitespace-pre-wrap">{result.error}</div>
+            {result.errorDetail && result.errorDetail !== result.error && (
+              <div className="rounded bg-zinc-950/60 border border-zinc-800 p-1.5 font-mono text-[10px] text-zinc-500 whitespace-pre-wrap">
+                {result.errorDetail}
+              </div>
+            )}
+          </div>
+        )}
+        {result.status === "done" && (
+          <button
+            onClick={onExpand}
+            title="Click to view large"
+            className="block w-full cursor-zoom-in text-left text-sm text-zinc-200 max-h-[32rem] overflow-y-auto"
+          >
+            <Markdown>{result.text ?? ""}</Markdown>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Big, TV-readable view of a single model's answer. Opens over everything.
+function LargeResultModal({
+  model,
+  result,
+  frameUrl,
+  onClose,
+}: {
+  model: string;
+  result: RunResult;
+  frameUrl: string | null;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex flex-col bg-black/85 p-4 sm:p-8"
+      onClick={onClose}
+    >
+      <div
+        className="mx-auto flex h-full w-full max-w-5xl flex-col rounded-xl border border-zinc-700 bg-zinc-950 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between gap-4 border-b border-zinc-800 px-6 py-4">
+          <div className="flex items-center gap-4">
+            <div className="scale-125 origin-left">
+              <ModelBadge model={model} />
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-sm text-zinc-400">
+              {result.durationMs != null && <span>{(result.durationMs / 1000).toFixed(1)}s</span>}
+              {typeof result.costUsd === "number" && (
+                <span className="text-emerald-400">${result.costUsd.toFixed(4)}</span>
+              )}
+              {result.usage && (
+                <span>
+                  {result.usage.totalTokens.toLocaleString()} tokens
+                  {result.usage.reasoningTokens > 0 &&
+                    ` · ${result.usage.reasoningTokens.toLocaleString()} reasoning`}
+                </span>
+              )}
+              {result.provider && <span>via {result.provider}</span>}
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="rounded-md p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+            aria-label="Close"
+          >
+            <X className="h-6 w-6" />
+          </button>
+        </div>
+
+        <div className="flex min-h-0 flex-1 gap-6 overflow-y-auto p-6">
+          {frameUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={frameUrl}
+              alt="Input frame"
+              className="hidden h-fit w-64 shrink-0 rounded-md border border-zinc-800 lg:block"
+            />
+          )}
+          {/* Large, high-contrast text so it's legible from across the room. */}
+          <div className="min-w-0 flex-1 text-lg leading-relaxed text-zinc-100 [&_h3]:text-2xl [&_h2]:text-2xl [&_strong]:text-white">
+            <Markdown>{result.text ?? ""}</Markdown>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -10,7 +10,7 @@ import { Markdown } from "@/components/Markdown";
 import { RunChallengeButton } from "./RunChallengeButton";
 import { VersionHistoryButton } from "@/components/VersionHistoryModal";
 import Link from "next/link";
-import { Upload, Pencil } from "lucide-react";
+import { Upload, Pencil, Film } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -121,6 +121,15 @@ export default async function ChallengeDetailPage({
                 currentMajor={challenge.majorVersion}
                 currentMinor={challenge.minorVersion}
               />
+            )}
+            {canAutomatic && (
+              <Link
+                href={`/benchmarks/${benchmarkSlug}/challenges/${challenge.slug}/arena`}
+                className="inline-flex w-80 items-center justify-center gap-1.5 rounded-md bg-purple-600 px-4 py-2 text-sm font-medium text-white hover:bg-purple-500 transition-colors"
+              >
+                <Film className="h-4 w-4" />
+                Open Arena (fan-out)
+              </Link>
             )}
             {canManual && (
               <Link

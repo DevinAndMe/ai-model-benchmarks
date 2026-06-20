@@ -23,18 +23,21 @@ type Props = {
   challengeType: string;
 };
 
-// Challenge type → OpenRouter output_modality filter.
-// "other" / unknown → no filter (show everything).
-function modalityForChallengeType(type: string): string | null {
+// Challenge type → OpenRouter modality filters.
+// "image"/"tts"/"video" filter by the OUTPUT the model must produce (generation).
+// "vision" is the inverse: the model must ACCEPT image input and emit text.
+// "other"/unknown → no filter (show everything).
+function modalityFilters(type: string): { input?: string; output?: string } {
   switch (type) {
-    case "image": return "image";
-    case "tts": return "audio";
-    case "video": return "video";
+    case "image": return { output: "image" };
+    case "tts": return { output: "audio" };
+    case "video": return { output: "video" };
+    case "vision": return { input: "image", output: "text" };
     case "text":
     case "code":
-      return "text";
+      return { output: "text" };
     default:
-      return null;
+      return {};
   }
 }
 
@@ -46,7 +49,7 @@ export function ModelPickerModal({ open, onClose, onSelect, challengeType }: Pro
   const [group, setGroup] = useState<string>("all");
   const [addingManual, setAddingManual] = useState(false);
 
-  const modality = modalityForChallengeType(challengeType);
+  const { input: inputModality, output: outputModality } = modalityFilters(challengeType);
 
   // Escape to close
   useEffect(() => {
@@ -64,7 +67,8 @@ export function ModelPickerModal({ open, onClose, onSelect, challengeType }: Pro
     setLoading(true);
     setErr(null);
     const params = new URLSearchParams();
-    if (modality) params.set("outputModality", modality);
+    if (outputModality) params.set("outputModality", outputModality);
+    if (inputModality) params.set("inputModality", inputModality);
     params.set("limit", "1000");
     fetch(`/api/admin/models?${params.toString()}`)
       .then(async (r) => {
@@ -74,7 +78,7 @@ export function ModelPickerModal({ open, onClose, onSelect, challengeType }: Pro
       .then((data: PickedModel[]) => setModels(data))
       .catch((e) => setErr(e instanceof Error ? e.message : "Failed to load"))
       .finally(() => setLoading(false));
-  }, [open, modality]);
+  }, [open, inputModality, outputModality]);
 
   const groups = useMemo(() => {
     const s = new Set<string>();
@@ -111,9 +115,11 @@ export function ModelPickerModal({ open, onClose, onSelect, challengeType }: Pro
           <div>
             <h2 className="text-base font-semibold">Select model</h2>
             <p className="text-xs text-zinc-500">
-              {modality
-                ? `Models producing ${modality} output, newest first`
-                : "All models, newest first"}
+              {inputModality === "image"
+                ? "Models that accept image input, newest first"
+                : outputModality
+                  ? `Models producing ${outputModality} output, newest first`
+                  : "All models, newest first"}
             </p>
           </div>
           <button

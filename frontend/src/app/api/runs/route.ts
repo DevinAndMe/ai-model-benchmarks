@@ -46,7 +46,17 @@ export async function POST(req: NextRequest) {
   const body = await req.json();
   const { challengeId, model, temperature, maxTokens, challengeVersionId } = body;
 
-  devLog.info("runs.POST", "received", { challengeId, model, temperature, maxTokens, challengeVersionId });
+  // Optional input images (vision challenges). Accept a list of image sources —
+  // each a data URL or an https URL that OpenRouter can fetch. These are attached
+  // to the opening prompt and also persisted as run artifacts for the record.
+  const inputImageUrls: string[] = Array.isArray(body.inputImageUrls)
+    ? body.inputImageUrls.filter((u: unknown): u is string => typeof u === "string" && u.length > 0)
+    : [];
+
+  devLog.info("runs.POST", "received", {
+    challengeId, model, temperature, maxTokens, challengeVersionId,
+    inputImages: inputImageUrls.length,
+  });
 
   // Fetch the challenge
   const challenge = await prisma.challenge.findUnique({ where: { id: challengeId } });
@@ -117,6 +127,21 @@ export async function POST(req: NextRequest) {
     promptLength: openingPromptForRun.length,
   });
 
+  // Persist input images as run artifacts up front, so the frame is preserved
+  // with the run even if the completion later fails. metadata.role = "input"
+  // distinguishes these from model-generated output artifacts.
+  for (let i = 0; i < inputImageUrls.length; i++) {
+    await prisma.artifact.create({
+      data: {
+        runId: run.id,
+        type: "image",
+        url: inputImageUrls[i],
+        label: inputImageUrls.length > 1 ? `Input image ${i + 1}` : "Input image",
+        metadata: JSON.stringify({ role: "input" }),
+      },
+    });
+  }
+
   // Execute the first turn
   try {
     const openingPrompt = openingPromptForRun; // TODO: support {{variable}} interpolation
@@ -130,8 +155,9 @@ export async function POST(req: NextRequest) {
       model,
       prompt: openingPrompt,
       temperature: temperature ?? 0.7,
-      maxTokens: maxTokens ?? 4096,
+      maxTokens: maxTokens ?? 8000,
       modalities,
+      inputImages: inputImageUrls.map((url) => ({ source: url, mimeType: null })),
     });
 
     devLog.info("runs.POST", `openrouter responded in ${result.durationMs}ms`, {
@@ -235,8 +261,25 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    devLog.info("runs.POST", `run ${run.id} completed in ${updatedRun.durationMs}ms`);
-    return NextResponse.json(updatedRun, { status: 201 });
+    devLog.info("runs.POST", `run ${run.id} completed in ${updatedRun.durationMs}ms`, {
+      reasoningTokens: result.reasoningTokens,
+      cachedInputTokens: result.cachedInputTokens,
+    });
+    // Attach the full token breakdown for this completion so the Arena can show
+    // reasoning/cached counts live without re-parsing the raw payload.
+    return NextResponse.json(
+      {
+        ...updatedRun,
+        latestUsage: {
+          inputTokens: result.inputTokens,
+          outputTokens: result.outputTokens,
+          reasoningTokens: result.reasoningTokens,
+          cachedInputTokens: result.cachedInputTokens,
+          totalTokens: result.totalTokens,
+        },
+      },
+      { status: 201 }
+    );
   } catch (error) {
     devLog.error("runs.POST", `run ${run.id} failed`, error, { challenge: challenge.slug, model });
 
@@ -255,7 +298,14 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json(
-      { error: "Run failed", details: errMeta.message },
+      {
+        error: "Run failed",
+        details: errMeta.message,
+        // Surface the upstream HTTP status / code so the UI can show a friendly,
+        // actionable message (429 = overloaded, 404 = no endpoints, etc.).
+        upstreamStatus: errMeta.status ?? null,
+        code: errMeta.code ?? null,
+      },
       { status: 500 }
     );
   }

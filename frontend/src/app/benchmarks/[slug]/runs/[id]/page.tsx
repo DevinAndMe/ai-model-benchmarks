@@ -10,6 +10,7 @@ import { TurnsSection } from "./TurnsSection";
 import { ContinueChainButtons } from "./ContinueChainButtons";
 import { ChainBadge } from "@/components/ChainBadge";
 import { AdminOnly } from "@/components/AdminOnly";
+import { usageFromRaw } from "@/lib/openrouter";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,13 @@ export default async function RunDetailPage({
   if (!run) notFound();
 
   const isFailed = run.status === "failed";
+
+  // Reasoning / cached token counts aren't stored as columns — derive them from
+  // each turn's persisted raw completion so they show for historical runs too.
+  const turnUsages = run.turns.map((t) => usageFromRaw(t.rawResponse));
+  const totalReasoningTokens = turnUsages.reduce((a, u) => a + u.reasoningTokens, 0);
+  const totalCachedTokens = turnUsages.reduce((a, u) => a + u.cachedInputTokens, 0);
+  const turnsWithUsage = run.turns.map((t, i) => ({ ...t, usage: turnUsages[i] }));
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
@@ -112,6 +120,12 @@ export default async function RunDetailPage({
         />
         <MetaCard label="Input Tokens" value={run.totalInputTokens.toLocaleString()} />
         <MetaCard label="Output Tokens" value={run.totalOutputTokens.toLocaleString()} />
+        {totalReasoningTokens > 0 && (
+          <MetaCard label="Reasoning Tokens" value={totalReasoningTokens.toLocaleString()} />
+        )}
+        {totalCachedTokens > 0 && (
+          <MetaCard label="Cached Input Tokens" value={totalCachedTokens.toLocaleString()} />
+        )}
         <MetaCard label="Est. Cost" value={`$${run.totalCostUsd.toFixed(4)}`} />
         <MetaCard
           label="Started"
@@ -178,7 +192,7 @@ export default async function RunDetailPage({
           {run.challenge.chainMode === "sampler" ? "Samples" : "Turns"} ({run.turns.length})
         </h2>
         <TurnsSection
-          turns={run.turns}
+          turns={turnsWithUsage}
           chainMode={run.challenge.chainMode as "single" | "chat" | "sampler"}
         />
       </section>
