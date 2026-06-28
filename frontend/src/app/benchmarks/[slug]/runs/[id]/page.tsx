@@ -10,6 +10,7 @@ import { TurnsSection } from "./TurnsSection";
 import { ContinueChainButtons } from "./ContinueChainButtons";
 import { ChainBadge } from "@/components/ChainBadge";
 import { AdminOnly } from "@/components/AdminOnly";
+import { Zoomable } from "@/components/Zoomable";
 import { usageFromRaw } from "@/lib/openrouter";
 
 export const dynamic = "force-dynamic";
@@ -96,7 +97,8 @@ export default async function RunDetailPage({
       )}
 
       {/* Metadata grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      <Zoomable label="Run metadata" className="block mb-8">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <MetaCard label="Provider" value={run.provider} />
         <MetaCard
           label="Challenge Version"
@@ -138,6 +140,7 @@ export default async function RunDetailPage({
         {run.finishReason && <MetaCard label="Finish Reason" value={run.finishReason} />}
         {run.openrouterId && <MetaCard label="Generation ID" value={run.openrouterId} />}
       </div>
+      </Zoomable>
 
       {/* Score form \u2014 admin-only; only for non-failed runs. Failed runs are
           intentionally unscored and excluded from leaderboards/aggregations. */}

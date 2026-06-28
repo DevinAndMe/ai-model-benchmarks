@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { ModelBadge } from "@/components/ModelBadge";
 import { Markdown } from "@/components/Markdown";
+import { Zoomable } from "@/components/Zoomable";
 import { uploadFileViaMultipart } from "@/lib/uploadMultipart";
 import { ModelBrowserModal } from "./ModelBrowserModal";
 
@@ -607,6 +608,7 @@ export function ArenaView({
         {/* ─── Right: frame + prompt + columns ─────────────────────────── */}
         <div className="space-y-4">
           {/* The exact input, shown once */}
+          <Zoomable label="The exact input every model receives">
           <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
             <h2 className="text-sm font-semibold mb-3">
               The exact input every model receives{" "}
@@ -642,6 +644,7 @@ export function ArenaView({
               </div>
             </div>
           </section>
+          </Zoomable>
 
           {/* Result columns */}
           {resultIds.length === 0 ? (

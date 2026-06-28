@@ -7,6 +7,7 @@ import { ChainBadge } from "@/components/ChainBadge";
 import { ArtifactViewer } from "@/components/ArtifactViewer";
 import { AdminOnly } from "@/components/AdminOnly";
 import { Markdown } from "@/components/Markdown";
+import { Zoomable } from "@/components/Zoomable";
 import { RunChallengeButton } from "./RunChallengeButton";
 import { VersionHistoryButton } from "@/components/VersionHistoryModal";
 import Link from "next/link";
@@ -155,9 +156,11 @@ export default async function ChallengeDetailPage({
       {challenge.details && (
         <section className="mb-8">
           <h2 className="text-lg font-semibold mb-2">Details</h2>
+          <Zoomable label="Details">
           <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-sm text-zinc-300">
             <Markdown>{challenge.details}</Markdown>
           </div>
+          </Zoomable>
         </section>
       )}
 
@@ -177,14 +180,17 @@ export default async function ChallengeDetailPage({
       {challenge.openingPrompt && (
         <section className="mb-8">
           <h2 className="text-lg font-semibold mb-2">Opening prompt</h2>
+          <Zoomable label="Opening prompt">
           <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 text-sm text-zinc-300">
             <Markdown>{challenge.openingPrompt}</Markdown>
           </div>
+          </Zoomable>
         </section>
       )}
 
       {/* Config */}
-      <div className="grid grid-cols-3 gap-4 mb-8">
+      <Zoomable label="Configuration" className="block mb-8">
+      <div className="grid grid-cols-3 gap-4">
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
           <span className="text-xs text-zinc-500">Chain mode</span>
           <div className="text-lg font-bold capitalize">{challenge.chainMode}</div>
@@ -200,6 +206,7 @@ export default async function ChallengeDetailPage({
           <div className="text-lg font-bold">{challenge.runs.length}</div>
         </div>
       </div>
+      </Zoomable>
 
       {/* Leaderboard */}
       {scoredRuns.length > 0 && (
@@ -215,6 +222,7 @@ export default async function ChallengeDetailPage({
               </Link>
             )}
           </div>
+          <Zoomable label="Leaderboard">
           <div className="space-y-2">
             {scoredRuns.map((run, i) => (
               <Link
@@ -241,6 +249,7 @@ export default async function ChallengeDetailPage({
               </Link>
             ))}
           </div>
+          </Zoomable>
         </section>
       )}
 

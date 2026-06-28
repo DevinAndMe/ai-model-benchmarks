@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ThumbsUp, ThumbsDown, X } from "lucide-react";
 import { ArtifactViewer } from "@/components/ArtifactViewer";
+import { Zoomable } from "@/components/Zoomable";
 import type { ArtifactDetail } from "@/lib/types";
 
 type TurnArtifact = {
@@ -70,6 +71,7 @@ function TurnCard({ turn, chainMode }: { turn: Turn; chainMode: ChainMode }) {
   const cached = turn.usage?.cachedInputTokens ?? 0;
   const isSampler = chainMode === "sampler";
   return (
+    <Zoomable label={`${isSampler ? "Sample" : "Turn"} #${turn.turnNumber}`}>
     <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 overflow-hidden">
       <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-2 bg-zinc-900">
         <div className="flex items-center gap-3">
@@ -119,6 +121,7 @@ function TurnCard({ turn, chainMode }: { turn: Turn; chainMode: ChainMode }) {
         </div>
       )}
     </div>
+    </Zoomable>
   );
 }
 

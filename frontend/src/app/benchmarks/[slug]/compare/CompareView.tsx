@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ModelBadge } from "@/components/ModelBadge";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { ArtifactViewer } from "@/components/ArtifactViewer";
+import { Zoomable } from "@/components/Zoomable";
 import type { ArtifactDetail } from "@/lib/types";
 
 type CompareRun = {
@@ -223,9 +224,9 @@ function SideBySideView({ runs, chainMode }: { runs: CompareRun[]; chainMode: st
       style={{ gridTemplateColumns: `repeat(${Math.min(runs.length, 4)}, 1fr)` }}
     >
       {runs.map((run) => (
+        <Zoomable key={run.id} label={run.model} className="min-w-0 h-full">
         <div
-          key={run.id}
-          className="rounded-lg border border-zinc-800 bg-zinc-900/50 overflow-hidden flex flex-col"
+          className="rounded-lg border border-zinc-800 bg-zinc-900/50 overflow-hidden flex flex-col h-full"
         >
           <div className="border-b border-zinc-800 p-3 bg-zinc-900">
             <div className="flex items-center justify-between mb-1">
@@ -268,6 +269,7 @@ function SideBySideView({ runs, chainMode }: { runs: CompareRun[]; chainMode: st
             </div>
           )}
         </div>
+        </Zoomable>
       ))}
     </div>
   );
@@ -359,6 +361,7 @@ function OverlayView({ runs, chainMode }: { runs: CompareRun[]; chainMode: strin
       </div>
 
       {run && (
+        <Zoomable label={run.model}>
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
           <div className="flex items-center gap-3 mb-4">
             <ModelBadge model={run.model} />
@@ -377,6 +380,7 @@ function OverlayView({ runs, chainMode }: { runs: CompareRun[]; chainMode: strin
 
           {run.turns.length > 0 && <TranscriptBlock turns={run.turns} chainMode={chainMode} />}
         </div>
+        </Zoomable>
       )}
     </div>
   );
@@ -384,6 +388,7 @@ function OverlayView({ runs, chainMode }: { runs: CompareRun[]; chainMode: strin
 
 function TableView({ runs }: { runs: CompareRun[] }) {
   return (
+    <Zoomable label="Comparison table">
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
@@ -432,5 +437,6 @@ function TableView({ runs }: { runs: CompareRun[] }) {
         </tbody>
       </table>
     </div>
+    </Zoomable>
   );
 }
