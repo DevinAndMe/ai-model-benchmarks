@@ -35,8 +35,9 @@ view-only; running benchmarks is a dev-mode/admin activity.
 
 | File | Role |
 |------|------|
-| `page.tsx` | Server component. Admin-gates (`isAdminMode()` → `notFound()`), loads the challenge from Prisma, passes plain props to `ArenaView`. `export const dynamic = "force-dynamic"`. |
-| `ArenaView.tsx` | **The whole client UI.** All state, frame capture, fan-out, and every sub-component (result columns, modals, lightbox) live here in one `"use client"` file. |
+| `page.tsx` | Server component. Admin-gates (`isAdminMode()` → `notFound()`), loads the challenge from Prisma, passes plain props to `ArenaView`. Also handles **session restore**: `?session=<arenaSessionId>` reloads that fan-out's runs (deduped per model, retries win), maps them to `RunResult`s, finds the input-frame artifact's S3 URL, and passes it all as `initialSession`. `export const dynamic = "force-dynamic"`. |
+| `ArenaView.tsx` | **The whole client UI.** All state, frame capture, fan-out, and every sub-component (result columns, modals, lightbox) live here in one `"use client"` file. Exports the `RunResult` / `RestoredSession` types `page.tsx` builds props with. |
+| `history/page.tsx` | **Arena history.** Server component listing past fan-outs for this challenge (grouped by `Run.arenaSessionId`, newest first: frame thumbnail, date, model badges, finished/failed + public counts, snippet). Each card links back to `arena?session=<id>`. Admin-gated like the arena. |
 | `ModelBrowserModal.tsx` | The large "Browse" model picker (list + detail pane) opened from the Models section. Self-contained; talks to `/api/admin/models`. |
 | `ARENA_FEATURE_DOCUMENTATION.md` | This file. |
 
@@ -102,6 +103,25 @@ openingPrompt, versionLabel`. `isVision = challengeType === "vision"` gates the
 | `lightboxUrl` | image URL open in `ImageLightbox` (full-screen single image). |
 | `prevBatch` | `{ count, runIds }` of the results that were cleared when a new frame was grabbed — feeds the "previous batch" notice + compare link. Reset on the next `runAll`. |
 | `batchRef` | (ref) monotonic fan-out token. `runOne` drops its patch if the token moved on (new frame / new fan-out), so late responses can't repaint cleared columns. |
+| `sessionIdRef` | (ref) the current `Run.arenaSessionId`. Regenerated (`newSessionId()`) on every `runAll`; `retryFailed` keeps it so retries join the batch they repair; initialized from `initialSession.id` on restore. |
+| `restoredNotice` | shows the "Restored session from …" banner; cleared by `runAll` / a new frame. |
+| `setupKey` effects | persist `{selected, maxTokens, temperature, fps}` to `localStorage` (`arena-setup:<challengeSlug>`) and restore them on mount (lineup restore is skipped when a session is being restored — the session dictates the lineup). |
+
+### Session restore (`initialSession` prop)
+When set: `results`/`frameUrl`/`selected`/`sessionIdRef` initialize from it, and
+`lastImageUrlRef` gets the frame's S3 URL — so **Run re-fans-out on the exact
+same frame without re-uploading** (`runAll` falls back to `lastImageUrlRef`
+when there's no locally grabbed blob). Restored error columns can "Retry
+failed" the same way. Reasoning/cached token counts aren't persisted per turn,
+so restored usage pills show plain in/out/total.
+
+### Cost estimate
+Under the Run button: worst-case ceiling per fan-out = for each selected model,
+`promptPrice × (prompt chars/4 + ~1100 image tokens if vision) + completionPrice × effMaxTokens`.
+Prices parsed from the model catalog (`pricing.prompt/completion`, $-per-token
+strings); models missing from the catalog are counted as "without pricing
+data". `effMaxTokens`/`effTemperature` are the send-time-clamped params (guards
+against cleared number inputs, where `Number("") === 0`).
 
 ### Layout
 Two-column grid `lg:grid-cols-[420px_1fr]`:
@@ -133,8 +153,10 @@ selected; an id not in the synced catalog is still selectable/runnable. See
 
 ## 5. `POST /api/runs` contract (what the columns depend on)
 
-**Request:** `{ challengeId, model, maxTokens, temperature, inputImageUrls?: string[] }`
-(each image source is a data URL or an https URL OpenRouter can fetch).
+**Request:** `{ challengeId, model, maxTokens, temperature, inputImageUrls?: string[], arenaSessionId?: string }`
+(each image source is a data URL or an https URL OpenRouter can fetch;
+`arenaSessionId` — ≤64 chars — is stamped on the created `Run` to group one
+fan-out for history/restore).
 
 **Success (201):** the updated `Run` (with challenge/turns/artifacts/tags) **plus**
 `latestUsage: { inputTokens, outputTokens, reasoningTokens, cachedInputTokens, totalTokens }`.
@@ -235,6 +257,24 @@ on screen after grabbing a new frame, and it wasn't obvious results are saved):
 8. **Frame-upload failure no longer leaves columns spinning** — the placeholder
    columns are cleared alongside the error banner.
 
+Third pass, same day — sessions, history, setup persistence, cost:
+
+9. **Arena sessions.** Every fan-out stamps its runs with a shared
+   `Run.arenaSessionId` (schema migration `20260706014923…`); retries join the
+   batch they repair. The two pre-existing car-identification batches were
+   backfilled by grouping on createdAt.
+10. **History screen** (`arena/history`) + **session restore**
+    (`arena?session=<id>` → `initialSession` prop) — see §2/§4. "History"
+    button added to the arena header.
+11. **Setup persistence** — lineup + max tokens + temperature + fps survive a
+    reload via `localStorage`.
+12. **Worst-case cost estimate** under the Run button, from catalog pricing.
+13. **Send-time param clamping** (`effMaxTokens`/`effTemperature`) so a cleared
+    number input can't submit `max_tokens: 0`.
+14. Related, outside this folder: `Run.visibility` publish curation (`/publish`
+    screen, `POST /api/publish`, filtered `db:publish-snapshot`) — new arena
+    runs default to **private** until published. See `DEPLOY_DETAILS.md`.
+
 ---
 
 ## 9. Ideas / natural next steps (not implemented)
@@ -242,12 +282,10 @@ on screen after grabbing a new frame, and it wasn't obvious results are saved):
 - Pan/zoom (not just fit) inside `ImageLightbox` for pixel-peeping fine details.
 - Per-column "regenerate this one" (single-model re-run) alongside "Retry failed".
 - Keyboard nav between result columns / models in the large view.
-- Persist the last lineup + params to `localStorage` so a fresh session restores
-  the recording setup.
 - Show the input frame's original vs. downscaled dimensions somewhere (recording
   transparency about `MAX_FRAME_EDGE`).
-- First-class arena sessions: tag each fan-out's runs with a shared batch id
-  (e.g. `Run.externalMeta` or a `TagOnRun`) and add a "past sessions" list that
-  reloads a batch back into the columns (frame from the input artifact's S3 URL).
 - Token streaming into the columns (SSE from `/api/runs`) — answers racing in
   word-by-word is far better live TV than spinners flipping to full answers.
+  Big change; if built, put it behind a flag.
+- Publish controls inline in the arena (mark a finished column public without
+  leaving for `/publish`).

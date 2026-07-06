@@ -90,21 +90,44 @@ conflate them:
 > `src/lib/db.ts` needs no code change: when `DATABASE_AUTH_TOKEN` is set the
 > libSQL adapter connects to the remote DB; absent, it uses `file:./dev.db`.
 
+### Publish curation: what is allowed to go live
+
+Not everything in `dev.db` is publishable. Two visibility flags control what a
+snapshot copies:
+
+- **`Run.visibility`** (`"private"` default for new runs, incl. every arena
+  fan-out): only `"public"` runs — with their turns, artifacts and tag links —
+  are copied. Pre-existing rows were grandfathered `"public"` by the migration.
+- **`Challenge.visibility`** (`"public"` default): a `"private"` challenge is
+  withheld *entirely* — its prompt/version snapshots, runs, artifacts and tags —
+  for material being prepped for a future video/livestream.
+
+Curate in the admin UI at **`/publish`** (Nav → Publish): per-run toggles, bulk
+publish/unpublish via checkboxes, per-challenge toggles, snippets + links to
+the full run view. Backed by `POST /api/publish` (admin-gated, stripped from
+the deploy).
+
+Because filtering happens inside `publish-snapshot.mjs` **before rows leave
+your machine**, private data physically never reaches Turso — no public page or
+API can leak what isn't in the database. If you add a new child table under
+`Run` or `Challenge`, extend `filterSnapshot()` accordingly.
+
 ### Publishing a snapshot (the "go live" step)
 
 ```powershell
 # from frontend/  (PowerShell)
 $env:TURSO_DATABASE_URL="libsql://<your-db>.turso.io"
 $env:TURSO_AUTH_TOKEN="<token>"
-pnpm db:publish-snapshot          # mirror ./dev.db → Turso
+pnpm db:publish-snapshot          # publishable subset of ./dev.db → Turso
 ```
 
 `db:publish-snapshot` (1) ensures the remote **schema** is migrated, then (2)
-**replaces all data** in the remote DB with the current contents of `dev.db`,
-table by table in foreign-key order — the remote becomes an exact mirror of your
-local data. It's idempotent (a re-publish replaces, never duplicates) and leaves
-`_prisma_migrations` untouched. Use `-- --dry-run` to preview row counts without
-changing anything.
+**replaces all data** in the remote DB with the publishable subset of `dev.db`
+(see above), table by table in foreign-key order. It's idempotent (a re-publish
+replaces, never duplicates) and leaves `_prisma_migrations` untouched. Use
+`-- --dry-run` to preview row counts (with per-table "private rows withheld"
+counts) without changing anything; `-- --all` skips visibility filtering for a
+full mirror (rarely what you want).
 
 > **Schema-only migrate.** `pnpm db:publish-snapshot` already migrates before
 > copying, so you rarely need this separately — but `pnpm db:deploy-turso`
@@ -186,7 +209,9 @@ To change what ships, edit `PUBLISH_PATHS` / `EXCLUDE_PATTERNS` at the top of
 - [ ] `POST /api/runs` returns **404** (not 200/500) — admin gate working.
       `curl -i -X POST https://<domain>/api/runs -H 'content-type: application/json' -d '{}'`
 - [ ] `POST /api/challenges`, `PATCH /api/runs/<id>`, `/api/ingest`,
-      `/api/uploads/start` all return 404.
+      `/api/uploads/start`, `POST /api/publish` all return 404.
+- [ ] `/publish` and `/benchmarks/<b>/challenges/<c>/arena` return 404.
+- [ ] No private run is visible (spot-check a run you kept private).
 - [ ] No "Run Challenge" / "Score" / "Continue chat" controls visible anywhere.
 - [ ] No `X-Powered-By` header; `X-Content-Type-Options: nosniff` present.
 - [ ] Response headers don't leak secrets; function logs show no DB connection errors.
@@ -201,10 +226,13 @@ To change what ships, edit `PUBLISH_PATHS` / `EXCLUDE_PATTERNS` at the top of
   entirely; scoring is holistic (see `ABOUT_SCORING_AND_COMPARING_MODELS.md`).
 - **Data freshness is by design:** dev runs on `file:./dev.db`; the public site
   shows whatever you last pushed with `pnpm db:publish-snapshot`. There is no
-  live link — publishing is always an explicit choice.
-- **Publish replaces, doesn't merge:** a snapshot mirrors `dev.db` wholesale, so
-  anything only in the remote DB (e.g. rows added directly to Turso) is
-  overwritten. `dev.db` is the single source of truth for published data.
+  live link — publishing is always an explicit choice (and only rows marked
+  public in `/publish` are included).
+- **Publish replaces, doesn't merge:** a snapshot rebuilds the remote from the
+  publishable subset of `dev.db`, so anything only in the remote DB (e.g. rows
+  added directly to Turso) is overwritten — and unpublishing a run locally
+  removes it from the public site on the next snapshot. `dev.db` is the single
+  source of truth for published data.
 - **Stripped admin pages still linked:** the kept challenge-detail page may link
   to `/edit` etc., which 404 on the public site. Harmless; those links are
   inside `<AdminOnly>` so they don't render in production anyway.

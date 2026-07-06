@@ -53,9 +53,16 @@ export async function POST(req: NextRequest) {
     ? body.inputImageUrls.filter((u: unknown): u is string => typeof u === "string" && u.length > 0)
     : [];
 
+  // Arena fan-out batch id — one per "Run on all N models" click; retries send
+  // the id of the batch they repair. Groups runs for arena history / restore.
+  const arenaSessionId: string | null =
+    typeof body.arenaSessionId === "string" && body.arenaSessionId.length <= 64
+      ? body.arenaSessionId
+      : null;
+
   devLog.info("runs.POST", "received", {
     challengeId, model, temperature, maxTokens, challengeVersionId,
-    inputImages: inputImageUrls.length,
+    inputImages: inputImageUrls.length, arenaSessionId,
   });
 
   // Fetch the challenge
@@ -117,6 +124,7 @@ export async function POST(req: NextRequest) {
       status: "running",
       startedAt: new Date(),
       challengeVersionId: version.id,
+      ...(arenaSessionId ? { arenaSessionId } : {}),
     },
   });
 

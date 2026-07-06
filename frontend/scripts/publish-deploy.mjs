@@ -76,10 +76,15 @@ const EXCLUDE_PATTERNS = [
   /^src\/app\/api\/challenges\/\[slug\]\/artifacts\//,
   /^src\/app\/api\/turns\//,
   /^src\/app\/api\/artifacts\//,
+  /^src\/app\/api\/publish\//,
   // Admin-only authoring pages.
   /^src\/app\/benchmarks\/\[slug\]\/challenges\/new\//,
   /^src\/app\/benchmarks\/\[slug\]\/challenges\/\[cSlug\]\/edit\//,
   /^src\/app\/benchmarks\/\[slug\]\/challenges\/\[cSlug\]\/add-result\//,
+  // Admin-only recording/curation surfaces (also 404 at runtime via
+  // isAdminMode(); stripping them is defense in depth).
+  /^src\/app\/benchmarks\/\[slug\]\/challenges\/\[cSlug\]\/arena\//,
+  /^src\/app\/publish\//,
   // Windows Zone.Identifier cruft.
   /:Zone\.Identifier$/,
 ];

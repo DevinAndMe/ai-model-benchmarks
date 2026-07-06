@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { isAdminMode } from "@/lib/adminMode";
-import { ArenaView } from "./ArenaView";
+import { ArenaView, type RestoredSession, type RunResult } from "./ArenaView";
 
 export const dynamic = "force-dynamic";
 
@@ -10,12 +10,15 @@ export const dynamic = "force-dynamic";
 // OpenRouter credits and writes runs), so it 404s on the public deploy.
 export default async function ArenaPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string; cSlug: string }>;
+  searchParams: Promise<{ session?: string }>;
 }) {
   if (!isAdminMode()) notFound();
 
   const { slug: benchmarkSlug, cSlug } = await params;
+  const { session } = await searchParams;
   const challenge = await prisma.challenge.findUnique({
     where: { slug: cSlug },
     select: {
@@ -32,6 +35,83 @@ export default async function ArenaPage({
 
   if (!challenge) notFound();
 
+  // Optional session restore (?session=<arenaSessionId>, linked from the arena
+  // history page): rebuild the column state from the persisted runs so a past
+  // fan-out can be pulled up on stream as if it had just been run.
+  let initialSession: RestoredSession | null = null;
+  if (session) {
+    const runs = await prisma.run.findMany({
+      where: { arenaSessionId: session, challengeId: challenge.id },
+      orderBy: { createdAt: "asc" },
+      include: {
+        turns: {
+          where: { turnNumber: 1 },
+          take: 1,
+          select: { response: true, inputTokens: true, outputTokens: true },
+        },
+        artifacts: true,
+      },
+    });
+
+    if (runs.length > 0) {
+      // One column per model; a later run (a retry) supersedes the original.
+      const byModel = new Map<string, (typeof runs)[number]>();
+      for (const r of runs) byModel.set(r.model, r);
+
+      // The shared input frame was persisted as an artifact with
+      // metadata.role = "input" on every run of the batch — take the first.
+      const frameArtifact = runs
+        .flatMap((r) => r.artifacts)
+        .find((a) => {
+          if (a.type !== "image" || !a.url) return false;
+          try {
+            return JSON.parse(a.metadata ?? "{}").role === "input";
+          } catch {
+            return false;
+          }
+        });
+
+      initialSession = {
+        id: session,
+        createdAt: runs[0].createdAt.toISOString(),
+        frameUrl: frameArtifact?.url ?? null,
+        results: Array.from(byModel.values()).map((r) => {
+          const turn = r.turns[0];
+          const result: RunResult =
+            r.status === "completed"
+              ? {
+                  status: "done",
+                  text: turn?.response ?? "(no text stored)",
+                  durationMs: r.durationMs,
+                  costUsd: r.totalCostUsd,
+                  provider: r.providerName,
+                  resolved: r.resolvedModel,
+                  openrouterId: r.openrouterId,
+                  finishReason: r.finishReason,
+                  // Reasoning/cached counts aren't persisted per turn, so a
+                  // restored column shows the plain in/out/total breakdown.
+                  usage: turn
+                    ? {
+                        inputTokens: turn.inputTokens,
+                        outputTokens: turn.outputTokens,
+                        reasoningTokens: 0,
+                        cachedInputTokens: 0,
+                        totalTokens: turn.inputTokens + turn.outputTokens,
+                      }
+                    : undefined,
+                  runId: r.id,
+                }
+              : {
+                  status: "error",
+                  error: r.errorMessage ?? `Run ${r.status}`,
+                  runId: r.id,
+                };
+          return [r.model, result];
+        }),
+      };
+    }
+  }
+
   return (
     <ArenaView
       benchmarkSlug={benchmarkSlug}
@@ -41,6 +121,7 @@ export default async function ArenaPage({
       challengeType={challenge.type}
       openingPrompt={challenge.openingPrompt ?? ""}
       versionLabel={`${challenge.majorVersion}.${challenge.minorVersion}`}
+      initialSession={initialSession}
     />
   );
 }

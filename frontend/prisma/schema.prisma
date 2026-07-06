@@ -65,6 +65,13 @@ model Challenge {
   //               the user's holistic judgment of the distribution.
   chainMode         String @default("single")
 
+  // Publish curation. "private" challenges (their versions, runs, artifacts,
+  // tags) are excluded from db:publish-snapshot, so drafts being prepared for a
+  // future video/livestream — including their prompt snapshots — never reach
+  // the public site. Default "public": the real per-result gating happens on
+  // Run.visibility; hiding a whole challenge is the exception.
+  visibility String @default("public") // "public" | "private"
+
   // Multi-turn / refinement config.
   // Scoring is the scorer's single holistic judgment of the run — there is no
   // automatic per-turn penalty (the turn count is surfaced in the UI as context
@@ -156,12 +163,26 @@ model Run {
   externalId   String?
   externalMeta String?  // JSON blob for anything extra
 
+  // Publish curation. Only "public" runs (with their turns/artifacts/tags) are
+  // copied to the public site by db:publish-snapshot. New runs default to
+  // "private" so nothing goes live without an explicit publish (via /publish).
+  // The migration grandfathered pre-existing rows as "public" to preserve what
+  // the public site already showed.
+  visibility String @default("private") // "public" | "private"
+
+  // Arena fan-out batch this run belongs to (one id per "Run on all N models"
+  // click; retries join the batch they repair). Null for non-arena runs.
+  // Powers the arena history screen and session restore (?session=<id>).
+  arenaSessionId String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   turns     Turn[]
   artifacts Artifact[]
   tags      TagOnRun[]
+
+  @@index([arenaSessionId])
 }
 
 // ─── Turn: one conversation turn within a run (user message + model response) ─

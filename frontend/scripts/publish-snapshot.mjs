@@ -7,9 +7,17 @@
 // What it does:
 //   1. Ensures the remote schema is migrated (idempotent — same logic as
 //      pnpm db:deploy-turso).
-//   2. Replaces ALL data in the remote DB with the current contents of dev.db,
-//      table by table in foreign-key order. The remote becomes an exact mirror
-//      of your local data at publish time.
+//   2. Replaces ALL data in the remote DB with the *publishable subset* of
+//      dev.db, table by table in foreign-key order.
+//
+// Publish curation (the "private stays private" guarantee): rows are filtered
+// BEFORE they leave dev.db — see filterSnapshot(). Private runs / draft
+// challenges physically never reach Turso, so no public page or API can leak
+// them. Curate visibility in the admin UI at /publish.
+//   - Challenge.visibility = 'private'  → challenge + its versions (prompt
+//     snapshots!), runs, artifacts and tag links are all withheld.
+//   - Run.visibility = 'private'        → run + its turns/artifacts/tag links
+//     are withheld. New runs default to private.
 //
 // `_prisma_migrations` is never touched by the data copy — the remote keeps its
 // own migration bookkeeping.
@@ -17,9 +25,10 @@
 // Usage (PowerShell, from frontend/):
 //   $env:TURSO_DATABASE_URL="libsql://<db>.turso.io"
 //   $env:TURSO_AUTH_TOKEN="<token>"
-//   pnpm db:publish-snapshot                 # mirror ./dev.db → Turso
+//   pnpm db:publish-snapshot                 # publishable subset of ./dev.db → Turso
 //   pnpm db:publish-snapshot -- --source other.db
 //   pnpm db:publish-snapshot -- --dry-run    # report row counts, change nothing
+//   pnpm db:publish-snapshot -- --all        # skip visibility filtering (full mirror)
 
 import { createClient } from "@libsql/client";
 import path from "node:path";
@@ -32,12 +41,52 @@ const FRONTEND_DIR = path.join(__dirname, "..");
 const INSERT_CHUNK = 200; // statements per write batch
 
 function parseArgs(argv) {
-  const args = { source: "dev.db", dryRun: false };
+  const args = { source: "dev.db", dryRun: false, all: false };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--dry-run") args.dryRun = true;
+    else if (argv[i] === "--all") args.all = true;
     else if (argv[i] === "--source") args.source = argv[++i];
   }
   return args;
+}
+
+// Drop rows the public site must not see. The snapshot arrives parents-first
+// (topoSort), so each table's keep-decision can rely on its parents having
+// already been filtered. Mutates snapshot entries in place; returns
+// { table → excludedCount } for reporting.
+//
+// Keep this in sync with the schema: any new child table hanging off Run or
+// Challenge must be filtered here too, or private data leaks on next publish.
+function filterSnapshot(snapshot) {
+  const keptChallenges = new Set();
+  const keptRuns = new Set();
+  const keptTurns = new Set();
+  const excluded = {};
+
+  const rules = {
+    Challenge: (row) => row.visibility === "public" && keptChallenges.add(row.id),
+    ChallengeVersion: (row) => keptChallenges.has(row.challengeId),
+    Run: (row) =>
+      row.visibility === "public" &&
+      keptChallenges.has(row.challengeId) &&
+      keptRuns.add(row.id),
+    Turn: (row) => keptRuns.has(row.runId) && keptTurns.add(row.id),
+    Artifact: (row) =>
+      (row.runId == null || keptRuns.has(row.runId)) &&
+      (row.turnId == null || keptTurns.has(row.turnId)) &&
+      (row.challengeId == null || keptChallenges.has(row.challengeId)),
+    TagOnRun: (row) => keptRuns.has(row.runId),
+    TagOnChallenge: (row) => keptChallenges.has(row.challengeId),
+  };
+
+  for (const entry of snapshot) {
+    const rule = rules[entry.table];
+    if (!rule) continue; // Benchmark, Tag, OpenRouterModel, … publish in full
+    const before = entry.rows.length;
+    entry.rows = entry.rows.filter((row) => Boolean(rule(row)));
+    if (entry.rows.length !== before) excluded[entry.table] = before - entry.rows.length;
+  }
+  return excluded;
 }
 
 // Tables holding application data (everything except Prisma bookkeeping).
@@ -119,9 +168,14 @@ async function main() {
     snapshot.push({ table: t, cols, rows });
   }
 
-  console.log("\nSnapshot to publish:");
+  const excluded = args.all ? {} : filterSnapshot(snapshot);
+
+  console.log(`\nSnapshot to publish:${args.all ? "  (--all: visibility filtering skipped)" : ""}`);
   for (const { table, rows } of snapshot) {
-    console.log(`  ${table.padEnd(20)} ${rows.length} rows`);
+    const ex = excluded[table]
+      ? `  (${excluded[table]} private row${excluded[table] === 1 ? "" : "s"} withheld)`
+      : "";
+    console.log(`  ${table.padEnd(20)} ${rows.length} rows${ex}`);
   }
 
   if (args.dryRun) {

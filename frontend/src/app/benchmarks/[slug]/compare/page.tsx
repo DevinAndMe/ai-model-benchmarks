@@ -83,7 +83,8 @@ export default async function ComparePage({
           challenge: { select: { title: true, slug: true } },
           challengeVersion: { select: { majorVersion: true, minorVersion: true } },
         },
-        orderBy: { finalScore: "desc" },
+        // Unscored runs (finalScore null) sort after scored ones, newest first.
+        orderBy: [{ finalScore: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
       });
     }
   }

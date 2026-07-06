@@ -11,7 +11,9 @@ import {
   ChevronRight,
   Home,
   Cpu,
+  Send,
 } from "lucide-react";
+import { isAdminMode } from "@/lib/adminMode";
 
 type BenchmarkInfo = { title: string; slug: string; color: string | null };
 
@@ -86,6 +88,22 @@ export function Nav() {
               >
                 <Home className="h-4 w-4" />
                 Home
+              </Link>
+            )}
+
+            {/* Publish curation — admin only (the /publish page 404s in prod
+                and is stripped from the deploy, so no dead link can ship). */}
+            {isAdminMode() && (
+              <Link
+                href="/publish"
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                  pathname === "/publish"
+                    ? "bg-zinc-800 text-white"
+                    : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"
+                }`}
+              >
+                <Send className="h-4 w-4" />
+                Publish
               </Link>
             )}
 

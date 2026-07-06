@@ -18,6 +18,7 @@ import {
   ChevronLeft,
   ChevronRight,
   RotateCcw,
+  History,
   X,
 } from "lucide-react";
 import { ModelBadge } from "@/components/ModelBadge";
@@ -64,7 +65,34 @@ function friendlyError(status: number | null | undefined, details: string): stri
   }
 }
 
-type PickedModel = { id: string; name: string; group: string | null };
+type PickedModel = {
+  id: string;
+  name: string;
+  group: string | null;
+  // $-per-token (OpenRouter pricing strings, parsed). Null when unknown.
+  promptPrice: number | null;
+  completionPrice: number | null;
+};
+
+// OpenRouter pricing values are string dollar-amounts-per-token (e.g. "0.0000025").
+function parsePrice(raw: unknown): number | null {
+  const n = typeof raw === "string" ? parseFloat(raw) : typeof raw === "number" ? raw : NaN;
+  return Number.isFinite(n) ? n : null;
+}
+
+// Id for one fan-out batch (Run.arenaSessionId). randomUUID needs a secure
+// context (fine on localhost); fall back to a timestamp-random slug elsewhere.
+function newSessionId(): string {
+  try {
+    return crypto.randomUUID();
+  } catch {
+    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
+
+// Rough per-image token overhead a vision model pays for one ≤1536px frame.
+// Providers tile/cap differently; this is deliberately a coarse ballpark.
+const IMAGE_TOKENS_ESTIMATE = 1100;
 
 type RunStatus = "running" | "done" | "error";
 type Usage = {
@@ -74,7 +102,7 @@ type Usage = {
   cachedInputTokens: number;
   totalTokens: number;
 };
-type RunResult = {
+export type RunResult = {
   status: RunStatus;
   text?: string;
   error?: string;
@@ -89,6 +117,16 @@ type RunResult = {
   runId?: string;
 };
 
+// A past fan-out reloaded from the DB (arena history → "open in arena"). The
+// frame comes back as its S3 URL, so re-running the lineup reuses it without
+// re-uploading — the restored screen behaves as if it had just been run.
+export type RestoredSession = {
+  id: string;
+  createdAt: string; // ISO timestamp of the original fan-out
+  frameUrl: string | null;
+  results: Array<[string, RunResult]>;
+};
+
 export function ArenaView({
   benchmarkSlug,
   challengeId,
@@ -97,6 +135,7 @@ export function ArenaView({
   challengeType,
   openingPrompt,
   versionLabel,
+  initialSession = null,
 }: {
   benchmarkSlug: string;
   challengeId: string;
@@ -105,25 +144,41 @@ export function ArenaView({
   challengeType: string;
   openingPrompt: string;
   versionLabel: string;
+  initialSession?: RestoredSession | null;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
-  const [frameUrl, setFrameUrl] = useState<string | null>(null); // object URL for preview
+  // Object URL for the grabbed-frame preview — or, on session restore, the S3
+  // URL of the original frame (revokeObjectURL on a non-blob URL is a no-op).
+  const [frameUrl, setFrameUrl] = useState<string | null>(initialSession?.frameUrl ?? null);
   const frameBlobRef = useRef<Blob | null>(null);
-  // S3 URL of the frame used in the most recent fan-out, so "retry failed" can
-  // re-send the exact same image without re-uploading.
-  const lastImageUrlRef = useRef<string | undefined>(undefined);
+  // S3 URL of the frame used in the most recent fan-out, so "retry failed" and
+  // re-runs of a restored session can re-send the exact same image without
+  // re-uploading.
+  const lastImageUrlRef = useRef<string | undefined>(initialSession?.frameUrl ?? undefined);
+  // Groups the runs of one fan-out (a Run.arenaSessionId). Regenerated on every
+  // "Run on all"; retries keep the id of the batch they repair.
+  const sessionIdRef = useRef<string | null>(initialSession?.id ?? null);
 
   const [models, setModels] = useState<PickedModel[]>([]);
   const [modelQuery, setModelQuery] = useState("");
-  const [selected, setSelected] = useState<Set<string>>(new Set(PRESET_LINEUP));
+  // A restored session dictates the lineup; otherwise start from the preset
+  // (possibly overridden from localStorage in the setup-restore effect below).
+  const [selected, setSelected] = useState<Set<string>>(() =>
+    initialSession && initialSession.results.length > 0
+      ? new Set(initialSession.results.map(([id]) => id))
+      : new Set(PRESET_LINEUP)
+  );
 
   const [maxTokens, setMaxTokens] = useState(8000);
   const [temperature, setTemperature] = useState(0.3);
 
-  const [results, setResults] = useState<Map<string, RunResult>>(new Map());
+  const [results, setResults] = useState<Map<string, RunResult>>(
+    () => new Map(initialSession?.results ?? [])
+  );
+  const [restoredNotice, setRestoredNotice] = useState(Boolean(initialSession));
   const [running, setRunning] = useState(false);
   const [uploadingFrame, setUploadingFrame] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -145,17 +200,74 @@ export function ArenaView({
 
   const isVision = challengeType === "vision";
 
-  // Load image-input models for the picker.
+  // Load image-input models for the picker (pricing feeds the cost estimate).
   useEffect(() => {
     fetch("/api/admin/models?inputModality=image&outputModality=text&limit=1000")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((data: Array<{ id: string; name: string; group: string | null }>) =>
-        setModels(data.map((m) => ({ id: m.id, name: m.name, group: m.group })))
+      .then(
+        (
+          data: Array<{
+            id: string;
+            name: string;
+            group: string | null;
+            pricing?: Record<string, unknown>;
+          }>
+        ) =>
+          setModels(
+            data.map((m) => ({
+              id: m.id,
+              name: m.name,
+              group: m.group,
+              promptPrice: parsePrice(m.pricing?.prompt),
+              completionPrice: parsePrice(m.pricing?.completion),
+            }))
+          )
       )
       .catch(() => {
         /* picker still works by typing ids; preset is preselected */
       });
   }, []);
+
+  // Restore / persist the recording setup (lineup + params) so a fresh session
+  // doesn't start from scratch mid-stream. Runs in effects, not initializers,
+  // because localStorage doesn't exist during server render / hydration.
+  const setupKey = `arena-setup:${challengeSlug}`;
+  const setupLoadedRef = useRef(false);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(setupKey);
+      if (raw) {
+        const saved = JSON.parse(raw) as {
+          selected?: string[];
+          maxTokens?: number;
+          temperature?: number;
+          fps?: number;
+        };
+        // A restored session dictates the lineup; storage fills it otherwise.
+        if (!initialSession && Array.isArray(saved.selected) && saved.selected.length > 0) {
+          setSelected(new Set(saved.selected.filter((s) => typeof s === "string")));
+        }
+        if (typeof saved.maxTokens === "number") setMaxTokens(saved.maxTokens);
+        if (typeof saved.temperature === "number") setTemperature(saved.temperature);
+        if (typeof saved.fps === "number") setFps(saved.fps);
+      }
+    } catch {
+      /* corrupt or blocked localStorage — start from defaults */
+    }
+    setupLoadedRef.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!setupLoadedRef.current) return;
+    try {
+      localStorage.setItem(
+        setupKey,
+        JSON.stringify({ selected: Array.from(selected), maxTokens, temperature, fps })
+      );
+    } catch {
+      /* storage full/blocked — non-fatal */
+    }
+  }, [setupKey, selected, maxTokens, temperature, fps]);
 
   // ─── Frame capture ───────────────────────────────────────────────────────
 
@@ -165,6 +277,7 @@ export function ArenaView({
   // because every finished column was already saved as a Run row the moment it
   // returned. Remember the batch so we can link to it in the compare gallery.
   function clearResultsForNewFrame() {
+    setRestoredNotice(false);
     if (results.size === 0) return;
     batchRef.current++; // drop late patches from the superseded fan-out
     const runIds = Array.from(results.values())
@@ -284,6 +397,13 @@ export function ArenaView({
     });
   }
 
+  // Guard against cleared/garbage number inputs (Number("") === 0) at send
+  // time rather than fighting the controlled inputs while the user types.
+  const effMaxTokens =
+    Number.isFinite(maxTokens) && maxTokens >= 256 ? Math.min(maxTokens, 64000) : 8000;
+  const effTemperature =
+    Number.isFinite(temperature) && temperature >= 0 ? Math.min(temperature, 2) : 0.3;
+
   async function runOne(model: string, imageUrl: string | undefined, batch: number) {
     // The run is persisted server-side regardless; the batch check only stops a
     // late response from painting a column after a new frame cleared the board.
@@ -297,9 +417,10 @@ export function ArenaView({
         body: JSON.stringify({
           challengeId,
           model,
-          maxTokens,
-          temperature,
+          maxTokens: effMaxTokens,
+          temperature: effTemperature,
           ...(imageUrl ? { inputImageUrls: [imageUrl] } : {}),
+          ...(sessionIdRef.current ? { arenaSessionId: sessionIdRef.current } : {}),
         }),
       });
       const data = await res.json();
@@ -336,14 +457,17 @@ export function ArenaView({
       setError("Select at least one model.");
       return;
     }
-    if (isVision && !frameBlobRef.current) {
+    if (isVision && !frameBlobRef.current && !lastImageUrlRef.current) {
       setError("Grab a frame (or upload an image) first — this is a vision challenge.");
       return;
     }
 
     setRunning(true);
+    setRestoredNotice(false);
     setPrevBatch(null);
     const batch = ++batchRef.current;
+    // Every fan-out is its own arena session (history groups runs by this id).
+    sessionIdRef.current = newSessionId();
     setResults(new Map(ids.map((id) => [id, { status: "running" }])));
 
     // Upload the frame once; every model gets the same S3 URL.
@@ -367,6 +491,10 @@ export function ArenaView({
       } finally {
         setUploadingFrame(false);
       }
+    } else if (lastImageUrlRef.current) {
+      // Restored session with no locally grabbed frame: the original frame is
+      // already on S3 — fan out against the exact same image, no re-upload.
+      imageUrl = lastImageUrlRef.current;
     }
 
     lastImageUrlRef.current = imageUrl;
@@ -402,28 +530,69 @@ export function ArenaView({
     .filter((r) => r.status === "done" && r.runId)
     .map((r) => r.runId as string);
 
+  // Worst-case cost of one fan-out: every model billed for the prompt (plus a
+  // ballpark vision-frame overhead) and a full effMaxTokens completion. Real
+  // cost is usually far lower — answers rarely hit the cap; this is a ceiling.
+  const promptTokensEstimate =
+    Math.ceil(openingPrompt.length / 4) + (isVision ? IMAGE_TOKENS_ESTIMATE : 0);
+  let costCeiling = 0;
+  let unpricedCount = 0;
+  for (const id of selected) {
+    const m = models.find((x) => x.id === id);
+    if (!m || m.promptPrice == null || m.completionPrice == null) {
+      unpricedCount++;
+      continue;
+    }
+    costCeiling += m.promptPrice * promptTokensEstimate + m.completionPrice * effMaxTokens;
+  }
+  const pricedCount = selected.size - unpricedCount;
+
   return (
     <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
-      <div className="mb-6">
+      <div className="mb-6 flex items-end justify-between gap-4">
+        <div>
+          <Link
+            href={`/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}`}
+            className="text-sm text-zinc-500 hover:text-zinc-300"
+          >
+            ← {challengeTitle}
+          </Link>
+          <h1 className="text-3xl font-bold mt-1 flex items-center gap-2">
+            <Film className="h-7 w-7 text-blue-400" /> Arena
+          </h1>
+          <p className="text-zinc-400 mt-1 text-sm">
+            Grab a frame, fan it out to every selected model at once, watch the answers race in.
+            Same prompt, same image, side by side — nothing to copy-paste on camera.
+          </p>
+        </div>
         <Link
-          href={`/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}`}
-          className="text-sm text-zinc-500 hover:text-zinc-300"
+          href={`/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}/arena/history`}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-white"
         >
-          ← {challengeTitle}
+          <History className="h-4 w-4" /> History
         </Link>
-        <h1 className="text-3xl font-bold mt-1 flex items-center gap-2">
-          <Film className="h-7 w-7 text-blue-400" /> Arena
-        </h1>
-        <p className="text-zinc-400 mt-1 text-sm">
-          Grab a frame, fan it out to every selected model at once, watch the answers race in.
-          Same prompt, same image, side by side — nothing to copy-paste on camera.
-        </p>
       </div>
 
       {error && (
         <div className="mb-4 flex items-center gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
           <AlertTriangle className="h-4 w-4" /> {error}
+        </div>
+      )}
+
+      {restoredNotice && initialSession && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-200">
+          <History className="h-4 w-4 shrink-0" />
+          <span>
+            Restored session from{" "}
+            {new Date(initialSession.createdAt).toLocaleString(undefined, {
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}{" "}
+            ({initialSession.results.length} model
+            {initialSession.results.length === 1 ? "" : "s"}). Press Run to repeat this lineup on
+            the same frame, or grab a new one.
+          </span>
         </div>
       )}
 
@@ -629,6 +798,24 @@ export function ArenaView({
                 </>
               )}
             </button>
+            {selected.size > 0 && (
+              <p className="text-center text-[11px] text-zinc-500">
+                {pricedCount > 0 ? (
+                  <>
+                    ≈ ${costCeiling < 0.1 ? costCeiling.toFixed(3) : costCeiling.toFixed(2)}{" "}
+                    worst-case per fan-out (full {effMaxTokens.toLocaleString()}-token answers
+                    {unpricedCount > 0 &&
+                      `; ${unpricedCount} model${unpricedCount === 1 ? "" : "s"} without pricing data`}
+                    )
+                  </>
+                ) : (
+                  <>
+                    No pricing data for the selected models — run{" "}
+                    <code className="font-mono">pnpm db:sync-models</code> for a cost estimate.
+                  </>
+                )}
+              </p>
+            )}
             {failedCount > 0 && (
               <button
                 onClick={retryFailed}

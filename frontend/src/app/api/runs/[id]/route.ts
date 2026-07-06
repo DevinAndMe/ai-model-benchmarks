@@ -36,6 +36,17 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   const { id } = await params;
   const body = await req.json();
 
+  if (
+    body.visibility !== undefined &&
+    body.visibility !== "public" &&
+    body.visibility !== "private"
+  ) {
+    return NextResponse.json(
+      { error: 'visibility must be "public" or "private"' },
+      { status: 400 }
+    );
+  }
+
   const touchesScore =
     body.finalScore !== undefined ||
     body.scoreLabel !== undefined ||
@@ -63,6 +74,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       ...(body.finalScore !== undefined ? { finalScore: body.finalScore } : {}),
       ...(body.scoreLabel !== undefined ? { scoreLabel: body.scoreLabel } : {}),
       ...(body.scoreNotes !== undefined ? { scoreNotes: body.scoreNotes } : {}),
+      ...(body.visibility !== undefined ? { visibility: body.visibility } : {}),
     },
     include: {
       challenge: { select: { title: true, slug: true, type: true, scoringMethod: true } },
