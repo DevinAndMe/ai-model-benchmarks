@@ -131,6 +131,17 @@ export function ArenaView({
   const [fps, setFps] = useState(30);
   const [browserOpen, setBrowserOpen] = useState(false);
   const [largeResult, setLargeResult] = useState<string | null>(null);
+  // Ad-hoc full-screen look at a single image (the grabbed frame), for holding it
+  // up to the audience mid-recording. Any URL here opens the lightbox.
+  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  // When a new frame replaces one that already has results on screen, the stale
+  // columns are cleared (each finished column is already persisted as a Run) and
+  // this remembers the batch so a "view in compare" link can be offered.
+  const [prevBatch, setPrevBatch] = useState<{ count: number; runIds: string[] } | null>(null);
+  // Monotonic token for the current fan-out. Bumped whenever the on-screen
+  // results are invalidated (new fan-out, new frame) so a late response from a
+  // superseded batch can't repopulate cleared columns.
+  const batchRef = useRef(0);
 
   const isVision = challengeType === "vision";
 
@@ -148,6 +159,22 @@ export function ArenaView({
 
   // ─── Frame capture ───────────────────────────────────────────────────────
 
+  // A new frame invalidates whatever results are on screen — they answered the
+  // *previous* frame, which is confusing on stream (a viewer who just tuned in
+  // would pair them with the new image). Clear the columns; nothing is lost,
+  // because every finished column was already saved as a Run row the moment it
+  // returned. Remember the batch so we can link to it in the compare gallery.
+  function clearResultsForNewFrame() {
+    if (results.size === 0) return;
+    batchRef.current++; // drop late patches from the superseded fan-out
+    const runIds = Array.from(results.values())
+      .filter((r) => r.status === "done" && r.runId)
+      .map((r) => r.runId as string);
+    setPrevBatch({ count: results.size, runIds });
+    setResults(new Map());
+    setLargeResult(null);
+  }
+
   // Draw any image source onto the canvas, downscaled so its long edge is at
   // most MAX_FRAME_EDGE, and stash the resulting JPEG as the frame to submit.
   // Re-encoding here means even a huge still or 4K frame is auto-resampled to a
@@ -164,6 +191,7 @@ export function ArenaView({
     c.toBlob(
       (blob) => {
         if (!blob) return;
+        clearResultsForNewFrame();
         frameBlobRef.current = blob;
         setFrameUrl((prev) => {
           if (prev) URL.revokeObjectURL(prev);
@@ -256,7 +284,12 @@ export function ArenaView({
     });
   }
 
-  async function runOne(model: string, imageUrl: string | undefined) {
+  async function runOne(model: string, imageUrl: string | undefined, batch: number) {
+    // The run is persisted server-side regardless; the batch check only stops a
+    // late response from painting a column after a new frame cleared the board.
+    const patch = (p: Partial<RunResult>) => {
+      if (batch === batchRef.current) patchResult(model, p);
+    };
     try {
       const res = await fetch("/api/runs", {
         method: "POST",
@@ -272,14 +305,14 @@ export function ArenaView({
       const data = await res.json();
       if (!res.ok) {
         const raw = data.details ?? data.error ?? `HTTP ${res.status}`;
-        patchResult(model, {
+        patch({
           status: "error",
           error: friendlyError(data.upstreamStatus, raw),
           errorDetail: raw,
         });
         return;
       }
-      patchResult(model, {
+      patch({
         status: "done",
         text: data.turns?.[0]?.response ?? "(no text returned)",
         durationMs: data.durationMs,
@@ -292,7 +325,7 @@ export function ArenaView({
         runId: data.id,
       });
     } catch (err) {
-      patchResult(model, { status: "error", error: err instanceof Error ? err.message : "Request failed" });
+      patch({ status: "error", error: err instanceof Error ? err.message : "Request failed" });
     }
   }
 
@@ -309,6 +342,8 @@ export function ArenaView({
     }
 
     setRunning(true);
+    setPrevBatch(null);
+    const batch = ++batchRef.current;
     setResults(new Map(ids.map((id) => [id, { status: "running" }])));
 
     // Upload the frame once; every model gets the same S3 URL.
@@ -323,6 +358,9 @@ export function ArenaView({
         imageUrl = up.publicUrl;
       } catch (err) {
         setError(`Frame upload failed: ${err instanceof Error ? err.message : "unknown"}`);
+        // No runs ever started — clear the placeholder columns rather than
+        // leaving them spinning on "thinking…" forever.
+        setResults(new Map());
         setRunning(false);
         setUploadingFrame(false);
         return;
@@ -332,7 +370,7 @@ export function ArenaView({
     }
 
     lastImageUrlRef.current = imageUrl;
-    await Promise.allSettled(ids.map((id) => runOne(id, imageUrl)));
+    await Promise.allSettled(ids.map((id) => runOne(id, imageUrl, batch)));
     setRunning(false);
   }
 
@@ -345,18 +383,24 @@ export function ArenaView({
     if (failed.length === 0) return;
 
     setRunning(true);
+    const batch = batchRef.current; // retries belong to the on-screen batch
     setResults((prev) => {
       const next = new Map(prev);
       for (const id of failed) next.set(id, { status: "running" });
       return next;
     });
-    await Promise.allSettled(failed.map((id) => runOne(id, lastImageUrlRef.current)));
+    await Promise.allSettled(failed.map((id) => runOne(id, lastImageUrlRef.current, batch)));
     setRunning(false);
   }
 
   const anyDone = Array.from(results.values()).some((r) => r.status === "done");
   const failedCount = Array.from(results.values()).filter((r) => r.status === "error").length;
   const resultIds = Array.from(results.keys());
+  // Run ids of the finished columns — used to deep-link exactly this fan-out
+  // into the compare gallery (instead of every run ever recorded here).
+  const doneRunIds = Array.from(results.values())
+    .filter((r) => r.status === "done" && r.runId)
+    .map((r) => r.runId as string);
 
   return (
     <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8 py-8">
@@ -596,7 +640,11 @@ export function ArenaView({
             )}
             {anyDone && (
               <Link
-                href={`/benchmarks/${benchmarkSlug}/compare?challenge=${challengeSlug}`}
+                href={
+                  doneRunIds.length > 0
+                    ? `/benchmarks/${benchmarkSlug}/compare?runs=${doneRunIds.join(",")}`
+                    : `/benchmarks/${benchmarkSlug}/compare?challenge=${challengeSlug}`
+                }
                 className="block text-center text-xs text-blue-400 hover:text-blue-300"
               >
                 Open these in the compare gallery →
@@ -618,12 +666,19 @@ export function ArenaView({
               <div>
                 <div className="text-xs uppercase text-zinc-500 mb-1">Frame</div>
                 {frameUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={frameUrl}
-                    alt="Captured frame"
-                    className="w-full rounded-md border border-zinc-800"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setLightboxUrl(frameUrl)}
+                    title="Click to enlarge the frame"
+                    className="block w-full cursor-zoom-in"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={frameUrl}
+                      alt="Captured frame"
+                      className="w-full rounded-md border border-zinc-800 transition hover:border-zinc-600"
+                    />
+                  </button>
                 ) : (
                   <div className="flex aspect-video items-center justify-center rounded-md border border-dashed border-zinc-700 text-xs text-zinc-600">
                     No frame grabbed yet
@@ -649,7 +704,27 @@ export function ArenaView({
           {/* Result columns */}
           {resultIds.length === 0 ? (
             <div className="rounded-lg border border-dashed border-zinc-700 p-12 text-center text-zinc-500">
-              Results will stream in here, one column per model.
+              {prevBatch ? (
+                <div className="space-y-2 text-sm">
+                  <p>
+                    New frame — cleared {prevBatch.count} result
+                    {prevBatch.count === 1 ? "" : "s"} from the previous frame
+                    {prevBatch.runIds.length > 0 &&
+                      " (every finished column was already saved as a run)"}
+                    .
+                  </p>
+                  {prevBatch.runIds.length > 0 && (
+                    <Link
+                      href={`/benchmarks/${benchmarkSlug}/compare?runs=${prevBatch.runIds.join(",")}`}
+                      className="inline-block text-blue-400 hover:text-blue-300"
+                    >
+                      Open the previous batch in the compare gallery →
+                    </Link>
+                  )}
+                </div>
+              ) : (
+                <>Results will stream in here, one column per model.</>
+              )}
             </div>
           ) : (
             <div
@@ -663,6 +738,11 @@ export function ArenaView({
                   key={id}
                   model={id}
                   result={results.get(id)!}
+                  runHref={
+                    results.get(id)!.runId
+                      ? `/benchmarks/${benchmarkSlug}/runs/${results.get(id)!.runId}`
+                      : undefined
+                  }
                   onExpand={() => setLargeResult(id)}
                 />
               ))}
@@ -688,6 +768,49 @@ export function ArenaView({
           onClose={() => setLargeResult(null)}
         />
       )}
+
+      {lightboxUrl && (
+        <ImageLightbox src={lightboxUrl} onClose={() => setLightboxUrl(null)} />
+      )}
+    </div>
+  );
+}
+
+// Full-screen look at a single image. Fills up to 90% of the viewport in each
+// axis while preserving aspect ratio (object-contain shrinks the other edge).
+// Backdrop click, the ✕, or Esc dismiss it. Used to hold the grabbed frame up to
+// the audience mid-recording without leaving the arena.
+function ImageLightbox({ src, onClose }: { src: string; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4"
+      onClick={onClose}
+    >
+      <button
+        onClick={onClose}
+        className="absolute right-4 top-4 rounded-md border border-zinc-700 bg-zinc-900/80 p-2 text-zinc-300 hover:bg-zinc-800 hover:text-white"
+        aria-label="Close"
+      >
+        <X className="h-6 w-6" />
+      </button>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt="Frame (enlarged)"
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
+      />
     </div>
   );
 }
@@ -736,10 +859,12 @@ function TokenPill({
 function ResultColumn({
   model,
   result,
+  runHref,
   onExpand,
 }: {
   model: string;
   result: RunResult;
+  runHref?: string;
   onExpand: () => void;
 }) {
   const canExpand = result.status === "done";
@@ -775,6 +900,15 @@ function ResultColumn({
               {result.provider && <span>via {result.provider}</span>}
               {result.finishReason === "length" && (
                 <span className="text-amber-400">⚠ truncated</span>
+              )}
+              {runHref && (
+                <Link
+                  href={runHref}
+                  title="This result is already persisted — opens the run detail page"
+                  className="text-emerald-500/90 hover:text-emerald-400"
+                >
+                  saved ✓
+                </Link>
               )}
               {result.openrouterId && (
                 <a
@@ -850,11 +984,21 @@ function LargeResultModal({
   frameUrl: string | null;
   onClose: () => void;
 }) {
+  // When true, the input frame temporarily takes over the whole modal (Back
+  // returns to the answer). Not a nested modal — just a swapped-in view, so the
+  // answer's scroll position is preserved underneath.
+  const [frameZoomed, setFrameZoomed] = useState(false);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      // Esc backs out of the enlarged frame first, then closes the modal.
+      if (frameZoomed) setFrameZoomed(false);
+      else onClose();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, frameZoomed]);
 
   return (
     <div
@@ -862,12 +1006,14 @@ function LargeResultModal({
       onClick={onClose}
     >
       <div
-        className="mx-auto flex h-full w-full max-w-5xl flex-col rounded-xl border border-zinc-700 bg-zinc-950 shadow-2xl"
+        className="relative mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-zinc-700 bg-zinc-950 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-4 border-b border-zinc-800 px-6 py-4">
-          <div className="flex items-center gap-4">
-            <div className="scale-125 origin-left">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+            {/* zoom (not scale) so the enlarged badge reserves real layout width
+                and doesn't overlap the timing/cost text beside it. */}
+            <div className="origin-left" style={{ zoom: 1.25 }}>
               <ModelBadge model={model} />
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-sm text-zinc-400">
@@ -896,18 +1042,50 @@ function LargeResultModal({
 
         <div className="flex min-h-0 flex-1 gap-6 overflow-y-auto p-6">
           {frameUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={frameUrl}
-              alt="Input frame"
-              className="hidden h-fit w-64 shrink-0 rounded-md border border-zinc-800 lg:block"
-            />
+            <button
+              type="button"
+              onClick={() => setFrameZoomed(true)}
+              title="Click to enlarge the frame"
+              className="hidden h-fit shrink-0 cursor-zoom-in lg:block"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={frameUrl}
+                alt="Input frame"
+                className="w-64 rounded-md border border-zinc-800 transition hover:border-zinc-600"
+              />
+            </button>
           )}
           {/* Large, high-contrast text so it's legible from across the room. */}
           <div className="min-w-0 flex-1 text-lg leading-relaxed text-zinc-100 [&_h3]:text-2xl [&_h2]:text-2xl [&_strong]:text-white">
             <Markdown>{result.text ?? ""}</Markdown>
           </div>
         </div>
+
+        {/* Ad-hoc enlarged frame — fills the modal so it's verifiable against the
+            model's read-out. Not a nested modal; Back (or Esc) returns to the
+            answer with its scroll intact. */}
+        {frameZoomed && frameUrl && (
+          <div className="absolute inset-0 z-10 flex flex-col bg-zinc-950 p-4">
+            <div className="mb-3 flex shrink-0 items-center justify-between gap-4">
+              <span className="text-sm font-medium text-zinc-300">Input frame</span>
+              <button
+                onClick={() => setFrameZoomed(false)}
+                className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800 hover:text-white"
+              >
+                <ChevronLeft className="h-4 w-4" /> Back
+              </button>
+            </div>
+            <div className="flex min-h-0 flex-1 items-center justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={frameUrl}
+                alt="Input frame (enlarged)"
+                className="max-h-full max-w-full rounded-lg object-contain"
+              />
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
