@@ -17,12 +17,17 @@ export async function GET(req: NextRequest) {
   const group = searchParams.get("group");
   const q = searchParams.get("q")?.trim().toLowerCase();
   const limit = Math.min(Number(searchParams.get("limit") ?? 500), 2000);
+  // By default only recommend models still live on OpenRouter (+ manual entries,
+  // which are always available). Pass includeRetired=1 to also surface models
+  // that have left the feed — useful for re-running an old challenge.
+  const includeRetired = searchParams.get("includeRetired") === "1";
 
   // SQLite JSON queries are awkward in Prisma without native Json support; we
   // store modalities as JSON strings. Do coarse prefilter in DB with contains,
   // then refine in JS.
   const rows = await prisma.openRouterModel.findMany({
     where: {
+      ...(includeRetired ? {} : { availableOnOpenRouter: true }),
       ...(group ? { group } : {}),
       ...(outputModality ? { outputModalities: { contains: `"${outputModality}"` } } : {}),
       ...(inputModality ? { inputModalities: { contains: `"${inputModality}"` } } : {}),

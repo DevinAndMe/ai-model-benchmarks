@@ -282,8 +282,13 @@ model TagOnRun {
 }
 
 // ─── OpenRouterModel: cached catalog of models available on OpenRouter ─────
-// Populated by `pnpm db:sync-models`. Manual entries (isManual = true) are for
-// models not on OpenRouter (e.g., ChatGPT Plus sessions, direct provider runs).
+// Populated by `pnpm db:sync-models`, which only stores *generative* models
+// (output text / image / audio / video) — embeddings, rerank, etc. are skipped.
+// A model that later leaves the OpenRouter feed (or passes its expirationDate)
+// is kept for reference but flagged `availableOnOpenRouter = false` so the
+// picker stops recommending it; historical runs are unaffected because Run.model
+// is a free string, not a foreign key here. Manual entries (isManual = true) are
+// for models not on OpenRouter (e.g., ChatGPT Plus sessions, direct provider runs).
 
 model OpenRouterModel {
   id                   String   @id   // e.g. "openai/gpt-4o"
@@ -311,6 +316,12 @@ model OpenRouterModel {
   huggingFaceId        String?
   isModerated          Boolean  @default(false)
 
+  // Availability (local, maintained by the db:sync-models sweep). A model drops
+  // to availableOnOpenRouter = false when it disappears from the feed or is past
+  // its expirationDate. The picker recommends only available (+ manual) models.
+  availableOnOpenRouter Boolean  @default(true)
+  lastSeenAt           DateTime?  // last sync in which OpenRouter returned this model
+
   // Local-only metadata
   isManual             Boolean  @default(false)  // true = user-entered, not from OpenRouter
   notes                String?                    // free-text for manual entries
@@ -318,4 +329,5 @@ model OpenRouterModel {
 
   @@index([openrouterCreatedAt])
   @@index([group])
+  @@index([availableOnOpenRouter])
 }

@@ -20,6 +20,8 @@ export type SerializedModel = {
   expirationDate: string | null;
   huggingFaceId: string | null;
   isModerated: boolean;
+  availableOnOpenRouter: boolean;
+  lastSeenAt: string | null;
   isManual: boolean;
   notes: string | null;
   fetchedAt: string;
@@ -44,6 +46,8 @@ type RawModelRow = {
   expirationDate: string | null;
   huggingFaceId: string | null;
   isModerated: boolean;
+  availableOnOpenRouter: boolean;
+  lastSeenAt: Date | null;
   isManual: boolean;
   notes: string | null;
   fetchedAt: Date;
@@ -78,6 +82,8 @@ export function serializeModel(m: RawModelRow): SerializedModel {
     expirationDate: m.expirationDate,
     huggingFaceId: m.huggingFaceId,
     isModerated: m.isModerated,
+    availableOnOpenRouter: m.availableOnOpenRouter,
+    lastSeenAt: m.lastSeenAt ? m.lastSeenAt.toISOString() : null,
     isManual: m.isManual,
     notes: m.notes,
     fetchedAt: m.fetchedAt.toISOString(),

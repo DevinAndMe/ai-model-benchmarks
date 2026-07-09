@@ -13,6 +13,7 @@ export type PickedModel = {
   contextLength: number | null;
   pricing: Record<string, unknown>;
   isManual: boolean;
+  availableOnOpenRouter: boolean;
   openrouterCreatedAt: string;
 };
 
@@ -47,6 +48,7 @@ export function ModelPickerModal({ open, onClose, onSelect, challengeType }: Pro
   const [err, setErr] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<string>("all");
+  const [showRetired, setShowRetired] = useState(false);
   const [addingManual, setAddingManual] = useState(false);
 
   const { input: inputModality, output: outputModality } = modalityFilters(challengeType);
@@ -69,6 +71,7 @@ export function ModelPickerModal({ open, onClose, onSelect, challengeType }: Pro
     const params = new URLSearchParams();
     if (outputModality) params.set("outputModality", outputModality);
     if (inputModality) params.set("inputModality", inputModality);
+    if (showRetired) params.set("includeRetired", "1");
     params.set("limit", "1000");
     fetch(`/api/admin/models?${params.toString()}`)
       .then(async (r) => {
@@ -78,7 +81,7 @@ export function ModelPickerModal({ open, onClose, onSelect, challengeType }: Pro
       .then((data: PickedModel[]) => setModels(data))
       .catch((e) => setErr(e instanceof Error ? e.message : "Failed to load"))
       .finally(() => setLoading(false));
-  }, [open, inputModality, outputModality]);
+  }, [open, inputModality, outputModality, showRetired]);
 
   const groups = useMemo(() => {
     const s = new Set<string>();
@@ -153,6 +156,15 @@ export function ModelPickerModal({ open, onClose, onSelect, challengeType }: Pro
               <option key={g} value={g}>{g}</option>
             ))}
           </select>
+          <label className="inline-flex items-center gap-1.5 text-sm text-zinc-400 select-none cursor-pointer">
+            <input
+              type="checkbox"
+              checked={showRetired}
+              onChange={(e) => setShowRetired(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-zinc-600 bg-zinc-900 accent-blue-500"
+            />
+            Show retired
+          </label>
           <button
             onClick={() => setAddingManual(true)}
             className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800"
@@ -196,6 +208,11 @@ export function ModelPickerModal({ open, onClose, onSelect, challengeType }: Pro
                     {m.isManual && (
                       <span className="rounded bg-amber-500/10 border border-amber-500/30 px-1.5 py-0.5 text-[10px] uppercase text-amber-400 shrink-0">
                         manual
+                      </span>
+                    )}
+                    {!m.availableOnOpenRouter && !m.isManual && (
+                      <span className="rounded bg-zinc-700/40 border border-zinc-600/50 px-1.5 py-0.5 text-[10px] uppercase text-zinc-400 shrink-0">
+                        retired
                       </span>
                     )}
                   </div>

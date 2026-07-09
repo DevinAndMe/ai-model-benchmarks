@@ -16,6 +16,7 @@ export function ModelsList({ models }: { models: SerializedModel[] }) {
   const [group, setGroup] = useState<string>(ALL);
   const [outputModality, setOutputModality] = useState<Modality | "all">(ALL);
   const [sourceFilter, setSourceFilter] = useState<"all" | "openrouter" | "manual">(ALL);
+  const [statusFilter, setStatusFilter] = useState<"available" | "retired" | "all">("available");
 
   const groups = useMemo(() => {
     const s = new Set<string>();
@@ -30,6 +31,8 @@ export function ModelsList({ models }: { models: SerializedModel[] }) {
       if (outputModality !== ALL && !m.outputModalities.includes(outputModality)) return false;
       if (sourceFilter === "manual" && !m.isManual) return false;
       if (sourceFilter === "openrouter" && m.isManual) return false;
+      if (statusFilter === "available" && !m.availableOnOpenRouter) return false;
+      if (statusFilter === "retired" && m.availableOnOpenRouter) return false;
       if (!q) return true;
       return (
         m.id.toLowerCase().includes(q) ||
@@ -37,7 +40,7 @@ export function ModelsList({ models }: { models: SerializedModel[] }) {
         m.description.toLowerCase().includes(q)
       );
     });
-  }, [models, query, group, outputModality, sourceFilter]);
+  }, [models, query, group, outputModality, sourceFilter, statusFilter]);
 
   return (
     <>
@@ -81,6 +84,17 @@ export function ModelsList({ models }: { models: SerializedModel[] }) {
             { value: ALL, label: "All" },
             { value: "openrouter", label: "OpenRouter" },
             { value: "manual", label: "Manual" },
+          ]}
+        />
+
+        <FilterSelect
+          label="Status"
+          value={statusFilter}
+          onChange={(v) => setStatusFilter(v as "available" | "retired" | "all")}
+          options={[
+            { value: "available", label: "Available" },
+            { value: "retired", label: "Retired" },
+            { value: ALL, label: "All" },
           ]}
         />
       </div>
@@ -137,6 +151,11 @@ function ModelRow({ model: m }: { model: SerializedModel }) {
             {m.isManual && (
               <span className="rounded bg-amber-500/10 border border-amber-500/30 px-1.5 py-0.5 text-[10px] uppercase text-amber-400">
                 manual
+              </span>
+            )}
+            {!m.availableOnOpenRouter && !m.isManual && (
+              <span className="rounded bg-zinc-700/40 border border-zinc-600/50 px-1.5 py-0.5 text-[10px] uppercase text-zinc-400">
+                retired
               </span>
             )}
           </div>
