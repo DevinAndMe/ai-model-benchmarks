@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { adminGate } from "@/lib/adminGuard";
+import { readJson, badRequest } from "@/lib/apiErrors";
 
 // POST /api/publish — bulk publish/unpublish curation.
 // Body: { visibility: "public" | "private", runIds?: string[], challengeIds?: string[] }
@@ -12,7 +13,8 @@ export async function POST(req: NextRequest) {
   const denied = adminGate();
   if (denied) return denied;
 
-  const body = await req.json();
+  const body = await readJson(req);
+  if (!body) return badRequest("Request body must be a JSON object");
   const { visibility } = body as { visibility?: string };
   if (visibility !== "public" && visibility !== "private") {
     return NextResponse.json(

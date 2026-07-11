@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import type { ChatMessage } from "@/lib/openrouter";
 import { adminGate } from "@/lib/adminGuard";
+import { readJson, badRequest } from "@/lib/apiErrors";
 
 type ArtifactInput = {
   type: string;
@@ -37,7 +38,8 @@ export async function POST(req: NextRequest) {
   const denied = adminGate();
   if (denied) return denied;
 
-  const body = await req.json();
+  const body = await readJson(req);
+  if (!body) return badRequest("Request body must be a JSON object");
   const { challengeId, model } = body as { challengeId?: string; model?: string };
 
   if (!challengeId || !model) {

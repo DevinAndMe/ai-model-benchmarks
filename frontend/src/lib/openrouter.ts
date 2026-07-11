@@ -303,3 +303,119 @@ export async function runModel(params: RunModelParams): Promise<RunModelResult> 
     rawResponse: completion,
   };
 }
+
+// Streaming variant of runModel for TEXT completions. Calls `onDelta` with
+// each content fragment as it arrives and resolves with the same
+// RunModelResult shape runModel returns, so persistence code is shared.
+//
+// Not used for image/audio output modalities — media arrives as complete
+// payloads, not token deltas, so those requests go through runModel.
+//
+// rawResponse is a synthesized completion object (OpenRouter streams chunks;
+// there is no single final payload) with the same fields usageFromRaw and the
+// UI read: id/provider/model/usage/choices[0].{message,finish_reason}.
+export async function runModelStream(
+  params: RunModelParams,
+  onDelta: (text: string) => void
+): Promise<RunModelResult> {
+  const start = Date.now();
+
+  let messages: OpenAI.Chat.ChatCompletionMessageParam[];
+  if (params.messages && params.messages.length > 0) {
+    messages = params.messages as OpenAI.Chat.ChatCompletionMessageParam[];
+  } else {
+    if (typeof params.prompt !== "string") {
+      throw new Error("runModelStream: must provide either `messages` or `prompt`");
+    }
+    messages = [];
+    if (params.systemPrompt) {
+      messages.push({ role: "system", content: params.systemPrompt });
+    }
+    if (params.inputImages && params.inputImages.length > 0) {
+      const content: OpenAI.Chat.ChatCompletionContentPart[] = [
+        { type: "text", text: params.prompt },
+        ...params.inputImages.map(
+          (img): OpenAI.Chat.ChatCompletionContentPart => ({
+            type: "image_url",
+            image_url: { url: img.source },
+          })
+        ),
+      ];
+      messages.push({ role: "user", content });
+    } else {
+      messages.push({ role: "user", content: params.prompt });
+    }
+  }
+
+  // `usage: {include: true}` makes OpenRouter attach a final usage chunk
+  // (with cost) at the end of the stream, same as the blocking call.
+  const request: Record<string, unknown> = {
+    model: params.model,
+    messages,
+    max_tokens: clampMaxTokens(params.maxTokens),
+    temperature: clampTemperature(params.temperature),
+    usage: { include: true },
+    stream: true,
+  };
+
+  const stream = (await openrouter.chat.completions.create(
+    request as unknown as OpenAI.Chat.ChatCompletionCreateParamsStreaming
+  )) as AsyncIterable<OpenAI.Chat.ChatCompletionChunk>;
+
+  let text = "";
+  let finishReason: string | null = null;
+  let usage: unknown = null;
+  let openrouterId: string | null = null;
+  let providerName: string | null = null;
+  let resolvedModel: string | null = null;
+
+  for await (const chunk of stream) {
+    openrouterId = openrouterId ?? pickString(chunk, "id");
+    providerName = providerName ?? pickString(chunk, "provider");
+    resolvedModel = resolvedModel ?? pickString(chunk, "model");
+
+    const choice = chunk.choices?.[0];
+    const delta = choice?.delta?.content;
+    if (typeof delta === "string" && delta.length > 0) {
+      text += delta;
+      onDelta(delta);
+    }
+    if (choice?.finish_reason) finishReason = choice.finish_reason;
+    // OpenRouter sends usage on the last chunk when usage.include is set.
+    if ((chunk as { usage?: unknown }).usage) usage = (chunk as { usage?: unknown }).usage;
+  }
+
+  const durationMs = Date.now() - start;
+  const usageDetails = extractUsage(usage);
+
+  const rawResponse = {
+    id: openrouterId,
+    provider: providerName,
+    model: resolvedModel,
+    usage,
+    choices: [
+      {
+        message: { role: "assistant", content: text },
+        finish_reason: finishReason,
+      },
+    ],
+    streamed: true,
+  };
+
+  return {
+    response: text,
+    images: [], // media doesn't stream; image challenges use runModel
+    inputTokens: usageDetails.inputTokens,
+    outputTokens: usageDetails.outputTokens,
+    reasoningTokens: usageDetails.reasoningTokens,
+    cachedInputTokens: usageDetails.cachedInputTokens,
+    totalTokens: usageDetails.totalTokens,
+    durationMs,
+    costUsd: pickNumber(usage, "cost") ?? 0,
+    openrouterId,
+    providerName,
+    resolvedModel,
+    finishReason,
+    rawResponse,
+  };
+}

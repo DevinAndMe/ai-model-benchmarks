@@ -9,6 +9,7 @@ import {
 import { storeGeneratedImage } from "@/lib/s3";
 import { devLog } from "@/lib/devLog";
 import { adminGate } from "@/lib/adminGuard";
+import { readJson, badRequest } from "@/lib/apiErrors";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -18,7 +19,9 @@ export async function POST(req: NextRequest, { params }: Params) {
   if (denied) return denied;
 
   const { id } = await params;
-  const { refinementPrompt, temperature, maxTokens } = await req.json();
+  const body = await readJson(req);
+  if (!body) return badRequest("Request body must be a JSON object");
+  const { refinementPrompt, temperature, maxTokens } = body;
 
   if (typeof refinementPrompt !== "string" || !refinementPrompt.trim()) {
     return NextResponse.json(
@@ -103,7 +106,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       model: run.model,
       messages: messagesToSend,
       temperature: temperature ?? 0.7,
-      maxTokens: maxTokens ?? 4096,
+      maxTokens: maxTokens ?? 8000, // match POST /api/runs' default
       modalities,
     });
 
@@ -176,6 +179,12 @@ export async function POST(req: NextRequest, { params }: Params) {
     await prisma.run.update({
       where: { id },
       data: {
+        // A successful turn makes the run healthy again: a run that failed on a
+        // previous refinement (status "failed") must not stay excluded from
+        // leaderboards once a later refine succeeds.
+        status: "completed",
+        errorMessage: null,
+        completedAt: new Date(),
         totalInputTokens: { increment: result.inputTokens },
         totalOutputTokens: { increment: result.outputTokens },
         totalCostUsd: { increment: result.costUsd },

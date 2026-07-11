@@ -64,7 +64,9 @@ export async function storeGeneratedImage(
   } else if (source.startsWith("http://") || source.startsWith("https://")) {
     const res = await fetch(source);
     if (!res.ok) throw new Error(`Failed to fetch image: ${res.status}`);
-    mimeType = res.headers.get("content-type") ?? "image/png";
+    // Strip content-type parameters ("image/png; charset=…") so the
+    // MIME_EXT lookup doesn't fall through to ".bin".
+    mimeType = (res.headers.get("content-type") ?? "image/png").split(";")[0].trim();
     const arr = await res.arrayBuffer();
     buffer = Buffer.from(arr);
   } else {

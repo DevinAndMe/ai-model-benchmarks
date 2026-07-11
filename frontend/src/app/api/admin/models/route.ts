@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { isAdminMode } from "@/lib/adminMode";
 import { serializeModel } from "@/lib/models";
+import { readJson, badRequest } from "@/lib/apiErrors";
 
 export const dynamic = "force-dynamic";
 
@@ -55,7 +56,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Not available" }, { status: 404 });
   }
 
-  const body = await req.json();
+  const body = await readJson(req);
+  if (!body) return badRequest("Request body must be a JSON object");
   const { id, name } = body as { id?: string; name?: string };
 
   if (!id || !name) {

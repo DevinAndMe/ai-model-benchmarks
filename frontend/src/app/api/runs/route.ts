@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { runModel, resolveModalities, summarizeRunModelError } from "@/lib/openrouter";
-import { storeGeneratedImage } from "@/lib/s3";
+import { persistFirstTurn, markRunFailed } from "@/lib/runExecution";
 import { devLog } from "@/lib/devLog";
 import { adminGate } from "@/lib/adminGuard";
+import { readJson, badRequest } from "@/lib/apiErrors";
 
 // GET /api/runs — list runs, optionally filtered
 export async function GET(req: NextRequest) {
@@ -12,6 +13,8 @@ export async function GET(req: NextRequest) {
   const benchmarkId = searchParams.get("benchmarkId");
   const model = searchParams.get("model");
   const status = searchParams.get("status");
+  // One arena fan-out batch (used by the OBS overlay's live polling).
+  const arenaSessionId = searchParams.get("arenaSessionId");
 
   const runs = await prisma.run.findMany({
     where: {
@@ -19,6 +22,7 @@ export async function GET(req: NextRequest) {
       ...(benchmarkId ? { challenge: { benchmarkId } } : {}),
       ...(model ? { model } : {}),
       ...(status ? { status } : {}),
+      ...(arenaSessionId ? { arenaSessionId } : {}),
     },
     include: {
       challenge: {
@@ -30,6 +34,17 @@ export async function GET(req: NextRequest) {
       artifacts: true,
       tags: { include: { tag: true } },
       _count: { select: { turns: true } },
+      // The overlay needs the answer text; only ship it for session queries so
+      // the general runs list stays light.
+      ...(arenaSessionId
+        ? {
+            turns: {
+              where: { turnNumber: 1 },
+              take: 1,
+              select: { response: true, inputTokens: true, outputTokens: true },
+            },
+          }
+        : {}),
     },
     orderBy: { createdAt: "desc" },
     take: 100,
@@ -43,8 +58,15 @@ export async function POST(req: NextRequest) {
   const denied = adminGate();
   if (denied) return denied;
 
-  const body = await req.json();
+  const body = await readJson(req);
+  if (!body) return badRequest("Request body must be a JSON object");
   const { challengeId, model, temperature, maxTokens, challengeVersionId } = body;
+  if (typeof challengeId !== "string" || !challengeId) {
+    return badRequest("challengeId is required");
+  }
+  if (typeof model !== "string" || !model) {
+    return badRequest("model is required");
+  }
 
   // Optional input images (vision challenges). Accept a list of image sources —
   // each a data URL or an https URL that OpenRouter can fetch. These are attached
@@ -176,97 +198,15 @@ export async function POST(req: NextRequest) {
       images: result.images.length,
     });
 
-    // Full chat state after this turn. Refinement turns reload this and append.
-    const messagesAfterTurn = [
-      { role: "user" as const, content: openingPrompt },
-      { role: "assistant" as const, content: result.response },
-    ];
-
-    const turn = await prisma.turn.create({
-      data: {
-        runId: run.id,
-        turnNumber: 1,
-        userMessage: openingPrompt,
-        response: result.response,
-        messages: JSON.stringify(messagesAfterTurn),
-        inputTokens: result.inputTokens,
-        outputTokens: result.outputTokens,
-        durationMs: result.durationMs,
-        costUsd: result.costUsd,
-        openrouterId: result.openrouterId,
-        providerName: result.providerName,
-        resolvedModel: result.resolvedModel,
-        finishReason: result.finishReason,
-        rawResponse: JSON.stringify(result.rawResponse),
-        startedAt: run.startedAt,
-        completedAt: new Date(),
-      },
-    });
-
-    // Persist any images returned by the model. Uploaded to S3 and linked as
-    // artifacts on both the run and this turn.
-    if (result.images.length > 0) {
-      for (let i = 0; i < result.images.length; i++) {
-        try {
-          const stored = await storeGeneratedImage(
-            result.images[i].source,
-            `runs/${run.id}`,
-            `image-${turn.turnNumber}-${i + 1}`
-          );
-          devLog.info("runs.POST", `image ${i + 1} uploaded → ${stored.key}`, {
-            run: run.id,
-            sizeBytes: stored.sizeBytes,
-          });
-          await prisma.artifact.create({
-            data: {
-              runId: run.id,
-              turnId: turn.id,
-              type: "image",
-              url: stored.publicUrl,
-              mimeType: stored.mimeType,
-              sizeBytes: stored.sizeBytes,
-              label: `${model} — image ${i + 1}`,
-            },
-          });
-        } catch (err) {
-          // Don't fail the whole run on upload error; record as a text artifact instead.
-          devLog.error("runs.POST", `image ${i + 1} upload failed`, err, { run: run.id });
-          await prisma.artifact.create({
-            data: {
-              runId: run.id,
-              turnId: turn.id,
-              type: "text",
-              label: "Image upload failed",
-              content:
-                err instanceof Error ? err.message : "Unknown error uploading generated image",
-            },
-          });
-        }
-      }
-    }
-
-    // Update the run with aggregated metrics
-    const completedAt = new Date();
-    const updatedRun = await prisma.run.update({
-      where: { id: run.id },
-      data: {
-        status: "completed",
-        completedAt,
-        durationMs: completedAt.getTime() - (run.startedAt?.getTime() ?? completedAt.getTime()),
-        totalInputTokens: result.inputTokens,
-        totalOutputTokens: result.outputTokens,
-        totalCostUsd: result.costUsd,
-        openrouterId: result.openrouterId,
-        providerName: result.providerName,
-        resolvedModel: result.resolvedModel,
-        finishReason: result.finishReason,
-      },
-      include: {
-        challenge: { select: { title: true, slug: true, type: true, scoringMethod: true } },
-        turns: { include: { artifacts: true } },
-        artifacts: true,
-        tags: { include: { tag: true } },
-      },
+    // Persist turn + output images + aggregated run metrics (shared with the
+    // SSE streaming route — see src/lib/runExecution.ts).
+    const { updatedRun } = await persistFirstTurn({
+      runId: run.id,
+      model,
+      openingPrompt,
+      startedAt: run.startedAt,
+      result,
+      logTag: "runs.POST",
     });
 
     devLog.info("runs.POST", `run ${run.id} completed in ${updatedRun.durationMs}ms`, {
@@ -291,19 +231,8 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     devLog.error("runs.POST", `run ${run.id} failed`, error, { challenge: challenge.slug, model });
 
-    const failedAt = new Date();
     const errMeta = summarizeRunModelError(error);
-
-    await prisma.run.update({
-      where: { id: run.id },
-      data: {
-        status: "failed",
-        completedAt: failedAt,
-        durationMs: failedAt.getTime() - (run.startedAt?.getTime() ?? failedAt.getTime()),
-        errorMessage: errMeta.message,
-        externalMeta: JSON.stringify(errMeta),
-      },
-    });
+    await markRunFailed({ runId: run.id, startedAt: run.startedAt, errMeta });
 
     return NextResponse.json(
       {

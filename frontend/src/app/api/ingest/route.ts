@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { readJson, badRequest } from "@/lib/apiErrors";
 
 // POST /api/ingest — accept results from external harness (CLI tools, coding agents, etc.)
 export async function POST(req: NextRequest) {
@@ -17,7 +18,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = await req.json();
+  const body = await readJson(req);
+  if (!body) return badRequest("Request body must be a JSON object");
 
   // Validate required fields
   if (!body.challengeId && !body.challengeSlug) {
@@ -25,6 +27,19 @@ export async function POST(req: NextRequest) {
   }
   if (!body.model) {
     return NextResponse.json({ error: "model is required" }, { status: 400 });
+  }
+  // Every turn needs a response — catch it here as a 400 rather than letting
+  // the nested Prisma create blow up as a 500.
+  const rawTurnsInput = body.turns ?? body.attempts;
+  if (rawTurnsInput !== undefined) {
+    if (!Array.isArray(rawTurnsInput)) {
+      return badRequest("turns must be an array");
+    }
+    for (let i = 0; i < rawTurnsInput.length; i++) {
+      if (typeof rawTurnsInput[i]?.response !== "string") {
+        return badRequest(`turns[${i}].response is required and must be a string`);
+      }
+    }
   }
 
   // Resolve challenge

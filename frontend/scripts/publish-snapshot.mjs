@@ -77,6 +77,13 @@ function filterSnapshot(snapshot) {
       (row.challengeId == null || keptChallenges.has(row.challengeId)),
     TagOnRun: (row) => keptRuns.has(row.runId),
     TagOnChallenge: (row) => keptChallenges.has(row.challengeId),
+    // A vote references two runs; it may only publish when BOTH are public
+    // (and the challenge itself survived), otherwise the vote row would leak
+    // the existence/pairing of a private run.
+    HeadToHeadVote: (row) =>
+      keptChallenges.has(row.challengeId) &&
+      keptRuns.has(row.runAId) &&
+      keptRuns.has(row.runBId),
   };
 
   for (const entry of snapshot) {

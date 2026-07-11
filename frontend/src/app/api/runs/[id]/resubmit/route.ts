@@ -77,7 +77,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       model: run.model,
       prompt: openingPrompt,
       temperature: temperature ?? 0.7,
-      maxTokens: maxTokens ?? 4096,
+      maxTokens: maxTokens ?? 8000, // match POST /api/runs' default
       modalities,
     });
 

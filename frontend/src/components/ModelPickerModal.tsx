@@ -43,15 +43,20 @@ function modalityFilters(type: string): { input?: string; output?: string } {
 }
 
 export function ModelPickerModal({ open, onClose, onSelect, challengeType }: Props) {
-  const [models, setModels] = useState<PickedModel[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  // Loaded/error state is keyed by the request params. loading/models/err are
+  // derived from whether the stored key matches the current one, so the fetch
+  // effect never needs a synchronous setState (react-hooks/set-state-in-effect).
+  const [loaded, setLoaded] = useState<{ key: string; models: PickedModel[] } | null>(null);
+  const [failure, setFailure] = useState<{ key: string; message: string } | null>(null);
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<string>("all");
   const [showRetired, setShowRetired] = useState(false);
   const [addingManual, setAddingManual] = useState(false);
 
   const { input: inputModality, output: outputModality } = modalityFilters(challengeType);
+  const requestKey = open
+    ? `${inputModality ?? ""}|${outputModality ?? ""}|${showRetired ? 1 : 0}`
+    : null;
 
   // Escape to close
   useEffect(() => {
@@ -65,9 +70,8 @@ export function ModelPickerModal({ open, onClose, onSelect, challengeType }: Pro
 
   // Load models when opened or modality changes
   useEffect(() => {
-    if (!open) return;
-    setLoading(true);
-    setErr(null);
+    if (!requestKey) return;
+    let cancelled = false;
     const params = new URLSearchParams();
     if (outputModality) params.set("outputModality", outputModality);
     if (inputModality) params.set("inputModality", inputModality);
@@ -78,10 +82,23 @@ export function ModelPickerModal({ open, onClose, onSelect, challengeType }: Pro
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
       })
-      .then((data: PickedModel[]) => setModels(data))
-      .catch((e) => setErr(e instanceof Error ? e.message : "Failed to load"))
-      .finally(() => setLoading(false));
-  }, [open, inputModality, outputModality, showRetired]);
+      .then((data: PickedModel[]) => {
+        if (!cancelled) setLoaded({ key: requestKey, models: data });
+      })
+      .catch((e) => {
+        if (!cancelled) {
+          setFailure({ key: requestKey, message: e instanceof Error ? e.message : "Failed to load" });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestKey]);
+
+  const models = loaded && loaded.key === requestKey ? loaded.models : [];
+  const err = failure && failure.key === requestKey ? failure.message : null;
+  const loading = requestKey !== null && !err && (!loaded || loaded.key !== requestKey);
 
   const groups = useMemo(() => {
     const s = new Set<string>();

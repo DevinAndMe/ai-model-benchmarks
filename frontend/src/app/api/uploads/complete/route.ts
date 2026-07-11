@@ -4,6 +4,7 @@ import {
   CompleteMultipartUploadCommand,
 } from "@aws-sdk/client-s3";
 import { s3, assetsBucket, isAdminModeRequest, publicUrlFor } from "@/lib/s3";
+import { readJson, badRequest } from "@/lib/apiErrors";
 
 type PartInput = { PartNumber: number; ETag: string };
 
@@ -14,7 +15,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Admin mode only" }, { status: 403 });
   }
 
-  const body = await req.json();
+  const body = await readJson(req);
+  if (!body) return badRequest("Request body must be a JSON object");
   const { key, uploadId, parts, abort } = body as {
     key?: string;
     uploadId?: string;

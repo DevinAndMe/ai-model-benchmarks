@@ -14,7 +14,8 @@
     "db:publish-snapshot": "node scripts/publish-snapshot.mjs",
     "db:studio": "prisma studio",
     "db:sync-models": "tsx scripts/sync-openrouter-models.ts",
-    "publish-deploy": "node scripts/publish-deploy.mjs"
+    "publish-deploy": "node scripts/publish-deploy.mjs",
+    "list-recent-models": "pnpm exec tsx scripts/_recent-models.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1033.0",
@@ -22,7 +23,6 @@
     "@libsql/client": "^0.17.2",
     "@prisma/adapter-libsql": "^7.7.0",
     "@prisma/client": "^7.7.0",
-    "date-fns": "^4.1.0",
     "lucide-react": "^1.8.0",
     "next": "16.2.3",
     "openai": "^6.34.0",
@@ -30,8 +30,7 @@
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1",
-    "zustand": "^5.0.12"
+    "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

@@ -8,6 +8,9 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env["DATABASE_URL"] ?? `file:${path.join(__dirname, "prisma", "dev.db")}`,
+    // Fallback must match src/lib/db.ts (file:./dev.db resolved from the
+    // frontend root) so migrate and the app target the SAME file when
+    // DATABASE_URL is unset.
+    url: process.env["DATABASE_URL"] ?? `file:${path.join(__dirname, "dev.db")}`,
   },
 });

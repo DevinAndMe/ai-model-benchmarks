@@ -1,9 +1,13 @@
 // Shared types for API responses and component props
 
-export type ChallengeType = "text" | "image" | "tts" | "video" | "code" | "other";
+// "vision" = image input → text output (e.g. car identification);
+// "image" = image *generation*. Keep in sync with TYPES in the challenge
+// new/edit pages and the type switch in ModelPickerModal.
+export type ChallengeType = "text" | "vision" | "image" | "tts" | "video" | "code" | "other";
 export type ScoringMethod = "numeric" | "subjective";
 export type RunStatus = "pending" | "running" | "completed" | "failed";
-export type ArtifactType = "image" | "video" | "audio" | "html" | "iframe" | "code" | "text" | "other";
+export type ArtifactType =
+  | "image" | "video" | "audio" | "html" | "iframe" | "code" | "text" | "youtube" | "other";
 
 // Benchmark summary (for lists)
 export type BenchmarkSummary = {

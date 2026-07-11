@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { adminGate } from "@/lib/adminGuard";
+import { readJson, badRequest } from "@/lib/apiErrors";
 
 type ArtifactInput = {
   type: string;
@@ -22,7 +23,8 @@ export async function POST(
   if (denied) return denied;
 
   const { slug } = await params;
-  const body = await req.json();
+  const body = await readJson(req);
+  if (!body) return badRequest("Request body must be a JSON object");
 
   const challenge = await prisma.challenge.findUnique({ where: { slug }, select: { id: true } });
   if (!challenge) {

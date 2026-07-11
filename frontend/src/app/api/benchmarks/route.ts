@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { adminGate } from "@/lib/adminGuard";
+import { readJson, badRequest } from "@/lib/apiErrors";
 
 // GET /api/benchmarks — list all benchmarks with challenge count and top model per benchmark
 export async function GET() {
@@ -9,10 +10,12 @@ export async function GET() {
       _count: { select: { challenges: true } },
       challenges: {
         include: {
+          // ALL scored runs — the top model is the highest average across
+          // every scored run, matching the homepage's math (it previously
+          // averaged only the single best run per challenge, so the two
+          // surfaces could disagree).
           runs: {
             where: { status: "completed", finalScore: { not: null } },
-            orderBy: { finalScore: "desc" },
-            take: 1,
             select: { model: true, finalScore: true },
           },
         },
@@ -64,7 +67,8 @@ export async function POST(req: NextRequest) {
   const denied = adminGate();
   if (denied) return denied;
 
-  const body = await req.json();
+  const body = await readJson(req);
+  if (!body) return badRequest("Request body must be a JSON object");
 
   if (typeof body.title !== "string" || !body.title.trim()) {
     return NextResponse.json({ error: "title is required" }, { status: 400 });

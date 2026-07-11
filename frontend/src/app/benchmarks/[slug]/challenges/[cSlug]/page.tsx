@@ -11,7 +11,7 @@ import { Zoomable } from "@/components/Zoomable";
 import { RunChallengeButton } from "./RunChallengeButton";
 import { VersionHistoryButton } from "@/components/VersionHistoryModal";
 import Link from "next/link";
-import { Upload, Pencil, Film } from "lucide-react";
+import { Upload, Pencil, Film, Swords } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -132,6 +132,15 @@ export default async function ChallengeDetailPage({
                 Open Arena (fan-out)
               </Link>
             )}
+            {scoredRuns.length >= 2 || challenge.runs.filter((r) => r.status === "completed").length >= 2 ? (
+              <Link
+                href={`/benchmarks/${benchmarkSlug}/challenges/${challenge.slug}/headtohead`}
+                className="inline-flex w-80 items-center justify-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-200 hover:bg-zinc-700 transition-colors"
+              >
+                <Swords className="h-4 w-4" />
+                Head-to-head voting (Elo)
+              </Link>
+            ) : null}
             {canManual && (
               <Link
                 href={`/benchmarks/${benchmarkSlug}/challenges/${challenge.slug}/add-result`}

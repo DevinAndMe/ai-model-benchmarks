@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { UploadPartCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { s3, assetsBucket, isAdminModeRequest } from "@/lib/s3";
+import { readJson, badRequest } from "@/lib/apiErrors";
 
 // POST /api/uploads/part
 // Body: { key, uploadId, partNumber }
@@ -11,7 +12,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Admin mode only" }, { status: 403 });
   }
 
-  const body = await req.json();
+  const body = await readJson(req);
+  if (!body) return badRequest("Request body must be a JSON object");
   const { key, uploadId, partNumber } = body as {
     key?: string;
     uploadId?: string;

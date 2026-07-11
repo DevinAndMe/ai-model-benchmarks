@@ -71,8 +71,10 @@ const EXCLUDE_PATTERNS = [
   /^src\/app\/api\/uploads\//,
   /^src\/app\/api\/ingest\//,
   /^src\/app\/api\/runs\/manual\//,
+  /^src\/app\/api\/runs\/stream\//,
   /^src\/app\/api\/runs\/\[id\]\/refine\//,
   /^src\/app\/api\/runs\/\[id\]\/resubmit\//,
+  /^src\/app\/api\/headtohead\//,
   /^src\/app\/api\/challenges\/\[slug\]\/artifacts\//,
   /^src\/app\/api\/turns\//,
   /^src\/app\/api\/artifacts\//,
@@ -84,6 +86,8 @@ const EXCLUDE_PATTERNS = [
   // Admin-only recording/curation surfaces (also 404 at runtime via
   // isAdminMode(); stripping them is defense in depth).
   /^src\/app\/benchmarks\/\[slug\]\/challenges\/\[cSlug\]\/arena\//,
+  /^src\/app\/benchmarks\/\[slug\]\/challenges\/\[cSlug\]\/headtohead\//,
+  /^src\/app\/models\/lineup\//,
   /^src\/app\/publish\//,
   // Windows Zone.Identifier cruft.
   /:Zone\.Identifier$/,

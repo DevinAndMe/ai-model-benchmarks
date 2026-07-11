@@ -19,25 +19,36 @@ type BenchmarkInfo = { title: string; slug: string; color: string | null };
 
 export function Nav() {
   const pathname = usePathname();
-  const [benchmark, setBenchmark] = useState<BenchmarkInfo | null>(null);
+  // Last successfully fetched benchmark info. Rendering derives from a slug
+  // match instead of resetting state in the effect, so no synchronous
+  // setState-in-effect and no stale header while navigating between benchmarks.
+  const [fetched, setFetched] = useState<BenchmarkInfo | null>(null);
 
   // Extract benchmark slug from URL: /benchmarks/[slug]/...
   const benchmarkMatch = pathname.match(/^\/benchmarks\/([^/]+)/);
   const benchmarkSlug = benchmarkMatch?.[1] ?? null;
 
   useEffect(() => {
-    if (!benchmarkSlug) {
-      setBenchmark(null);
-      return;
-    }
+    if (!benchmarkSlug) return;
+    let cancelled = false;
     // Fetch benchmark info for the nav header
     fetch(`/api/benchmarks/${benchmarkSlug}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (data) setBenchmark({ title: data.title, slug: data.slug, color: data.color });
+        if (!cancelled && data) {
+          setFetched({ title: data.title, slug: data.slug, color: data.color });
+        }
       })
-      .catch(() => setBenchmark(null));
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, [benchmarkSlug]);
+
+  const benchmark = fetched && fetched.slug === benchmarkSlug ? fetched : null;
+
+  // The OBS overlay is captured as a browser source — no chrome at all.
+  if (/\/arena\/overlay(\/|$)/.test(pathname)) return null;
 
   const base = benchmarkSlug ? `/benchmarks/${benchmarkSlug}` : "";
 
@@ -121,10 +132,6 @@ export function Nav() {
             </Link>
 
             {links.map(({ href, label, icon: Icon, exact }) => {
-              const active = exact
-                ? pathname === href
-                : pathname.startsWith(href) && !pathname.startsWith(href + "s");
-              // More precise: for non-exact, ensure it's a prefix match on the segment
               const isActive = exact
                 ? pathname === href
                 : pathname === href || pathname.startsWith(href + "/");

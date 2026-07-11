@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { adminGate } from "@/lib/adminGuard";
-import { isRecordNotFound } from "@/lib/apiErrors";
+import { isRecordNotFound, readJson, badRequest } from "@/lib/apiErrors";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -36,7 +36,8 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   if (denied) return denied;
 
   const { slug } = await params;
-  const body = await req.json();
+  const body = await readJson(req);
+  if (!body) return badRequest("Request body must be a JSON object");
 
   try {
     const benchmark = await prisma.benchmark.update({

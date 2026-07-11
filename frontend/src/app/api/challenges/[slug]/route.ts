@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { adminGate } from "@/lib/adminGuard";
-import { isRecordNotFound } from "@/lib/apiErrors";
+import { isRecordNotFound, readJson, badRequest } from "@/lib/apiErrors";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -50,7 +50,17 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   if (denied) return denied;
 
   const { slug } = await params;
-  const body = await req.json();
+  const body = await readJson(req);
+  if (!body) return badRequest("Request body must be a JSON object");
+
+  // Validate enum-ish fields up front so a bad value is a clean 400, not a
+  // plain Error thrown from inside the transaction (which surfaced as a 500).
+  if (body.chainMode !== undefined && !["single", "chat", "sampler"].includes(body.chainMode)) {
+    return badRequest("chainMode must be single|chat|sampler");
+  }
+  if (body.mode !== undefined && !["automatic", "manual", "both"].includes(body.mode)) {
+    return badRequest("mode must be automatic|manual|both");
+  }
 
   const existing = await prisma.challenge.findUnique({
     where: { slug },
@@ -119,10 +129,6 @@ export async function PATCH(req: NextRequest, { params }: Params) {
           changeNote: (body.changeNote as string).trim(),
         },
       });
-    }
-
-    if (body.chainMode !== undefined && !["single", "chat", "sampler"].includes(body.chainMode)) {
-      throw new Error("chainMode must be single|chat|sampler");
     }
 
     return tx.challenge.update({
