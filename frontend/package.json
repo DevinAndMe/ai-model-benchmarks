@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "db:migrate": "prisma migrate dev",
+    "db:migrate__comment": "Since the generated client is gitignored, anyone who pulls a schema change (like this head-to-head one) must run prisma generate or pnpm db:migrate locally before it works",
     "db:seed": "tsx prisma/seed.ts",
     "db:reset": "prisma migrate reset",
     "db:deploy-turso": "node scripts/migrate-turso.mjs",

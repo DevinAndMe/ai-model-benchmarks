@@ -116,7 +116,9 @@ export function friendlyError(status: number | null | undefined, details: string
 // Mirrors ModelPickerModal.modalityFilters.
 export function arenaCatalogQuery(challengeType: string): string {
   switch (challengeType) {
-    case "vision":
+    case "vision-image":
+    case "vision-video":
+    case "vision": // retired pre-split value; kept so stale rows still filter sanely
       return "inputModality=image&outputModality=text";
     case "image":
       return "outputModality=image";

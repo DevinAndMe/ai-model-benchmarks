@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Swords, RotateCcw, SkipForward, Trophy } from "lucide-react";
 import { ModelBadge } from "@/components/ModelBadge";
@@ -73,11 +73,28 @@ export function HeadToHeadView({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // The pair being judged. `revealed` = a vote was just cast; identities shown.
-  const [pair, setPair] = useState<[H2HRun, H2HRun] | null>(() =>
-    pickPair(runs, gamesPerModel(initialVotes))
-  );
+  // pickPair() uses Math.random(), so it must NOT run during the initial render:
+  // that render happens on both the server and during client hydration, and the
+  // two would pick different pairs, producing a hydration mismatch. Start null
+  // and choose the first pair in an effect, after hydration (client only).
+  const [pair, setPair] = useState<[H2HRun, H2HRun] | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [lastVoteId, setLastVoteId] = useState<string | null>(null);
+
+  // Whether a match is even possible — computed deterministically so the server
+  // and client agree on whether to show the empty state vs. the loading state.
+  const canMatch = useMemo(
+    () => new Set(runs.map((r) => r.model)).size >= 2,
+    [runs]
+  );
+
+  // Pick the opening pair once we're mounted on the client.
+  useEffect(() => {
+    setPair(pickPair(runs, gamesPerModel(initialVotes)));
+    // Mount-only; later pairs come from nextPair(). runs/initialVotes are stable
+    // props for the life of this component.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const standings = useMemo(() => {
     const games: EloGame[] = votes.map((v) => ({
@@ -180,9 +197,13 @@ export function HeadToHeadView({
         </div>
       )}
 
-      {!pair ? (
+      {!canMatch ? (
         <div className="rounded-lg border border-dashed border-zinc-700 p-12 text-center text-zinc-500">
           Need completed runs from at least two different models to hold a match.
+        </div>
+      ) : !pair ? (
+        <div className="rounded-lg border border-dashed border-zinc-700 p-12 text-center text-zinc-500">
+          Picking a match…
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">

@@ -16,10 +16,23 @@ feature changes.
 
 ## 1. What the Arena is
 
-A **record-the-video / livestream tool.** You grab a single frame (from a local
-video or an uploaded still), fan it out to many models **at once**, and watch the
-answers stream into side-by-side columns under one shared prompt and one shared
-image. Nothing to copy-paste on camera.
+A **record-the-video / livestream tool.** You fan one input out to many models
+**at once** and watch the answers stream into side-by-side columns under one
+shared prompt. Nothing to copy-paste on camera.
+
+The input UI adapts to the challenge's `type` (three **input modes**):
+
+| Challenge type | Input mode | Section 1 UI |
+|---|---|---|
+| `vision-video` (and retired `vision`) | `video` | "Frame source": load a local video, scrub/frame-step, grab a frame (or fall back to a still) |
+| `vision-image` | `image` | "Image": load a single still image |
+| everything else (`text`, `code`, `image`, …) | `none` | no input section at all — the locked prompt is the whole input |
+
+In `none` mode every frame/image affordance disappears (input section, the
+"Frame" cell in the exact-input panel, the image guard before Run, the
+per-image token overhead in the cost estimate) and the model picker is filtered
+for the challenge type instead of image-input models (`arenaCatalogQuery` in
+`arenaShared.ts`).
 
 Live URL (dev):
 `/benchmarks/<benchmarkSlug>/challenges/<challengeSlug>/arena`
@@ -84,8 +97,11 @@ loss for "what cars are these".
 
 ### Props (from `page.tsx`)
 `benchmarkSlug, challengeId, challengeSlug, challengeTitle, challengeType,
-openingPrompt, versionLabel`. `isVision = challengeType === "vision"` gates the
-"you must grab a frame first" guard.
+openingPrompt, versionLabel`. `challengeType` derives `inputMode`
+(`"video" | "image" | "none"`, see §1) plus the helpers `needsImage`
+(inputMode ≠ none: gates the input section, the exact-input Frame/Image cell,
+the "grab/load one first" guard, image upload/attachment in `runAll`, and the
+per-image cost overhead) and `inputNoun` ("frame"/"image", used in copy).
 
 ### State (top of the component)
 | State | Purpose |
@@ -133,7 +149,7 @@ Two-column grid `lg:grid-cols-[420px_1fr]`:
   - `FrameStepButton` — the ⏮/◀/▶/⏭ frame nudge buttons.
   - `TokenPill` — in/out/reasoning/cached/total token chips.
   - `ResultColumn` — one model's live column. Header (badge + status icon + expand) and body (running/error/`Markdown` answer). Whole answer is a `cursor-zoom-in` button → `onExpand`.
-  - `LargeResultModal` — big, TV-readable single answer over everything. **Frame in the left rail is click-to-enlarge in place** (see §7).
+  - `LargeResultModal` — big, TV-readable single answer over everything. **Input frame is pinned on top of the scroll area (≤40vh, `sticky top-0`)** so it stays in view while the answer scrolls beneath it; click it to enlarge in place (see §7). Prompt-only runs (no `frameUrl`) render just the text.
   - `ImageLightbox` — full-screen single image (≤90vw/90vh, aspect preserved). Used by the "exact input" Frame thumbnail.
 - `ModelBrowserModal` (imported) + inside it `ModelDetail`, `Fact`, `ChipRow`, `priceSummary`.
 
@@ -204,8 +220,14 @@ linked as artifacts. `POST` is guarded by `adminGate()`.
      image*, `max-h-[90vh] max-w-[90vw] object-contain` so aspect ratio is kept.
      Opened by clicking the "exact input" **Frame thumbnail** (`cursor-zoom-in`).
      Esc / backdrop / ✕ closes; locks `body` scroll while open; `z-[60]`.
-- **In-modal frame enlarge (no modal-in-modal).** Inside `LargeResultModal` the
-  left-rail input frame is click-to-enlarge: it toggles `frameZoomed` (local
+- **Pinned frame in `LargeResultModal`.** The input frame sits in a `sticky
+  top-0` band at the top of the modal's scroll area (`max-h-[40vh]`,
+  `object-contain`, solid `bg-zinc-950` so scrolled text doesn't show through) —
+  it stays eyeball-able while the answer scrolls beneath it. Guarded by
+  `frameUrl`, so prompt-only runs show only the answer. It replaced the old
+  left-rail `w-64` thumbnail.
+- **In-modal frame enlarge (no modal-in-modal).** Clicking the pinned input
+  frame enlarges it: it toggles `frameZoomed` (local
   state) which renders an `absolute inset-0` takeover *inside the same modal*
   (Back button + `object-contain` image). It is deliberately **not** a nested
   modal — the answer stays mounted underneath so its scroll position is preserved
@@ -276,6 +298,27 @@ Third pass, same day — sessions, history, setup persistence, cost:
     runs default to **private** until published. See `DEPLOY_DETAILS.md`.
 
 ---
+
+## 8b. Recent changes (2026-07-11)
+
+- **Pinned input frame in `LargeResultModal`.** Reworked the modal body from a
+  side-by-side [frame | text] flex into a vertical scroll area with the frame
+  in a `sticky top-0` band on top (`max-h-[40vh]`) so it stays visible while the
+  answer scrolls under it — better for reading results to camera while keeping
+  the image in shot. Only rendered when the run had an input frame; click still
+  enlarges via `frameZoomed`. See §7.
+- **Challenge-type split + adaptive input modes.** The `vision` challenge type
+  was split into `vision-video` (frame grabbed from a local video + prompt) and
+  `vision-image` (uploaded still + prompt); the one existing `vision` row
+  (car-identification) was migrated to `vision-video` in dev.db (re-run
+  `db:publish-snapshot` to propagate). The arena now renders per input mode
+  (see §1): prompt-only challenges (e.g. reasoning) no longer show any frame
+  UI, never attach an image to runs, and get a type-appropriate model catalog
+  via `arenaCatalogQuery`. Touched alongside: `ChallengeType` in
+  `lib/types.ts`, `modalityFilters` in `ModelPickerModal`, `typeIcons` in
+  `ChallengeList`, the TYPES arrays in the challenge new/edit forms, and the
+  history page's empty-thumbnail copy. Section numbers on the left rail
+  renumber (Models/Run become 1/2) when the input section is hidden.
 
 ## 9. Ideas / natural next steps (not implemented)
 

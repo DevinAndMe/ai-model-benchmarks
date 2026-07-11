@@ -8,7 +8,8 @@ import type { ChallengeType } from "@/lib/types";
 
 const typeIcons: Record<ChallengeType, string> = {
   text: "T",
-  vision: "VIS",
+  "vision-image": "VIS·I",
+  "vision-video": "VIS·V",
   image: "IMG",
   tts: "TTS",
   video: "VID",

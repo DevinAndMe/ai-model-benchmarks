@@ -107,8 +107,8 @@ export default async function ArenaHistoryPage({
           <History className="h-7 w-7 text-blue-400" /> Arena history
         </h1>
         <p className="text-zinc-400 mt-1 text-sm">
-          Every past fan-out for this challenge. Open one to restore its frame and columns in the
-          arena, exactly as they finished.
+          Every past fan-out for this challenge. Open one to restore its columns (and input
+          image, if any) in the arena, exactly as they finished.
         </p>
       </div>
 
@@ -132,7 +132,7 @@ export default async function ArenaHistoryPage({
                 />
               ) : (
                 <div className="flex h-24 w-40 shrink-0 items-center justify-center rounded-md border border-dashed border-zinc-700 text-[11px] text-zinc-600">
-                  no frame
+                  no image
                 </div>
               )}
               <div className="min-w-0 flex-1">

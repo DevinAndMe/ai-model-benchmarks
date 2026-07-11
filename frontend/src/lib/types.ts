@@ -1,9 +1,14 @@
 // Shared types for API responses and component props
 
-// "vision" = image input → text output (e.g. car identification);
+// "vision-image" = uploaded image(s) + text prompt → text (e.g. photo Q&A);
+// "vision-video" = a frame grabbed from a local video + text prompt → text
+//   (e.g. car identification — the Arena's load-video/grab-frame flow);
 // "image" = image *generation*. Keep in sync with TYPES in the challenge
-// new/edit pages and the type switch in ModelPickerModal.
-export type ChallengeType = "text" | "vision" | "image" | "tts" | "video" | "code" | "other";
+// new/edit pages, the type switch in ModelPickerModal / arenaCatalogQuery,
+// and typeIcons in ChallengeList. ("vision" is the retired pre-split value —
+// old rows were migrated to "vision-video".)
+export type ChallengeType =
+  | "text" | "vision-image" | "vision-video" | "image" | "tts" | "video" | "code" | "other";
 export type ScoringMethod = "numeric" | "subjective";
 export type RunStatus = "pending" | "running" | "completed" | "failed";
 export type ArtifactType =

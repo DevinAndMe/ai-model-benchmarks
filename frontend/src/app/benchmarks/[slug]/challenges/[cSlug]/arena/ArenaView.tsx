@@ -20,12 +20,14 @@ import {
   RotateCcw,
   History,
   X,
+  Zap,
 } from "lucide-react";
 import { ModelBadge } from "@/components/ModelBadge";
 import { Markdown } from "@/components/Markdown";
 import { Zoomable } from "@/components/Zoomable";
 import { uploadFileViaMultipart } from "@/lib/uploadMultipart";
 import { ModelBrowserModal } from "./ModelBrowserModal";
+import { arenaCatalogQuery } from "./arenaShared";
 
 // A sensible default lineup (see 20260619_CAR_ID_VISION_MODELS.md): three Western
 // frontier labs + two Chinese challengers. The preset just selects these ids; if
@@ -198,11 +200,25 @@ export function ArenaView({
   // superseded batch can't repopulate cleared columns.
   const batchRef = useRef(0);
 
-  const isVision = challengeType === "vision";
+  // How this challenge's model input is assembled — drives which input UI the
+  // arena shows and whether a run may proceed without an image.
+  //   "video": grab a frame from a local video (car identification etc.)
+  //   "image": upload a single still image
+  //   "none":  prompt-only (reasoning, code, generation, …) — no image UI at all
+  // ("vision" is the retired pre-split type; those rows were video-based.)
+  const inputMode =
+    challengeType === "vision-video" || challengeType === "vision"
+      ? "video"
+      : challengeType === "vision-image"
+        ? "image"
+        : "none";
+  const needsImage = inputMode !== "none";
+  const inputNoun = inputMode === "video" ? "frame" : "image";
 
-  // Load image-input models for the picker (pricing feeds the cost estimate).
+  // Load the models that fit this challenge (pricing feeds the cost estimate):
+  // image-input models for the vision types, text/media generators otherwise.
   useEffect(() => {
-    fetch("/api/admin/models?inputModality=image&outputModality=text&limit=1000")
+    fetch(`/api/admin/models?${arenaCatalogQuery(challengeType)}&limit=1000`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then(
         (
@@ -226,7 +242,7 @@ export function ArenaView({
       .catch(() => {
         /* picker still works by typing ids; preset is preselected */
       });
-  }, []);
+  }, [challengeType]);
 
   // Restore / persist the recording setup (lineup + params) so a fresh session
   // doesn't start from scratch mid-stream. Runs in effects, not initializers,
@@ -457,8 +473,12 @@ export function ArenaView({
       setError("Select at least one model.");
       return;
     }
-    if (isVision && !frameBlobRef.current && !lastImageUrlRef.current) {
-      setError("Grab a frame (or upload an image) first — this is a vision challenge.");
+    if (needsImage && !frameBlobRef.current && !lastImageUrlRef.current) {
+      setError(
+        inputMode === "video"
+          ? "Grab a frame (or upload an image) first — this challenge sends one to every model."
+          : "Load an image first — this challenge sends one to every model."
+      );
       return;
     }
 
@@ -470,9 +490,10 @@ export function ArenaView({
     sessionIdRef.current = newSessionId();
     setResults(new Map(ids.map((id) => [id, { status: "running" }])));
 
-    // Upload the frame once; every model gets the same S3 URL.
+    // Upload the frame once; every model gets the same S3 URL. Prompt-only
+    // challenges never attach an image, even if state somehow holds one.
     let imageUrl: string | undefined;
-    if (frameBlobRef.current) {
+    if (needsImage && frameBlobRef.current) {
       try {
         setUploadingFrame(true);
         const file = new File([frameBlobRef.current], `frame-${Date.now()}.jpg`, {
@@ -491,7 +512,7 @@ export function ArenaView({
       } finally {
         setUploadingFrame(false);
       }
-    } else if (lastImageUrlRef.current) {
+    } else if (needsImage && lastImageUrlRef.current) {
       // Restored session with no locally grabbed frame: the original frame is
       // already on S3 — fan out against the exact same image, no re-upload.
       imageUrl = lastImageUrlRef.current;
@@ -534,7 +555,7 @@ export function ArenaView({
   // ballpark vision-frame overhead) and a full effMaxTokens completion. Real
   // cost is usually far lower — answers rarely hit the cap; this is a ceiling.
   const promptTokensEstimate =
-    Math.ceil(openingPrompt.length / 4) + (isVision ? IMAGE_TOKENS_ESTIMATE : 0);
+    Math.ceil(openingPrompt.length / 4) + (needsImage ? IMAGE_TOKENS_ESTIMATE : 0);
   let costCeiling = 0;
   let unpricedCount = 0;
   for (const id of selected) {
@@ -559,11 +580,21 @@ export function ArenaView({
             ← {challengeTitle}
           </Link>
           <h1 className="text-3xl font-bold mt-1 flex items-center gap-2">
-            <Film className="h-7 w-7 text-blue-400" /> Arena
+            {inputMode === "video" ? (
+              <Film className="h-7 w-7 text-blue-400" />
+            ) : inputMode === "image" ? (
+              <ImageUp className="h-7 w-7 text-blue-400" />
+            ) : (
+              <Zap className="h-7 w-7 text-blue-400" />
+            )}{" "}
+            Arena
           </h1>
           <p className="text-zinc-400 mt-1 text-sm">
-            Grab a frame, fan it out to every selected model at once, watch the answers race in.
-            Same prompt, same image, side by side — nothing to copy-paste on camera.
+            {inputMode === "video"
+              ? "Grab a frame, fan it out to every selected model at once, watch the answers race in. Same prompt, same image, side by side — nothing to copy-paste on camera."
+              : inputMode === "image"
+                ? "Load an image, fan it out to every selected model at once, watch the answers race in. Same prompt, same image, side by side — nothing to copy-paste on camera."
+                : "Fan the locked prompt out to every selected model at once, watch the answers race in. Same prompt, side by side — nothing to copy-paste on camera."}
           </p>
         </div>
         <Link
@@ -599,7 +630,11 @@ export function ArenaView({
       <div className="grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-6">
         {/* ─── Left: controls ─────────────────────────────────────────── */}
         <div className="space-y-4">
-          {/* Frame source */}
+          {/* Input source — only for challenges that send an image with the
+              prompt. Video-based challenges get the full load/scrub/grab UI;
+              image-based ones just load a still. Prompt-only challenges
+              (reasoning, code, …) skip the section entirely. */}
+          {inputMode === "video" && (
           <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
             <h2 className="text-sm font-semibold mb-3">1 · Frame source</h2>
 
@@ -674,14 +709,29 @@ export function ArenaView({
                 The video stays on your machine — only the grabbed frame is uploaded.
               </p>
             )}
-            <canvas ref={canvasRef} className="hidden" />
           </section>
+          )}
+          {inputMode === "image" && (
+          <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+            <h2 className="text-sm font-semibold mb-3">1 · Image</h2>
+            <label className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-700 cursor-pointer">
+              <ImageUp className="h-3.5 w-3.5" /> Load image
+              <input type="file" accept="image/*" className="hidden" onChange={onImageFile} />
+            </label>
+            <p className="text-xs text-zinc-500 mt-3">
+              The image is downscaled in the browser, then sent to every model alongside the
+              locked prompt. Load a new one to start a fresh batch.
+            </p>
+          </section>
+          )}
+          {/* Hidden canvas both image paths draw through (downscale + JPEG). */}
+          {needsImage && <canvas ref={canvasRef} className="hidden" />}
 
           {/* Models */}
           <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-sm font-semibold">
-                2 · Models <span className="text-zinc-500">({selected.size})</span>
+                {needsImage ? 2 : 1} · Models <span className="text-zinc-500">({selected.size})</span>
               </h2>
               <div className="flex gap-2">
                 <button
@@ -725,7 +775,7 @@ export function ArenaView({
               type="text"
               value={modelQuery}
               onChange={(e) => setModelQuery(e.target.value)}
-              placeholder="Filter image-input models…"
+              placeholder={needsImage ? "Filter image-input models…" : "Filter models…"}
               className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none mb-2"
             />
             <div className="max-h-56 overflow-y-auto rounded-md border border-zinc-800 divide-y divide-zinc-800/60">
@@ -755,7 +805,7 @@ export function ArenaView({
 
           {/* Run */}
           <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 space-y-3">
-            <h2 className="text-sm font-semibold">3 · Run</h2>
+            <h2 className="text-sm font-semibold">{needsImage ? 3 : 2} · Run</h2>
             <div className="flex gap-3">
               <label className="flex-1 text-xs text-zinc-400">
                 Max tokens
@@ -849,29 +899,35 @@ export function ArenaView({
               The exact input every model receives{" "}
               <span className="font-mono text-xs text-zinc-500">v{versionLabel}</span>
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className={needsImage ? "grid grid-cols-1 md:grid-cols-2 gap-4" : ""}>
+              {/* Prompt-only challenges have no image cell — the locked prompt
+                  takes the full panel width. */}
+              {needsImage && (
               <div>
-                <div className="text-xs uppercase text-zinc-500 mb-1">Frame</div>
+                <div className="text-xs uppercase text-zinc-500 mb-1">
+                  {inputMode === "video" ? "Frame" : "Image"}
+                </div>
                 {frameUrl ? (
                   <button
                     type="button"
                     onClick={() => setLightboxUrl(frameUrl)}
-                    title="Click to enlarge the frame"
+                    title={`Click to enlarge the ${inputNoun}`}
                     className="block w-full cursor-zoom-in"
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={frameUrl}
-                      alt="Captured frame"
+                      alt={`Input ${inputNoun}`}
                       className="w-full rounded-md border border-zinc-800 transition hover:border-zinc-600"
                     />
                   </button>
                 ) : (
                   <div className="flex aspect-video items-center justify-center rounded-md border border-dashed border-zinc-700 text-xs text-zinc-600">
-                    No frame grabbed yet
+                    No {inputNoun} {inputMode === "video" ? "grabbed" : "loaded"} yet
                   </div>
                 )}
               </div>
+              )}
               <div>
                 <div className="text-xs uppercase text-zinc-500 mb-1">Prompt (locked)</div>
                 <div className="rounded-md border border-zinc-800 bg-zinc-950/50 p-3 text-sm text-zinc-300 max-h-72 overflow-y-auto">
@@ -894,8 +950,8 @@ export function ArenaView({
               {prevBatch ? (
                 <div className="space-y-2 text-sm">
                   <p>
-                    New frame — cleared {prevBatch.count} result
-                    {prevBatch.count === 1 ? "" : "s"} from the previous frame
+                    New {inputNoun} — cleared {prevBatch.count} result
+                    {prevBatch.count === 1 ? "" : "s"} from the previous {inputNoun}
                     {prevBatch.runIds.length > 0 &&
                       " (every finished column was already saved as a run)"}
                     .
@@ -1227,24 +1283,30 @@ function LargeResultModal({
           </button>
         </div>
 
-        <div className="flex min-h-0 flex-1 gap-6 overflow-y-auto p-6">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          {/* Input frame pinned on top (≤40vh): sticks to the top of the scroll
+              area so you and the audience can keep eyeballing the image while
+              the answer scrolls beneath it. Only when the run had an input frame
+              — prompt-only runs render just the text. Click to enlarge full. */}
           {frameUrl && (
-            <button
-              type="button"
-              onClick={() => setFrameZoomed(true)}
-              title="Click to enlarge the frame"
-              className="hidden h-fit shrink-0 cursor-zoom-in lg:block"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={frameUrl}
-                alt="Input frame"
-                className="w-64 rounded-md border border-zinc-800 transition hover:border-zinc-600"
-              />
-            </button>
+            <div className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-950 px-6 py-3">
+              <button
+                type="button"
+                onClick={() => setFrameZoomed(true)}
+                title="Click to enlarge the frame"
+                className="mx-auto block cursor-zoom-in"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={frameUrl}
+                  alt="Input frame"
+                  className="mx-auto max-h-[40vh] w-auto rounded-md border border-zinc-800 object-contain transition hover:border-zinc-600"
+                />
+              </button>
+            </div>
           )}
           {/* Large, high-contrast text so it's legible from across the room. */}
-          <div className="min-w-0 flex-1 text-lg leading-relaxed text-zinc-100 [&_h3]:text-2xl [&_h2]:text-2xl [&_strong]:text-white">
+          <div className="min-w-0 flex-1 px-6 py-6 text-lg leading-relaxed text-zinc-100 [&_h3]:text-2xl [&_h2]:text-2xl [&_strong]:text-white">
             <Markdown>{result.text ?? ""}</Markdown>
           </div>
         </div>

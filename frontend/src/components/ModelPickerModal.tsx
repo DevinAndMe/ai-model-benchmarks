@@ -26,14 +26,19 @@ type Props = {
 
 // Challenge type → OpenRouter modality filters.
 // "image"/"tts"/"video" filter by the OUTPUT the model must produce (generation).
-// "vision" is the inverse: the model must ACCEPT image input and emit text.
+// The vision types are the inverse: the model must ACCEPT image input and emit
+// text — whether the image comes from an upload ("vision-image") or a grabbed
+// video frame ("vision-video") doesn't change the model requirements.
 // "other"/unknown → no filter (show everything).
 function modalityFilters(type: string): { input?: string; output?: string } {
   switch (type) {
     case "image": return { output: "image" };
     case "tts": return { output: "audio" };
     case "video": return { output: "video" };
-    case "vision": return { input: "image", output: "text" };
+    case "vision-image":
+    case "vision-video":
+    case "vision": // retired pre-split value; kept so stale rows still filter sanely
+      return { input: "image", output: "text" };
     case "text":
     case "code":
       return { output: "text" };
