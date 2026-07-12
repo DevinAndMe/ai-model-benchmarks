@@ -137,7 +137,8 @@ export function arenaCatalogQuery(challengeType: string): string {
 // scroll past all of OpenAI's back-catalog (openai/o1 …) before reaching a
 // newer rival like x-ai/grok-4.5. So on top of the rank we sink "stale" models
 // (older than STALE_MODEL_DAYS) below the fresh ones when nothing is typed, and
-// let the user type an age token ("> 200 days") to hard-limit by listing age.
+// let the user type tokens — an age limit ("> 200 days") and/or "chinese" — to
+// narrow the list. Tokens compose ("chinese > 100 days").
 
 // Models older than this many days sink below the fresh ones with no filter
 // typed. ~4 months: old enough to rarely be the pick you'd reach for on camera.
@@ -148,17 +149,42 @@ export const STALE_MODEL_DAYS = 120;
 // Longer alternative first so "days" isn't matched as bare "d" (leaving "ays").
 const AGE_FILTER_RE = />\s*(\d+)\s*(?:days?|d)?\b/i;
 
+// The "chinese" token (whole word, anywhere in the box) narrows to the Chinese
+// labs below — a shortcut for the head-to-head "Western frontier vs Chinese
+// challenger" framing, since these ship under distinct vendor prefixes.
+const CHINESE_FILTER_RE = /\bchinese\b/i;
+const CHINESE_VENDORS = new Set([
+  "deepseek",
+  "qwen",
+  "z-ai",
+  "moonshotai",
+  "minimax",
+  "01-ai",
+]);
+
+function vendorOf(id: string): string {
+  return id.includes("/") ? id.slice(0, id.indexOf("/")) : id;
+}
+
+export function isChineseModel(id: string): boolean {
+  return CHINESE_VENDORS.has(vendorOf(id).toLowerCase());
+}
+
 // A parsed picker filter. `text` is the leftover lowercased free-text query
 // (id / name / …); `maxAgeDays` is set when an age token like "> 200 days" was
 // typed — "show models no older than 200 days" (the '>' reads "newer than N
-// days ago"). Both can coexist ("gpt > 30 days").
-export type PickerFilter = { text: string; maxAgeDays: number | null };
+// days ago"); `chineseOnly` when the "chinese" token was typed. All compose
+// ("chinese gpt > 30 days" is unusual but valid).
+export type PickerFilter = { text: string; maxAgeDays: number | null; chineseOnly: boolean };
 
 export function parsePickerFilter(raw: string): PickerFilter {
-  const m = raw.match(AGE_FILTER_RE);
-  const maxAgeDays = m ? Number(m[1]) : null;
-  const text = (m ? raw.replace(m[0], " ") : raw).trim().toLowerCase();
-  return { text, maxAgeDays };
+  let rest = raw;
+  const ageMatch = rest.match(AGE_FILTER_RE);
+  const maxAgeDays = ageMatch ? Number(ageMatch[1]) : null;
+  if (ageMatch) rest = rest.replace(ageMatch[0], " ");
+  const chineseOnly = CHINESE_FILTER_RE.test(rest);
+  if (chineseOnly) rest = rest.replace(CHINESE_FILTER_RE, " ");
+  return { text: rest.trim().toLowerCase(), maxAgeDays, chineseOnly };
 }
 
 // Age of a model in days from its OpenRouter listing date (ISO string). A bad /
@@ -170,22 +196,25 @@ export function modelAgeDays(openrouterCreatedAt: string, now = Date.now()): num
 }
 
 // Apply a picker filter box to a rank-ordered catalog: optional age hard-limit,
-// optional free-text match, and — only when neither narrows the list — a
-// stable stale-sink so ancient models drop to the bottom without being hidden.
+// optional "chinese" vendor narrowing, optional free-text match, and — unless a
+// text or age filter already narrows things — a stable stale-sink so ancient
+// models drop to the bottom without being hidden. (The "chinese" token still
+// gets the stale-sink: it's a broad category, so floating fresh labs up helps.)
 // Filtering and the partition are stable, so rankCatalog order survives within.
-export function applyPickerFilter<T extends { openrouterCreatedAt: string }>(
+export function applyPickerFilter<T extends { id: string; openrouterCreatedAt: string }>(
   models: T[],
   raw: string,
   matchesText: (model: T, query: string) => boolean,
   now = Date.now()
 ): T[] {
-  const { text, maxAgeDays } = parsePickerFilter(raw);
+  const { text, maxAgeDays, chineseOnly } = parsePickerFilter(raw);
   let list = models;
   if (maxAgeDays != null)
     list = list.filter((m) => modelAgeDays(m.openrouterCreatedAt, now) <= maxAgeDays);
+  if (chineseOnly) list = list.filter((m) => isChineseModel(m.id));
   if (text) list = list.filter((m) => matchesText(m, text));
   if (text || maxAgeDays != null) return list;
-  // Nothing typed: keep rank order but float fresh models above stale ones.
+  // Nothing narrowing typed: keep rank order but float fresh models above stale.
   const fresh: T[] = [];
   const stale: T[] = [];
   for (const m of list)

@@ -110,7 +110,7 @@ export function ModelBrowserModal({
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Search name, id, description… or "> 200 days"`}
+              placeholder={`Search name, id, description… or "chinese", "> 200 days"`}
               className="w-full rounded-md border border-zinc-700 bg-zinc-900 pl-8 pr-3 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none"
             />
           </div>

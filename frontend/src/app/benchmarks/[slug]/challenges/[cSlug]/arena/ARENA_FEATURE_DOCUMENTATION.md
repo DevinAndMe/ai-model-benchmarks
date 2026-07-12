@@ -399,10 +399,16 @@ Third pass, same day — sessions, history, setup persistence, cost:
   (2) an **age token** typed anywhere in the filter box — `> 200 days` (unit
   word optional; `>` reads "newer than N days ago") — hard-limits the list to
   models listed within that many days and can combine with text (`gpt > 30 d`).
+  (3) a **`chinese` token** narrows to the Chinese labs (`deepseek`, `qwen`,
+  `z-ai`, `moonshotai`, `minimax`, `01-ai` vendor prefixes) — a shortcut for the
+  "Western frontier vs Chinese challenger" framing — and composes with the age
+  token (`chinese > 100 days`).
   A typed text or age filter suppresses the stale-sink (you asked for something
-  specific; show it in rank order). Needs `openrouterCreatedAt` on the model —
-  already present in the Browse modal's shape, newly threaded into the inline
-  picker's `PickedModel`. Placeholders hint the syntax (`… e.g. "> 200 days"`).
+  specific; show it in rank order); `chinese` alone keeps it (broad category, so
+  floating fresh labs up still helps). Needs `id` + `openrouterCreatedAt` on the
+  model — both already in the Browse modal's shape, and `openrouterCreatedAt`
+  newly threaded into the inline picker's `PickedModel`. Placeholders hint the
+  syntax (`… e.g. "chinese", "> 200 days"`).
 - **Browse modal follows the challenge type** — `ModelBrowserModal` had the
   vision filter hardcoded from before the challenge-type split; it now takes
   `catalogQuery` (`arenaCatalogQuery(challengeType)`) from `ArenaView`.

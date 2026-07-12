@@ -890,8 +890,8 @@ export function ArenaView({
               onChange={(e) => setModelQuery(e.target.value)}
               placeholder={
                 needsImage
-                  ? `Filter image-input models… e.g. "> 200 days"`
-                  : `Filter models… e.g. "> 200 days"`
+                  ? `Filter image-input models… e.g. "chinese", "> 200 days"`
+                  : `Filter models… e.g. "chinese", "> 200 days"`
               }
               className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none mb-2"
             />
