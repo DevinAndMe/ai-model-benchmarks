@@ -21,24 +21,15 @@ import {
   History,
   X,
   Zap,
+  Star,
+  Save,
 } from "lucide-react";
 import { ModelBadge } from "@/components/ModelBadge";
 import { Markdown } from "@/components/Markdown";
 import { Zoomable } from "@/components/Zoomable";
 import { uploadFileViaMultipart } from "@/lib/uploadMultipart";
 import { ModelBrowserModal } from "./ModelBrowserModal";
-import { arenaCatalogQuery } from "./arenaShared";
-
-// A sensible default lineup (see 20260619_CAR_ID_VISION_MODELS.md): three Western
-// frontier labs + two Chinese challengers. The preset just selects these ids; if
-// one isn't in the synced catalog it's still selectable and runnable.
-const PRESET_LINEUP = [
-  "openai/gpt-5.5",
-  "anthropic/claude-opus-4.8",
-  "google/gemini-3.5-flash",
-  "qwen/qwen3.7-plus",
-  "minimax/minimax-m3",
-];
+import { arenaCatalogQuery, PRESET_LINEUP } from "./arenaShared";
 
 // Cap the long edge of grabbed frames. Vision models tile/cap images anyway, so
 // this trims upload size, latency, and per-image token cost with no real accuracy
@@ -95,6 +86,15 @@ function newSessionId(): string {
 // Rough per-image token overhead a vision model pays for one ≤1536px frame.
 // Providers tile/cap differently; this is deliberately a coarse ballpark.
 const IMAGE_TOKENS_ESTIMATE = 1100;
+
+// Order model ids so the focus model (if set) leads — it owns the first chip
+// and the first result column. Stable no-op when focus is unset or not present.
+function orderWithFocus(ids: string[], focus: string | null): string[] {
+  if (!focus) return ids;
+  const i = ids.indexOf(focus);
+  if (i <= 0) return ids;
+  return [ids[i], ...ids.slice(0, i), ...ids.slice(i + 1)];
+}
 
 type RunStatus = "running" | "done" | "error";
 type Usage = {
@@ -173,6 +173,21 @@ export function ArenaView({
       ? new Set(initialSession.results.map(([id]) => id))
       : new Set(PRESET_LINEUP)
   );
+  // What the "Preset lineup" button restores. Starts from the hardcoded
+  // fallback; overridden by the user-saved preset (data/arena-preset.json via
+  // /api/admin/arena-preset) once loaded. "Save" persists the current
+  // selection there.
+  const [preset, setPreset] = useState<string[]>(PRESET_LINEUP);
+  const [presetSaved, setPresetSaved] = useState(false);
+  // "Focus mode": one selected model singled out as the video's protagonist —
+  // always the first chip/column, highlighted with a star. Null = plain arena.
+  const [focusModel, setFocusModel] = useState<string | null>(null);
+  // Focus is only meaningful while its model is in the lineup. Deselecting it
+  // anywhere (chip ×, checkbox, browser modal, Clear, Preset) drops back to
+  // plain arena mode.
+  useEffect(() => {
+    if (focusModel && !selected.has(focusModel)) setFocusModel(null);
+  }, [selected, focusModel]);
 
   const [maxTokens, setMaxTokens] = useState(8000);
   const [temperature, setTemperature] = useState(0.3);
@@ -244,6 +259,42 @@ export function ArenaView({
       });
   }, [challengeType]);
 
+  // Load the user-saved preset (if any). On failure the hardcoded fallback
+  // stays in place — the button still works, it just restores the defaults.
+  useEffect(() => {
+    fetch("/api/admin/arena-preset")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { lineup?: string[] | null } | null) => {
+        if (data && Array.isArray(data.lineup) && data.lineup.length > 0) {
+          setPreset(data.lineup);
+        }
+      })
+      .catch(() => {
+        /* no saved preset — keep the fallback */
+      });
+  }, []);
+
+  // "Save": the current selection becomes the preset lineup, persisted on
+  // disk so it survives reloads and other browsers (dev-only app).
+  async function savePresetLineup() {
+    const lineup = Array.from(selected);
+    try {
+      const res = await fetch("/api/admin/arena-preset", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lineup }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setPreset(lineup);
+      setPresetSaved(true);
+      setTimeout(() => setPresetSaved(false), 2000);
+    } catch (err) {
+      setError(
+        `Couldn't save the preset lineup: ${err instanceof Error ? err.message : "unknown error"}`
+      );
+    }
+  }
+
   // Restore / persist the recording setup (lineup + params) so a fresh session
   // doesn't start from scratch mid-stream. Runs in effects, not initializers,
   // because localStorage doesn't exist during server render / hydration.
@@ -258,6 +309,7 @@ export function ArenaView({
           maxTokens?: number;
           temperature?: number;
           fps?: number;
+          focusModel?: string | null;
         };
         // A restored session dictates the lineup; storage fills it otherwise.
         if (!initialSession && Array.isArray(saved.selected) && saved.selected.length > 0) {
@@ -266,6 +318,9 @@ export function ArenaView({
         if (typeof saved.maxTokens === "number") setMaxTokens(saved.maxTokens);
         if (typeof saved.temperature === "number") setTemperature(saved.temperature);
         if (typeof saved.fps === "number") setFps(saved.fps);
+        // The lineup-invariant effect clears this if the model isn't selected
+        // (e.g. a restored session whose lineup doesn't include it).
+        if (typeof saved.focusModel === "string") setFocusModel(saved.focusModel);
       }
     } catch {
       /* corrupt or blocked localStorage — start from defaults */
@@ -278,12 +333,12 @@ export function ArenaView({
     try {
       localStorage.setItem(
         setupKey,
-        JSON.stringify({ selected: Array.from(selected), maxTokens, temperature, fps })
+        JSON.stringify({ selected: Array.from(selected), maxTokens, temperature, fps, focusModel })
       );
     } catch {
       /* storage full/blocked — non-fatal */
     }
-  }, [setupKey, selected, maxTokens, temperature, fps]);
+  }, [setupKey, selected, maxTokens, temperature, fps, focusModel]);
 
   // ─── Frame capture ───────────────────────────────────────────────────────
 
@@ -468,7 +523,8 @@ export function ArenaView({
 
   async function runAll() {
     setError(null);
-    const ids = Array.from(selected);
+    // Focus model first, so its placeholder column leads from the start.
+    const ids = orderWithFocus(Array.from(selected), focusModel);
     if (ids.length === 0) {
       setError("Select at least one model.");
       return;
@@ -544,7 +600,9 @@ export function ArenaView({
 
   const anyDone = Array.from(results.values()).some((r) => r.status === "done");
   const failedCount = Array.from(results.values()).filter((r) => r.status === "error").length;
-  const resultIds = Array.from(results.keys());
+  // Sorted at display time (not just at fan-out) so toggling focus reorders
+  // columns that are already on screen.
+  const resultIds = orderWithFocus(Array.from(results.keys()), focusModel);
   // Run ids of the finished columns — used to deep-link exactly this fan-out
   // into the compare gallery (instead of every run ever recorded here).
   const doneRunIds = Array.from(results.values())
@@ -727,9 +785,13 @@ export function ArenaView({
           {/* Hidden canvas both image paths draw through (downscale + JPEG). */}
           {needsImage && <canvas ref={canvasRef} className="hidden" />}
 
-          {/* Models */}
+          {/* Models. Zoomable so the lineup (and picking models on camera) can
+              be blown up for viewers — same affordance as the exact-input
+              panel. The header row keeps pr-8 clear so the hover zoom button
+              in the panel corner doesn't cover "Clear". */}
+          <Zoomable label="Models">
           <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
-            <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center justify-between mb-3 pr-8">
               <h2 className="text-sm font-semibold">
                 {needsImage ? 2 : 1} · Models <span className="text-zinc-500">({selected.size})</span>
               </h2>
@@ -741,10 +803,27 @@ export function ArenaView({
                   <Maximize2 className="h-3 w-3" /> Browse
                 </button>
                 <button
-                  onClick={() => setSelected(new Set(PRESET_LINEUP))}
+                  onClick={() => setSelected(new Set(preset))}
+                  title="Restore the saved preset lineup"
                   className="rounded border border-zinc-700 px-2 py-0.5 text-xs text-zinc-300 hover:bg-zinc-800"
                 >
                   Preset lineup
+                </button>
+                <button
+                  onClick={savePresetLineup}
+                  disabled={selected.size === 0}
+                  title="Make the current selection the new preset lineup (saved to data/arena-preset.json)"
+                  className="inline-flex items-center gap-1 rounded border border-zinc-700 px-2 py-0.5 text-xs text-zinc-300 hover:bg-zinc-800 disabled:opacity-40 disabled:hover:bg-transparent"
+                >
+                  {presetSaved ? (
+                    <>
+                      <CheckCircle2 className="h-3 w-3 text-emerald-400" /> Saved
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-3 w-3" /> Save
+                    </>
+                  )}
                 </button>
                 <button
                   onClick={() => setSelected(new Set())}
@@ -755,19 +834,49 @@ export function ArenaView({
               </div>
             </div>
 
-            {/* Selected chips */}
+            {/* Selected chips. The star sets/unsets the focus model (video
+                protagonist — first column, highlighted); the id part removes.
+                Focus is a star toggle rather than double-click because the
+                pill's single click already removes it — the first click of a
+                double-click would delete the pill before dblclick fires. */}
             {selected.size > 0 && (
               <div className="flex flex-wrap gap-1.5 mb-3">
-                {Array.from(selected).map((id) => (
-                  <button
-                    key={id}
-                    onClick={() => toggleModel(id)}
-                    className="inline-flex items-center gap-1 rounded-full border border-blue-500/40 bg-blue-500/10 px-2 py-0.5 text-[11px] font-mono text-blue-200 hover:border-red-500/40 hover:bg-red-500/10"
-                    title="Click to remove"
-                  >
-                    {id} ×
-                  </button>
-                ))}
+                {orderWithFocus(Array.from(selected), focusModel).map((id) => {
+                  const isFocus = id === focusModel;
+                  return (
+                    <span
+                      key={id}
+                      className={`inline-flex items-center rounded-full border text-[11px] font-mono ${
+                        isFocus
+                          ? "border-amber-400/60 bg-amber-400/10 text-amber-200"
+                          : "border-blue-500/40 bg-blue-500/10 text-blue-200"
+                      }`}
+                    >
+                      <button
+                        onClick={() => setFocusModel(isFocus ? null : id)}
+                        title={
+                          isFocus
+                            ? "Unset focus — back to plain arena mode"
+                            : "Focus this model — first column, highlighted (the video's protagonist)"
+                        }
+                        className={`py-0.5 pl-2 pr-1 ${
+                          isFocus
+                            ? "text-amber-300 hover:text-amber-100"
+                            : "text-zinc-500 hover:text-amber-300"
+                        }`}
+                      >
+                        <Star className={`h-3 w-3 ${isFocus ? "fill-current" : ""}`} />
+                      </button>
+                      <button
+                        onClick={() => toggleModel(id)}
+                        title="Click to remove"
+                        className="py-0.5 pl-0.5 pr-2 hover:text-red-300"
+                      >
+                        {id} ×
+                      </button>
+                    </span>
+                  );
+                })}
               </div>
             )}
 
@@ -802,6 +911,7 @@ export function ArenaView({
               ))}
             </div>
           </section>
+          </Zoomable>
 
           {/* Run */}
           <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 space-y-3">
@@ -981,6 +1091,8 @@ export function ArenaView({
                   key={id}
                   model={id}
                   result={results.get(id)!}
+                  isFocus={id === focusModel}
+                  onToggleFocus={() => setFocusModel((prev) => (prev === id ? null : id))}
                   runHref={
                     results.get(id)!.runId
                       ? `/benchmarks/${benchmarkSlug}/runs/${results.get(id)!.runId}`
@@ -997,16 +1109,18 @@ export function ArenaView({
       <ModelBrowserModal
         open={browserOpen}
         onClose={() => setBrowserOpen(false)}
+        catalogQuery={arenaCatalogQuery(challengeType)}
         selected={selected}
         onToggle={toggleModel}
         onSetSelected={(ids) => setSelected(new Set(ids))}
-        presetLineup={PRESET_LINEUP}
+        presetLineup={preset}
       />
 
       {largeResult && results.get(largeResult) && (
         <LargeResultModal
           model={largeResult}
           result={results.get(largeResult)!}
+          isFocus={largeResult === focusModel}
           frameUrl={frameUrl}
           onClose={() => setLargeResult(null)}
         />
@@ -1102,20 +1216,45 @@ function TokenPill({
 function ResultColumn({
   model,
   result,
+  isFocus,
+  onToggleFocus,
   runHref,
   onExpand,
 }: {
   model: string;
   result: RunResult;
+  isFocus: boolean;
+  onToggleFocus: () => void;
   runHref?: string;
   onExpand: () => void;
 }) {
   const canExpand = result.status === "done";
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 overflow-hidden flex flex-col">
-      <div className="border-b border-zinc-800 bg-zinc-900 p-3">
+    <div
+      className={`rounded-lg border bg-zinc-900/50 overflow-hidden flex flex-col ${
+        isFocus ? "border-amber-400/60 ring-1 ring-amber-400/25" : "border-zinc-800"
+      }`}
+    >
+      {/* Double-click the header to focus/unfocus this model (chip star does
+          the same). Clicks that land on the header's buttons/links are ignored
+          so double-clicking "expand" or "saved ✓" doesn't also toggle focus. */}
+      <div
+        className="border-b border-zinc-800 bg-zinc-900 p-3"
+        title="Double-click to focus/unfocus this model"
+        onDoubleClick={(e) => {
+          if ((e.target as HTMLElement).closest("button, a")) return;
+          onToggleFocus();
+        }}
+      >
         <div className="flex items-center justify-between gap-2 mb-1">
-          <ModelBadge model={model} />
+          <div className="flex min-w-0 items-center gap-2">
+            <ModelBadge model={model} />
+            {isFocus && (
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-400/40 bg-amber-400/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
+                <Star className="h-3 w-3 fill-current" /> focus
+              </span>
+            )}
+          </div>
           <div className="flex items-center gap-1.5">
             {result.status === "running" && (
               <Loader2 className="h-4 w-4 animate-spin text-zinc-500" />
@@ -1219,11 +1358,13 @@ function ResultColumn({
 function LargeResultModal({
   model,
   result,
+  isFocus,
   frameUrl,
   onClose,
 }: {
   model: string;
   result: RunResult;
+  isFocus: boolean;
   frameUrl: string | null;
   onClose: () => void;
 }) {
@@ -1259,6 +1400,11 @@ function LargeResultModal({
             <div className="origin-left" style={{ zoom: 1.25 }}>
               <ModelBadge model={model} />
             </div>
+            {isFocus && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-xs font-medium text-amber-300">
+                <Star className="h-3.5 w-3.5 fill-current" /> focus
+              </span>
+            )}
             <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-sm text-zinc-400">
               {result.durationMs != null && <span>{(result.durationMs / 1000).toFixed(1)}s</span>}
               {typeof result.costUsd === "number" && (

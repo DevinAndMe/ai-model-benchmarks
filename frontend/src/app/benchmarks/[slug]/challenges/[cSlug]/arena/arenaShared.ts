@@ -1,13 +1,14 @@
 // Shared types, constants and pure helpers for the Arena.
 // See ARENA_FEATURE_DOCUMENTATION.md (this folder) before changing anything.
 
-// A sensible default lineup for VISION challenges (see
-// 20260619_CAR_ID_VISION_MODELS.md): three Western frontier labs + two Chinese
-// challengers. The preset just selects these ids; if one isn't in the synced
-// catalog it's still selectable and runnable. Non-vision challenges start with
-// an empty lineup (localStorage restores the last one used).
+// Fallback preset lineup (see 20260619_CAR_ID_VISION_MODELS.md): three Western
+// frontier labs + two Chinese challengers. Only used until a preset has been
+// saved from the Arena UI ("Save" next to "Preset lineup"), which persists to
+// data/arena-preset.json via /api/admin/arena-preset — that file wins once it
+// exists. The preset just selects these ids; if one isn't in the synced catalog
+// it's still selectable and runnable.
 export const PRESET_LINEUP = [
-  "openai/gpt-5.5",
+  "openai/gpt-5.6-terra",
   "anthropic/claude-opus-4.8",
   "google/gemini-3.5-flash",
   "qwen/qwen3.7-plus",

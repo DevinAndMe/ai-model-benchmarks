@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { isAdminMode } from "@/lib/adminMode";
-import { serializeModel } from "@/lib/models";
+import { serializeModel, rankCatalog } from "@/lib/models";
 import { readJson, badRequest } from "@/lib/apiErrors";
 
 export const dynamic = "force-dynamic";
@@ -42,11 +42,15 @@ export async function GET(req: NextRequest) {
           }
         : {}),
     },
+    // Coarse DB order (newest-listed first) only decides what survives `take`;
+    // the response order comes from rankCatalog below.
     orderBy: [{ openrouterCreatedAt: "desc" }, { name: "asc" }],
     take: limit,
   });
 
-  return NextResponse.json(rows.map(serializeModel));
+  // Picker-friendly order: latest generation per vendor first, router aliases
+  // last — every model picker inherits this. See rankCatalog in lib/models.ts.
+  return NextResponse.json(rankCatalog(rows).map(serializeModel));
 }
 
 // POST /api/admin/models — manual entry (for models not on OpenRouter)

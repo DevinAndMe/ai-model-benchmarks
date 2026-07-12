@@ -22,6 +22,7 @@ type Model = {
 export function ModelBrowserModal({
   open,
   onClose,
+  catalogQuery,
   selected,
   onToggle,
   onSetSelected,
@@ -29,6 +30,8 @@ export function ModelBrowserModal({
 }: {
   open: boolean;
   onClose: () => void;
+  /** Modality filter query string for this challenge type (arenaCatalogQuery). */
+  catalogQuery: string;
   selected: Set<string>;
   onToggle: (id: string) => void;
   onSetSelected: (ids: string[]) => void;
@@ -43,12 +46,14 @@ export function ModelBrowserModal({
   useEffect(() => {
     if (!open) return;
     setLoading(true);
-    fetch("/api/admin/models?inputModality=image&outputModality=text&limit=1000")
+    // Same challenge-type-appropriate catalog as the inline picker (the filter
+    // used to be hardcoded to vision models from before the challenge-type split).
+    fetch(`/api/admin/models?${catalogQuery}&limit=1000`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((data: Model[]) => setModels(data))
       .catch(() => setModels([]))
       .finally(() => setLoading(false));
-  }, [open]);
+  }, [open, catalogQuery]);
 
   useEffect(() => {
     if (!open) return;
@@ -81,8 +86,10 @@ export function ModelBrowserModal({
   if (!open) return null;
 
   return (
+    // z-[110]: must sit above the Zoomable overlay (z-[100]) — "Browse" is
+    // clickable from inside the enlarged Models panel.
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+      className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-4"
       onClick={onClose}
     >
       <div

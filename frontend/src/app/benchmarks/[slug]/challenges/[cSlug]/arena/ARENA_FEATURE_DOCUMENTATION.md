@@ -51,7 +51,7 @@ view-only; running benchmarks is a dev-mode/admin activity.
 | `page.tsx` | Server component. Admin-gates (`isAdminMode()` → `notFound()`), loads the challenge from Prisma, passes plain props to `ArenaView`. Also handles **session restore**: `?session=<arenaSessionId>` reloads that fan-out's runs (deduped per model, retries win), maps them to `RunResult`s, finds the input-frame artifact's S3 URL, and passes it all as `initialSession`. `export const dynamic = "force-dynamic"`. |
 | `ArenaView.tsx` | **The whole client UI.** All state, frame capture, fan-out, and every sub-component (result columns, modals, lightbox) live here in one `"use client"` file. Exports the `RunResult` / `RestoredSession` types `page.tsx` builds props with. |
 | `history/page.tsx` | **Arena history.** Server component listing past fan-outs for this challenge (grouped by `Run.arenaSessionId`, newest first: frame thumbnail, date, model badges, finished/failed + public counts, snippet). Each card links back to `arena?session=<id>`. Admin-gated like the arena. |
-| `ModelBrowserModal.tsx` | The large "Browse" model picker (list + detail pane) opened from the Models section. Self-contained; talks to `/api/admin/models`. |
+| `ModelBrowserModal.tsx` | The large "Browse" model picker (list + detail pane) opened from the Models section. Talks to `/api/admin/models` using the `catalogQuery` prop (`arenaCatalogQuery(challengeType)` from `ArenaView`), so it offers the same challenge-type-appropriate catalog as the inline list. Backdrop is `z-[110]` — above the `Zoomable` overlay (`z-[100]`) so Browse works from inside the enlarged Models panel. |
 | `ARENA_FEATURE_DOCUMENTATION.md` | This file. |
 
 Shared components/libs the Arena leans on (elsewhere in the tree):
@@ -64,8 +64,19 @@ Shared components/libs the Arena leans on (elsewhere in the tree):
 APIs it calls:
 
 - `POST /api/runs` — run one challenge against one model (see §5).
-- `GET  /api/admin/models?inputModality=image&outputModality=text&limit=1000` — populate the model pickers.
+- `GET  /api/admin/models?<arenaCatalogQuery(challengeType)>&limit=1000` — populate
+  the model pickers (inline list and Browse modal). The response comes back in
+  **picker rank order** (`rankCatalog` in `lib/models.ts`): router aliases
+  (`~vendor/…-latest`, group "Router") always last, vendors as blocks (most
+  recently active first), latest parsed version number first within a vendor —
+  so e.g. `gemini-3.5-flash` tops a "gemini" filter even though older 3.1
+  variants were *listed* on OpenRouter more recently.
 - `POST /api/uploads/{start,part,complete}` — via `uploadFileViaMultipart`, to push the grabbed frame to S3.
+- `GET/PUT /api/admin/arena-preset` — the user-saved "Preset lineup"
+  (`{ lineup: string[] | null }`). Backed by a plain gitignored JSON file
+  (`frontend/data/arena-preset.json`) — fine because the app only runs locally
+  in dev mode. No file → `GET` returns `lineup: null` and the client keeps the
+  hardcoded `PRESET_LINEUP` fallback from `arenaShared.ts`.
 
 ---
 
@@ -110,6 +121,8 @@ per-image cost overhead) and `inputNoun` ("frame"/"image", used in copy).
 | `frameBlobRef` | the actual JPEG Blob that gets uploaded. |
 | `lastImageUrlRef` | S3 URL of the last fanned-out frame, so "Retry failed" reuses it. |
 | `models` / `selected` / `modelQuery` | model catalog, the chosen lineup (`Set<string>`), and the inline filter box. Seeded with `PRESET_LINEUP`. |
+| `preset` / `presetSaved` | what the "Preset lineup" button restores. Starts as the hardcoded `PRESET_LINEUP` fallback, replaced on mount by the user-saved preset from `GET /api/admin/arena-preset` (if any). "Save" (`savePresetLineup`) PUTs the current `selected` there and flashes `presetSaved` ("Saved ✓") for 2s. Also passed to `ModelBrowserModal` as `presetLineup`. |
+| `focusModel` | id of the model singled out as the video's protagonist, or `null` for plain arena mode. Drives ordering + amber highlight (see "Focus mode" below). |
 | `maxTokens` / `temperature` | run params (default 8000 / 0.3). |
 | `results` | `Map<modelId, RunResult>` — the live per-column state (`running`/`done`/`error`). |
 | `running` / `uploadingFrame` / `error` | run lifecycle + the top error banner. |
@@ -121,7 +134,7 @@ per-image cost overhead) and `inputNoun` ("frame"/"image", used in copy).
 | `batchRef` | (ref) monotonic fan-out token. `runOne` drops its patch if the token moved on (new frame / new fan-out), so late responses can't repaint cleared columns. |
 | `sessionIdRef` | (ref) the current `Run.arenaSessionId`. Regenerated (`newSessionId()`) on every `runAll`; `retryFailed` keeps it so retries join the batch they repair; initialized from `initialSession.id` on restore. |
 | `restoredNotice` | shows the "Restored session from …" banner; cleared by `runAll` / a new frame. |
-| `setupKey` effects | persist `{selected, maxTokens, temperature, fps}` to `localStorage` (`arena-setup:<challengeSlug>`) and restore them on mount (lineup restore is skipped when a session is being restored — the session dictates the lineup). |
+| `setupKey` effects | persist `{selected, maxTokens, temperature, fps, focusModel}` to `localStorage` (`arena-setup:<challengeSlug>`) and restore them on mount (lineup restore is skipped when a session is being restored — the session dictates the lineup). |
 
 ### Session restore (`initialSession` prop)
 When set: `results`/`frameUrl`/`selected`/`sessionIdRef` initialize from it, and
@@ -130,6 +143,32 @@ same frame without re-uploading** (`runAll` falls back to `lastImageUrlRef`
 when there's no locally grabbed blob). Restored error columns can "Retry
 failed" the same way. Reasoning/cached token counts aren't persisted per turn,
 so restored usage pills show plain in/out/total.
+
+### Focus mode (single-model spotlight)
+For videos themed "model X vs the field": one selected model can be promoted to
+**focus model** (`focusModel` state). While set:
+
+- It is **always the first chip and the first result column** —
+  `orderWithFocus(ids, focus)` (module-level helper) is applied to the chip
+  row, to the fan-out order in `runAll` (so its placeholder column leads from
+  the start), and to `resultIds` **at display time**, so toggling focus
+  reorders columns that are already on screen (works on restored sessions too).
+- Its column gets an **amber border + ring** and a ⭐ **"focus" chip** next to
+  the model badge; `LargeResultModal` shows the same chip in its header. Amber
+  ⭐ = focus, not a warning (cf. §7 palette).
+- **Set/unset:** the ⭐ star button on each selected-model chip (dim on normal
+  chips, filled amber on the focused one), or **double-click a result column's
+  header**. Setting focus on another model just moves the spotlight; unsetting
+  returns to plain arena mode. *Deliberately not double-click on the chip
+  itself:* the chip's single click removes the model, so the first click of a
+  double-click would delete the pill before `dblclick` could fire.
+- **Invariant:** focus must be one of `selected`. An effect clears `focusModel`
+  whenever its model leaves the lineup (chip ×, checkbox, browser modal,
+  Clear, Preset, session restore with a different lineup).
+- Persisted in the `setupKey` localStorage blob, so the spotlight survives a
+  reload mid-recording.
+- Purely a client-side view concern — nothing about focus is sent to
+  `/api/runs` or stored on the `Run`.
 
 ### Cost estimate
 Under the Run button: worst-case ceiling per fan-out = for each selected model,
@@ -141,14 +180,14 @@ against cleared number inputs, where `Number("") === 0`).
 
 ### Layout
 Two-column grid `lg:grid-cols-[420px_1fr]`:
-- **Left (controls):** `1 · Frame source` (video/image, frame-step, grab/random) → `2 · Models` (chips + inline filter + Browse/Preset/Clear) → `3 · Run` (max tokens, temperature, Run, Retry failed, "open in compare").
+- **Left (controls):** `1 · Frame source` (video/image, frame-step, grab/random) → `2 · Models` (chips + inline filter + Browse/Preset/Clear; wrapped in `Zoomable` so the lineup and on-camera model picking can be enlarged for viewers) → `3 · Run` (max tokens, temperature, Run, Retry failed, "open in compare").
 - **Right (output):** the `<Zoomable>` "exact input every model receives" panel (Frame | locked Prompt), then the result columns grid (`repeat(min(N,3), 1fr)`).
 
 ### Component tree (all defined in `ArenaView.tsx`)
 - `ArenaView` (default export)
   - `FrameStepButton` — the ⏮/◀/▶/⏭ frame nudge buttons.
   - `TokenPill` — in/out/reasoning/cached/total token chips.
-  - `ResultColumn` — one model's live column. Header (badge + status icon + expand) and body (running/error/`Markdown` answer). Whole answer is a `cursor-zoom-in` button → `onExpand`.
+  - `ResultColumn` — one model's live column. Header (badge + optional ⭐ focus chip + status icon + expand) and body (running/error/`Markdown` answer). Whole answer is a `cursor-zoom-in` button → `onExpand`. Double-clicking the header toggles focus mode for this model (clicks landing on the header's buttons/links are ignored). Focused column: amber border + ring.
   - `LargeResultModal` — big, TV-readable single answer over everything. **Input frame is pinned on top of the scroll area (≤40vh, `sticky top-0`)** so it stays in view while the answer scrolls beneath it; click it to enlarge in place (see §7). Prompt-only runs (no `frameUrl`) render just the text.
   - `ImageLightbox` — full-screen single image (≤90vw/90vh, aspect preserved). Used by the "exact input" Frame thumbnail.
 - `ModelBrowserModal` (imported) + inside it `ModelDetail`, `Fact`, `ChipRow`, `priceSummary`.
@@ -160,9 +199,15 @@ Two-column grid `lg:grid-cols-[420px_1fr]`:
 - `retryFailed()` — re-runs only the `error` columns, reusing `lastImageUrlRef` (no re-upload). Handy when a free endpoint 429s mid-recording.
 - `friendlyError(status, details)` — maps upstream HTTP status → stream-friendly copy (429 overloaded, 404 no endpoints, 402 out of credits, 401/403 auth, 408/504 timeout, ≥500 transient).
 
-### `PRESET_LINEUP`
-Default 5-model lineup (3 Western frontier + 2 Chinese challengers). Ids are just
-selected; an id not in the synced catalog is still selectable/runnable. See
+### `PRESET_LINEUP` and the saved preset
+`PRESET_LINEUP` (in `arenaShared.ts`, single source — `ArenaView` imports it) is
+only the **fallback** 5-model lineup (3 Western frontier + 2 Chinese
+challengers). The preset the buttons actually restore is the `preset` state:
+user-editable via the **Save** button next to "Preset lineup", persisted to the
+gitignored `frontend/data/arena-preset.json` through `/api/admin/arena-preset`
+(filesystem is fine — dev-only app). So a stale id in `PRESET_LINEUP` only
+matters on a fresh checkout before anyone hits Save. Ids are just selected; an
+id not in the synced catalog is still selectable/runnable. See
 `20260619_CAR_ID_VISION_MODELS.md` (referenced in code).
 
 ---
@@ -206,6 +251,8 @@ linked as artifacts. `POST` is guarded by `adminGate()`.
 - **Dark, zinc-based Tailwind palette.** Borders `border-zinc-800`, panels
   `bg-zinc-900/50`, blue accents for primary actions, emerald for cost/success,
   amber for warnings/truncation, red for errors. Match this when adding UI.
+  One nuance: amber paired with a ⭐ star icon means **focus model** (§4
+  "Focus mode"), not a warning — the icon carries the semantics.
 - **`zoom`, not `scale`, when a scaled element sits next to other content.**
   CSS `transform: scale()` does **not** reserve layout width, so a scaled element
   visually overflows onto its neighbor. `Zoomable` and the `LargeResultModal`
@@ -215,7 +262,12 @@ linked as artifacts. `POST` is guarded by `adminGate()`.
 - **Two distinct "enlarge" affordances — don't confuse them:**
   1. **`Zoomable`** (shared component): a corner Maximize button pops the *same
      panel* up over everything, scaled to fill the screen via CSS `zoom`. Used on
-     the "exact input" panel. Esc / backdrop / ✕ closes.
+     the "exact input" panel and the **Models panel** (whose header row keeps
+     `pr-8` clear so the corner button doesn't cover "Clear"; interactions —
+     checkboxes, chips, filter box, Browse — keep working inside the enlarged
+     copy because state lives in `ArenaView` and the overlay renders the same
+     React elements). Esc / backdrop / ✕ closes. Anything that must open *over*
+     a zoomed panel needs `z > 100` (see `ModelBrowserModal`, `z-[110]`).
   2. **`ImageLightbox`** (local to `ArenaView`): full-screen view of a *single
      image*, `max-h-[90vh] max-w-[90vw] object-contain` so aspect ratio is kept.
      Opened by clicking the "exact input" **Frame thumbnail** (`cursor-zoom-in`).
@@ -319,6 +371,40 @@ Third pass, same day — sessions, history, setup persistence, cost:
   `ChallengeList`, the TYPES arrays in the challenge new/edit forms, and the
   history page's empty-thumbnail copy. Section numbers on the left rail
   renumber (Models/Run become 1/2) when the input section is hidden.
+
+## 8c. Recent changes (2026-07-12)
+
+- **Focus mode** — single out one model as the video's protagonist ("model X
+  vs the field" recordings): ⭐ star toggle on each selected-model chip, or
+  double-click a result column header. The focus model is always the first
+  chip/column, gets an amber border/ring + ⭐ "focus" chip (also in
+  `LargeResultModal`'s header), reorders live even for results already on
+  screen, and persists via the `setupKey` localStorage blob. Cleared
+  automatically when the model leaves the lineup. Client-side only — runs and
+  the API are untouched. See §4 "Focus mode".
+- **Picker ranking** — `GET /api/admin/models` now returns `rankCatalog` order
+  (see `lib/models.ts` and §2) instead of raw listing date: latest generation
+  per vendor first, `~…-latest` Router aliases last. Fixes "old 3.1 variant
+  listed last week outranks gemini-3.5-flash" in every picker at once (inline
+  list, Browse modal, shared `ModelPickerModal`). Aliases are demoted rather
+  than hidden: they obscure on camera which model actually answered, but stay
+  reachable for off-camera smoke tests (runs record `resolvedModel` anyway).
+- **Browse modal follows the challenge type** — `ModelBrowserModal` had the
+  vision filter hardcoded from before the challenge-type split; it now takes
+  `catalogQuery` (`arenaCatalogQuery(challengeType)`) from `ArenaView`.
+- **Models panel is `Zoomable`** — hover the panel, click the corner Maximize
+  button to blow up the lineup/picking UI for viewers. Picking keeps working
+  while enlarged; `ModelBrowserModal` z-index raised to `z-[110]` so Browse
+  opens above the overlay. See §7.
+- **Editable preset lineup.** New **Save** button (Browse | Preset lineup |
+  Save | Clear) makes the current selection the new preset, persisted to
+  `data/arena-preset.json` via the new `GET/PUT /api/admin/arena-preset` route
+  (file on disk, not localStorage — dev-only app, and it survives
+  browser/profile switches). `preset` state loads from it on mount; the
+  hardcoded `PRESET_LINEUP` is now just the fresh-checkout fallback, was
+  de-duplicated to live only in `arenaShared.ts`, and had stale
+  `openai/gpt-5.5` swapped for `openai/gpt-5.6-terra` (GPT-5.6 series landed
+  2026-07-09; Terra = balanced tier).
 
 ## 9. Ideas / natural next steps (not implemented)
 

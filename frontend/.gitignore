@@ -51,4 +51,7 @@ dev.db-journal
 prisma/dev.db
 prisma/dev.db-journal
 
+# local dev preferences (Arena "Save preset" — see /api/admin/arena-preset)
+/data/arena-preset.json
+
 **/node_modules/**
