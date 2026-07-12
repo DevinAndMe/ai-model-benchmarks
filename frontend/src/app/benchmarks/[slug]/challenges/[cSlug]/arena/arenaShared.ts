@@ -130,6 +130,69 @@ export function arenaCatalogQuery(challengeType: string): string {
   }
 }
 
+// ─── Picker filtering (inline list + Browse modal) ──────────────────────────
+//
+// The API already returns rankCatalog order (newest generation per active
+// vendor first, aliases last). But a busy vendor's block runs deep — you can
+// scroll past all of OpenAI's back-catalog (openai/o1 …) before reaching a
+// newer rival like x-ai/grok-4.5. So on top of the rank we sink "stale" models
+// (older than STALE_MODEL_DAYS) below the fresh ones when nothing is typed, and
+// let the user type an age token ("> 200 days") to hard-limit by listing age.
+
+// Models older than this many days sink below the fresh ones with no filter
+// typed. ~4 months: old enough to rarely be the pick you'd reach for on camera.
+// Nothing is hidden — stale models just move down, and a typed age filter wins.
+export const STALE_MODEL_DAYS = 120;
+
+// Leading '>' marks an age constraint anywhere in the box; unit word optional.
+// Longer alternative first so "days" isn't matched as bare "d" (leaving "ays").
+const AGE_FILTER_RE = />\s*(\d+)\s*(?:days?|d)?\b/i;
+
+// A parsed picker filter. `text` is the leftover lowercased free-text query
+// (id / name / …); `maxAgeDays` is set when an age token like "> 200 days" was
+// typed — "show models no older than 200 days" (the '>' reads "newer than N
+// days ago"). Both can coexist ("gpt > 30 days").
+export type PickerFilter = { text: string; maxAgeDays: number | null };
+
+export function parsePickerFilter(raw: string): PickerFilter {
+  const m = raw.match(AGE_FILTER_RE);
+  const maxAgeDays = m ? Number(m[1]) : null;
+  const text = (m ? raw.replace(m[0], " ") : raw).trim().toLowerCase();
+  return { text, maxAgeDays };
+}
+
+// Age of a model in days from its OpenRouter listing date (ISO string). A bad /
+// missing date counts as brand-new (0) so a parse glitch never hides a model.
+export function modelAgeDays(openrouterCreatedAt: string, now = Date.now()): number {
+  const t = Date.parse(openrouterCreatedAt);
+  if (!Number.isFinite(t)) return 0;
+  return Math.max(0, (now - t) / 86_400_000);
+}
+
+// Apply a picker filter box to a rank-ordered catalog: optional age hard-limit,
+// optional free-text match, and — only when neither narrows the list — a
+// stable stale-sink so ancient models drop to the bottom without being hidden.
+// Filtering and the partition are stable, so rankCatalog order survives within.
+export function applyPickerFilter<T extends { openrouterCreatedAt: string }>(
+  models: T[],
+  raw: string,
+  matchesText: (model: T, query: string) => boolean,
+  now = Date.now()
+): T[] {
+  const { text, maxAgeDays } = parsePickerFilter(raw);
+  let list = models;
+  if (maxAgeDays != null)
+    list = list.filter((m) => modelAgeDays(m.openrouterCreatedAt, now) <= maxAgeDays);
+  if (text) list = list.filter((m) => matchesText(m, text));
+  if (text || maxAgeDays != null) return list;
+  // Nothing typed: keep rank order but float fresh models above stale ones.
+  const fresh: T[] = [];
+  const stale: T[] = [];
+  for (const m of list)
+    (modelAgeDays(m.openrouterCreatedAt, now) > STALE_MODEL_DAYS ? stale : fresh).push(m);
+  return [...fresh, ...stale];
+}
+
 // Extract output media URLs from a run payload's first-turn artifacts (the
 // shape POST /api/runs and /api/runs/stream return). Input-frame artifacts are
 // run-level (no turnId), so everything here is model output.

@@ -29,7 +29,7 @@ import { Markdown } from "@/components/Markdown";
 import { Zoomable } from "@/components/Zoomable";
 import { uploadFileViaMultipart } from "@/lib/uploadMultipart";
 import { ModelBrowserModal } from "./ModelBrowserModal";
-import { arenaCatalogQuery, PRESET_LINEUP } from "./arenaShared";
+import { arenaCatalogQuery, applyPickerFilter, PRESET_LINEUP } from "./arenaShared";
 
 // Cap the long edge of grabbed frames. Vision models tile/cap images anyway, so
 // this trims upload size, latency, and per-image token cost with no real accuracy
@@ -65,6 +65,8 @@ type PickedModel = {
   // $-per-token (OpenRouter pricing strings, parsed). Null when unknown.
   promptPrice: number | null;
   completionPrice: number | null;
+  // OpenRouter listing date (ISO) — drives the stale-sink / "> N days" filter.
+  openrouterCreatedAt: string;
 };
 
 // OpenRouter pricing values are string dollar-amounts-per-token (e.g. "0.0000025").
@@ -242,6 +244,7 @@ export function ArenaView({
             name: string;
             group: string | null;
             pricing?: Record<string, unknown>;
+            openrouterCreatedAt: string;
           }>
         ) =>
           setModels(
@@ -251,6 +254,7 @@ export function ArenaView({
               group: m.group,
               promptPrice: parsePrice(m.pricing?.prompt),
               completionPrice: parsePrice(m.pricing?.completion),
+              openrouterCreatedAt: m.openrouterCreatedAt,
             }))
           )
       )
@@ -450,13 +454,13 @@ export function ArenaView({
     });
   }
 
-  const filteredModels = modelQuery.trim()
-    ? models.filter(
-        (m) =>
-          m.id.toLowerCase().includes(modelQuery.toLowerCase()) ||
-          m.name.toLowerCase().includes(modelQuery.toLowerCase())
-      )
-    : models;
+  // Age-aware filter: sinks stale models when nothing's typed and honours a
+  // "> N days" age token (see applyPickerFilter in arenaShared).
+  const filteredModels = applyPickerFilter(
+    models,
+    modelQuery,
+    (m, q) => m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q)
+  );
 
   // ─── Fan-out ─────────────────────────────────────────────────────────────
 
@@ -884,7 +888,11 @@ export function ArenaView({
               type="text"
               value={modelQuery}
               onChange={(e) => setModelQuery(e.target.value)}
-              placeholder={needsImage ? "Filter image-input models…" : "Filter models…"}
+              placeholder={
+                needsImage
+                  ? `Filter image-input models… e.g. "> 200 days"`
+                  : `Filter models… e.g. "> 200 days"`
+              }
               className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none mb-2"
             />
             <div className="max-h-56 overflow-y-auto rounded-md border border-zinc-800 divide-y divide-zinc-800/60">

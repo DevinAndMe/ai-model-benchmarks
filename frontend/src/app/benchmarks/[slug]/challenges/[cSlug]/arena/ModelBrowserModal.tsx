@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { X, Search, Check, Plus, Star } from "lucide-react";
 import { formatPricePerMillion } from "@/lib/models";
+import { applyPickerFilter } from "./arenaShared";
 
 // Full model shape we care about for the browser (subset of SerializedModel).
 type Model = {
@@ -69,16 +70,17 @@ export function ModelBrowserModal({
   }, [models]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return models.filter((m) => {
-      if (group !== "all" && m.group !== group) return false;
-      if (!q) return true;
-      return (
+    // Family select narrows first; then the shared age-aware filter handles the
+    // "> N days" token, text match, and stale-sink (see arenaShared).
+    const byGroup = group === "all" ? models : models.filter((m) => m.group === group);
+    return applyPickerFilter(
+      byGroup,
+      query,
+      (m, q) =>
         m.id.toLowerCase().includes(q) ||
         m.name.toLowerCase().includes(q) ||
         m.description.toLowerCase().includes(q)
-      );
-    });
+    );
   }, [models, query, group]);
 
   const focused = models.find((m) => m.id === focusedId) ?? null;
@@ -108,7 +110,7 @@ export function ModelBrowserModal({
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search name, id, or description…"
+              placeholder={`Search name, id, description… or "> 200 days"`}
               className="w-full rounded-md border border-zinc-700 bg-zinc-900 pl-8 pr-3 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none"
             />
           </div>

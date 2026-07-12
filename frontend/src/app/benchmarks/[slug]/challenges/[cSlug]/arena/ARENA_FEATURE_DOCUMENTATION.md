@@ -389,6 +389,20 @@ Third pass, same day — sessions, history, setup persistence, cost:
   list, Browse modal, shared `ModelPickerModal`). Aliases are demoted rather
   than hidden: they obscure on camera which model actually answered, but stay
   reachable for off-camera smoke tests (runs record `resolvedModel` anyway).
+- **Stale-sink + age filter in the pickers** — rank order alone still makes you
+  scroll a busy vendor's whole back-catalog (e.g. `openai/o1`) before reaching a
+  newer rival, so `applyPickerFilter` (`arenaShared.ts`) adds two things on top
+  of the API's `rankCatalog` order, shared by the inline list and Browse modal:
+  (1) with **nothing typed**, models older than `STALE_MODEL_DAYS` (120 ≈ 4
+  months, by OpenRouter listing date) are floated to the bottom — stably, so
+  rank order survives within the fresh and stale blocks; nothing is hidden.
+  (2) an **age token** typed anywhere in the filter box — `> 200 days` (unit
+  word optional; `>` reads "newer than N days ago") — hard-limits the list to
+  models listed within that many days and can combine with text (`gpt > 30 d`).
+  A typed text or age filter suppresses the stale-sink (you asked for something
+  specific; show it in rank order). Needs `openrouterCreatedAt` on the model —
+  already present in the Browse modal's shape, newly threaded into the inline
+  picker's `PickedModel`. Placeholders hint the syntax (`… e.g. "> 200 days"`).
 - **Browse modal follows the challenge type** — `ModelBrowserModal` had the
   vision filter hardcoded from before the challenge-type split; it now takes
   `catalogQuery` (`arenaCatalogQuery(challengeType)`) from `ArenaView`.
