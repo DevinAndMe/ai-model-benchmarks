@@ -70,6 +70,10 @@ Shared components/libs the Arena leans on (elsewhere in the tree):
 APIs it calls:
 
 - `POST /api/runs` — run one challenge against one model (see §5).
+- `PATCH /api/runs/<id>` — `{ finalScore, scoreLabel, scoreNotes }`, the same
+  endpoint the run detail page's `ScoreForm` uses. Backs the arena's own rating
+  bar (§8g). Refuses to score a `failed` run (400), which is why only finished
+  columns offer it.
 - `GET  /api/admin/models?<arenaCatalogQuery(challengeType)>&limit=1000` — populate
   the model pickers (inline list and Browse modal). The response comes back in
   **picker rank order** (`rankCatalog` in `lib/models.ts`): router aliases
@@ -119,7 +123,9 @@ loss for "what cars are these".
 
 ### Props (from `page.tsx`)
 `benchmarkSlug, challengeId, challengeSlug, challengeTitle, challengeType,
-openingPrompt, versionLabel`. `challengeType` derives `inputMode`
+scoringMethod, openingPrompt, versionLabel`. `scoringMethod`
+(`"numeric" | "subjective"`, straight off the `Challenge`) picks which rating
+control the large view shows (§8g). `challengeType` derives `inputMode`
 (`"video" | "image" | "none"`, see §1) plus the helpers `needsImage`
 (inputMode ≠ none: gates the input section, the exact-input Frame/Image cell,
 the "grab/load one first" guard, image upload/attachment in `runAll`, and the
@@ -200,7 +206,9 @@ Two-column grid `lg:grid-cols-[420px_1fr]`:
   - `FrameStepButton` — the ⏮/◀/▶/⏭ frame nudge buttons.
   - `TokenPill` — in/out/reasoning/cached/total token chips.
   - `ResultColumn` — one model's live column. Header (badge + optional ⭐ focus chip + status icon + expand) and body (running/error/`Markdown` answer). Whole answer is a `cursor-zoom-in` button → `onExpand`. Double-clicking the header toggles focus mode for this model (clicks landing on the header's buttons/links are ignored). Focused column: amber border + ring.
-  - `LargeResultModal` — big, TV-readable single answer over everything. **Input frame is pinned on top of the scroll area (≤40vh, `sticky top-0`)** so it stays in view while the answer scrolls beneath it; click it to enlarge in place (see §7). Prompt-only runs (no `frameUrl`) render just the text.
+  - `LargeResultModal` — big, TV-readable single answer over everything. **Input frame is pinned on top of the scroll area (≤40vh, `sticky top-0`)** so it stays in view while the answer scrolls beneath it; click it to enlarge in place (see §7). Prompt-only runs (no `frameUrl`) render just the text. Also hosts the model info card and the rating bar (§8g); given `key={largeResult}` at the call site so per-model draft state can't leak between columns.
+  - `ModelInfoPanel` + `InfoFact` + `priceFacts` — the model detail card expanded from the badge in the large view. Reads the already-loaded catalog row (`PickedModel`), so opening it costs no fetch.
+  - `RatingBar` — score/label/note controls at the bottom of the large view.
   - `ImageLightbox` — full-screen single image (≤90vw/90vh, aspect preserved). Used by the "exact input" Frame thumbnail.
 - `ModelBrowserModal` (imported) + inside it `ModelDetail`, `Fact`, `ChipRow`, `priceSummary`.
 
@@ -613,6 +621,72 @@ non-chat-servable too.
 An image challenge opened the Arena with `PRESET_LINEUP` — five text-only models
 that could not answer it, and that the modality-filtered picker list below didn't
 even show. See "PRESET_LINEUP, buckets, and the saved preset" in §4.
+
+## 8g. Recent changes (2026-08-02) — rating in the arena, model info card
+
+Both driven by the same live-stream workflow: a generated image is on screen,
+the other columns are still running, and leaving the arena would drop the board.
+
+### 1. Results are now ratable without leaving the arena
+
+Before this, nothing in the Arena scored anything — the only rating UI in the
+app was `ScoreForm` on the run detail page (`/benchmarks/<b>/runs/<id>`),
+reachable from the tiny "saved ✓" link. Fine for a review pass, useless on
+camera: navigating away loses the fan-out (and any still-running columns).
+
+`LargeResultModal` now ends in a **`RatingBar`**:
+
+- **Subjective challenges** (`scoringMethod === "subjective"`) get the six
+  `SUBJECTIVE_LABELS` as buttons, best-first, matching `ScoreForm`. One click
+  saves; the selected one is tinted with `scoreBgColor`/`scoreColor`. **Keys
+  1–6** pick the same labels (ignored while typing in the note field) so a
+  verdict is one keystroke.
+- **Numeric challenges** get a 0–100 slider + Save (disabled until it differs
+  from the stored score).
+- An optional one-line **note** (`scoreNotes`) rides along with the save; Enter
+  in the field saves it on its own, re-sending the existing score so the PATCH
+  can't clear it.
+- Saving is `PATCH /api/runs/<id>` — the run has existed since the column
+  finished, so **scoring one column is completely independent of the rest of the
+  fan-out**. The bar only renders for `status === "done"` columns with a `runId`
+  (the API rejects scoring a failed run anyway).
+- `scoreResult()` in `ArenaView` re-checks the column still holds the same
+  `runId` before painting the result — a fan-out that started mid-request can't
+  get another run's score pasted onto it (the DB write stands either way; only
+  the stale paint is suppressed).
+- The score shows up as a `ScoreBadge` in the column's meta row and in the large
+  view's header, so at a glance you see which columns still need a verdict.
+- `RunResult` gained `score` / `scoreLabel` / `scoreNotes`, and **session restore
+  repopulates them** from `Run.finalScore/scoreLabel/scoreNotes` — reopening a
+  past fan-out shows the verdicts you already gave it.
+
+Deliberately *not* added: rating from the small column header. The column header
+uses double-click to toggle focus mode and ignores clicks landing on
+`button, a`, so scattering more buttons there would erode that gesture.
+
+### 2. Click the model badge for a model info card
+
+The badge in `LargeResultModal`'s header is now a button that expands a
+**`ModelInfoPanel`** under the header (chevron indicates state; Esc unwinds
+enlarged-frame → info card → close). It shows name + id, **listed on OpenRouter**
+(date *and* a relative age like "about 3 months ago"), knowledge cutoff, context
+length, family, pricing, and the catalog description — the facts you don't have
+memorised when a model's name comes up mid-recording.
+
+Data comes from the catalog fetch the arena already does for the picker, so
+opening the card costs nothing. `PickedModel` grew `description`,
+`contextLength`, `knowledgeCutoff` and the raw `pricing` map to carry it, and —
+like `RunResult` before it (§8e) — was **de-duplicated**: it (plus `parsePrice`,
+`friendlyError`, `newSessionId`, `MAX_FRAME_EDGE`, `IMAGE_TOKENS_ESTIMATE`) lived
+in both `ArenaView.tsx` and `arenaShared.ts`. `arenaShared` is now the only copy.
+
+**Pricing units are a trap** (`priceFacts`): `prompt`/`completion`/`image` are
+$-per-token, and `image_output` is $-per-image-*token* on OpenRouter models but
+$-per-*image* on the hand-registered `script/…` rows (§8e stores the per-image
+estimate there). They're labelled accordingly — `isScriptModelId()` picks the
+branch. Mixing them up would show a 1000× wrong number on stream. Note the
+column header's `$0.0043` remains the *actual billed* cost of that run; the card
+is list pricing.
 
 ## 9. Ideas / natural next steps (not implemented)
 

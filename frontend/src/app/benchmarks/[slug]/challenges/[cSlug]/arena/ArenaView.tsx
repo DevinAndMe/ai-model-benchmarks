@@ -23,78 +23,40 @@ import {
   Zap,
   Star,
   Save,
+  ChevronDown,
+  Info,
 } from "lucide-react";
 import { ModelBadge } from "@/components/ModelBadge";
 import { Markdown } from "@/components/Markdown";
 import { Zoomable } from "@/components/Zoomable";
 import { uploadFileViaMultipart } from "@/lib/uploadMultipart";
+import { ScoreBadge } from "@/components/ScoreBadge";
+import { formatPricePerMillion } from "@/lib/models";
+import {
+  SUBJECTIVE_LABELS,
+  numericToSubjective,
+  scoreBgColor,
+  scoreColor,
+  subjectiveToNumeric,
+  type SubjectiveLabel,
+} from "@/lib/scoring";
 import { ModelBrowserModal } from "./ModelBrowserModal";
 import {
   arenaCatalogQuery,
   applyPickerFilter,
+  friendlyError,
+  formatModelAge,
+  isScriptModelId,
   mediaFromTurnArtifacts,
+  modelAgeDays,
+  newSessionId,
+  parsePrice,
   defaultPresetFor,
   presetBucketFor,
+  IMAGE_TOKENS_ESTIMATE,
+  MAX_FRAME_EDGE,
 } from "./arenaShared";
-import type { RunResult, RestoredSession } from "./arenaShared";
-
-// Cap the long edge of grabbed frames. Vision models tile/cap images anyway, so
-// this trims upload size, latency, and per-image token cost with no real accuracy
-// loss for "what cars are these" tasks.
-const MAX_FRAME_EDGE = 1536;
-
-// Turn an upstream HTTP status into a short, stream-friendly explanation.
-function friendlyError(status: number | null | undefined, details: string): string {
-  switch (status) {
-    case 429:
-      return "Rate-limited / overloaded (429) — the endpoint (often a free one) is busy. Wait a moment and retry, or pick a paid model.";
-    case 404:
-      return "No endpoints available (404) — this model isn't currently servable on OpenRouter (or its id changed).";
-    case 402:
-      return "Out of credits (402) — top up your OpenRouter balance.";
-    case 401:
-    case 403:
-      return "Auth error — check OPENROUTER_API_KEY.";
-    case 408:
-    case 504:
-      return "Upstream timeout — the provider took too long. Try again.";
-    default:
-      if (typeof status === "number" && status >= 500)
-        return `Provider error (${status}) — usually transient. Try again.`;
-      return details || "Request failed.";
-  }
-}
-
-type PickedModel = {
-  id: string;
-  name: string;
-  group: string | null;
-  // $-per-token (OpenRouter pricing strings, parsed). Null when unknown.
-  promptPrice: number | null;
-  completionPrice: number | null;
-  // OpenRouter listing date (ISO) — drives the stale-sink / "> N days" filter.
-  openrouterCreatedAt: string;
-};
-
-// OpenRouter pricing values are string dollar-amounts-per-token (e.g. "0.0000025").
-function parsePrice(raw: unknown): number | null {
-  const n = typeof raw === "string" ? parseFloat(raw) : typeof raw === "number" ? raw : NaN;
-  return Number.isFinite(n) ? n : null;
-}
-
-// Id for one fan-out batch (Run.arenaSessionId). randomUUID needs a secure
-// context (fine on localhost); fall back to a timestamp-random slug elsewhere.
-function newSessionId(): string {
-  try {
-    return crypto.randomUUID();
-  } catch {
-    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-  }
-}
-
-// Rough per-image token overhead a vision model pays for one ≤1536px frame.
-// Providers tile/cap differently; this is deliberately a coarse ballpark.
-const IMAGE_TOKENS_ESTIMATE = 1100;
+import type { PickedModel, RunResult, RestoredSession } from "./arenaShared";
 
 // Order model ids so the focus model (if set) leads — it owns the first chip
 // and the first result column. Stable no-op when focus is unset or not present.
@@ -105,10 +67,11 @@ function orderWithFocus(ids: string[], focus: string | null): string[] {
   return [ids[i], ...ids.slice(0, i), ...ids.slice(i + 1)];
 }
 
-// These types used to be declared here AND in arenaShared.ts. The copies drifted
-// — the shared one grew `images`/`audio` for media challenges, this one didn't,
-// so generated images had nowhere to land and never rendered. Single source is
-// arenaShared now; re-exported because page.tsx imports them from this module.
+// These types (and the helpers imported above) used to be declared here AND in
+// arenaShared.ts. The copies drifted — the shared RunResult grew `images`/`audio`
+// for media challenges, this one didn't, so generated images had nowhere to land
+// and never rendered. Single source is arenaShared now; re-exported because
+// page.tsx imports them from this module.
 export type { RunResult, RestoredSession } from "./arenaShared";
 
 export function ArenaView({
@@ -117,6 +80,7 @@ export function ArenaView({
   challengeSlug,
   challengeTitle,
   challengeType,
+  scoringMethod,
   openingPrompt,
   versionLabel,
   initialSession = null,
@@ -126,6 +90,8 @@ export function ArenaView({
   challengeSlug: string;
   challengeTitle: string;
   challengeType: string;
+  /** How this challenge is scored — drives the arena's rating bar. */
+  scoringMethod: "numeric" | "subjective";
   openingPrompt: string;
   versionLabel: string;
   initialSession?: RestoredSession | null;
@@ -241,6 +207,8 @@ export function ArenaView({
 
   // Load the models that fit this challenge (pricing feeds the cost estimate):
   // image-input models for the vision types, text/media generators otherwise.
+  // The description/context/cutoff fields are carried too — they're what the
+  // model info panel in the large result view reads.
   useEffect(() => {
     fetch(`/api/admin/models?${arenaCatalogQuery(challengeType)}&limit=1000`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
@@ -250,6 +218,9 @@ export function ArenaView({
             id: string;
             name: string;
             group: string | null;
+            description?: string;
+            contextLength?: number | null;
+            knowledgeCutoff?: string | null;
             pricing?: Record<string, unknown>;
             openrouterCreatedAt: string;
           }>
@@ -262,6 +233,10 @@ export function ArenaView({
               promptPrice: parsePrice(m.pricing?.prompt),
               completionPrice: parsePrice(m.pricing?.completion),
               openrouterCreatedAt: m.openrouterCreatedAt,
+              description: m.description ?? "",
+              contextLength: m.contextLength ?? null,
+              knowledgeCutoff: m.knowledgeCutoff ?? null,
+              pricing: m.pricing ?? {},
             }))
           )
       )
@@ -503,6 +478,45 @@ export function ArenaView({
     setResults((prev) => {
       const next = new Map(prev);
       next.set(id, { ...(next.get(id) ?? { status: "running" }), ...patch });
+      return next;
+    });
+  }
+
+  // ─── Rating ──────────────────────────────────────────────────────────────
+  //
+  // Every finished column is already a persisted Run, so scoring it is just a
+  // PATCH — no need to leave the arena for the run detail page mid-recording
+  // (which would lose the on-screen batch and any still-running columns).
+  // Throws on failure so the caller can show the error where the click was.
+  async function scoreResult(
+    model: string,
+    payload: { finalScore: number | null; scoreLabel: string | null; scoreNotes?: string | null }
+  ) {
+    const runId = results.get(model)?.runId;
+    if (!runId) throw new Error("This column has no saved run yet.");
+
+    const res = await fetch(`/api/runs/${runId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error ?? `Could not save the score (HTTP ${res.status}).`);
+    }
+
+    // Only paint the column if it's still the same run — a new fan-out may have
+    // replaced it while the request was in flight (the score is saved either way).
+    setResults((prev) => {
+      const current = prev.get(model);
+      if (!current || current.runId !== runId) return prev;
+      const next = new Map(prev);
+      next.set(model, {
+        ...current,
+        score: payload.finalScore,
+        scoreLabel: payload.scoreLabel,
+        ...(payload.scoreNotes !== undefined ? { scoreNotes: payload.scoreNotes } : {}),
+      });
       return next;
     });
   }
@@ -1184,10 +1198,18 @@ export function ArenaView({
 
       {largeResult && results.get(largeResult) && (
         <LargeResultModal
+          // Remount per model so the rating bar / info card never carry another
+          // column's draft note or slider position.
+          key={largeResult}
           model={largeResult}
           result={results.get(largeResult)!}
           isFocus={largeResult === focusModel}
           frameUrl={frameUrl}
+          // Null when the model isn't in this challenge's catalog (retired, or a
+          // restored session run on a model the picker no longer offers).
+          modelInfo={models.find((m) => m.id === largeResult) ?? null}
+          scoringMethod={scoringMethod}
+          onScore={(payload) => scoreResult(largeResult, payload)}
           onClose={() => setLargeResult(null)}
         />
       )}
@@ -1343,6 +1365,11 @@ function ResultColumn({
         {result.status === "done" && (
           <>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-zinc-500">
+              {/* Rated in the large view (Maximize2 → rating bar). Shown here so
+                  you can see at a glance which columns still need a verdict. */}
+              {result.score != null && (
+                <ScoreBadge score={result.score} label={result.scoreLabel} size="sm" />
+              )}
               {result.durationMs != null && <span>{(result.durationMs / 1000).toFixed(1)}s</span>}
               {typeof result.costUsd === "number" && (
                 <span className="text-emerald-400/90">${result.costUsd.toFixed(4)}</span>
@@ -1444,34 +1471,50 @@ function ResultColumn({
 }
 
 // Big, TV-readable view of a single model's answer. Opens over everything.
+// Also where a result gets rated and where you can pull up "who is this model
+// again?" without leaving the arena — both things you want mid-recording, while
+// the other columns may still be running.
 function LargeResultModal({
   model,
   result,
   isFocus,
   frameUrl,
+  modelInfo,
+  scoringMethod,
+  onScore,
   onClose,
 }: {
   model: string;
   result: RunResult;
   isFocus: boolean;
   frameUrl: string | null;
+  modelInfo: PickedModel | null;
+  scoringMethod: "numeric" | "subjective";
+  onScore: (payload: {
+    finalScore: number | null;
+    scoreLabel: string | null;
+    scoreNotes?: string | null;
+  }) => Promise<void>;
   onClose: () => void;
 }) {
   // When true, the input frame temporarily takes over the whole modal (Back
   // returns to the answer). Not a nested modal — just a swapped-in view, so the
   // answer's scroll position is preserved underneath.
   const [frameZoomed, setFrameZoomed] = useState(false);
+  // Model detail card, expanded under the header by clicking the model badge.
+  const [infoOpen, setInfoOpen] = useState(false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      // Esc backs out of the enlarged frame first, then closes the modal.
+      // Esc unwinds one layer at a time: enlarged frame → info card → close.
       if (frameZoomed) setFrameZoomed(false);
+      else if (infoOpen) setInfoOpen(false);
       else onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, frameZoomed]);
+  }, [onClose, frameZoomed, infoOpen]);
 
   return (
     <div
@@ -1484,11 +1527,30 @@ function LargeResultModal({
       >
         <div className="flex items-center justify-between gap-4 border-b border-zinc-800 px-6 py-4">
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
-            {/* zoom (not scale) so the enlarged badge reserves real layout width
-                and doesn't overlap the timing/cost text beside it. */}
-            <div className="origin-left" style={{ zoom: 1.25 }}>
-              <ModelBadge model={model} />
-            </div>
+            {/* The badge is the handle for the model info card — on stream you
+                rarely have the release date / price / blurb memorised, and
+                leaving for the models page would drop the whole board. */}
+            <button
+              type="button"
+              onClick={() => setInfoOpen((v) => !v)}
+              title="Model details (release date, pricing, description)"
+              aria-expanded={infoOpen}
+              className="group inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 hover:bg-zinc-900"
+            >
+              {/* zoom (not scale) so the enlarged badge reserves real layout width
+                  and doesn't overlap the timing/cost text beside it. */}
+              <div className="origin-left" style={{ zoom: 1.25 }}>
+                <ModelBadge model={model} />
+              </div>
+              <ChevronDown
+                className={`h-4 w-4 text-zinc-500 transition-transform group-hover:text-zinc-300 ${
+                  infoOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+            {result.score != null && (
+              <ScoreBadge score={result.score} label={result.scoreLabel} size="sm" />
+            )}
             {isFocus && (
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-xs font-medium text-amber-300">
                 <Star className="h-3.5 w-3.5 fill-current" /> focus
@@ -1517,6 +1579,11 @@ function LargeResultModal({
             <X className="h-6 w-6" />
           </button>
         </div>
+
+        {/* Model card — expands in place under the header, above the answer.
+            Deliberately not a nested modal: it's a glance-at-it aid while you
+            keep talking over the result. */}
+        {infoOpen && <ModelInfoPanel model={model} info={modelInfo} />}
 
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           {/* Input frame pinned on top (≤40vh): sticks to the top of the scroll
@@ -1566,6 +1633,11 @@ function LargeResultModal({
           )}
         </div>
 
+        {/* Rating bar, pinned to the bottom. Scoring one column is independent
+            of the rest of the fan-out — the run is already persisted, so you can
+            rate this image while the other models are still thinking. */}
+        <RatingBar result={result} scoringMethod={scoringMethod} onScore={onScore} />
+
         {/* Ad-hoc enlarged frame — fills the modal so it's verifiable against the
             model's read-out. Not a nested modal; Back (or Esc) returns to the
             answer with its scroll intact. */}
@@ -1590,6 +1662,248 @@ function LargeResultModal({
             </div>
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+// The "who is this model again?" card, expanded from the badge in the large
+// result view. Everything here comes from the already-loaded catalog (the same
+// fetch that feeds the picker), so opening it costs nothing.
+function ModelInfoPanel({ model, info }: { model: string; info: PickedModel | null }) {
+  if (!info) {
+    return (
+      <div className="border-b border-zinc-800 bg-zinc-900/60 px-6 py-3 text-sm text-zinc-500">
+        <span className="font-mono text-zinc-400">{model}</span> isn&apos;t in this challenge&apos;s
+        catalog — it may have been retired from OpenRouter, or the catalog needs a{" "}
+        <code className="font-mono text-zinc-400">pnpm db:sync-models</code>.
+      </div>
+    );
+  }
+
+  const listed = info.openrouterCreatedAt.slice(0, 10);
+  const age = formatModelAge(modelAgeDays(info.openrouterCreatedAt));
+
+  return (
+    <div className="max-h-[45vh] shrink-0 overflow-y-auto border-b border-zinc-800 bg-zinc-900/60 px-6 py-4">
+      <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <Info className="h-4 w-4 shrink-0 text-zinc-500" />
+        <span className="text-lg font-semibold text-zinc-100">{info.name}</span>
+        <span className="font-mono text-xs text-zinc-500">{info.id}</span>
+      </div>
+
+      <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <InfoFact label="Listed on OpenRouter" value={listed} sub={age} />
+        <InfoFact label="Knowledge cutoff" value={info.knowledgeCutoff ?? "—"} />
+        <InfoFact
+          label="Context"
+          value={info.contextLength ? `${(info.contextLength / 1000).toFixed(0)}k tokens` : "—"}
+        />
+        <InfoFact label="Family" value={info.group ?? "—"} />
+      </div>
+
+      <div className="mb-3 flex flex-wrap gap-2">
+        {priceFacts(info).map((f) => (
+          <span
+            key={f.label}
+            className="rounded-md border border-emerald-500/25 bg-emerald-500/5 px-2.5 py-1 text-xs text-zinc-300"
+          >
+            <span className="text-zinc-500">{f.label}</span>{" "}
+            <span className="font-medium text-emerald-300">{f.value}</span>
+          </span>
+        ))}
+      </div>
+
+      {info.description && (
+        <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-400">
+          {info.description}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function InfoFact({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="rounded-md border border-zinc-800 bg-zinc-950/60 px-2.5 py-1.5">
+      <div className="text-[10px] uppercase tracking-wide text-zinc-500">{label}</div>
+      <div className="text-sm font-medium text-zinc-100">{value}</div>
+      {sub && <div className="text-[11px] text-zinc-500">{sub}</div>}
+    </div>
+  );
+}
+
+// Pricing, with the units spelled out — the raw catalog map mixes them.
+// `prompt`/`completion`/`image` are $-per-token; `image_output` is $-per-image-
+// token on OpenRouter but $-per-image on the hand-registered script/… rows (see
+// isScriptModelId). Getting that wrong reads as a 1000× error on camera.
+function priceFacts(info: PickedModel): Array<{ label: string; value: string }> {
+  const facts: Array<{ label: string; value: string }> = [];
+  const prompt = formatPricePerMillion(info.pricing.prompt);
+  const completion = formatPricePerMillion(info.pricing.completion);
+  if (prompt) facts.push({ label: "in", value: `${prompt} / 1M` });
+  if (completion) facts.push({ label: "out", value: `${completion} / 1M` });
+
+  const imageIn = formatPricePerMillion(info.pricing.image);
+  if (imageIn) facts.push({ label: "image in", value: `${imageIn} / 1M` });
+
+  const imageOut = parsePrice(info.pricing.image_output);
+  if (imageOut) {
+    facts.push(
+      isScriptModelId(info.id)
+        ? { label: "per image", value: `~$${imageOut.toFixed(3)}` }
+        : { label: "image out", value: `${formatPricePerMillion(imageOut)} / 1M` }
+    );
+  }
+
+  if (facts.length === 0) facts.push({ label: "pricing", value: "free / not reported" });
+  return facts;
+}
+
+// Score this one result without leaving the arena. Subjective challenges rate in
+// one click (labels are also bound to keys 1–6); numeric ones drag a slider and
+// hit Save. Either way it's a PATCH on the Run that was persisted the moment the
+// column finished — no dependency on the rest of the fan-out.
+function RatingBar({
+  result,
+  scoringMethod,
+  onScore,
+}: {
+  result: RunResult;
+  scoringMethod: "numeric" | "subjective";
+  onScore: (payload: {
+    finalScore: number | null;
+    scoreLabel: string | null;
+    scoreNotes?: string | null;
+  }) => Promise<void>;
+}) {
+  const [slider, setSlider] = useState(result.score ?? 50);
+  const [notes, setNotes] = useState(result.scoreNotes ?? "");
+  const [saving, setSaving] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const canScore = Boolean(result.runId) && result.status === "done";
+  // The label currently on the run — either stored, or derived from a numeric
+  // score set elsewhere (the run detail page writes both).
+  const currentLabel: string | null =
+    result.scoreLabel ?? (result.score != null ? numericToSubjective(result.score) : null);
+
+  const save = useCallback(
+    async (payload: { finalScore: number | null; scoreLabel: string | null }) => {
+      setSaving(true);
+      setError(null);
+      try {
+        await onScore({ ...payload, scoreNotes: notes.trim() || null });
+        setJustSaved(true);
+        window.setTimeout(() => setJustSaved(false), 2000);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Could not save the score.");
+      } finally {
+        setSaving(false);
+      }
+    },
+    [onScore, notes]
+  );
+
+  const pickLabel = useCallback(
+    (label: SubjectiveLabel) =>
+      save({ finalScore: subjectiveToNumeric(label), scoreLabel: label }),
+    [save]
+  );
+
+  // 1–6 pick a subjective label (in the order they're rendered, best first) so a
+  // verdict is one keystroke while the image is still on screen. Ignored while
+  // typing a note.
+  useEffect(() => {
+    if (scoringMethod !== "subjective" || !canScore) return;
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const i = Number(e.key) - 1;
+      if (Number.isInteger(i) && i >= 0 && i < SUBJECTIVE_LABELS.length) {
+        e.preventDefault();
+        void pickLabel(SUBJECTIVE_LABELS[i]);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [scoringMethod, canScore, pickLabel]);
+
+  if (!canScore) return null;
+
+  const sliderDirty = result.score == null || Math.round(slider) !== Math.round(result.score);
+
+  return (
+    <div className="shrink-0 border-t border-zinc-800 bg-zinc-900/70 px-6 py-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Rate</span>
+
+        {scoringMethod === "subjective" ? (
+          <div className="flex flex-wrap gap-1.5">
+            {SUBJECTIVE_LABELS.map((l, i) => {
+              const active = currentLabel === l;
+              return (
+                <button
+                  key={l}
+                  onClick={() => pickLabel(l)}
+                  disabled={saving}
+                  title={`${l} (key ${i + 1})`}
+                  className={`rounded-md border px-3 py-1.5 text-sm font-medium capitalize transition-colors disabled:opacity-50 ${
+                    active
+                      ? `${scoreBgColor(subjectiveToNumeric(l))} ${scoreColor(subjectiveToNumeric(l))}`
+                      : "border-zinc-700 bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-zinc-200"
+                  }`}
+                >
+                  {l}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="flex min-w-[16rem] flex-1 items-center gap-3">
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={slider}
+              onChange={(e) => setSlider(Number(e.target.value))}
+              className="min-w-0 flex-1 accent-blue-500"
+              aria-label="Score (0-100)"
+            />
+            <span className={`w-10 text-right text-lg font-bold ${scoreColor(slider)}`}>
+              {Math.round(slider)}
+            </span>
+            <button
+              onClick={() => save({ finalScore: Math.round(slider), scoreLabel: null })}
+              disabled={saving || !sliderDirty}
+              className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40"
+            >
+              {result.score != null ? "Update" : "Save"}
+            </button>
+          </div>
+        )}
+
+        <input
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            // Notes-only save: re-send the score that's already on the run so
+            // the PATCH doesn't clear it.
+            void save({ finalScore: result.score ?? null, scoreLabel: result.scoreLabel ?? null });
+          }}
+          placeholder="Note (optional) — Enter to save"
+          className="min-w-[10rem] flex-1 rounded-md border border-zinc-700 bg-zinc-800 px-2.5 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none"
+        />
+
+        <span className="min-w-[5rem] text-xs">
+          {saving && <span className="text-zinc-400">Saving…</span>}
+          {!saving && justSaved && <span className="text-emerald-400">Saved ✓</span>}
+          {!saving && !justSaved && error && <span className="text-red-400">{error}</span>}
+        </span>
       </div>
     </div>
   );

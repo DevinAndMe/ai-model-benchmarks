@@ -26,6 +26,7 @@ export default async function ArenaPage({
       title: true,
       slug: true,
       type: true,
+      scoringMethod: true,
       openingPrompt: true,
       majorVersion: true,
       minorVersion: true,
@@ -118,6 +119,12 @@ export default async function ArenaPage({
                       }
                     : undefined,
                   runId: r.id,
+                  // Whatever the run was already rated (in the arena or on the
+                  // run detail page) — so a restored session shows its verdicts
+                  // instead of offering to score them again from scratch.
+                  score: r.finalScore,
+                  scoreLabel: r.scoreLabel,
+                  scoreNotes: r.scoreNotes,
                 }
               : {
                   status: "error",
@@ -137,6 +144,7 @@ export default async function ArenaPage({
       challengeSlug={challenge.slug}
       challengeTitle={challenge.title}
       challengeType={challenge.type}
+      scoringMethod={challenge.scoringMethod === "subjective" ? "subjective" : "numeric"}
       openingPrompt={challenge.openingPrompt ?? ""}
       versionLabel={`${challenge.majorVersion}.${challenge.minorVersion}`}
       initialSession={initialSession}

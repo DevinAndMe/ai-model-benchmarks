@@ -98,6 +98,13 @@ export type RunResult = {
   startedAt?: number;
   /** True while tokens are still streaming in (streaming flag). */
   streaming?: boolean;
+  // Score persisted on the Run (PATCH /api/runs/:id) — set from the arena's own
+  // rating bar, or restored from a past session. `score` is always the numeric
+  // finalScore (subjective labels map through SUBJECTIVE_SCALE); `scoreLabel` is
+  // only set on subjectively-scored challenges.
+  score?: number | null;
+  scoreLabel?: string | null;
+  scoreNotes?: string | null;
 };
 
 // A past fan-out reloaded from the DB (arena history → "open in arena"). The
@@ -110,6 +117,10 @@ export type RestoredSession = {
   results: Array<[string, RunResult]>;
 };
 
+// One catalog row as the arena keeps it: enough for the picker list, the cost
+// estimate, and the model info panel in the large result view. (This type used
+// to be declared here *and* in ArenaView; the copies drifted, which is the same
+// trap RunResult fell into. Single source — ArenaView imports it.)
 export type PickedModel = {
   id: string;
   name: string;
@@ -117,7 +128,36 @@ export type PickedModel = {
   // $-per-token (OpenRouter pricing strings, parsed). Null when unknown.
   promptPrice: number | null;
   completionPrice: number | null;
+  // OpenRouter listing date (ISO) — drives the stale-sink / "> N days" filter
+  // and the "listed" fact in the info panel.
+  openrouterCreatedAt: string;
+  // Read only by the info panel (the "who is this model again?" card you can
+  // pull up mid-stream), so these are allowed to be empty/null.
+  description: string;
+  contextLength: number | null;
+  knowledgeCutoff: string | null;
+  /** Raw OpenRouter pricing map — see priceFacts() for the unit caveats. */
+  pricing: Record<string, unknown>;
 };
+
+// `script/…` ids run a local CLI instead of OpenRouter (see lib/scriptModels).
+// Matters for pricing display: their catalog row stores `image_output` as
+// dollars *per image* (a hand-entered estimate), whereas OpenRouter's own image
+// models store it as dollars *per image token*. Same key, different unit.
+export function isScriptModelId(id: string): boolean {
+  return id.startsWith("script/");
+}
+
+// Human-readable age from a day count (modelAgeDays). Kept coarse on purpose —
+// on camera "about 3 months ago" is the useful fact, not "94 days".
+export function formatModelAge(days: number): string {
+  if (days < 1) return "today";
+  if (days < 2) return "yesterday";
+  if (days < 45) return `${Math.round(days)} days ago`;
+  if (days < 365) return `${Math.round(days / 30)} months ago`;
+  const years = days / 365;
+  return years < 2 ? `${years.toFixed(1)} years ago` : `${Math.round(years)} years ago`;
+}
 
 // OpenRouter pricing values are string dollar-amounts-per-token (e.g. "0.0000025").
 export function parsePrice(raw: unknown): number | null {
