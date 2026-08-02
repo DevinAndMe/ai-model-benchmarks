@@ -25,6 +25,8 @@ import {
   Save,
   ChevronDown,
   Info,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { ModelBadge } from "@/components/ModelBadge";
 import { Markdown } from "@/components/Markdown";
@@ -1215,19 +1217,95 @@ export function ArenaView({
       )}
 
       {lightboxUrl && (
-        <ImageLightbox src={lightboxUrl} onClose={() => setLightboxUrl(null)} />
+        // Keyed by url so a different image always opens fitted, never inheriting
+        // the previous one's pan/zoom.
+        <ImageLightbox key={lightboxUrl} src={lightboxUrl} onClose={() => setLightboxUrl(null)} />
       )}
     </div>
   );
 }
 
-// Full-screen look at a single image. Fills up to 90% of the viewport in each
-// axis while preserving aspect ratio (object-contain shrinks the other edge).
-// Backdrop click, the ✕, or Esc dismiss it. Used to hold the grabbed frame up to
-// the audience mid-recording without leaving the arena.
+// Lightbox zoom limits. `scale` is measured against the *fit* size the image
+// opens at, not its own pixels — 1 is always "the whole image on screen". The
+// ceiling is generous on purpose: the point is pixel-peeping a generated image
+// (hands, text, badges) well past its native resolution.
+const LIGHTBOX_MAX_SCALE = 16;
+const LIGHTBOX_ZOOM_STEP = 1.4; // per button press / keyboard nudge
+
+type LightboxView = { scale: number; x: number; y: number };
+const FIT_VIEW: LightboxView = { scale: 1, x: 0, y: 0 };
+
+const clampNum = (n: number, lo: number, hi: number) => Math.min(Math.max(n, lo), hi);
+
+// Full-screen look at a single image, with pan/zoom. Opens fitted (up to 90% of
+// the viewport in each axis, aspect preserved); from there scroll zooms at the
+// cursor, dragging pans, and double-click toggles between fit and 1:1. Backdrop
+// click, the ✕, or Esc dismiss it. Used both to hold the grabbed frame up to the
+// audience and to inspect a generated image without leaving the arena.
 function ImageLightbox({ src, onClose }: { src: string; onClose: () => void }) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const [view, setView] = useState<LightboxView>(FIT_VIEW);
+  // Rendered (fit) size and intrinsic size of the image. Both matter: the fit
+  // size bounds panning, and the ratio between them turns `scale` into the
+  // honest "% of the image's own pixels" readout.
+  const [fitSize, setFitSize] = useState({ w: 0, h: 0 });
+  const [natural, setNatural] = useState({ w: 0, h: 0 });
+  const dragRef = useRef<{ px: number; py: number; x: number; y: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  // Set once a drag actually moves, so releasing a pan over the backdrop isn't
+  // mistaken for the "click outside to close" click.
+  const draggedRef = useRef(false);
+
+  // Panning is bounded by how much of the image hangs off-screen: at fit there
+  // is nothing to pan, and the image can never be dragged out of the viewport.
+  const clampView = useCallback(
+    (v: LightboxView): LightboxView => {
+      const scale = clampNum(v.scale, 1, LIGHTBOX_MAX_SCALE);
+      const box = wrapRef.current?.getBoundingClientRect();
+      if (!box || !fitSize.w) return { scale, x: 0, y: 0 };
+      const maxX = Math.max(0, (fitSize.w * scale - box.width) / 2);
+      const maxY = Math.max(0, (fitSize.h * scale - box.height) / 2);
+      return { scale, x: clampNum(v.x, -maxX, maxX), y: clampNum(v.y, -maxY, maxY) };
+    },
+    [fitSize]
+  );
+
+  // Zoom while keeping the point under the cursor pinned. With a centred
+  // transform-origin, a point p of the image sits at m = t + s·p (m measured
+  // from the container centre), so holding p fixed as s changes gives
+  // t' = m − (s'/s)·(m − t). Without a point it zooms about the centre.
+  const zoom = useCallback(
+    (next: (s: number) => number, at?: { x: number; y: number }) => {
+      setView((v) => {
+        const scale = clampNum(next(v.scale), 1, LIGHTBOX_MAX_SCALE);
+        const box = wrapRef.current?.getBoundingClientRect();
+        const mx = at && box ? at.x - (box.left + box.width / 2) : 0;
+        const my = at && box ? at.y - (box.top + box.height / 2) : 0;
+        const k = scale / v.scale;
+        return clampView({ scale, x: mx - k * (mx - v.x), y: my - k * (my - v.y) });
+      });
+    },
+    [clampView]
+  );
+
+  // Esc closes, +/− zoom, 0 refits. Digits other than 0 are deliberately left
+  // alone: the large result view binds 1–6 to score labels.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      } else if (e.key === "+" || e.key === "=") {
+        e.preventDefault();
+        zoom((s) => s * LIGHTBOX_ZOOM_STEP);
+      } else if (e.key === "-" || e.key === "_") {
+        e.preventDefault();
+        zoom((s) => s / LIGHTBOX_ZOOM_STEP);
+      } else if (e.key === "0") {
+        e.preventDefault();
+        setView(FIT_VIEW);
+      }
+    };
     window.addEventListener("keydown", onKey);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -1235,28 +1313,197 @@ function ImageLightbox({ src, onClose }: { src: string; onClose: () => void }) {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
     };
-  }, [onClose]);
+  }, [onClose, zoom]);
+
+  // Wheel zooms at the cursor. Registered natively rather than via onWheel
+  // because React's wheel listener is passive, and preventDefault is what stops
+  // ctrl+wheel from zooming the whole browser window mid-recording.
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      // Exponential so every notch is the same proportional step and trackpad
+      // deltas stay smooth.
+      zoom((s) => s * Math.exp(-e.deltaY * 0.002), { x: e.clientX, y: e.clientY });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [zoom]);
+
+  // (A different image never reuses this state: the call site keys the lightbox
+  // on the url, so switching images remounts it at fit.)
+
+  // Resizing changes the fit size, which every clamp is derived from; remeasure
+  // and drop back to fit rather than trying to preserve a now-wrong offset.
+  useEffect(() => {
+    const onResize = () => {
+      const el = imgRef.current;
+      if (el) setFitSize({ w: el.offsetWidth, h: el.offsetHeight });
+      setView(FIT_VIEW);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  // Scale at which one image pixel covers one screen pixel. >1 means the fit
+  // view is already downscaling — i.e. there is detail to go and find.
+  const nativeScale = fitSize.w > 0 && natural.w > 0 ? natural.w / fitSize.w : 1;
+  const zoomed = view.scale > 1.001;
+  const canPeep = nativeScale > 1.001;
+
+  function onPointerDown(e: React.PointerEvent) {
+    draggedRef.current = false;
+    // Never start a pan on the controls: capturing the pointer here would
+    // retarget the click away from the button that was pressed.
+    if ((e.target as HTMLElement).closest("button")) return;
+    if (!zoomed) return;
+    dragRef.current = { px: e.clientX, py: e.clientY, x: view.x, y: view.y };
+    setDragging(true);
+    wrapRef.current?.setPointerCapture(e.pointerId);
+  }
+
+  function onPointerMove(e: React.PointerEvent) {
+    const d = dragRef.current;
+    if (!d) return;
+    const dx = e.clientX - d.px;
+    const dy = e.clientY - d.py;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) draggedRef.current = true;
+    setView((v) => clampView({ ...v, x: d.x + dx, y: d.y + dy }));
+  }
+
+  function endDrag(e: React.PointerEvent) {
+    if (!dragRef.current) return;
+    dragRef.current = null;
+    setDragging(false);
+    wrapRef.current?.releasePointerCapture(e.pointerId);
+  }
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 p-4"
-      onClick={onClose}
+      ref={wrapRef}
+      className={`fixed inset-0 z-[60] flex touch-none select-none items-center justify-center overflow-hidden bg-black/90 p-4 ${
+        zoomed ? (dragging ? "cursor-grabbing" : "cursor-grab") : ""
+      }`}
+      onClick={() => {
+        if (!draggedRef.current) onClose();
+      }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
     >
+      {/* Zoom controls. Everything here is also on the mouse/keyboard, but on
+          camera a visible control tells the audience what's happening. */}
+      <div
+        className="absolute left-4 top-4 z-10 flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-900/80 p-1 text-zinc-300 backdrop-blur"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <LightboxButton
+          onClick={() => zoom((s) => s / LIGHTBOX_ZOOM_STEP)}
+          disabled={!zoomed}
+          title="Zoom out  (−)"
+        >
+          <ZoomOut className="h-4 w-4" />
+        </LightboxButton>
+        <span
+          className="w-14 text-center font-mono text-xs text-zinc-400"
+          title="Size relative to the image's own pixels (100% = one image pixel per screen pixel)"
+        >
+          {Math.round((view.scale / nativeScale) * 100)}%
+        </span>
+        <LightboxButton onClick={() => zoom((s) => s * LIGHTBOX_ZOOM_STEP)} title="Zoom in  (+)">
+          <ZoomIn className="h-4 w-4" />
+        </LightboxButton>
+        <LightboxButton
+          onClick={() => zoom(() => nativeScale)}
+          disabled={!canPeep}
+          title={
+            canPeep
+              ? "Actual pixels (double-click the image)"
+              : "The fit view already shows every pixel — this image is smaller than the screen"
+          }
+        >
+          <span className="px-0.5 text-xs font-semibold">1:1</span>
+        </LightboxButton>
+        <LightboxButton onClick={() => setView(FIT_VIEW)} disabled={!zoomed} title="Fit to screen  (0)">
+          <span className="px-0.5 text-xs font-semibold">Fit</span>
+        </LightboxButton>
+      </div>
+
       <button
         onClick={onClose}
-        className="absolute right-4 top-4 rounded-md border border-zinc-700 bg-zinc-900/80 p-2 text-zinc-300 hover:bg-zinc-800 hover:text-white"
+        className="absolute right-4 top-4 z-10 rounded-md border border-zinc-700 bg-zinc-900/80 p-2 text-zinc-300 hover:bg-zinc-800 hover:text-white"
         aria-label="Close"
       >
         <X className="h-6 w-6" />
       </button>
+
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
+        ref={imgRef}
         src={src}
-        alt="Frame (enlarged)"
+        alt="Enlarged image"
+        draggable={false}
+        onLoad={(e) => {
+          const el = e.currentTarget;
+          setNatural({ w: el.naturalWidth, h: el.naturalHeight });
+          setFitSize({ w: el.offsetWidth, h: el.offsetHeight });
+          setView(FIT_VIEW);
+        }}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
+        onDoubleClick={(e) => {
+          e.stopPropagation();
+          // Fit ⇄ actual pixels. On an image smaller than the screen there are
+          // no extra pixels to reveal, so fall back to a plain 2× look.
+          zoom((s) => (s > 1.001 ? 1 : Math.max(nativeScale, 2)), { x: e.clientX, y: e.clientY });
+        }}
+        style={{
+          transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
+          // Past ~1.5× native, smoothing invents detail that isn't in the file —
+          // show the real pixels instead, which is the whole point of peeping.
+          imageRendering: view.scale > nativeScale * 1.5 ? "pixelated" : "auto",
+        }}
+        // The rounded corner is scaled by the transform too, so it turns into a
+        // huge bite out of the image once zoomed in.
+        className={`max-h-[90vh] max-w-[90vw] object-contain shadow-2xl will-change-transform ${
+          zoomed ? "" : "rounded-lg"
+        }`}
       />
+
+      <div className="pointer-events-none absolute bottom-4 left-0 right-0 text-center text-[11px] text-zinc-500">
+        scroll to zoom · drag to pan · double-click for {canPeep ? "1:1" : "2×"} · Esc to close
+        {natural.w > 0 && (
+          <span className="ml-2 font-mono text-zinc-600">
+            {natural.w} × {natural.h}
+          </span>
+        )}
+      </div>
     </div>
+  );
+}
+
+function LightboxButton({
+  onClick,
+  title,
+  disabled = false,
+  children,
+}: {
+  onClick: () => void;
+  title: string;
+  disabled?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      title={title}
+      className="inline-flex h-7 min-w-7 items-center justify-center rounded px-1 text-zinc-300 hover:bg-zinc-800 hover:text-white disabled:opacity-30 disabled:hover:bg-transparent"
+    >
+      {children}
+    </button>
   );
 }
 

@@ -209,7 +209,7 @@ Two-column grid `lg:grid-cols-[420px_1fr]`:
   - `LargeResultModal` — big, TV-readable single answer over everything. **Input frame is pinned on top of the scroll area (≤40vh, `sticky top-0`)** so it stays in view while the answer scrolls beneath it; click it to enlarge in place (see §7). Prompt-only runs (no `frameUrl`) render just the text. Also hosts the model info card and the rating bar (§8g); given `key={largeResult}` at the call site so per-model draft state can't leak between columns.
   - `ModelInfoPanel` + `InfoFact` + `priceFacts` — the model detail card expanded from the badge in the large view. Reads the already-loaded catalog row (`PickedModel`), so opening it costs no fetch.
   - `RatingBar` — score/label/note controls at the bottom of the large view.
-  - `ImageLightbox` — full-screen single image (≤90vw/90vh, aspect preserved). Used by the "exact input" Frame thumbnail.
+  - `ImageLightbox` (+ `LightboxButton`) — full-screen single image (≤90vw/90vh, aspect preserved) with **pan/zoom** for pixel-peeping: wheel zooms at the cursor, drag pans, double-click toggles fit ⇄ 1:1, and a toolbar shows the magnification *relative to the image's own pixels* (§8h). Used by the "exact input" Frame thumbnail and by generated images in a result column.
 - `ModelBrowserModal` (imported) + inside it `ModelDetail`, `Fact`, `ChipRow`, `priceSummary`.
 
 ### Fan-out functions
@@ -315,9 +315,12 @@ linked as artifacts. `POST` is guarded by `adminGate()`.
        to the other's `currentTime` so enlarging/closing never jumps the scrub
        back to 0. Keep that ref indirection if you touch the source panel.
   2. **`ImageLightbox`** (local to `ArenaView`): full-screen view of a *single
-     image*, `max-h-[90vh] max-w-[90vw] object-contain` so aspect ratio is kept.
-     Opened by clicking the "exact input" **Frame thumbnail** (`cursor-zoom-in`).
-     Esc / backdrop / ✕ closes; locks `body` scroll while open; `z-[60]`.
+     image*, `max-h-[90vh] max-w-[90vw] object-contain` so aspect ratio is kept,
+     **plus pan/zoom on top of that fit** (§8h). Opened by clicking the "exact
+     input" **Frame thumbnail** or a generated image in a column
+     (`cursor-zoom-in`). Esc / backdrop / ✕ closes; locks `body` scroll while
+     open; `z-[60]`. Keyed by url at the call site, so a different image always
+     opens fitted instead of inheriting the last one's zoom.
 - **Pinned frame in `LargeResultModal`.** The input frame sits in a `sticky
   top-0` band at the top of the modal's scroll area (`max-h-[40vh]`,
   `object-contain`, solid `bg-zinc-950` so scrolled text doesn't show through) —
@@ -688,9 +691,53 @@ branch. Mixing them up would show a 1000× wrong number on stream. Note the
 column header's `$0.0043` remains the *actual billed* cost of that run; the card
 is list pricing.
 
+## 8h. Recent changes (2026-08-02) — pan/zoom in the lightbox
+
+`ImageLightbox` only ever *fitted* an image to the screen. On an image-generation
+challenge that's the wrong tool for the actual question — "did it get the hands
+right", "is that text real text or model soup" — because the answer lives in a
+few hundred pixels of a 1024×1024 output that the fit view is downscaling.
+
+It now pans and zooms:
+
+- **Wheel zooms at the cursor**, exponentially (`s × e^(−Δy·0.002)`), so every
+  notch is the same proportional step and trackpad deltas stay smooth. The
+  listener is registered **natively with `{ passive: false }`**, not via
+  `onWheel`: React's wheel listener is passive, and `preventDefault()` is what
+  stops ctrl+wheel from zooming the whole browser window mid-recording.
+- **Drag pans** (pointer events + pointer capture) once zoomed in.
+- **Double-click toggles fit ⇄ 1:1** (or 2× when the image is smaller than the
+  view, where there are no extra pixels to reveal).
+- Toolbar top-left: −, magnification, +, `1:1`, `Fit`. Keyboard: `+`/`−` zoom,
+  `0` refits, Esc still closes. **Digits other than 0 are deliberately unbound** —
+  `RatingBar` owns 1–6 for score labels, and both listeners sit on `window`.
+
+Things worth knowing before touching it:
+
+- **`scale` is measured against the *fit* size, not the image's own pixels.**
+  `scale: 1` always means "the whole image on screen"; `nativeScale =
+  naturalWidth / renderedWidth` is the scale at which one image pixel covers one
+  screen pixel. The readout shows `scale / nativeScale` — so a 4096px image opens
+  at "25%", which is the honest number and tells you there's detail to go find.
+  `1:1` is disabled when `nativeScale ≤ 1` (fit already shows every pixel).
+- **Zoom-at-cursor is one line of algebra.** With a centred `transform-origin`, a
+  point *p* of the image sits at *m = t + s·p* (m measured from the container
+  centre), so pinning *p* while *s* changes gives *t′ = m − (s′/s)·(m − t)*.
+- **Panning is clamped** to how much of the image hangs off-screen
+  (`(fit·scale − viewport)/2` per axis), so at fit there's nothing to pan and the
+  image can never be dragged out of view. Resize remeasures and drops back to fit
+  rather than preserving a now-wrong offset.
+- **`draggedRef`** suppresses the backdrop's close-click when a pan happens to
+  end over the backdrop; `onPointerDown` also bails on `closest("button")`,
+  because capturing the pointer would otherwise retarget a toolbar click away
+  from the button that was pressed.
+- Two rendering details that only show up once zoomed: `rounded-lg` is dropped
+  (the radius scales too, and becomes a huge bite out of the corner), and
+  `image-rendering: pixelated` kicks in past ~1.5× native, where smoothing would
+  otherwise invent detail that isn't in the file.
+
 ## 9. Ideas / natural next steps (not implemented)
 
-- Pan/zoom (not just fit) inside `ImageLightbox` for pixel-peeping fine details.
 - Per-column "regenerate this one" (single-model re-run) alongside "Retry failed".
 - Keyboard nav between result columns / models in the large view.
 - Show the input frame's original vs. downscaled dimensions somewhere (recording
