@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { adminGate } from "@/lib/adminGuard";
-import { readJson, badRequest } from "@/lib/apiErrors";
+import { readJson, badRequest, isUniqueViolation } from "@/lib/apiErrors";
+import { slugify, uniqueSlug } from "@/lib/slug";
 
 // GET /api/challenges — list all challenges
 export async function GET(req: NextRequest) {
@@ -55,12 +56,24 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "title is required" }, { status: 400 });
   }
 
-  const slug =
-    body.slug ??
-    body.title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "");
+  const slugTaken = async (candidate: string) =>
+    (await prisma.challenge.count({ where: { slug: candidate } })) > 0;
+
+  // An explicit slug is the caller's choice, so a clash is a 409. A slug
+  // derived from the title just gets a "-2" suffix — two challenges are
+  // allowed to share a title.
+  let slug: string;
+  if (typeof body.slug === "string" && body.slug.trim()) {
+    slug = slugify(body.slug);
+    if (await slugTaken(slug)) {
+      return NextResponse.json(
+        { error: `Slug "${slug}" is already taken` },
+        { status: 409 }
+      );
+    }
+  } else {
+    slug = await uniqueSlug(slugify(body.title), slugTaken);
+  }
 
   if (!body.benchmarkId) {
     return NextResponse.json({ error: "benchmarkId is required" }, { status: 400 });
@@ -90,74 +103,84 @@ export async function POST(req: NextRequest) {
   const defaultMaxTurns =
     chainMode === "single" ? 1 : chainMode === "chat" ? 5 : 50;
 
-  const challenge = await prisma.challenge.create({
-    data: {
-      title: body.title,
-      slug,
-      benchmarkId: body.benchmarkId,
-      description: body.description,
-      details: body.details ?? null,
-      type: body.type ?? "text",
-      category: body.category ?? null,
-      mode,
-      chainMode,
-      openingPrompt: body.openingPrompt ?? null,
-      scoringMethod: body.scoringMethod ?? "numeric",
-      maxScore: body.maxScore ?? 100,
-      maxTurns: body.maxTurns ?? defaultMaxTurns,
-      // Initial 1.0 snapshot. Manual-only challenges still get a row so
-      // there's a stable handle for "the prompt as authored", even if empty.
-      versions: {
-        create: {
-          majorVersion: 1,
-          minorVersion: 0,
-          openingPrompt: body.openingPrompt ?? "",
-          changeNote: "Initial version",
-        },
-      },
-      ...(body.tags?.length
-        ? {
-            tags: {
-              create: await Promise.all(
-                body.tags.map(async (tagName: string) => {
-                  const tag = await prisma.tag.upsert({
-                    where: { name: tagName },
-                    update: {},
-                    create: { name: tagName },
-                  });
-                  return { tagId: tag.id };
-                })
-              ),
-            },
-          }
-        : {}),
-      ...(Array.isArray(body.artifacts) && body.artifacts.length
-        ? {
-            artifacts: {
-              create: body.artifacts.map((a: {
-                type: string;
-                url?: string | null;
-                label?: string | null;
-                mimeType?: string | null;
-                sizeBytes?: number | null;
-                metadata?: Record<string, unknown> | null;
-              }) => ({
-                type: a.type,
-                url: a.url ?? null,
-                label: a.label ?? null,
-                mimeType: a.mimeType ?? null,
-                sizeBytes: a.sizeBytes ?? null,
-                metadata: a.metadata ? JSON.stringify(a.metadata) : null,
-              })),
-            },
-          }
-        : {}),
-    },
-    include: {
-      benchmark: { select: { id: true, title: true, slug: true, color: true } },
-      tags: { include: { tag: true } },
-    },
-  });
+  const tagCreates = body.tags?.length
+    ? await Promise.all(
+        body.tags.map(async (tagName: string) => {
+          const tag = await prisma.tag.upsert({
+            where: { name: tagName },
+            update: {},
+            create: { name: tagName },
+          });
+          return { tagId: tag.id };
+        })
+      )
+    : null;
 
-  return NextResponse.json(challenge, { status: 201 });
+  try {
+    const challenge = await prisma.challenge.create({
+      data: {
+        title: body.title,
+        slug,
+        benchmarkId: body.benchmarkId,
+        description: body.description,
+        details: body.details ?? null,
+        type: body.type ?? "text",
+        category: body.category ?? null,
+        mode,
+        chainMode,
+        openingPrompt: body.openingPrompt ?? null,
+        scoringMethod: body.scoringMethod ?? "numeric",
+        maxScore: body.maxScore ?? 100,
+        maxTurns: body.maxTurns ?? defaultMaxTurns,
+        // Initial 1.0 snapshot. Manual-only challenges still get a row so
+        // there's a stable handle for "the prompt as authored", even if empty.
+        versions: {
+          create: {
+            majorVersion: 1,
+            minorVersion: 0,
+            openingPrompt: body.openingPrompt ?? "",
+            changeNote: "Initial version",
+          },
+        },
+        ...(tagCreates ? { tags: { create: tagCreates } } : {}),
+        ...(Array.isArray(body.artifacts) && body.artifacts.length
+          ? {
+              artifacts: {
+                create: body.artifacts.map((a: {
+                  type: string;
+                  url?: string | null;
+                  label?: string | null;
+                  mimeType?: string | null;
+                  sizeBytes?: number | null;
+                  metadata?: Record<string, unknown> | null;
+                }) => ({
+                  type: a.type,
+                  url: a.url ?? null,
+                  label: a.label ?? null,
+                  mimeType: a.mimeType ?? null,
+                  sizeBytes: a.sizeBytes ?? null,
+                  metadata: a.metadata ? JSON.stringify(a.metadata) : null,
+                })),
+              },
+            }
+          : {}),
+      },
+      include: {
+        benchmark: { select: { id: true, title: true, slug: true, color: true } },
+        tags: { include: { tag: true } },
+      },
+    });
+
+    return NextResponse.json(challenge, { status: 201 });
+  } catch (err) {
+    // Two submits racing (double-clicked "Create") can both clear the slug
+    // check above, so the DB still gets the last word.
+    if (isUniqueViolation(err)) {
+      return NextResponse.json(
+        { error: `Slug "${slug}" is already taken — try a different title` },
+        { status: 409 }
+      );
+    }
+    throw err;
+  }
 }

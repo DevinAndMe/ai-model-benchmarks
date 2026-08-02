@@ -96,8 +96,10 @@ export default function NewChallengePage() {
       });
 
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error ?? "Failed to create challenge");
+        // An unhandled server error returns HTML, not JSON — don't let the
+        // parse failure replace the real status in the message.
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error ?? `Failed to create challenge (HTTP ${res.status})`);
       }
 
       const challenge = await res.json();

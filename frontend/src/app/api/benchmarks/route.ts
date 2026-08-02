@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { adminGate } from "@/lib/adminGuard";
-import { readJson, badRequest } from "@/lib/apiErrors";
+import { readJson, badRequest, isUniqueViolation } from "@/lib/apiErrors";
+import { slugify, uniqueSlug } from "@/lib/slug";
 
 // GET /api/benchmarks — list all benchmarks with challenge count and top model per benchmark
 export async function GET() {
@@ -74,21 +75,42 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "title is required" }, { status: 400 });
   }
 
-  const slug =
-    body.slug ??
-    body.title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "");
+  const slugTaken = async (candidate: string) =>
+    (await prisma.benchmark.count({ where: { slug: candidate } })) > 0;
 
-  const benchmark = await prisma.benchmark.create({
-    data: {
-      title: body.title,
-      slug,
-      description: body.description,
-      color: body.color ?? null,
-    },
-  });
+  // Same rule as challenges: an explicit slug clash is a 409, a title-derived
+  // one just gets a "-2" suffix instead of a P2002 500.
+  let slug: string;
+  if (typeof body.slug === "string" && body.slug.trim()) {
+    slug = slugify(body.slug);
+    if (await slugTaken(slug)) {
+      return NextResponse.json(
+        { error: `Slug "${slug}" is already taken` },
+        { status: 409 }
+      );
+    }
+  } else {
+    slug = await uniqueSlug(slugify(body.title), slugTaken);
+  }
 
-  return NextResponse.json(benchmark, { status: 201 });
+  try {
+    const benchmark = await prisma.benchmark.create({
+      data: {
+        title: body.title,
+        slug,
+        description: body.description,
+        color: body.color ?? null,
+      },
+    });
+
+    return NextResponse.json(benchmark, { status: 201 });
+  } catch (err) {
+    if (isUniqueViolation(err)) {
+      return NextResponse.json(
+        { error: `Slug "${slug}" is already taken — try a different title` },
+        { status: 409 }
+      );
+    }
+    throw err;
+  }
 }
