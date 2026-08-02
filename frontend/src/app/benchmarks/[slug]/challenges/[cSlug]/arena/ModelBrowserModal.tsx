@@ -128,7 +128,15 @@ export function ModelBrowserModal({
           </select>
           <button
             onClick={() => onSetSelected(presetLineup)}
-            className="inline-flex items-center gap-1 rounded-md border border-zinc-700 px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800"
+            // Empty means no preset saved for this challenge's bucket yet —
+            // restoring it would just clear, which the button beside it does.
+            disabled={presetLineup.length === 0}
+            title={
+              presetLineup.length === 0
+                ? "No preset saved for this challenge type yet"
+                : "Restore the saved preset lineup"
+            }
+            className="inline-flex items-center gap-1 rounded-md border border-zinc-700 px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800 disabled:opacity-40 disabled:hover:bg-transparent"
           >
             <Star className="h-3.5 w-3.5" /> Preset
           </button>

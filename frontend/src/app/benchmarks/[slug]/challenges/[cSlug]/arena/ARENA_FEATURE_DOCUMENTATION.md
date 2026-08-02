@@ -62,6 +62,10 @@ Shared components/libs the Arena leans on (elsewhere in the tree):
 - `@/lib/uploadMultipart` — browser→S3 multipart upload client (`uploadFileViaMultipart`).
 - `@/lib/scriptModels` — the **second provider**: `script/…` model ids that run a
   local Python CLI (fal.ai / Replicate) instead of OpenRouter. See §8e.
+- `@/lib/openrouter` — OpenRouter itself is **two endpoints**, picked per model by
+  `usesImagesEndpoint()`: chat/completions for everything that outputs text, and
+  `POST /api/v1/images` for image-only models (Flux 2, Seedream, GPT-Image, …).
+  `runModel` dispatches internally, so callers never choose. See §8f.
 
 APIs it calls:
 
@@ -74,11 +78,16 @@ APIs it calls:
   so e.g. `gemini-3.5-flash` tops a "gemini" filter even though older 3.1
   variants were *listed* on OpenRouter more recently.
 - `POST /api/uploads/{start,part,complete}` — via `uploadFileViaMultipart`, to push the grabbed frame to S3.
-- `GET/PUT /api/admin/arena-preset` — the user-saved "Preset lineup"
-  (`{ lineup: string[] | null }`). Backed by a plain gitignored JSON file
-  (`frontend/data/arena-preset.json`) — fine because the app only runs locally
-  in dev mode. No file → `GET` returns `lineup: null` and the client keeps the
-  hardcoded `PRESET_LINEUP` fallback from `arenaShared.ts`.
+- `GET/PUT /api/admin/arena-preset` — the user-saved "Preset lineup", stored
+  **per bucket** (`text` / `vision` / `image` / `audio`).
+  `GET ?bucket=image` → `{ lineup: string[] | null }`; `GET` without the param →
+  `{ lineups: { … } }`. `PUT` takes `{ bucket, lineup }` and replaces just that
+  bucket. Backed by a plain gitignored JSON file
+  (`frontend/data/arena-preset.json`, shape `{ lineups, savedAt }`) — fine
+  because the app only runs locally in dev mode. Nothing saved for a bucket →
+  `GET` returns `lineup: null` and the client keeps the built-in
+  `PRESET_BUCKETS` fallback from `arenaShared.ts`. (Reading also accepts the
+  pre-bucket `{ lineup: [...] }` shape, mapping it to `text`.)
 
 ---
 
@@ -122,8 +131,9 @@ per-image cost overhead) and `inputNoun` ("frame"/"image", used in copy).
 | `videoUrl` / `frameUrl` | object URLs for the loaded video and the preview of the grabbed frame. Revoked on replace. |
 | `frameBlobRef` | the actual JPEG Blob that gets uploaded. |
 | `lastImageUrlRef` | S3 URL of the last fanned-out frame, so "Retry failed" reuses it. |
-| `models` / `selected` / `modelQuery` | model catalog, the chosen lineup (`Set<string>`), and the inline filter box. Seeded with `PRESET_LINEUP`. |
-| `preset` / `presetSaved` | what the "Preset lineup" button restores. Starts as the hardcoded `PRESET_LINEUP` fallback, replaced on mount by the user-saved preset from `GET /api/admin/arena-preset` (if any). "Save" (`savePresetLineup`) PUTs the current `selected` there and flashes `presetSaved` ("Saved ✓") for 2s. Also passed to `ModelBrowserModal` as `presetLineup`. |
+| `models` / `selected` / `modelQuery` | model catalog, the chosen lineup (`Set<string>`), and the inline filter box. Seeded with `defaultPresetFor(challengeType)` — empty on image/tts challenges. |
+| `presetBucket` | `presetBucketFor(challengeType)` — which preset this challenge reads and writes (`text` / `vision` / `image` / `audio`). |
+| `preset` / `presetSaved` | what the "Preset lineup" button restores. Starts as the built-in `PRESET_BUCKETS[presetBucket]` fallback, replaced on mount by the user-saved preset from `GET /api/admin/arena-preset?bucket=…` (if any). "Save" (`savePresetLineup`) PUTs the current `selected` to that bucket and flashes `presetSaved` ("Saved ✓") for 2s. Also passed to `ModelBrowserModal` as `presetLineup`. Both restore buttons disable when it's empty. |
 | `focusModel` | id of the model singled out as the video's protagonist, or `null` for plain arena mode. Drives ordering + amber highlight (see "Focus mode" below). |
 | `maxTokens` / `temperature` | run params (default 8000 / 0.3). |
 | `results` | `Map<modelId, RunResult>` — the live per-column state (`running`/`done`/`error`). |
@@ -201,16 +211,32 @@ Two-column grid `lg:grid-cols-[420px_1fr]`:
 - `retryFailed()` — re-runs only the `error` columns, reusing `lastImageUrlRef` (no re-upload). Handy when a free endpoint 429s mid-recording.
 - `friendlyError(status, details)` — maps upstream HTTP status → stream-friendly copy (429 overloaded, 404 no endpoints, 402 out of credits, 401/403 auth, 408/504 timeout, ≥500 transient).
 
-### `PRESET_LINEUP` and the saved preset
-`PRESET_LINEUP` (in `arenaShared.ts`, single source — `ArenaView` imports it) is
-only the **fallback** 5-model lineup (3 Western frontier + 2 Chinese
-challengers). The preset the buttons actually restore is the `preset` state:
-user-editable via the **Save** button next to "Preset lineup", persisted to the
-gitignored `frontend/data/arena-preset.json` through `/api/admin/arena-preset`
-(filesystem is fine — dev-only app). So a stale id in `PRESET_LINEUP` only
-matters on a fresh checkout before anyone hits Save. Ids are just selected; an
-id not in the synced catalog is still selectable/runnable. See
+### `PRESET_LINEUP`, buckets, and the saved preset
+`PRESET_LINEUP` (in `arenaShared.ts`, single source) is only the **fallback**
+5-model lineup (3 Western frontier + 2 Chinese challengers). The preset the
+buttons actually restore is the `preset` state: user-editable via the **Save**
+button next to "Preset lineup", persisted to the gitignored
+`frontend/data/arena-preset.json` through `/api/admin/arena-preset` (filesystem
+is fine — dev-only app). So a stale id in `PRESET_LINEUP` only matters on a
+fresh checkout before anyone hits Save. Ids are just selected; an id not in the
+synced catalog is still selectable/runnable. See
 `20260619_CAR_ID_VISION_MODELS.md` (referenced in code).
+
+**Presets are per bucket, not global.** `presetBucketFor(challengeType)` maps a
+challenge to `text` / `vision` / `image` / `audio` using the same cases as
+`arenaCatalogQuery`, so the preset is always a subset of what the picker offers.
+`PRESET_BUCKETS` seeds `text` and `vision` with `PRESET_LINEUP` and leaves
+`image` and `audio` **empty** — those five are text-output models, and
+preselecting them on an image/tts challenge opened the Arena with a lineup that
+physically could not answer it *and* could not be unticked from the list below
+(the catalog list is modality-filtered, so the chips had no matching rows). An
+empty selection is the honest default there; pick a lineup once and Save it.
+Both "Preset lineup" buttons (panel + Browse modal) disable on an empty preset.
+
+The per-challenge `arena-setup:<slug>` localStorage payload carries a `bucket`
+field for the same reason: a stored lineup is only restored when its bucket
+matches. Entries written before the split have no `bucket` and are accepted only
+for `text`/`vision`, where the old global lineup could not have been wrong.
 
 ---
 
@@ -530,6 +556,63 @@ Replicate). All default to **1024×1024 square**.
   the script repo location with `IMAGE_SCRIPT_REPO_DIR`, the 300s cap with
   `IMAGE_SCRIPT_TIMEOUT_MS`. A missing key fails fast with a named error rather
   than a stack trace.
+
+## 8f. Recent changes (2026-08-02) — OpenRouter's images endpoint, per-type presets
+
+### 1. Image-only models 404'd on chat/completions
+
+**Symptom:** running `openai/gpt-image-1-mini` on an image challenge failed with
+`404 … is an image generation model and cannot be used with the chat/completions
+endpoint. Use the /api/v1/images endpoint instead.`
+
+**Cause.** `db:sync-models` fetches `GET /api/v1/models?output_modalities=all`
+(455 models) — deliberately, to pick up media generators. But the *default*
+models feed (337) is precisely "models servable on chat/completions"; the extra
+118 live on OpenRouter's other endpoints (images, speech, video, transcription,
+embeddings, rerank). `runModel` only ever called chat/completions, so **29 of the
+43 image models the Arena offered could not run at all**.
+
+**Discriminator:** `output_modalities === ["image"]` (image, *no* text) means
+images-endpoint-only; `["image","text"]` means a normal chat model that attaches
+images. Verified against the authoritative `GET /api/v1/images/models` — agreed
+on all 29 image-only models with no false positives among the 9 dual ones.
+
+**Fix** (`src/lib/openrouter.ts`): `usesImagesEndpoint(modelId)` reads the cached
+`outputModalities`, and `runModel` / `runModelStream` divert to the new
+`runImageModel()`, which POSTs `/api/v1/images` and returns the *same*
+`RunModelResult`. No route, persistence or UI change — every caller is
+endpoint-agnostic, exactly like the `script/…` provider in §8e.
+
+Notes on that path:
+- Request is deliberately minimal: `model`, `prompt`, `n: 1`. The endpoint also
+  takes `resolution` / `aspect_ratio` / `quality` / `output_format` / `seed` /
+  `background`, but support is **per model** (`GET
+  /api/v1/images/models/<id>/endpoints`) and an unsupported parameter errors
+  rather than being ignored. `max_tokens` / `temperature` are meaningless and
+  dropped.
+- Images arrive as `data[].b64_json` + `media_type` and get wrapped into a data
+  URL, so `storeGeneratedImage` handles them unchanged.
+- There is no assistant message: `response` is `""` and `finishReason` is null.
+  Provenance comes off the `x-generation-id` / `x-provider-name` **headers**;
+  cost and tokens come from the response `usage` (real billed cost, unlike the
+  `script/…` estimates).
+- `rawResponse` has the base64 replaced with a placeholder before it's persisted
+  — a Turn from this path is ~500 bytes against ~1.4 MB for a chat-path image
+  run, which stuffs whole data URLs into `Turn.rawResponse`.
+- `input_references` (image-to-image) is mapped from `inputImages` but is
+  **untested** — image challenges show no image input, so nothing sends it yet.
+
+Still unfixed, same root cause: **TTS models never reach the catalog** at all
+(they report `output_modalities: ["speech"]`, which isn't in the sync's
+`GENERATIVE_OUTPUTS` set), and `arenaCatalogQuery` has no `video` case, so a
+`video` challenge is offered text models. The 20 video models in the catalog are
+non-chat-servable too.
+
+### 2. Presets are now per challenge type
+
+An image challenge opened the Arena with `PRESET_LINEUP` — five text-only models
+that could not answer it, and that the modality-filtered picker list below didn't
+even show. See "PRESET_LINEUP, buckets, and the saved preset" in §4.
 
 ## 9. Ideas / natural next steps (not implemented)
 

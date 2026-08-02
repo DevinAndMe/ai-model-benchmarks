@@ -7,6 +7,9 @@
 // data/arena-preset.json via /api/admin/arena-preset — that file wins once it
 // exists. The preset just selects these ids; if one isn't in the synced catalog
 // it's still selectable and runnable.
+//
+// These are all text-output models, so they only make sense for the text and
+// vision buckets — see PRESET_BUCKETS below.
 export const PRESET_LINEUP = [
   "openai/gpt-5.6-terra",
   "anthropic/claude-opus-4.8",
@@ -14,6 +17,47 @@ export const PRESET_LINEUP = [
   "qwen/qwen3.7-plus",
   "minimax/minimax-m3",
 ];
+
+// Presets are per *bucket*, not global. A challenge only ever fans out to models
+// that can produce its output, so one shared lineup can't serve every type — an
+// image challenge preselecting the text lineup above would open the Arena with
+// five models that physically cannot answer it (and would be filtered out of the
+// picker list below the chips, so they couldn't even be unticked normally).
+//
+// The buckets deliberately mirror arenaCatalogQuery's cases: same challenge type
+// in, same partition out, so what the preset selects is always a subset of what
+// the picker offers.
+export type PresetBucket = "text" | "vision" | "image" | "audio";
+
+export function presetBucketFor(challengeType: string): PresetBucket {
+  switch (challengeType) {
+    case "vision-image":
+    case "vision-video":
+    case "vision": // retired pre-split value; kept so stale rows still bucket sanely
+      return "vision";
+    case "image":
+      return "image";
+    case "tts":
+      return "audio";
+    default:
+      return "text";
+  }
+}
+
+// Built-in fallback per bucket. Image and audio start *empty* on purpose: there
+// is no obvious default media lineup, and an empty selection is honest ("pick
+// some") where a wrong one is a trap you only notice when every column 404s.
+// Select a lineup once and hit Save — it persists per bucket from then on.
+export const PRESET_BUCKETS: Record<PresetBucket, string[]> = {
+  text: PRESET_LINEUP,
+  vision: PRESET_LINEUP,
+  image: [],
+  audio: [],
+};
+
+export function defaultPresetFor(challengeType: string): string[] {
+  return PRESET_BUCKETS[presetBucketFor(challengeType)];
+}
 
 // Cap the long edge of grabbed frames. Vision models tile/cap images anyway, so
 // this trims upload size, latency, and per-image token cost with no real accuracy

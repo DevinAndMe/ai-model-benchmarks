@@ -85,6 +85,21 @@ function extractImages(message: unknown): InlineImage[] {
   return out;
 }
 
+// Non-2xx from an OpenRouter endpoint we call with plain fetch (the images
+// endpoint — the OpenAI SDK only covers chat/completions). Carries the status so
+// summarizeRunModelError can surface it as `upstreamStatus` and the Arena can
+// map it through friendlyError, exactly like an SDK APIError.
+export class OpenRouterHttpError extends Error {
+  readonly status: number;
+  readonly body: unknown;
+  constructor(message: string, status: number, body: unknown) {
+    super(message);
+    this.name = "OpenRouterHttpError";
+    this.status = status;
+    this.body = body;
+  }
+}
+
 // Produce a JSON-serializable summary of an error thrown from openrouter.chat.completions.create.
 // The OpenAI SDK wraps HTTP errors as APIError with `status`, `message`, and `error` (server body).
 // Anything else (network errors, JSON parse failures) gets a best-effort shape.
@@ -104,6 +119,15 @@ export function summarizeRunModelError(err: unknown): RunModelErrorMeta {
       code: err.code ?? null,
       type: err.type ?? null,
       body: err.error ?? null,
+    };
+  }
+  if (err instanceof OpenRouterHttpError) {
+    return {
+      message: err.message,
+      status: err.status,
+      code: null,
+      type: null,
+      body: err.body,
     };
   }
   if (err instanceof Error) return { message: err.message };
@@ -174,6 +198,11 @@ export function usageFromRaw(raw: unknown): UsageDetails {
 // response," which fails for pure-image models like Flux. So we look up the
 // model's actual outputModalities from our cache and intersect with what the
 // challenge needs. Returns undefined for plain-text challenges (the default).
+//
+// Only meaningful for models on the chat/completions path. A pure-image model
+// never gets here — runModel diverts it to the images endpoint, which has no
+// `modalities` field (see usesImagesEndpoint). The routes still call this to
+// decide whether a challenge can token-stream at all.
 export async function resolveModalities(
   modelId: string,
   challengeType: string
@@ -214,6 +243,172 @@ export async function resolveModalities(
   return supported;
 }
 
+// ─── The images endpoint ────────────────────────────────────────────────────
+//
+// OpenRouter serves image models from two different endpoints, and picking the
+// wrong one is a hard 404 ("… is an image generation model and cannot be used
+// with the chat/completions endpoint"):
+//
+//   - Models that output BOTH image and text (Gemini *-image, GPT-5-Image, …)
+//     are normal chat models that happen to attach images to the assistant
+//     message. They go through chat/completions like everything else.
+//   - Models whose only output is an image (Flux 2, Seedream 4.5, GPT-Image-1/2,
+//     Recraft, Krea, Riverflow, MAI-Image, Grok-Imagine) are served ONLY by
+//     POST /api/v1/images. There is no message to complete, so chat/completions
+//     rejects them outright.
+//
+// `output_modalities === ["image"]` (image, no text) is the discriminator. It
+// was checked against OpenRouter's authoritative `GET /api/v1/images/models`
+// list and agreed on all 29 image-only models, with no false positives among
+// the 9 dual-modality ones. It also degrades safely: a model we have no cache
+// entry for keeps the chat path, which is the pre-existing behaviour.
+//
+// Note the catalog sync pulls `?output_modalities=all`, a superset of the
+// chat-servable feed — which is why these models are in the picker at all.
+export async function usesImagesEndpoint(modelId: string): Promise<boolean> {
+  const cached = await prisma.openRouterModel.findUnique({
+    where: { id: modelId },
+    select: { outputModalities: true },
+  });
+  if (!cached) return false; // unknown model — leave it on the chat path
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(cached.outputModalities);
+  } catch {
+    return false;
+  }
+  if (!Array.isArray(parsed)) return false;
+  return parsed.includes("image") && !parsed.includes("text");
+}
+
+// One generated image from POST /api/v1/images. Images come back base64-encoded
+// in `b64_json` with a `media_type`; a `url` variant is tolerated in case a
+// provider returns one.
+type ImageApiDatum = { b64_json?: unknown; url?: unknown; media_type?: unknown };
+
+function imagesFromImageApi(data: unknown): InlineImage[] {
+  if (!Array.isArray(data)) return [];
+  const out: InlineImage[] = [];
+  for (const item of data) {
+    if (!item || typeof item !== "object") continue;
+    const d = item as ImageApiDatum;
+    const mimeType = typeof d.media_type === "string" ? d.media_type : null;
+    if (typeof d.b64_json === "string" && d.b64_json) {
+      // storeGeneratedImage takes a data URL or an https URL, same as the
+      // chat path — so wrap the raw base64 into a data URL here.
+      out.push({ source: `data:${mimeType ?? "image/png"};base64,${d.b64_json}`, mimeType });
+    } else if (typeof d.url === "string" && d.url) {
+      out.push({ source: d.url, mimeType });
+    }
+  }
+  return out;
+}
+
+// The last user-authored text in a messages[] array — the images endpoint takes
+// a single `prompt`, so a multi-turn conversation collapses to its latest ask.
+function lastUserText(messages: ChatMessage[]): string | undefined {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i].role === "user") return messages[i].content;
+  }
+  return undefined;
+}
+
+// Generate an image via POST /api/v1/images, returning the same RunModelResult
+// as runModel so every caller (both run routes, persistFirstTurn, the Arena
+// columns) stays provider- and endpoint-agnostic.
+//
+// The request is kept deliberately minimal — `model`, `prompt`, `n: 1`. The
+// endpoint also accepts resolution / aspect_ratio / quality / output_format /
+// seed / background, but support varies per model (see
+// GET /api/v1/images/models/<id>/endpoints), and an unsupported parameter is an
+// error rather than something ignored. Model + prompt + n=1 is the subset every
+// image model accepts. `max_tokens` and `temperature` are meaningless here and
+// are dropped.
+export async function runImageModel(params: RunModelParams): Promise<RunModelResult> {
+  const start = Date.now();
+
+  const prompt =
+    typeof params.prompt === "string"
+      ? params.prompt
+      : params.messages && params.messages.length > 0
+        ? lastUserText(params.messages)
+        : undefined;
+  if (typeof prompt !== "string") {
+    throw new Error("runImageModel: must provide either `messages` or `prompt`");
+  }
+
+  const body: Record<string, unknown> = { model: params.model, prompt, n: 1 };
+  // Image-to-image / editing guidance. Nothing in the app sends input images on
+  // an image challenge today (the Arena shows no image input for type "image"),
+  // so this path is untested against a live model — the field name comes from
+  // the endpoint's advertised `input_references` parameter.
+  if (params.inputImages && params.inputImages.length > 0) {
+    body.input_references = params.inputImages.map((img) => img.source);
+  }
+
+  const res = await fetch("https://openrouter.ai/api/v1/images", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.OPENROUTER_API_KEY ?? ""}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
+      "X-Title": process.env.NEXT_PUBLIC_SITE_NAME ?? "Johanna Benchmarks",
+    },
+    body: JSON.stringify(body),
+  });
+
+  const durationMs = Date.now() - start;
+  const text = await res.text();
+  let payload: unknown;
+  try {
+    payload = JSON.parse(text);
+  } catch {
+    payload = null;
+  }
+
+  if (!res.ok) {
+    const message =
+      pickString((payload as { error?: unknown })?.error, "message") ??
+      pickString(payload, "message") ??
+      (text.slice(0, 500) || `Image request failed (${res.status})`);
+    throw new OpenRouterHttpError(message, res.status, payload ?? text.slice(0, 2000));
+  }
+
+  const usage = (payload as { usage?: unknown })?.usage;
+  const usageDetails = extractUsage(usage);
+  const images = imagesFromImageApi((payload as { data?: unknown })?.data);
+
+  // The images endpoint has no message body, so there is no assistant text and
+  // no finish_reason. Provenance comes off the response headers instead — the
+  // JSON payload carries neither a generation id nor a provider name.
+  return {
+    response: "",
+    images,
+    inputTokens: usageDetails.inputTokens,
+    outputTokens: usageDetails.outputTokens,
+    reasoningTokens: usageDetails.reasoningTokens,
+    cachedInputTokens: usageDetails.cachedInputTokens,
+    totalTokens: usageDetails.totalTokens,
+    durationMs,
+    costUsd: pickNumber(usage, "cost") ?? 0,
+    openrouterId: res.headers.get("x-generation-id"),
+    providerName: res.headers.get("x-provider-name"),
+    resolvedModel: pickString(payload, "model") ?? params.model,
+    finishReason: null,
+    // Persisted verbatim into Turn.rawResponse — so drop the base64 blobs, which
+    // are megabytes each and already stored properly as S3-backed artifacts.
+    rawResponse: {
+      ...(payload && typeof payload === "object" ? payload : {}),
+      data: images.map((img, i) => ({
+        media_type: img.mimeType,
+        b64_json: `<stripped: image ${i + 1} stored as an artifact>`,
+      })),
+      endpoint: "/api/v1/images",
+    },
+  };
+}
+
 // Defensive bounds so a caller can't request a pathologically expensive
 // completion (cost runs roughly with max_tokens). Tune as needed.
 const MAX_OUTPUT_TOKENS_CEILING = 64000;
@@ -229,6 +424,11 @@ function clampTemperature(requested: number | undefined): number {
 }
 
 export async function runModel(params: RunModelParams): Promise<RunModelResult> {
+  // Image-only models (Flux 2, Seedream, GPT-Image, …) aren't servable on
+  // chat/completions at all — they'd 404. Same result shape either way, so
+  // callers don't care which endpoint answered. See usesImagesEndpoint.
+  if (await usesImagesEndpoint(params.model)) return runImageModel(params);
+
   const start = Date.now();
 
   let messages: OpenAI.Chat.ChatCompletionMessageParam[];
@@ -318,6 +518,12 @@ export async function runModelStream(
   params: RunModelParams,
   onDelta: (text: string) => void
 ): Promise<RunModelResult> {
+  // An image-only model can't stream text — it can't even be called here. The
+  // stream route already sends image/tts challenges down the blocking path, so
+  // this only catches an image-only model picked on a text challenge; without
+  // it that combination 404s instead of just producing an image.
+  if (await usesImagesEndpoint(params.model)) return runImageModel(params);
+
   const start = Date.now();
 
   let messages: OpenAI.Chat.ChatCompletionMessageParam[];

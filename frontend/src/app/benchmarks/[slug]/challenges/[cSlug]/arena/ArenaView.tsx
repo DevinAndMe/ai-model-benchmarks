@@ -33,7 +33,8 @@ import {
   arenaCatalogQuery,
   applyPickerFilter,
   mediaFromTurnArtifacts,
-  PRESET_LINEUP,
+  defaultPresetFor,
+  presetBucketFor,
 } from "./arenaShared";
 import type { RunResult, RestoredSession } from "./arenaShared";
 
@@ -170,18 +171,22 @@ export function ArenaView({
 
   const [models, setModels] = useState<PickedModel[]>([]);
   const [modelQuery, setModelQuery] = useState("");
-  // A restored session dictates the lineup; otherwise start from the preset
-  // (possibly overridden from localStorage in the setup-restore effect below).
+  // A restored session dictates the lineup; otherwise start from the preset for
+  // this challenge's bucket — never the text lineup on an image/tts challenge,
+  // where those models can't produce the output at all (defaultPresetFor gives
+  // an empty set there). May still be overridden from localStorage in the
+  // setup-restore effect below.
+  const presetBucket = presetBucketFor(challengeType);
   const [selected, setSelected] = useState<Set<string>>(() =>
     initialSession && initialSession.results.length > 0
       ? new Set(initialSession.results.map(([id]) => id))
-      : new Set(PRESET_LINEUP)
+      : new Set(defaultPresetFor(challengeType))
   );
-  // What the "Preset lineup" button restores. Starts from the hardcoded
-  // fallback; overridden by the user-saved preset (data/arena-preset.json via
-  // /api/admin/arena-preset) once loaded. "Save" persists the current
-  // selection there.
-  const [preset, setPreset] = useState<string[]>(PRESET_LINEUP);
+  // What the "Preset lineup" button restores. Starts from the built-in fallback
+  // for this bucket; overridden by the user-saved preset (data/arena-preset.json
+  // via /api/admin/arena-preset) once loaded. "Save" persists the current
+  // selection to this bucket only.
+  const [preset, setPreset] = useState<string[]>(() => defaultPresetFor(challengeType));
   const [presetSaved, setPresetSaved] = useState(false);
   // "Focus mode": one selected model singled out as the video's protagonist —
   // always the first chip/column, highlighted with a star. Null = plain arena.
@@ -265,10 +270,10 @@ export function ArenaView({
       });
   }, [challengeType]);
 
-  // Load the user-saved preset (if any). On failure the hardcoded fallback
-  // stays in place — the button still works, it just restores the defaults.
+  // Load the user-saved preset for this bucket (if any). On failure the built-in
+  // fallback stays in place — the button still works, it just restores defaults.
   useEffect(() => {
-    fetch("/api/admin/arena-preset")
+    fetch(`/api/admin/arena-preset?bucket=${presetBucket}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { lineup?: string[] | null } | null) => {
         if (data && Array.isArray(data.lineup) && data.lineup.length > 0) {
@@ -278,17 +283,19 @@ export function ArenaView({
       .catch(() => {
         /* no saved preset — keep the fallback */
       });
-  }, []);
+  }, [presetBucket]);
 
-  // "Save": the current selection becomes the preset lineup, persisted on
-  // disk so it survives reloads and other browsers (dev-only app).
+  // "Save": the current selection becomes the preset lineup *for this bucket*,
+  // persisted on disk so it survives reloads and other browsers (dev-only app).
+  // Buckets are kept apart so saving an image lineup can't leak into the text
+  // challenges (and vice versa).
   async function savePresetLineup() {
     const lineup = Array.from(selected);
     try {
       const res = await fetch("/api/admin/arena-preset", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lineup }),
+        body: JSON.stringify({ bucket: presetBucket, lineup }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setPreset(lineup);
@@ -312,13 +319,30 @@ export function ArenaView({
       if (raw) {
         const saved = JSON.parse(raw) as {
           selected?: string[];
+          bucket?: string;
           maxTokens?: number;
           temperature?: number;
           fps?: number;
           focusModel?: string | null;
         };
+        // Entries written before presets were split by bucket have no `bucket`
+        // field and may hold the old global text lineup — which is a valid
+        // lineup for text/vision but nonsense on an image/tts challenge, where
+        // it would restore models that can't produce the output at all. Accept a
+        // bucket-less entry only for the buckets where it can't be wrong; those
+        // stale image/tts entries fall back to the (empty) default and heal on
+        // the next save below.
+        const storedBucketOk =
+          saved.bucket === undefined
+            ? presetBucket === "text" || presetBucket === "vision"
+            : saved.bucket === presetBucket;
         // A restored session dictates the lineup; storage fills it otherwise.
-        if (!initialSession && Array.isArray(saved.selected) && saved.selected.length > 0) {
+        if (
+          !initialSession &&
+          storedBucketOk &&
+          Array.isArray(saved.selected) &&
+          saved.selected.length > 0
+        ) {
           setSelected(new Set(saved.selected.filter((s) => typeof s === "string")));
         }
         if (typeof saved.maxTokens === "number") setMaxTokens(saved.maxTokens);
@@ -339,12 +363,21 @@ export function ArenaView({
     try {
       localStorage.setItem(
         setupKey,
-        JSON.stringify({ selected: Array.from(selected), maxTokens, temperature, fps, focusModel })
+        JSON.stringify({
+          selected: Array.from(selected),
+          // Stamped so a lineup can never be restored onto a challenge type it
+          // wasn't picked for (see the restore effect above).
+          bucket: presetBucket,
+          maxTokens,
+          temperature,
+          fps,
+          focusModel,
+        })
       );
     } catch {
       /* storage full/blocked — non-fatal */
     }
-  }, [setupKey, selected, maxTokens, temperature, fps, focusModel]);
+  }, [setupKey, selected, presetBucket, maxTokens, temperature, fps, focusModel]);
 
   // ─── Frame capture ───────────────────────────────────────────────────────
 
@@ -825,15 +858,22 @@ export function ArenaView({
                 </button>
                 <button
                   onClick={() => setSelected(new Set(preset))}
-                  title="Restore the saved preset lineup"
-                  className="rounded border border-zinc-700 px-2 py-0.5 text-xs text-zinc-300 hover:bg-zinc-800"
+                  // Nothing saved for this bucket yet — restoring would just
+                  // clear the selection, which "Clear" next to it already does.
+                  disabled={preset.length === 0}
+                  title={
+                    preset.length === 0
+                      ? `No preset saved for ${presetBucket} challenges yet — pick a lineup and hit Save`
+                      : "Restore the saved preset lineup"
+                  }
+                  className="rounded border border-zinc-700 px-2 py-0.5 text-xs text-zinc-300 hover:bg-zinc-800 disabled:opacity-40 disabled:hover:bg-transparent"
                 >
                   Preset lineup
                 </button>
                 <button
                   onClick={savePresetLineup}
                   disabled={selected.size === 0}
-                  title="Make the current selection the new preset lineup (saved to data/arena-preset.json)"
+                  title={`Make the current selection the preset lineup for ${presetBucket} challenges (saved to data/arena-preset.json)`}
                   className="inline-flex items-center gap-1 rounded border border-zinc-700 px-2 py-0.5 text-xs text-zinc-300 hover:bg-zinc-800 disabled:opacity-40 disabled:hover:bg-transparent"
                 >
                   {presetSaved ? (
