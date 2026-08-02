@@ -5,6 +5,7 @@ import { ScoreBadge } from "@/components/ScoreBadge";
 import { ModelBadge } from "@/components/ModelBadge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ArtifactViewer } from "@/components/ArtifactViewer";
+import { SampleGallery, type GalleryImage } from "@/components/SampleGallery";
 import { ScoreForm } from "./ScoreForm";
 import { TurnsSection } from "./TurnsSection";
 import { ContinueChainButtons } from "./ContinueChainButtons";
@@ -51,6 +52,28 @@ export default async function RunDetailPage({
   const totalReasoningTokens = turnUsages.reduce((a, u) => a + u.reasoningTokens, 0);
   const totalCachedTokens = turnUsages.reduce((a, u) => a + u.cachedInputTokens, 0);
   const turnsWithUsage = run.turns.map((t, i) => ({ ...t, usage: turnUsages[i] }));
+
+  // Every image the model produced, flattened across turns, for the contact
+  // sheet at the top. Generated artifacts are linked to BOTH the run and the
+  // turn that made them, so the "Attachments" section below deliberately keeps
+  // only the run-level ones (input frames, manual uploads) — otherwise the same
+  // images would render twice on the page.
+  const galleryImages: GalleryImage[] = run.turns.flatMap((turn) => {
+    const images = turn.artifacts.filter((a) => a.type === "image" && a.url);
+    return images.map((a, i) => ({
+      artifactId: a.id,
+      url: a.url as string,
+      turnId: turn.id,
+      turnNumber: turn.turnNumber,
+      indexInTurn: i + 1,
+      totalInTurn: images.length,
+      rawScore: turn.rawScore,
+    }));
+  });
+  // One image is no harder to read inside its own turn card — the gallery earns
+  // its space once there's a set to compare.
+  const showGallery = galleryImages.length >= 2;
+  const runLevelArtifacts = run.artifacts.filter((a) => a.turnId === null);
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
@@ -142,6 +165,24 @@ export default async function RunDetailPage({
       </div>
       </Zoomable>
 
+      {/* Generated media, all of it, sized to fit on one screen */}
+      {showGallery && (
+        <section className="mb-8">
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-semibold">
+              Generated images ({galleryImages.length})
+            </h2>
+            <span className="text-xs text-zinc-500">
+              Click a tile to enlarge \u00b7 \u2190/\u2192 to step through \u00b7 Esc to close
+            </span>
+          </div>
+          <SampleGallery
+            images={galleryImages}
+            showFlags={run.challenge.chainMode === "sampler"}
+          />
+        </section>
+      )}
+
       {/* Score form \u2014 admin-only; only for non-failed runs. Failed runs are
           intentionally unscored and excluded from leaderboards/aggregations. */}
       {!isFailed && (
@@ -177,12 +218,17 @@ export default async function RunDetailPage({
           </AdminOnly>
         )}
 
-      {/* Run-level artifacts */}
-      {run.artifacts.length > 0 && (
+      {/* Run-level artifacts only: input frames and manual-run uploads. Media a
+          model generated belongs to a turn and renders with that turn below. */}
+      {runLevelArtifacts.length > 0 && (
         <section className="mb-8">
-          <h2 className="text-lg font-semibold mb-3">Artifacts</h2>
+          <h2 className="text-lg font-semibold mb-1">Run attachments</h2>
+          <p className="text-xs text-zinc-500 mb-3">
+            Inputs and files attached to the run itself. Model output is shown with its{" "}
+            {run.challenge.chainMode === "sampler" ? "sample" : "turn"}.
+          </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {run.artifacts.map((artifact) => (
+            {runLevelArtifacts.map((artifact) => (
               <ArtifactViewer key={artifact.id} artifact={artifact} />
             ))}
           </div>
@@ -197,6 +243,7 @@ export default async function RunDetailPage({
         <TurnsSection
           turns={turnsWithUsage}
           chainMode={run.challenge.chainMode as "single" | "chat" | "sampler"}
+          compactMedia={showGallery}
         />
       </section>
     </div>

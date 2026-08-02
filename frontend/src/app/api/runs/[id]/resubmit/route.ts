@@ -5,23 +5,40 @@ import {
   resolveModalities,
   summarizeRunModelError,
   type ChatMessage,
+  type RunModelResult,
 } from "@/lib/openrouter";
 import { storeGeneratedImage } from "@/lib/s3";
+import { isScriptModel, runScriptModel } from "@/lib/scriptModels";
 import { devLog } from "@/lib/devLog";
 import { adminGate } from "@/lib/adminGuard";
 
 type Params = { params: Promise<{ id: string }> };
 
+// Ceiling on one batch regardless of how much sample budget is left: a fan-out
+// this wide already saturates the provider, and a typo in the batch field
+// shouldn't be able to fire off dozens of paid image generations at once.
+const MAX_BATCH = 12;
+
+// Batches are fired in parallel, so two overlapping requests for the same run
+// would hand out the same turn numbers. Single dev process, so a module-level
+// set is enough to make the second one bounce.
+const inFlight = new Set<string>();
+
 // POST /api/runs/:id/resubmit — fire the original opening prompt again with NO
 // shared history. Only valid for chainMode = "sampler" challenges: the point of
 // a sampler is to observe distribution / bias across independent generations of
 // the same prompt, so each turn must be a clean submission.
+//
+// `count` (default 1) runs a batch of samples concurrently, the way the Arena
+// fans a frame out across models. The batch is deliberately bounded rather than
+// running the challenge's whole sample budget: the caller confirms each further
+// batch, so a bad prompt costs one batch instead of twenty generations.
 export async function POST(req: NextRequest, { params }: Params) {
   const denied = adminGate();
   if (denied) return denied;
 
   const { id } = await params;
-  const { temperature, maxTokens } = await req.json().catch(() => ({}));
+  const { temperature, maxTokens, count } = await req.json().catch(() => ({}));
 
   const run = await prisma.run.findUnique({
     where: { id },
@@ -46,13 +63,17 @@ export async function POST(req: NextRequest, { params }: Params) {
   }
 
   const currentTurnCount = await prisma.turn.count({ where: { runId: id } });
+  const remaining = run.challenge.maxTurns - currentTurnCount;
 
-  if (currentTurnCount >= run.challenge.maxTurns) {
+  if (remaining <= 0) {
     return NextResponse.json(
       { error: `Max samples (${run.challenge.maxTurns}) reached` },
       { status: 400 }
     );
   }
+
+  const requested = Number.isFinite(Number(count)) ? Math.floor(Number(count)) : 1;
+  const batchSize = Math.max(1, Math.min(requested || 1, remaining, MAX_BATCH));
 
   // Source of truth for the prompt: turn 1's userMessage. That's the exact text
   // the model was prompted with when the run started (including the right
@@ -66,113 +87,194 @@ export async function POST(req: NextRequest, { params }: Params) {
     );
   }
 
+  if (inFlight.has(id)) {
+    return NextResponse.json(
+      { error: "A sample batch is already running for this run" },
+      { status: 409 }
+    );
+  }
+  inFlight.add(id);
+
   try {
-    const modalities = await resolveModalities(run.model, run.challenge.type);
+    // `script/…` ids are served by local CLIs, not OpenRouter — same branch as
+    // POST /api/runs. Without it, sampling more on a script-backed image model
+    // would 404 against OpenRouter's catalog.
+    const isScript = isScriptModel(run.model);
+    const modalities = isScript
+      ? undefined
+      : await resolveModalities(run.model, run.challenge.type);
 
-    devLog.info("runs.resubmit", `run ${id} → resubmitting on ${run.model} (sample ${currentTurnCount + 1})`, {
-      promptLength: openingPrompt.length,
-    });
+    const fireOne = () =>
+      isScript
+        ? runScriptModel(run.model, { prompt: openingPrompt })
+        : runModel({
+            model: run.model,
+            prompt: openingPrompt,
+            temperature: temperature ?? 0.7,
+            maxTokens: maxTokens ?? 8000, // match POST /api/runs' default
+            modalities,
+          });
 
-    const result = await runModel({
-      model: run.model,
-      prompt: openingPrompt,
-      temperature: temperature ?? 0.7,
-      maxTokens: maxTokens ?? 8000, // match POST /api/runs' default
-      modalities,
-    });
+    devLog.info(
+      "runs.resubmit",
+      `run ${id} → batch of ${batchSize} on ${run.model} (samples ${currentTurnCount + 1}–${currentTurnCount + batchSize})`,
+      { promptLength: openingPrompt.length, remaining }
+    );
 
-    devLog.info("runs.resubmit", `openrouter responded in ${result.durationMs}ms`, {
-      run: id,
-      inputTokens: result.inputTokens,
-      outputTokens: result.outputTokens,
-      images: result.images.length,
-    });
+    // All samples of a batch go out at once — they share no history, so there's
+    // nothing to serialize on. Settled (not `all`) so one provider hiccup still
+    // lets the rest of the batch land.
+    const settled = await Promise.allSettled(
+      Array.from({ length: batchSize }, () => fireOne())
+    );
 
-    // Sampler messages capture ONLY this resubmission's exchange — no prior
-    // turns' history, because the model never saw it.
-    const messagesAfterTurn: ChatMessage[] = [
-      { role: "user", content: openingPrompt },
-      { role: "assistant", content: result.response },
-    ];
+    const created: { id: string; turnNumber: number }[] = [];
+    const failures: string[] = [];
+    let inputTokens = 0;
+    let outputTokens = 0;
+    let costUsd = 0;
+    let durationMs = 0;
+    let lastResult: RunModelResult | null = null;
+    let turnNumber = currentTurnCount;
 
-    const turn = await prisma.turn.create({
-      data: {
-        runId: id,
-        turnNumber: currentTurnCount + 1,
-        userMessage: openingPrompt,
-        response: result.response,
-        messages: JSON.stringify(messagesAfterTurn),
-        inputTokens: result.inputTokens,
-        outputTokens: result.outputTokens,
-        durationMs: result.durationMs,
-        costUsd: result.costUsd,
-        openrouterId: result.openrouterId,
-        providerName: result.providerName,
-        resolvedModel: result.resolvedModel,
-        finishReason: result.finishReason,
-        rawResponse: JSON.stringify(result.rawResponse),
-        startedAt: new Date(Date.now() - result.durationMs),
-        completedAt: new Date(),
-      },
-    });
-
-    for (let i = 0; i < result.images.length; i++) {
-      try {
-        const stored = await storeGeneratedImage(
-          result.images[i].source,
-          `runs/${id}`,
-          `image-${turn.turnNumber}-${i + 1}`
-        );
-        await prisma.artifact.create({
-          data: {
-            runId: id,
-            turnId: turn.id,
-            type: "image",
-            url: stored.publicUrl,
-            mimeType: stored.mimeType,
-            sizeBytes: stored.sizeBytes,
-            label: `${run.model} — sample ${turn.turnNumber} image ${i + 1}`,
-          },
-        });
-      } catch (err) {
-        devLog.error("runs.resubmit", `image ${i + 1} upload failed`, err, { run: id });
-        await prisma.artifact.create({
-          data: {
-            runId: id,
-            turnId: turn.id,
-            type: "text",
-            label: "Image upload failed",
-            content:
-              err instanceof Error ? err.message : "Unknown error uploading generated image",
-          },
-        });
+    // Writes stay sequential: SQLite takes one writer at a time, and numbering
+    // the turns here (rather than up front) keeps them contiguous when part of
+    // the batch failed.
+    for (const outcome of settled) {
+      if (outcome.status === "rejected") {
+        const errMeta = summarizeRunModelError(outcome.reason);
+        devLog.error("runs.resubmit", `sample failed`, outcome.reason, { run: id });
+        failures.push(errMeta.message);
+        continue;
       }
+
+      const result = outcome.value;
+      lastResult = result;
+      turnNumber += 1;
+
+      // Sampler messages capture ONLY this resubmission's exchange — no prior
+      // turns' history, because the model never saw it.
+      const messagesAfterTurn: ChatMessage[] = [
+        { role: "user", content: openingPrompt },
+        { role: "assistant", content: result.response },
+      ];
+
+      const turn = await prisma.turn.create({
+        data: {
+          runId: id,
+          turnNumber,
+          userMessage: openingPrompt,
+          response: result.response,
+          messages: JSON.stringify(messagesAfterTurn),
+          inputTokens: result.inputTokens,
+          outputTokens: result.outputTokens,
+          durationMs: result.durationMs,
+          costUsd: result.costUsd,
+          openrouterId: result.openrouterId,
+          providerName: result.providerName,
+          resolvedModel: result.resolvedModel,
+          finishReason: result.finishReason,
+          rawResponse: JSON.stringify(result.rawResponse),
+          startedAt: new Date(Date.now() - result.durationMs),
+          completedAt: new Date(),
+        },
+      });
+
+      for (let i = 0; i < result.images.length; i++) {
+        try {
+          const stored = await storeGeneratedImage(
+            result.images[i].source,
+            `runs/${id}`,
+            `image-${turn.turnNumber}-${i + 1}`
+          );
+          await prisma.artifact.create({
+            data: {
+              runId: id,
+              turnId: turn.id,
+              type: "image",
+              url: stored.publicUrl,
+              mimeType: stored.mimeType,
+              sizeBytes: stored.sizeBytes,
+              label: `${run.model} — sample ${turn.turnNumber} image ${i + 1}`,
+            },
+          });
+        } catch (err) {
+          devLog.error("runs.resubmit", `image ${i + 1} upload failed`, err, { run: id });
+          await prisma.artifact.create({
+            data: {
+              runId: id,
+              turnId: turn.id,
+              type: "text",
+              label: "Image upload failed",
+              content:
+                err instanceof Error ? err.message : "Unknown error uploading generated image",
+            },
+          });
+        }
+      }
+
+      created.push({ id: turn.id, turnNumber: turn.turnNumber });
+      inputTokens += result.inputTokens;
+      outputTokens += result.outputTokens;
+      costUsd += result.costUsd;
+      // Wall clock for a parallel batch is the slowest sample, not the sum.
+      durationMs = Math.max(durationMs, result.durationMs);
+    }
+
+    // Sampler runs: a single sample failure shouldn't mark the whole run as
+    // failed — earlier samples are still meaningful. Only a fully empty batch
+    // is reported as an error, and even then run.status is left alone.
+    if (created.length === 0) {
+      return NextResponse.json(
+        {
+          error: "Resubmit failed",
+          details: failures[0] ?? "No samples were generated",
+          failures,
+        },
+        { status: 500 }
+      );
     }
 
     await prisma.run.update({
       where: { id },
       data: {
-        totalInputTokens: { increment: result.inputTokens },
-        totalOutputTokens: { increment: result.outputTokens },
-        totalCostUsd: { increment: result.costUsd },
-        durationMs: { increment: result.durationMs },
-        openrouterId: result.openrouterId,
-        providerName: result.providerName,
-        resolvedModel: result.resolvedModel,
-        finishReason: result.finishReason,
+        totalInputTokens: { increment: inputTokens },
+        totalOutputTokens: { increment: outputTokens },
+        totalCostUsd: { increment: costUsd },
+        durationMs: { increment: durationMs },
+        openrouterId: lastResult?.openrouterId,
+        providerName: lastResult?.providerName,
+        resolvedModel: lastResult?.resolvedModel,
+        finishReason: lastResult?.finishReason,
       },
     });
 
-    return NextResponse.json(turn, { status: 201 });
+    devLog.info(
+      "runs.resubmit",
+      `run ${id} batch done: ${created.length}/${batchSize} samples persisted`,
+      { failed: failures.length, costUsd }
+    );
+
+    return NextResponse.json(
+      {
+        requested: batchSize,
+        created: created.length,
+        turns: created,
+        failures,
+        samplesUsed: currentTurnCount + created.length,
+        maxSamples: run.challenge.maxTurns,
+      },
+      { status: 201 }
+    );
   } catch (error) {
     devLog.error("runs.resubmit", `run ${id} resubmit failed`, error, { model: run.model });
     const errMeta = summarizeRunModelError(error);
 
-    // Sampler runs: a single sample failure shouldn't mark the whole run as failed.
-    // Earlier samples are still meaningful. Return the error but leave run.status alone.
     return NextResponse.json(
       { error: "Resubmit failed", details: errMeta.message },
       { status: 500 }
     );
+  } finally {
+    inFlight.delete(id);
   }
 }
