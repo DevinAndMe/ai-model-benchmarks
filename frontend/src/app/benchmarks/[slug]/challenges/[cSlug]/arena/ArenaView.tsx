@@ -29,7 +29,13 @@ import { Markdown } from "@/components/Markdown";
 import { Zoomable } from "@/components/Zoomable";
 import { uploadFileViaMultipart } from "@/lib/uploadMultipart";
 import { ModelBrowserModal } from "./ModelBrowserModal";
-import { arenaCatalogQuery, applyPickerFilter, PRESET_LINEUP } from "./arenaShared";
+import {
+  arenaCatalogQuery,
+  applyPickerFilter,
+  mediaFromTurnArtifacts,
+  PRESET_LINEUP,
+} from "./arenaShared";
+import type { RunResult, RestoredSession } from "./arenaShared";
 
 // Cap the long edge of grabbed frames. Vision models tile/cap images anyway, so
 // this trims upload size, latency, and per-image token cost with no real accuracy
@@ -98,38 +104,11 @@ function orderWithFocus(ids: string[], focus: string | null): string[] {
   return [ids[i], ...ids.slice(0, i), ...ids.slice(i + 1)];
 }
 
-type RunStatus = "running" | "done" | "error";
-type Usage = {
-  inputTokens: number;
-  outputTokens: number;
-  reasoningTokens: number;
-  cachedInputTokens: number;
-  totalTokens: number;
-};
-export type RunResult = {
-  status: RunStatus;
-  text?: string;
-  error?: string;
-  errorDetail?: string;
-  durationMs?: number | null;
-  costUsd?: number;
-  provider?: string | null;
-  resolved?: string | null;
-  openrouterId?: string | null;
-  finishReason?: string | null;
-  usage?: Usage;
-  runId?: string;
-};
-
-// A past fan-out reloaded from the DB (arena history → "open in arena"). The
-// frame comes back as its S3 URL, so re-running the lineup reuses it without
-// re-uploading — the restored screen behaves as if it had just been run.
-export type RestoredSession = {
-  id: string;
-  createdAt: string; // ISO timestamp of the original fan-out
-  frameUrl: string | null;
-  results: Array<[string, RunResult]>;
-};
+// These types used to be declared here AND in arenaShared.ts. The copies drifted
+// — the shared one grew `images`/`audio` for media challenges, this one didn't,
+// so generated images had nowhere to land and never rendered. Single source is
+// arenaShared now; re-exported because page.tsx imports them from this module.
+export type { RunResult, RestoredSession } from "./arenaShared";
 
 export function ArenaView({
   benchmarkSlug,
@@ -531,9 +510,19 @@ export function ArenaView({
         });
         return;
       }
+      // Image/TTS challenges answer with media, not prose — pull the output
+      // artifacts off the first turn (input frames are run-level, so they
+      // aren't in here). See mediaFromTurnArtifacts in arenaShared.
+      const media = mediaFromTurnArtifacts(data.turns?.[0]?.artifacts);
+      const text = data.turns?.[0]?.response ?? "";
       patch({
         status: "done",
-        text: data.turns?.[0]?.response ?? "(no text returned)",
+        images: media.images,
+        audio: media.audio,
+        // Only call out missing text when there's no media either — otherwise a
+        // pure-image model would be labelled as having returned nothing.
+        text:
+          text || media.images.length || media.audio.length ? text : "(no text returned)",
         durationMs: data.durationMs,
         costUsd: data.totalCostUsd,
         provider: data.providerName,
@@ -1135,6 +1124,7 @@ export function ArenaView({
                       : undefined
                   }
                   onExpand={() => setLargeResult(id)}
+                  onOpenImage={setLightboxUrl}
                 />
               ))}
             </div>
@@ -1256,6 +1246,7 @@ function ResultColumn({
   onToggleFocus,
   runHref,
   onExpand,
+  onOpenImage,
 }: {
   model: string;
   result: RunResult;
@@ -1263,6 +1254,7 @@ function ResultColumn({
   onToggleFocus: () => void;
   runHref?: string;
   onExpand: () => void;
+  onOpenImage: (url: string) => void;
 }) {
   const canExpand = result.status === "done";
   return (
@@ -1377,13 +1369,34 @@ function ResultColumn({
           </div>
         )}
         {result.status === "done" && (
-          <button
-            onClick={onExpand}
-            title="Click to view large"
-            className="block w-full cursor-zoom-in text-left text-sm text-zinc-200 max-h-[32rem] overflow-y-auto"
-          >
-            <Markdown>{result.text ?? ""}</Markdown>
-          </button>
+          <div className="space-y-2">
+            {/* Generated media first — for an image challenge it IS the answer,
+                and it should be the thing on screen when reading to camera.
+                Clicking an image opens the full-screen lightbox rather than the
+                large-answer modal, which would only shrink it again. */}
+            {result.images?.map((url, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={url}
+                src={url}
+                alt={`${model} — generated image ${i + 1}`}
+                onClick={() => onOpenImage(url)}
+                className="w-full cursor-zoom-in rounded border border-zinc-800 bg-zinc-950"
+              />
+            ))}
+            {result.audio?.map((url, i) => (
+              <audio key={url} src={url} controls className="w-full" aria-label={`${model} — audio ${i + 1}`} />
+            ))}
+            {result.text && (
+              <button
+                onClick={onExpand}
+                title="Click to view large"
+                className="block w-full cursor-zoom-in text-left text-sm text-zinc-200 max-h-[32rem] overflow-y-auto"
+              >
+                <Markdown>{result.text}</Markdown>
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>
@@ -1487,10 +1500,30 @@ function LargeResultModal({
               </button>
             </div>
           )}
+          {/* Generated media, big. On an image challenge this is the whole
+              answer, so it leads — text (if any) reads underneath it. */}
+          {(result.images?.length || result.audio?.length) && (
+            <div className="min-w-0 space-y-4 px-6 pt-6">
+              {result.images?.map((url, i) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={url}
+                  src={url}
+                  alt={`Generated image ${i + 1}`}
+                  className="mx-auto max-h-[70vh] w-auto rounded-lg border border-zinc-800 object-contain"
+                />
+              ))}
+              {result.audio?.map((url, i) => (
+                <audio key={url} src={url} controls className="w-full" aria-label={`Generated audio ${i + 1}`} />
+              ))}
+            </div>
+          )}
           {/* Large, high-contrast text so it's legible from across the room. */}
-          <div className="min-w-0 flex-1 px-6 py-6 text-lg leading-relaxed text-zinc-100 [&_h3]:text-2xl [&_h2]:text-2xl [&_strong]:text-white">
-            <Markdown>{result.text ?? ""}</Markdown>
-          </div>
+          {result.text && (
+            <div className="min-w-0 flex-1 px-6 py-6 text-lg leading-relaxed text-zinc-100 [&_h3]:text-2xl [&_h2]:text-2xl [&_strong]:text-white">
+              <Markdown>{result.text}</Markdown>
+            </div>
+          )}
         </div>
 
         {/* Ad-hoc enlarged frame — fills the modal so it's verifiable against the

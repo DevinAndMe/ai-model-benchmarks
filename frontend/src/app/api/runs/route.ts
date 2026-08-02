@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { runModel, resolveModalities, summarizeRunModelError } from "@/lib/openrouter";
+import { isScriptModel, runScriptModel } from "@/lib/scriptModels";
 import { persistFirstTurn, markRunFailed } from "@/lib/runExecution";
 import { devLog } from "@/lib/devLog";
 import { adminGate } from "@/lib/adminGuard";
@@ -176,19 +177,27 @@ export async function POST(req: NextRequest) {
   try {
     const openingPrompt = openingPromptForRun; // TODO: support {{variable}} interpolation
 
-    // Pick modalities from the model's actual outputModalities (cached) so
-    // pure-image models like Flux get ["image"] and image+caption models get
-    // ["image","text"]. See resolveModalities for the rationale.
-    const modalities = await resolveModalities(model, challenge.type);
+    // `script/…` ids are served by local CLIs, not OpenRouter — see
+    // lib/scriptModels.ts. They return the same RunModelResult shape, so
+    // everything below this branch is provider-agnostic.
+    let result;
+    if (isScriptModel(model)) {
+      result = await runScriptModel(model, { prompt: openingPrompt });
+    } else {
+      // Pick modalities from the model's actual outputModalities (cached) so
+      // pure-image models like Flux get ["image"] and image+caption models get
+      // ["image","text"]. See resolveModalities for the rationale.
+      const modalities = await resolveModalities(model, challenge.type);
 
-    const result = await runModel({
-      model,
-      prompt: openingPrompt,
-      temperature: temperature ?? 0.7,
-      maxTokens: maxTokens ?? 8000,
-      modalities,
-      inputImages: inputImageUrls.map((url) => ({ source: url, mimeType: null })),
-    });
+      result = await runModel({
+        model,
+        prompt: openingPrompt,
+        temperature: temperature ?? 0.7,
+        maxTokens: maxTokens ?? 8000,
+        modalities,
+        inputImages: inputImageUrls.map((url) => ({ source: url, mimeType: null })),
+      });
+    }
 
     devLog.info("runs.POST", `openrouter responded in ${result.durationMs}ms`, {
       run: run.id,

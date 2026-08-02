@@ -77,11 +77,29 @@ export default async function ArenaPage({
         frameUrl: frameArtifact?.url ?? null,
         results: Array.from(byModel.values()).map((r) => {
           const turn = r.turns[0];
+          // Model-generated media is linked to the turn; the shared input frame
+          // is run-level (no turnId). That distinction is the only thing telling
+          // the two apart on a restored session.
+          const outputMedia = r.artifacts.filter((a) => a.turnId && a.url);
+          const outImages = outputMedia
+            .filter((a) => a.type === "image")
+            .map((a) => a.url as string);
+          const outAudio = outputMedia
+            .filter((a) => a.type === "audio")
+            .map((a) => a.url as string);
+          const storedText = turn?.response ?? "";
           const result: RunResult =
             r.status === "completed"
               ? {
                   status: "done",
-                  text: turn?.response ?? "(no text stored)",
+                  images: outImages,
+                  audio: outAudio,
+                  // Don't claim text is missing on an image/TTS run that
+                  // answered with media.
+                  text:
+                    storedText || outImages.length || outAudio.length
+                      ? storedText
+                      : "(no text stored)",
                   durationMs: r.durationMs,
                   costUsd: r.totalCostUsd,
                   provider: r.providerName,

@@ -152,18 +152,40 @@ const AGE_FILTER_RE = />\s*(\d+)\s*(?:days?|d)?\b/i;
 // The "chinese" token (whole word, anywhere in the box) narrows to the Chinese
 // labs below — a shortcut for the head-to-head "Western frontier vs Chinese
 // challenger" framing, since these ship under distinct vendor prefixes.
+//
+// Keep this list covering *every* Chinese vendor prefix in the OpenRouter feed,
+// not just the text-model ones. It originally listed only the six LLM labs,
+// which made "chinese" return nothing at all on image/video/TTS challenges —
+// the media models ship under different prefixes (bytedance-seed for Seedream,
+// alibaba for Wan, kwaivgi for Kling, …). Re-check after a `pnpm db:sync-models`
+// that adds a new vendor.
 const CHINESE_FILTER_RE = /\bchinese\b/i;
 const CHINESE_VENDORS = new Set([
-  "deepseek",
-  "qwen",
-  "z-ai",
-  "moonshotai",
-  "minimax",
   "01-ai",
+  "alibaba", // Wan / HappyHorse video
+  "baai", // Beijing Academy of AI
+  "baidu", // ERNIE
+  "bytedance", // Seedance video, UI-TARS
+  "bytedance-seed", // Seed VLMs, Seedream image
+  "deepseek",
+  "inclusionai", // Ant Group (Ling / Ring)
+  "kwaipilot", // Kuaishou
+  "kwaivgi", // Kuaishou (Kling video)
+  "meituan",
+  "minimax", // incl. Hailuo video, Speech TTS
+  "moonshotai",
+  "qwen", // Alibaba
+  "stepfun",
+  "tencent", // Hunyuan
+  "xiaomi",
+  "z-ai", // Zhipu
 ]);
 
+// Router aliases are listed as `~vendor/model-latest`; strip the marker so they
+// classify under the same vendor as the concrete ids.
 function vendorOf(id: string): string {
-  return id.includes("/") ? id.slice(0, id.indexOf("/")) : id;
+  const vendor = id.includes("/") ? id.slice(0, id.indexOf("/")) : id;
+  return vendor.startsWith("~") ? vendor.slice(1) : vendor;
 }
 
 export function isChineseModel(id: string): boolean {

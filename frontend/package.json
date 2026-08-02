@@ -15,6 +15,7 @@
     "db:publish-snapshot": "node scripts/publish-snapshot.mjs",
     "db:studio": "prisma studio",
     "db:sync-models": "tsx scripts/sync-openrouter-models.ts",
+    "db:seed-script-models": "tsx scripts/seed-script-models.ts",
     "publish-deploy": "node scripts/publish-deploy.mjs",
     "list-recent-models": "pnpm exec tsx scripts/_recent-models.ts"
   },

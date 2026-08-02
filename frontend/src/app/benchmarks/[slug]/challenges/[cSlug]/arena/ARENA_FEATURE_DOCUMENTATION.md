@@ -60,6 +60,8 @@ Shared components/libs the Arena leans on (elsewhere in the tree):
 - `@/components/Markdown` — renders model answers / the locked prompt.
 - `@/components/Zoomable` — wraps a panel to make it click-to-enlarge (CSS `zoom`, not transform) for screen recording. Wraps the "exact input" panel.
 - `@/lib/uploadMultipart` — browser→S3 multipart upload client (`uploadFileViaMultipart`).
+- `@/lib/scriptModels` — the **second provider**: `script/…` model ids that run a
+  local Python CLI (fal.ai / Replicate) instead of OpenRouter. See §8e.
 
 APIs it calls:
 
@@ -409,10 +411,9 @@ Third pass, same day — sessions, history, setup persistence, cost:
   (2) an **age token** typed anywhere in the filter box — `> 200 days` (unit
   word optional; `>` reads "newer than N days ago") — hard-limits the list to
   models listed within that many days and can combine with text (`gpt > 30 d`).
-  (3) a **`chinese` token** narrows to the Chinese labs (`deepseek`, `qwen`,
-  `z-ai`, `moonshotai`, `minimax`, `01-ai` vendor prefixes) — a shortcut for the
-  "Western frontier vs Chinese challenger" framing — and composes with the age
-  token (`chinese > 100 days`).
+  (3) a **`chinese` token** narrows to the Chinese labs (`CHINESE_VENDORS` in
+  `arenaShared.ts`) — a shortcut for the "Western frontier vs Chinese
+  challenger" framing — and composes with the age token (`chinese > 100 days`).
   A typed text or age filter suppresses the stale-sink (you asked for something
   specific; show it in rank order); `chinese` alone keeps it (broad category, so
   floating fresh labs up still helps). Needs `id` + `openrouterCreatedAt` on the
@@ -435,6 +436,100 @@ Third pass, same day — sessions, history, setup persistence, cost:
   de-duplicated to live only in `arenaShared.ts`, and had stale
   `openai/gpt-5.5` swapped for `openai/gpt-5.6-terra` (GPT-5.6 series landed
   2026-07-09; Terra = balanced tier).
+
+## 8d. Recent changes (2026-08-02)
+
+- **`chinese` filter token covered only the text labs.** `CHINESE_VENDORS` listed
+  the six LLM vendors (`deepseek`, `qwen`, `z-ai`, `moonshotai`, `minimax`,
+  `01-ai`), so typing `chinese` on an **image** challenge matched *nothing* —
+  OpenRouter's one Chinese image model ships as `bytedance-seed/seedream-4.5`,
+  and the video/TTS equivalents ship as `alibaba/*` (Wan), `bytedance/*`
+  (Seedance), `kwaivgi/*` (Kling), `minimax/hailuo-*`. Expanded to every Chinese
+  vendor prefix in the feed (`alibaba`, `baai`, `baidu`, `bytedance`,
+  `bytedance-seed`, `inclusionai`, `kwaipilot`, `kwaivgi`, `meituan`, `stepfun`,
+  `tencent`, `xiaomi` added), and `vendorOf` now strips the leading `~` so
+  router aliases (`~deepseek/…-latest`) classify with their vendor.
+- **Note on the stale-sink for image challenges.** `STALE_MODEL_DAYS = 120` was
+  tuned for text models, which re-list constantly. Image models don't: 12 of the
+  40 image-output entries — *all* of Flux 2, Seedream 4.5, GPT-5-Image,
+  Gemini 2.5/3-Pro-Image — are older than 120 days and get floated to the bottom
+  of the picker with nothing typed. Nothing is hidden, but on an image challenge
+  the sink pushes down about a third of the real contenders. Consider a
+  per-challenge-type threshold if this gets annoying on camera.
+
+## 8e. Recent changes (2026-08-02) — media output + a second provider
+
+Two things that both had to land before an **image-generation challenge** was
+actually usable in the Arena.
+
+### 1. The Arena never rendered generated media (bug)
+
+`RunResult.images` / `.audio` and the `mediaFromTurnArtifacts()` helper existed
+in `arenaShared.ts` but were **dead code**: `runOne` never read the run's output
+artifacts, and `ResultColumn` only rendered `result.text`. So every image
+challenge — Flux, Gemini-Image, anything — produced a column reading
+"(no text returned)" with the image nowhere on screen, even though it had been
+generated, uploaded to S3 and linked as an `Artifact` the whole time.
+
+Root cause was a **duplicated type**: `RunResult` was declared in *both*
+`ArenaView.tsx` and `arenaShared.ts`, and the copies drifted — the shared one
+grew `images`/`audio`, the ArenaView one didn't, so there was nowhere for media
+to land. `ArenaView` now re-exports the shared types instead of redeclaring them
+(same de-duplication `PRESET_LINEUP` got in §8c). If you add a field to
+`RunResult`, there is now exactly one place to add it.
+
+Now: `runOne` pulls output media via `mediaFromTurnArtifacts(data.turns[0].artifacts)`
+(input frames are run-level with no `turnId`, so they can't leak in);
+`ResultColumn` renders images above the text with the existing `ImageLightbox`
+on click; `LargeResultModal` shows them at up to `70vh`; and session restore in
+`page.tsx` repopulates them by filtering artifacts on `turnId`. The
+"(no text returned)" placeholder now only appears when there's no media either.
+
+### 2. `script/…` models — running local CLIs as a second provider
+
+**Why:** OpenRouter carries almost no Chinese image models. Its entire image
+catalog (38 entries via `/api/v1/images/models`) has exactly one:
+`bytedance-seed/seedream-4.5`. Qwen-Image, HiDream and Hunyuan-Image aren't
+listed at all. Since this app only runs locally in dev, the cheapest route to
+them is to shell out to the standalone image CLIs in the spokesperson repo,
+which already talk to fal.ai and Replicate.
+
+**How it works** (`src/lib/scriptModels.ts`):
+
+| Piece | What it does |
+|---|---|
+| `SCRIPT_MODELS` | Hardcoded registry: `script/…` id, which `.py` to run, upstream model id, required env var, per-image cost estimate, and a `buildArgs()` that turns run params into CLI flags. |
+| `runScriptModel()` | `spawn(uv, ["run", script, ...args])` — **args array, never a shell string**, because challenge prompts routinely contain quotes/newlines/`$`/`&`. Parses the `@@RESULT_JSON@@` line the scripts print under `--emit-json`, reads the files into data URLs, returns the **same `RunModelResult` shape** `runModel()` returns. |
+| `scripts/seed-script-models.ts` | `pnpm db:seed-script-models` upserts the registry into `OpenRouterModel` as `isManual: true` rows. |
+
+Because the adapter returns the normal `RunModelResult`, `persistFirstTurn`
+uploads the images to S3 and links artifacts with **no special-casing** — the
+arena, publish flow and compare gallery are all provider-agnostic. Routing is a
+single `isScriptModel(model)` branch in `POST /api/runs` and `/api/runs/stream`.
+
+Registering them as manual catalog rows means **no picker changes at all**:
+`availableOnOpenRouter` defaults true so they show up, and `db:sync-models`'
+retire sweep only inspects `isManual: false` rows, so a catalog refresh can
+never retire a model OpenRouter has never heard of.
+
+Currently registered: `script/fal-z-image-turbo`, `script/fal-z-image-base`
+(Alibaba Z-Image via fal.ai), `script/replicate-hidream-l1-fast` (HiDream-L1 via
+Replicate). All default to **1024×1024 square**.
+
+**Known trade-offs — accepted deliberately, don't "fix" them by accident:**
+
+- **Hardcoded.** If fal/Replicate rename a model or change a flag, edit
+  `SCRIPT_MODELS` by hand. Nothing auto-discovers these.
+- **Cost is an estimate**, not a billed figure — these providers return no cost
+  field. It's `costPerImageUsd × images`, and the catalog row deliberately
+  carries no prompt/completion token price, so the arena's token-based cost
+  panel reports them as "without pricing data" rather than silently showing $0.
+- **Token counts are always zero.** Not reported by either provider.
+- **Env vars must be set in the process that runs `next dev`** (`FAL_KEY`,
+  `REPLICATE_API_TOKEN`), and `uv` must be on its PATH — override with `UV_BIN`,
+  the script repo location with `IMAGE_SCRIPT_REPO_DIR`, the 300s cap with
+  `IMAGE_SCRIPT_TIMEOUT_MS`. A missing key fails fast with a named error rather
+  than a stack trace.
 
 ## 9. Ideas / natural next steps (not implemented)
 

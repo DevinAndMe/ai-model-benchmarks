@@ -6,6 +6,7 @@ import {
   resolveModalities,
   summarizeRunModelError,
 } from "@/lib/openrouter";
+import { isScriptModel, runScriptModel } from "@/lib/scriptModels";
 import { persistFirstTurn, markRunFailed } from "@/lib/runExecution";
 import { devLog } from "@/lib/devLog";
 import { adminGate } from "@/lib/adminGuard";
@@ -131,28 +132,36 @@ export async function POST(req: NextRequest) {
       try {
         const modalities = await resolveModalities(model, challenge.type);
 
-        // Media output doesn't arrive as token deltas — use the blocking call
-        // for image/tts challenges; the SSE protocol stays the same.
-        const result =
-          modalities && modalities.length
-            ? await runModel({
-                model,
-                prompt: openingPrompt,
-                temperature: temperature ?? 0.7,
-                maxTokens: maxTokens ?? 8000,
-                modalities,
-                inputImages: inputImageUrls.map((url) => ({ source: url, mimeType: null })),
-              })
-            : await runModelStream(
-                {
-                  model,
-                  prompt: openingPrompt,
-                  temperature: temperature ?? 0.7,
-                  maxTokens: maxTokens ?? 8000,
-                  inputImages: inputImageUrls.map((url) => ({ source: url, mimeType: null })),
-                },
-                (text) => send({ type: "delta", text })
-              );
+        // Three paths, same RunModelResult out:
+        //   - `script/…` ids run a local CLI (lib/scriptModels.ts). Media only,
+        //     nothing to stream — emit start→done like the blocking case.
+        //   - image/tts via OpenRouter: media doesn't arrive as token deltas.
+        //   - everything else streams.
+        // The SSE protocol is identical for all three.
+        let result;
+        if (isScriptModel(model)) {
+          result = await runScriptModel(model, { prompt: openingPrompt });
+        } else if (modalities && modalities.length) {
+          result = await runModel({
+            model,
+            prompt: openingPrompt,
+            temperature: temperature ?? 0.7,
+            maxTokens: maxTokens ?? 8000,
+            modalities,
+            inputImages: inputImageUrls.map((url) => ({ source: url, mimeType: null })),
+          });
+        } else {
+          result = await runModelStream(
+            {
+              model,
+              prompt: openingPrompt,
+              temperature: temperature ?? 0.7,
+              maxTokens: maxTokens ?? 8000,
+              inputImages: inputImageUrls.map((url) => ({ source: url, mimeType: null })),
+            },
+            (text) => send({ type: "delta", text })
+          );
+        }
 
         const { updatedRun } = await persistFirstTurn({
           runId: run.id,
