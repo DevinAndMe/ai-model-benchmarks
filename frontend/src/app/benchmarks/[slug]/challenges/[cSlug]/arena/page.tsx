@@ -27,6 +27,9 @@ export default async function ArenaPage({
       slug: true,
       type: true,
       scoringMethod: true,
+      // Drives the arena's publish controls — a public run inside a private
+      // challenge still never ships, so the arena has to be able to say so.
+      visibility: true,
       openingPrompt: true,
       majorVersion: true,
       minorVersion: true,
@@ -125,11 +128,15 @@ export default async function ArenaPage({
                   score: r.finalScore,
                   scoreLabel: r.scoreLabel,
                   scoreNotes: r.scoreNotes,
+                  // Same idea for the publish state: a restored fan-out shows
+                  // which columns you already marked public.
+                  visibility: r.visibility === "public" ? "public" : "private",
                 }
               : {
                   status: "error",
                   error: r.errorMessage ?? `Run ${r.status}`,
                   runId: r.id,
+                  visibility: r.visibility === "public" ? "public" : "private",
                 };
           return [r.model, result];
         }),
@@ -145,6 +152,7 @@ export default async function ArenaPage({
       challengeTitle={challenge.title}
       challengeType={challenge.type}
       scoringMethod={challenge.scoringMethod === "subjective" ? "subjective" : "numeric"}
+      challengeVisibility={challenge.visibility === "private" ? "private" : "public"}
       openingPrompt={challenge.openingPrompt ?? ""}
       versionLabel={`${challenge.majorVersion}.${challenge.minorVersion}`}
       initialSession={initialSession}

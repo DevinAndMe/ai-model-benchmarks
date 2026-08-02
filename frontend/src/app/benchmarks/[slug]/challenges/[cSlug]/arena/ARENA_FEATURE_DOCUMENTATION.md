@@ -74,6 +74,11 @@ APIs it calls:
   endpoint the run detail page's `ScoreForm` uses. Backs the arena's own rating
   bar (§8g). Refuses to score a `failed` run (400), which is why only finished
   columns offer it.
+- `POST /api/publish` — `{ visibility, runIds?, challengeIds? }`, the same
+  endpoint the `/publish` screen uses. Backs the arena's inline publish controls
+  (§8i): one call for a single column's toggle, one for "Publish all", one for
+  the challenge itself. Marks rows only — the public site sees nothing until
+  `pnpm db:publish-snapshot`.
 - `GET  /api/admin/models?<arenaCatalogQuery(challengeType)>&limit=1000` — populate
   the model pickers (inline list and Browse modal). The response comes back in
   **picker rank order** (`rankCatalog` in `lib/models.ts`): router aliases
@@ -198,14 +203,15 @@ against cleared number inputs, where `Number("") === 0`).
 
 ### Layout
 Two-column grid `lg:grid-cols-[420px_1fr]`:
-- **Left (controls):** `1 · Frame source` (video/image, frame-step, grab/random) → `2 · Models` (chips + inline filter + Browse/Preset/Clear; wrapped in `Zoomable` so the lineup and on-camera model picking can be enlarged for viewers) → `3 · Run` (max tokens, temperature, Run, Retry failed, "open in compare").
+- **Left (controls):** `1 · Frame source` (video/image, frame-step, grab/random) → `2 · Models` (chips + inline filter + Browse/Preset/Clear; wrapped in `Zoomable` so the lineup and on-camera model picking can be enlarged for viewers) → `3 · Run` (max tokens, temperature, Run, Retry failed, "open in compare") → `Publish` (only once something has finished: `n/N public`, Publish all / All private, and the private-challenge warning — §8i).
 - **Right (output):** the `<Zoomable>` "exact input every model receives" panel (Frame | locked Prompt), then the result columns grid (`repeat(min(N,3), 1fr)`).
 
 ### Component tree (all defined in `ArenaView.tsx`)
 - `ArenaView` (default export)
   - `FrameStepButton` — the ⏮/◀/▶/⏭ frame nudge buttons.
   - `TokenPill` — in/out/reasoning/cached/total token chips.
-  - `ResultColumn` — one model's live column. Header (badge + optional ⭐ focus chip + status icon + expand) and body (running/error/`Markdown` answer). Whole answer is a `cursor-zoom-in` button → `onExpand`. Double-clicking the header toggles focus mode for this model (clicks landing on the header's buttons/links are ignored). Focused column: amber border + ring.
+  - `PublishToggle` — the 🌐/🔒 publish control for one run (§8i). `sm` = icon-only, in a column header; `md` = labelled pill, in the large view's header. Owns its own busy/error state.
+  - `ResultColumn` — one model's live column. Header (badge + optional ⭐ focus chip + status icon + publish toggle + expand) and body (running/error/`Markdown` answer). Whole answer is a `cursor-zoom-in` button → `onExpand`. Double-clicking the header toggles focus mode for this model (clicks landing on the header's buttons/links are ignored). Focused column: amber border + ring.
   - `LargeResultModal` — big, TV-readable single answer over everything. **Input frame is pinned on top of the scroll area (≤40vh, `sticky top-0`)** so it stays in view while the answer scrolls beneath it; click it to enlarge in place (see §7). Prompt-only runs (no `frameUrl`) render just the text. Also hosts the model info card and the rating bar (§8g); given `key={largeResult}` at the call site so per-model draft state can't leak between columns.
   - `ModelInfoPanel` + `InfoFact` + `priceFacts` — the model detail card expanded from the badge in the large view. Reads the already-loaded catalog row (`PickedModel`), so opening it costs no fetch.
   - `RatingBar` — score/label/note controls at the bottom of the large view.
@@ -735,6 +741,47 @@ Things worth knowing before touching it:
   (the radius scales too, and becomes a huge bite out of the corner), and
   `image-rendering: pixelated` kicks in past ~1.5× native, where smoothing would
   otherwise invent detail that isn't in the file.
+
+## 8i. Recent changes (2026-08-02) — publish from the arena
+
+Curating what the public site shows meant leaving for `/publish` and finding the
+runs again by model + timestamp. But the fan-out on screen *is* the selection you
+want to make, and the judgement is freshest while the answers sit side by side —
+same argument as rating (§8g), and the same mechanism: every finished column is
+already a persisted `Run`, so publishing is a flag flip on rows that exist.
+
+Three controls, all `POST /api/publish` (the endpoint `/publish` already used):
+
+- **Per column** — a 🌐/🔒 `PublishToggle` in the column header, next to
+  "expand". Rating stayed out of the header because it's six buttons and a note
+  field; this is one glanceable bit of state, and the header's
+  double-click-to-focus gesture already ignores clicks landing on a `button`.
+- **In the large view** — the same toggle as a labelled pill in the header, with
+  the score badge: "how good is it" and "does it go in the video" are one pass.
+- **Whole board** — a `Publish` section in the left rail (below Run), showing
+  `n/N public` with "Publish all" / "All private". It only appears once a column
+  has finished.
+
+Notes:
+
+- **`Run.visibility` defaults to private, `Challenge.visibility` to public.**
+  `RunResult.visibility` is read back from the POST response rather than assumed,
+  and session restore repopulates it, so a reopened fan-out shows what you
+  already marked.
+- **A public run inside a private challenge still never ships** —
+  `publish-snapshot` keeps a `Run` only when `visibility === "public"` *and* its
+  challenge survived the same filter. That's invisible until snapshot time, so
+  the panel warns when `challengeVis === "private"` and offers a one-click
+  "Publish the challenge too" (`challengeIds: [challengeId]`). `page.tsx` passes
+  `challengeVisibility` for this.
+- **Nothing here goes live.** Every control only marks rows; the public site sees
+  only what `pnpm db:publish-snapshot` copies. The panel says so, because a
+  button labelled "Publish" on a recording tool otherwise reads as "post it now".
+- `setRunsVisibility(models, visibility)` re-checks each column still holds the
+  same `runId` before painting — the same staleness guard as `scoreResult` (the
+  DB write stands either way; only the stale paint is suppressed). The per-column
+  toggles surface failures on themselves; the sidebar has its own
+  `publishBusy` / `publishError`.
 
 ## 9. Ideas / natural next steps (not implemented)
 

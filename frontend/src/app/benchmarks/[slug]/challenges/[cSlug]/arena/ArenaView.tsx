@@ -27,6 +27,8 @@ import {
   Info,
   ZoomIn,
   ZoomOut,
+  Globe,
+  Lock,
 } from "lucide-react";
 import { ModelBadge } from "@/components/ModelBadge";
 import { Markdown } from "@/components/Markdown";
@@ -58,7 +60,7 @@ import {
   IMAGE_TOKENS_ESTIMATE,
   MAX_FRAME_EDGE,
 } from "./arenaShared";
-import type { PickedModel, RunResult, RestoredSession } from "./arenaShared";
+import type { PickedModel, RunResult, RestoredSession, Visibility } from "./arenaShared";
 
 // Order model ids so the focus model (if set) leads — it owns the first chip
 // and the first result column. Stable no-op when focus is unset or not present.
@@ -83,6 +85,7 @@ export function ArenaView({
   challengeTitle,
   challengeType,
   scoringMethod,
+  challengeVisibility,
   openingPrompt,
   versionLabel,
   initialSession = null,
@@ -94,6 +97,8 @@ export function ArenaView({
   challengeType: string;
   /** How this challenge is scored — drives the arena's rating bar. */
   scoringMethod: "numeric" | "subjective";
+  /** Challenge.visibility at load — the arena can flip it (see publish controls). */
+  challengeVisibility: Visibility;
   openingPrompt: string;
   versionLabel: string;
   initialSession?: RestoredSession | null;
@@ -173,6 +178,11 @@ export function ArenaView({
     () => new Map(initialSession?.results ?? [])
   );
   const [restoredNotice, setRestoredNotice] = useState(Boolean(initialSession));
+  // Publish curation, editable without leaving for /publish. Both of these only
+  // mark rows — the public site sees nothing until `pnpm db:publish-snapshot`.
+  const [challengeVis, setChallengeVis] = useState<Visibility>(challengeVisibility);
+  const [publishBusy, setPublishBusy] = useState(false);
+  const [publishError, setPublishError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const [uploadingFrame, setUploadingFrame] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -523,6 +533,89 @@ export function ArenaView({
     });
   }
 
+  // ─── Publish curation ────────────────────────────────────────────────────
+  //
+  // Same reasoning as rating: every finished column is already a persisted Run,
+  // so deciding "this one goes in the video's public gallery" is a flag flip on
+  // rows that already exist — and the judgement is freshest while the answers
+  // are still side by side on screen. Nothing goes live here regardless: the
+  // public site only ever sees what `pnpm db:publish-snapshot` copies, and that
+  // copies public rows only.
+  //
+  // Throws so the caller can show the failure where the click was.
+  async function setRunsVisibility(models: string[], visibility: Visibility) {
+    const targets = models
+      .map((m) => [m, results.get(m)?.runId] as const)
+      .filter((pair): pair is [string, string] => Boolean(pair[1]));
+    if (targets.length === 0) throw new Error("No saved run to publish yet.");
+
+    const res = await fetch("/api/publish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ runIds: targets.map(([, runId]) => runId), visibility }),
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error ?? `Could not update visibility (HTTP ${res.status}).`);
+    }
+
+    // Same staleness guard as scoreResult: only paint columns still holding the
+    // run we just updated (the DB write stands either way).
+    setResults((prev) => {
+      const next = new Map(prev);
+      for (const [model, runId] of targets) {
+        const current = next.get(model);
+        if (!current || current.runId !== runId) continue;
+        next.set(model, { ...current, visibility });
+      }
+      return next;
+    });
+  }
+
+  // Bulk version for the sidebar button, with its own busy/error state (the
+  // per-column toggles report into themselves instead).
+  async function publishAll(visibility: Visibility) {
+    setPublishBusy(true);
+    setPublishError(null);
+    try {
+      await setRunsVisibility(
+        Array.from(results.entries())
+          .filter(([, r]) => r.status === "done" && r.runId)
+          .map(([model]) => model),
+        visibility
+      );
+    } catch (err) {
+      setPublishError(err instanceof Error ? err.message : "Could not update visibility.");
+    } finally {
+      setPublishBusy(false);
+    }
+  }
+
+  // A run only ships if its challenge ships too (publish-snapshot filters Run by
+  // `visibility === "public" && keptChallenges.has(challengeId)`), so publishing
+  // columns inside a private challenge is a no-op you'd only notice at snapshot
+  // time. The sidebar warns and offers this.
+  async function setChallengeVisibility(visibility: Visibility) {
+    setPublishBusy(true);
+    setPublishError(null);
+    try {
+      const res = await fetch("/api/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challengeIds: [challengeId], visibility }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error ?? `Could not update the challenge (HTTP ${res.status}).`);
+      }
+      setChallengeVis(visibility);
+    } catch (err) {
+      setPublishError(err instanceof Error ? err.message : "Could not update the challenge.");
+    } finally {
+      setPublishBusy(false);
+    }
+  }
+
   // Guard against cleared/garbage number inputs (Number("") === 0) at send
   // time rather than fighting the controlled inputs while the user types.
   const effMaxTokens =
@@ -580,6 +673,9 @@ export function ArenaView({
         finishReason: data.finishReason,
         usage: data.latestUsage,
         runId: data.id,
+        // Schema default is private; read it back rather than assuming, so the
+        // publish toggle can never claim the wrong state.
+        visibility: data.visibility === "public" ? "public" : "private",
       });
     } catch (err) {
       patch({ status: "error", error: err instanceof Error ? err.message : "Request failed" });
@@ -673,6 +769,10 @@ export function ArenaView({
   const doneRunIds = Array.from(results.values())
     .filter((r) => r.status === "done" && r.runId)
     .map((r) => r.runId as string);
+  // How much of the finished board is already marked for the public site.
+  const publicCount = Array.from(results.values()).filter(
+    (r) => r.status === "done" && r.runId && r.visibility === "public"
+  ).length;
 
   // Worst-case cost of one fan-out: every model billed for the prompt (plus a
   // ballpark vision-frame overhead) and a full effMaxTokens completion. Real
@@ -1079,6 +1179,61 @@ export function ArenaView({
               </Link>
             )}
           </section>
+
+          {/* Publish curation for this fan-out. Only appears once something has
+              finished — before that there's nothing to decide about. */}
+          {doneRunIds.length > 0 && (
+            <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold">Publish</h2>
+                <span className="text-[11px] text-zinc-500">
+                  {publicCount}/{doneRunIds.length} public
+                </span>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => publishAll("public")}
+                  disabled={publishBusy || publicCount === doneRunIds.length}
+                  title="Mark every finished column for the public site"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40"
+                >
+                  <Globe className="h-3.5 w-3.5" /> Publish all
+                </button>
+                <button
+                  onClick={() => publishAll("private")}
+                  disabled={publishBusy || publicCount === 0}
+                  title="Withhold every finished column from the public site"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700 disabled:opacity-40"
+                >
+                  <Lock className="h-3.5 w-3.5" /> All private
+                </button>
+              </div>
+              {/* The trap this whole panel exists to prevent: publishing runs
+                  under a challenge the snapshot drops entirely. */}
+              {challengeVis === "private" && (
+                <p className="text-[11px] text-amber-400/90">
+                  This challenge is private — its runs stay off the public site whatever they&apos;re
+                  marked.{" "}
+                  <button
+                    onClick={() => setChallengeVisibility("public")}
+                    disabled={publishBusy}
+                    className="font-medium underline hover:text-amber-300 disabled:opacity-40"
+                  >
+                    Publish the challenge too
+                  </button>
+                </p>
+              )}
+              {publishError ? (
+                <p className="text-[11px] text-red-400">{publishError}</p>
+              ) : (
+                <p className="text-[11px] text-zinc-600">
+                  Marks rows only — nothing ships until{" "}
+                  <code className="font-mono">pnpm db:publish-snapshot</code>. Per-column toggles
+                  are in each header and the large view.
+                </p>
+              )}
+            </section>
+          )}
         </div>
 
         {/* ─── Right: frame + prompt + columns ─────────────────────────── */}
@@ -1181,6 +1336,7 @@ export function ArenaView({
                   }
                   onExpand={() => setLargeResult(id)}
                   onOpenImage={setLightboxUrl}
+                  onSetVisibility={(v) => setRunsVisibility([id], v)}
                 />
               ))}
             </div>
@@ -1212,6 +1368,7 @@ export function ArenaView({
           modelInfo={models.find((m) => m.id === largeResult) ?? null}
           scoringMethod={scoringMethod}
           onScore={(payload) => scoreResult(largeResult, payload)}
+          onSetVisibility={(v) => setRunsVisibility([largeResult], v)}
           onClose={() => setLargeResult(null)}
         />
       )}
@@ -1548,6 +1705,87 @@ function TokenPill({
   );
 }
 
+// Mark one column for the public site (or take it back) in place. Owns its
+// busy/error state so a failure surfaces on the control that was clicked; the
+// parent just supplies the async setter. `sm` is the icon-only form for a
+// column header, `md` the labelled pill for the large view's header.
+function PublishToggle({
+  visibility,
+  onSet,
+  size = "sm",
+}: {
+  visibility: Visibility;
+  onSet: (v: Visibility) => Promise<void>;
+  size?: "sm" | "md";
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const isPublic = visibility === "public";
+
+  async function toggle() {
+    setBusy(true);
+    setError(null);
+    try {
+      await onSet(isPublic ? "private" : "public");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Update failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const title =
+    error ??
+    (isPublic
+      ? "Marked for the public site — click to withhold it. (Nothing ships until the next pnpm db:publish-snapshot.)"
+      : "Private — click to mark it for the public site. (Nothing ships until the next pnpm db:publish-snapshot.)");
+  const icon = busy ? (
+    <Loader2 className="h-4 w-4 animate-spin" />
+  ) : isPublic ? (
+    <Globe className="h-4 w-4" />
+  ) : (
+    <Lock className="h-4 w-4" />
+  );
+
+  if (size === "sm") {
+    return (
+      <button
+        onClick={toggle}
+        disabled={busy}
+        title={title}
+        aria-label={isPublic ? "Make this run private" : "Publish this run"}
+        className={`rounded p-1 disabled:opacity-50 ${
+          error
+            ? "text-red-400 hover:bg-red-500/10"
+            : isPublic
+              ? "text-emerald-400 hover:bg-emerald-500/10"
+              : "text-zinc-600 hover:bg-zinc-800 hover:text-zinc-300"
+        }`}
+      >
+        {icon}
+      </button>
+    );
+  }
+
+  return (
+    <button
+      onClick={toggle}
+      disabled={busy}
+      title={title}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium disabled:opacity-50 ${
+        error
+          ? "border-red-500/40 bg-red-500/10 text-red-300"
+          : isPublic
+            ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+            : "border-zinc-700 bg-zinc-800 text-zinc-400 hover:text-zinc-200"
+      }`}
+    >
+      {icon}
+      {error ? "couldn’t save" : isPublic ? "public" : "private"}
+    </button>
+  );
+}
+
 function ResultColumn({
   model,
   result,
@@ -1556,6 +1794,7 @@ function ResultColumn({
   runHref,
   onExpand,
   onOpenImage,
+  onSetVisibility,
 }: {
   model: string;
   result: RunResult;
@@ -1564,6 +1803,7 @@ function ResultColumn({
   runHref?: string;
   onExpand: () => void;
   onOpenImage: (url: string) => void;
+  onSetVisibility: (v: Visibility) => Promise<void>;
 }) {
   const canExpand = result.status === "done";
   return (
@@ -1598,6 +1838,14 @@ function ResultColumn({
             )}
             {result.status === "done" && <CheckCircle2 className="h-4 w-4 text-emerald-500" />}
             {result.status === "error" && <AlertTriangle className="h-4 w-4 text-red-500" />}
+            {/* Publish toggle. A single icon button beside "expand" — unlike
+                rating (six labels + a note field, which is why that stayed in
+                the large view), this is one glanceable bit of state, and the
+                header's double-click-to-focus gesture already ignores clicks
+                that land on a button. */}
+            {result.runId && result.status === "done" && (
+              <PublishToggle visibility={result.visibility ?? "private"} onSet={onSetVisibility} />
+            )}
             {canExpand && (
               <button
                 onClick={onExpand}
@@ -1729,6 +1977,7 @@ function LargeResultModal({
   modelInfo,
   scoringMethod,
   onScore,
+  onSetVisibility,
   onClose,
 }: {
   model: string;
@@ -1742,6 +1991,7 @@ function LargeResultModal({
     scoreLabel: string | null;
     scoreNotes?: string | null;
   }) => Promise<void>;
+  onSetVisibility: (v: Visibility) => Promise<void>;
   onClose: () => void;
 }) {
   // When true, the input frame temporarily takes over the whole modal (Back
@@ -1797,6 +2047,15 @@ function LargeResultModal({
             </button>
             {result.score != null && (
               <ScoreBadge score={result.score} label={result.scoreLabel} size="sm" />
+            )}
+            {/* Publish state lives with the other verdict chips: rating and
+                "does this go in the video" are the same pass over the board. */}
+            {result.runId && result.status === "done" && (
+              <PublishToggle
+                visibility={result.visibility ?? "private"}
+                onSet={onSetVisibility}
+                size="md"
+              />
             )}
             {isFocus && (
               <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-400/10 px-2 py-0.5 text-xs font-medium text-amber-300">

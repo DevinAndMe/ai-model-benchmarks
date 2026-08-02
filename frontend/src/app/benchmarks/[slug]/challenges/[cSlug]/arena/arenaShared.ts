@@ -70,6 +70,12 @@ export const IMAGE_TOKENS_ESTIMATE = 1100;
 
 export type RunStatus = "running" | "done" | "error";
 
+// Run.visibility / Challenge.visibility. Nothing reaches the public site until
+// `pnpm db:publish-snapshot`, which copies only public rows — so this is pure
+// curation, never a live publish. New runs are created private (schema default);
+// challenges are created public.
+export type Visibility = "public" | "private";
+
 export type Usage = {
   inputTokens: number;
   outputTokens: number;
@@ -105,6 +111,12 @@ export type RunResult = {
   score?: number | null;
   scoreLabel?: string | null;
   scoreNotes?: string | null;
+  /**
+   * Run.visibility, so a finished column can be marked for the public site from
+   * the arena itself (POST /api/publish). Undefined until the run exists; a
+   * fresh run comes back private.
+   */
+  visibility?: Visibility;
 };
 
 // A past fan-out reloaded from the DB (arena history → "open in arena"). The
