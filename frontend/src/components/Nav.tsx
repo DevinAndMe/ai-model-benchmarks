@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import {
   BarChart3,
   FlaskConical,
@@ -150,9 +150,55 @@ export function Nav() {
                 </Link>
               );
             })}
+
+            {/* Live local time, tucked in the corner (see LocalClock). */}
+            <LocalClock />
           </div>
         </div>
       </div>
     </nav>
+  );
+}
+
+// A single shared 1-second ticker behind the header clock. useSyncExternalStore
+// keeps the snapshot cached (so React never loops) and returns null on the server,
+// so there's no hydration mismatch — the time appears once the client mounts.
+let clockNow = Date.now();
+function subscribeClock(onChange: () => void) {
+  const id = setInterval(() => {
+    clockNow = Date.now();
+    onChange();
+  }, 1000);
+  return () => clearInterval(id);
+}
+
+// Wall-clock readout for the header, e.g. "July 12, 1:01 p.m." — proof on camera
+// that a recording wasn't cut, since it keeps ticking across the whole take.
+function LocalClock() {
+  const now = useSyncExternalStore(
+    subscribeClock,
+    () => clockNow,
+    () => null
+  );
+
+  if (now == null) return null;
+
+  const label = new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  })
+    .format(now)
+    .replace(/\bAM\b/, "a.m.")
+    .replace(/\bPM\b/, "p.m.");
+
+  return (
+    <span
+      title="Local time"
+      className="ml-2 hidden whitespace-nowrap font-mono text-xs tabular-nums text-zinc-500 sm:inline"
+    >
+      {label}
+    </span>
   );
 }

@@ -1,0 +1,13 @@
+PowerShell(try{
+    $a=Invoke-WebRequest -UseBasicParsing 'http://localhost:3000/benchmarks/vision-perception/challenges/car-identification/arena' -TimeoutSec 25
+    "arena=$($a.StatusCode)"
+    "has_frame_source=" + ($a.Content -match '1 · Frame source')
+    "has_enlarge_frame_btn=" + ($a.Content -match 'Enlarge: Frame source')
+    "has_data_arena_video_markup=" + ($a.Content -match 'data-arena-video')
+    "has_error_overlay=" + ($a.Content -match 'Unhandled Runtime Error|__next_error__|build error')
+  }catch{ "ERR: $($_.Exception.Message)" })
+arena=200
+has_frame_source=True
+has_enlarge_frame_btn=True
+has_data_arena_video_markup=False
+has_error_overlay=False

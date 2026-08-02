@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Film,
@@ -150,8 +150,31 @@ export function ArenaView({
   versionLabel: string;
   initialSession?: RestoredSession | null;
 }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // The Frame-source panel is wrapped in <Zoomable>, which renders a *duplicate*
+  // of the panel (a second <video>) while enlarged — so up to two scrub videos can
+  // be live at once. This callback ref keeps videoRef pointed at whichever copy is
+  // on screen: the enlarged one while it's open (so grab/step act on what the user
+  // sees), falling back to the surviving copy when one unmounts so closing the
+  // overlay doesn't null the ref. Freshly-mounted copies are seeded to the other's
+  // scrub position so enlarging (or restoring) never jumps back to the start.
+  const attachVideo = useCallback((el: HTMLVideoElement | null) => {
+    const prev = videoRef.current;
+    const target = el ?? document.querySelector<HTMLVideoElement>("video[data-arena-video]");
+    if (target && prev && target !== prev && prev.currentTime > 0) {
+      const t = prev.currentTime;
+      const seek = () => {
+        try {
+          target.currentTime = t;
+        } catch {}
+      };
+      if (target.readyState >= 1) seek();
+      else target.addEventListener("loadedmetadata", seek, { once: true });
+    }
+    videoRef.current = target;
+  }, []);
 
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   // Object URL for the grabbed-frame preview — or, on session restore, the S3
@@ -697,8 +720,9 @@ export function ArenaView({
               image-based ones just load a still. Prompt-only challenges
               (reasoning, code, …) skip the section entirely. */}
           {inputMode === "video" && (
+          <Zoomable label="Frame source">
           <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
-            <h2 className="text-sm font-semibold mb-3">1 · Frame source</h2>
+            <h2 className="text-sm font-semibold mb-3 pr-8">1 · Frame source</h2>
 
             <div className="flex flex-wrap gap-2 mb-3">
               <label className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-700 cursor-pointer">
@@ -715,7 +739,8 @@ export function ArenaView({
               <div className="space-y-2">
                 {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
                 <video
-                  ref={videoRef}
+                  ref={attachVideo}
+                  data-arena-video
                   src={videoUrl}
                   controls
                   className="w-full rounded-md border border-zinc-800 bg-black"
@@ -772,10 +797,12 @@ export function ArenaView({
               </p>
             )}
           </section>
+          </Zoomable>
           )}
           {inputMode === "image" && (
+          <Zoomable label="Image source">
           <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
-            <h2 className="text-sm font-semibold mb-3">1 · Image</h2>
+            <h2 className="text-sm font-semibold mb-3 pr-8">1 · Image</h2>
             <label className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-700 cursor-pointer">
               <ImageUp className="h-3.5 w-3.5" /> Load image
               <input type="file" accept="image/*" className="hidden" onChange={onImageFile} />
@@ -785,6 +812,7 @@ export function ArenaView({
               locked prompt. Load a new one to start a fresh batch.
             </p>
           </section>
+          </Zoomable>
           )}
           {/* Hidden canvas both image paths draw through (downscale + JPEG). */}
           {needsImage && <canvas ref={canvasRef} className="hidden" />}

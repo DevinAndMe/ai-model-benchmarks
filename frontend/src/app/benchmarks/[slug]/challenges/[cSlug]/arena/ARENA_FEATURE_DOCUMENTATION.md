@@ -262,12 +262,22 @@ linked as artifacts. `POST` is guarded by `adminGate()`.
 - **Two distinct "enlarge" affordances — don't confuse them:**
   1. **`Zoomable`** (shared component): a corner Maximize button pops the *same
      panel* up over everything, scaled to fill the screen via CSS `zoom`. Used on
-     the "exact input" panel and the **Models panel** (whose header row keeps
-     `pr-8` clear so the corner button doesn't cover "Clear"; interactions —
-     checkboxes, chips, filter box, Browse — keep working inside the enlarged
+     the "exact input" panel, the **Models panel**, and the **§1 Frame / Image
+     source panel** (all keep their header row `pr-8` clear so the corner button
+     doesn't cover other controls; interactions keep working inside the enlarged
      copy because state lives in `ArenaView` and the overlay renders the same
      React elements). Esc / backdrop / ✕ closes. Anything that must open *over*
      a zoomed panel needs `z > 100` (see `ModelBrowserModal`, `z-[110]`).
+     - **Source-panel caveat — the `<video>` is stateful, so it can't be blindly
+       duplicated.** `Zoomable` renders a *second* copy of the panel while
+       enlarged, which means two `<video>`s can be live at once. The scrub video
+       uses the `attachVideo` **callback ref** (not `videoRef` directly) plus a
+       `data-arena-video` marker: it points `videoRef` at whichever copy is on
+       screen (the enlarged one while open, so Grab/step act on what's shown),
+       falls back to the surviving copy via `querySelector` when one unmounts (so
+       closing the overlay doesn't null the ref), and seeds a freshly-mounted copy
+       to the other's `currentTime` so enlarging/closing never jumps the scrub
+       back to 0. Keep that ref indirection if you touch the source panel.
   2. **`ImageLightbox`** (local to `ArenaView`): full-screen view of a *single
      image*, `max-h-[90vh] max-w-[90vw] object-contain` so aspect ratio is kept.
      Opened by clicking the "exact input" **Frame thumbnail** (`cursor-zoom-in`).
