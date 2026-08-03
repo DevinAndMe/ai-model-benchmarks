@@ -237,9 +237,22 @@ export function arenaCatalogQuery(challengeType: string): string {
 // narrow the list. Tokens compose ("chinese > 100 days").
 
 // Models older than this many days sink below the fresh ones with no filter
-// typed. ~4 months: old enough to rarely be the pick you'd reach for on camera.
-// Nothing is hidden — stale models just move down, and a typed age filter wins.
-export const STALE_MODEL_DAYS = 120;
+// typed. Nothing is hidden — stale models just move down, and a typed age
+// filter wins.
+//
+// The threshold is per bucket because listing cadence is not the same across
+// modalities. Text models re-list constantly, so ~4 months is old enough to
+// rarely be the pick you'd reach for on camera. Image and audio models don't:
+// at 120 days, 12 of the 40 image entries sank — including *all* of Flux 2,
+// Seedream 4.5, GPT-5-Image and Gemini 2.5/3-Pro-Image, i.e. roughly a third of
+// the real contenders were below the fold with nothing typed. A year matches
+// how those catalogs actually move.
+export const STALE_MODEL_DAYS: Record<PresetBucket, number> = {
+  text: 120,
+  vision: 120,
+  image: 365,
+  audio: 365,
+};
 
 // Leading '>' marks an age constraint anywhere in the box; unit word optional.
 // Longer alternative first so "days" isn't matched as bare "d" (leaving "ays").
@@ -319,10 +332,14 @@ export function modelAgeDays(openrouterCreatedAt: string, now = Date.now()): num
 // models drop to the bottom without being hidden. (The "chinese" token still
 // gets the stale-sink: it's a broad category, so floating fresh labs up helps.)
 // Filtering and the partition are stable, so rankCatalog order survives within.
+//
+// `bucket` picks the stale threshold (see STALE_MODEL_DAYS) and should be the
+// challenge's own bucket, so an image picker isn't judged on text cadence.
 export function applyPickerFilter<T extends { id: string; openrouterCreatedAt: string }>(
   models: T[],
   raw: string,
   matchesText: (model: T, query: string) => boolean,
+  bucket: PresetBucket = "text",
   now = Date.now()
 ): T[] {
   const { text, maxAgeDays, chineseOnly } = parsePickerFilter(raw);
@@ -333,10 +350,11 @@ export function applyPickerFilter<T extends { id: string; openrouterCreatedAt: s
   if (text) list = list.filter((m) => matchesText(m, text));
   if (text || maxAgeDays != null) return list;
   // Nothing narrowing typed: keep rank order but float fresh models above stale.
+  const staleAfterDays = STALE_MODEL_DAYS[bucket];
   const fresh: T[] = [];
   const stale: T[] = [];
   for (const m of list)
-    (modelAgeDays(m.openrouterCreatedAt, now) > STALE_MODEL_DAYS ? stale : fresh).push(m);
+    (modelAgeDays(m.openrouterCreatedAt, now) > staleAfterDays ? stale : fresh).push(m);
   return [...fresh, ...stale];
 }
 

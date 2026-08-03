@@ -24,6 +24,11 @@ type Props = {
   challengeType: string;
 };
 
+// One shared instance for the "nothing loaded yet" case. A fresh `[]` literal
+// would be a new reference on every render, which invalidates the useMemos
+// below every single time.
+const NO_MODELS: PickedModel[] = [];
+
 // Challenge type → OpenRouter modality filters.
 // "image"/"tts"/"video" filter by the OUTPUT the model must produce (generation).
 // The vision types are the inverse: the model must ACCEPT image input and emit
@@ -101,7 +106,7 @@ export function ModelPickerModal({ open, onClose, onSelect, challengeType }: Pro
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [requestKey]);
 
-  const models = loaded && loaded.key === requestKey ? loaded.models : [];
+  const models = loaded && loaded.key === requestKey ? loaded.models : NO_MODELS;
   const err = failure && failure.key === requestKey ? failure.message : null;
   const loading = requestKey !== null && !err && (!loaded || loaded.key !== requestKey);
 

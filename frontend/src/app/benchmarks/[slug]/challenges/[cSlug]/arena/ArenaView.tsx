@@ -481,7 +481,8 @@ export function ArenaView({
   const filteredModels = applyPickerFilter(
     models,
     modelQuery,
-    (m, q) => m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q)
+    (m, q) => m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q),
+    presetBucket
   );
 
   // ─── Fan-out ─────────────────────────────────────────────────────────────
@@ -875,7 +876,6 @@ export function ArenaView({
 
             {videoUrl && (
               <div className="space-y-2">
-                {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
                 <video
                   ref={attachVideo}
                   data-arena-video
@@ -1348,6 +1348,7 @@ export function ArenaView({
         open={browserOpen}
         onClose={() => setBrowserOpen(false)}
         catalogQuery={arenaCatalogQuery(challengeType)}
+        bucket={presetBucket}
         selected={selected}
         onToggle={toggleModel}
         onSetSelected={(ids) => setSelected(new Set(ids))}

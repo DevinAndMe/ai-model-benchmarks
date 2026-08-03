@@ -24,6 +24,7 @@ johanna-benchmarks/                  (private source repo)
 │   ├── prisma/                     schema.prisma, migrations/, seed.ts
 │   ├── scripts/                     sync/publish/deploy tooling
 │   ├── openrouter-model-lineup-changes/   generated model-changelog markdowns
+│   ├── data/                        local dev preferences (arena-preset.json, gitignored)
 │   ├── .env                         local secrets (gitignored)
 │   └── dev.db                       local SQLite authoring DB (gitignored)
 ├── aws/                             SAM templates (S3 assets bucket, future API)
@@ -39,9 +40,16 @@ johanna-benchmarks/                  (private source repo)
 | `DEPLOY_DETAILS.md` | deploying, publishing snapshots, env vars, safety model |
 | `ABOUT_SCORING_AND_COMPARING_MODELS.md` | touching scoring, leaderboards, comparisons |
 | `frontend/src/app/.../arena/ARENA_FEATURE_DOCUMENTATION.md` | modifying the Arena (keep it updated!) |
+| `20260801_CHINESE_IMAGE_MODELS_AND_SCRIPT_BACKED_PROVIDERS.md` | script-backed (`script/…`) providers; why they exist and what's deliberate |
 | `20260619_*.md` (car identification) | vision/car-ID challenge context |
-| `20260528_NEW_ANALYSIS_CLAUDE.md`, `20260529_LEFTTODO.md` | history/backlog context |
-| `HANDOFF.md`, `RETRIEVE_ALL_OPENROUTER_MODELS.md`, etc. | historical; partially outdated |
+| `20260528_NEW_ANALYSIS_CLAUDE.md` | history/backlog context |
+| `RETRIEVE_ALL_OPENROUTER_MODELS.md`, `EXPANDING_TO_ALLOW_MORE_MANUAL_CHALLENGES.md`, `20260428_*` | historical; partially outdated |
+
+> Deleted 2026-08-03: `HANDOFF.md`, `HANDOFF_ERROR.md`, `20260529_LEFTTODO.md`.
+> The first described a repo layout two restructures out of date and a "migration
+> blocker" that hasn't existed since April; the other two were pasted chat
+> transcripts. Nothing in them was still true. Don't recreate that genre — put
+> durable facts here or in a dated feature doc.
 
 ## 2. Tech stack
 
@@ -66,7 +74,8 @@ JSON-typed data is stored as JSON **strings** and parsed at the edges
 Benchmark 1─* Challenge 1─* Run 1─* Turn 1─* Artifact
                 │              │
                 1─* ChallengeVersion (Run → the version it ran against)
-                └─* Artifact (challenge "goal media")        Tag *─* Challenge/Run
+                ├─* Artifact (challenge "goal media")        Tag *─* Challenge/Run
+                └─* HeadToHeadVote (→ runA, runB)
 OpenRouterModel  (standalone cached catalog; Run.model is a free string, NOT a FK)
 ```
 
@@ -109,10 +118,21 @@ OpenRouterModel  (standalone cached catalog; Run.model is a free string, NOT a F
   Input frames are stamped `metadata: {"role":"input"}`. HTML/iframe artifacts
   render in a sandboxed iframe **without** `allow-same-origin` (deliberate —
   model-generated HTML must not reach the parent origin).
+- **HeadToHeadVote** — one pairwise judgment: `challengeId`, `runAId`, `runBId`,
+  `winner` (`"A" | "B" | "tie"`). Cast on the head-to-head page (§5), where two
+  completed runs of one challenge are shown blind side by side. **Elo standings
+  are never stored** — `src/lib/elo.ts` replays the votes in the order they were
+  cast (K=32, start 1000) every time the page renders, so deleting a run or
+  undoing a vote can't leave a stale rating behind. Same-model pairings are
+  skipped (they carry no ranking information). Ratings are per *model*, not per
+  run. This complements the holistic per-run score rather than replacing it: the
+  score says "how good was this answer", Elo says "which model wins more often".
 - **OpenRouterModel** — local cache of the OpenRouter catalog, generative
   models only. `availableOnOpenRouter=false` means retired from the feed (kept
   for reference; picker stops recommending). `isManual=true` rows are
-  hand-entered models not on OpenRouter (e.g. "ChatGPT Plus (GPT-5)").
+  hand-entered models not on OpenRouter (e.g. "ChatGPT Plus (GPT-5)") **and the
+  `script/…` rows** (§9a) — the retire sweep only touches `isManual: false`, so
+  a catalog refresh can never retire a model OpenRouter has never heard of.
 
 ## 4. The admin/public split (the core safety model)
 
@@ -147,6 +167,7 @@ private data — it simply isn't there.
 | `…/[cSlug]/add-result` | Record a manual session (turns, artifacts, media uploads) | admin |
 | `…/[cSlug]/arena` | **The Arena** — frame fan-out recording tool (see §6) | admin |
 | `…/[cSlug]/arena/history` | Past fan-outs; "Open in arena" restores a session | admin |
+| `…/[cSlug]/headtohead` | **Head-to-head** — two completed runs blind side by side, pick a winner or tie, live Elo standings (`src/lib/elo.ts`) | admin |
 | `/benchmarks/[slug]/runs` | Runs table (latest 100) | public |
 | `/benchmarks/[slug]/runs/[id]` | Full run detail: metadata, score form, chain controls, turns, artifacts | public (score/chain admin) |
 | `/benchmarks/[slug]/compare` | Compare view: side-by-side / overlay / table. `?challenge=<slug>` or `?runs=id1,id2` (deep-link an exact batch) | public |
@@ -216,7 +237,8 @@ from deploy where marked ✂), **key** = `x-api-key` must equal `INGEST_API_KEY`
 | `/api/challenges` | GET / POST | public / admin | create makes the 1.0 `ChallengeVersion`; tags upserted |
 | `/api/challenges/[slug]` | GET / PATCH / DELETE | public / admin | prompt change ⇒ requires `versionBump` (`major|minor`) + `changeNote` |
 | `/api/challenges/[slug]/artifacts` | POST | admin ✂ | attach challenge goal media |
-| `/api/runs` | GET / POST | public / admin | **POST = execute via OpenRouter**: resolves version (or `challengeVersionId`), persists input images up front, runs, stores output images to S3, returns run + `latestUsage`; failure ⇒ `{error, details, upstreamStatus, code}` (500) |
+| `/api/runs` | GET / POST | public / admin | **POST = execute a model**: resolves version (or `challengeVersionId`), persists input images up front, runs (OpenRouter, or a `script/…` provider — §9a), stores output images to S3, returns run + `latestUsage`; failure ⇒ `{error, details, upstreamStatus, code}` (500) |
+| `/api/runs/stream` | POST | admin ✂ | SSE twin of `POST /api/runs`, for the Arena's token-streaming flag. Same body; emits `start` → `delta`* → `done` \| `error`. Persistence is **shared** with the blocking path via `src/lib/runExecution.ts`, so the run/turn/artifacts are stored even if the client disconnects mid-stream. Image/audio challenges can't token-stream — they fall back to blocking internally and emit start→done |
 | `/api/runs/[id]` | GET / PATCH / DELETE | public / admin / admin | PATCH = score, notes, visibility; refuses scoring failed runs |
 | `/api/runs/[id]/refine` | POST | admin ✂ | next chat turn (chainMode `chat`); sends full history from last turn's `messages` |
 | `/api/runs/[id]/resubmit` | POST | admin ✂ | sampler-only clean resubmission of turn 1's prompt |
@@ -224,8 +246,10 @@ from deploy where marked ✂), **key** = `x-api-key` must equal `INGEST_API_KEY`
 | `/api/turns/[id]` | PATCH | admin ✂ | `rawScore` (sampler good/bad marker) |
 | `/api/artifacts/[id]` | DELETE | admin ✂ | |
 | `/api/ingest` | POST | key ✂ | external-harness result ingestion (503 if key unconfigured) |
+| `/api/headtohead` | POST / DELETE | admin ✂ | record one pairwise vote (both runs must belong to the challenge and be `completed`) / undo a vote by `voteId` — for the mid-stream misclick |
 | `/api/publish` | POST | admin ✂ | bulk set `visibility` on runs/challenges |
 | `/api/admin/models` | GET / POST | admin ✂ | catalog query (modality/group/q filters, `includeRetired=1`) / manual model entry |
+| `/api/admin/arena-preset` | GET / PUT | admin ✂ | the Arena's saved "Preset lineup", keyed by output-modality bucket (`text`/`vision`/`image`/`audio`). Stored as a **gitignored JSON file** at `data/arena-preset.json`, not a DB table — it's local dev preference, not publishable data. Bucketed because an image lineup handed to a text challenge is a set of models that can't answer it |
 | `/api/uploads/start,part,complete` | POST | admin ✂ | S3 multipart: create → presigned part URLs → complete/abort. Client: `src/lib/uploadMultipart.ts` |
 
 ## 9. OpenRouter integration (`src/lib/openrouter.ts`)
@@ -245,6 +269,39 @@ from deploy where marked ✂), **key** = `x-api-key` must equal `INGEST_API_KEY`
   stream-friendly error copy (429 overloaded, 402 credits, …).
 - `usageFromRaw()` — recover reasoning/cached token counts from a stored
   `Turn.rawResponse` without schema changes.
+
+Both run routes share their persistence through **`src/lib/runExecution.ts`**
+(`persistFirstTurn`, `markRunFailed`, `RUN_INCLUDE`) so the blocking and SSE
+paths can't drift. Supporting modules: `apiErrors.ts` (`readJson`,
+`badRequest`, `isRecordNotFound` — Prisma P2025 would otherwise surface as a raw
+500), `devLog.ts` (dev-only coloured console tracing), `youtube.ts` (URL + `t=`
+timestamp parsing for YouTube artifacts).
+
+## 9a. Script-backed providers (`src/lib/scriptModels.ts`)
+
+A **second provider** alongside OpenRouter, for models it doesn't carry — as of
+2026-08 its entire image catalog is 38 models, exactly one of them Chinese.
+Model ids prefixed **`script/`** shell out to standalone Python CLIs in the
+spokesperson repo (`src_CMDLINE_UTILITIES/`) that talk to fal.ai / Replicate
+directly. Registered today: `script/fal-z-image-turbo`,
+`script/fal-z-image-base`, `script/replicate-hidream-l1-fast`.
+
+- **One interception point per run route:** `isScriptModel(model)` → `runScriptModel()`,
+  else `runModel()`. The adapter returns the *same* `RunModelResult` shape, so
+  `persistFirstTurn` (and therefore S3 upload, artifacts, the Arena) needed no
+  changes at all.
+- `spawn` is called with an **args array and no `shell: true`** — not optional:
+  challenge prompts are free text and routinely contain quotes, newlines, `$`, `&`.
+- The scripts print a final `@@RESULT_JSON@@ {…}` sentinel line (via their
+  `--emit-json` flag) so their chatty progress output stays free to change.
+- Register catalog rows with `pnpm db:seed-script-models` (writes `isManual: true`).
+- **Deliberate trade-offs — don't "fix" these:** the registry is hardcoded (nothing
+  auto-discovers these); cost is an estimate (`costPerImageUsd × images`, these
+  providers return no cost field) and the rows carry no token pricing so the
+  Arena reports "without pricing data" rather than a false $0; token counts are
+  always zero. `FAL_KEY` / `REPLICATE_API_TOKEN` and `uv` must exist in the
+  process running `next dev`. Full reasoning:
+  `20260801_CHINESE_IMAGE_MODELS_AND_SCRIPT_BACKED_PROVIDERS.md`.
 
 ## 10. Model catalog maintenance
 
@@ -273,6 +330,8 @@ video-planning material: "what's new this week / cover it before it's gone."
 | `NEXT_PUBLIC_ASSETS_BASE_URL` | public base URL for S3 media |
 | `NEXT_PUBLIC_ADMIN_MODE` | force admin mode on/off (never set in Vercel) |
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | publish scripts' target |
+| `FAL_KEY`, `REPLICATE_API_TOKEN` | script-backed providers (§9a) — read by the spawned Python CLIs, so they must be set in the shell that starts `next dev` |
+| `UV_BIN`, `IMAGE_SCRIPT_REPO_DIR`, `IMAGE_SCRIPT_TIMEOUT_MS` | script-provider overrides (`uv` path, CLI repo location, 300 s default timeout) |
 
 ## 12. Local development
 
@@ -281,6 +340,7 @@ cd frontend
 pnpm install
 pnpm db:migrate         # create/upgrade dev.db (+ generates client)
 pnpm db:seed            # optional sample data
+pnpm db:seed-script-models   # register the script/… catalog rows (§9a)
 pnpm dev                # admin instance on :3000
 pnpm lint
 pnpm build              # prisma generate && next build

@@ -1,36 +1,97 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Johanna Benchmarks
 
-## Getting Started
+A self-hosted LLM benchmarking platform, built to make **YouTube videos and
+livestreams that compare AI models**. You author challenges, run them against
+many models at once via OpenRouter (or record manual sessions with
+ChatGPT/Claude/etc.), score the results by hand, and publish a curated,
+read-only snapshot to a public site.
 
-First, run the development server:
+It is deliberately **not** an automated eval harness. Scores are one holistic
+human judgment per run — the interesting part is watching models answer the same
+prompt side by side on camera, not a number a rubric produced.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+> **📖 The real documentation is [`DOCUMENTATION.md`](DOCUMENTATION.md).**
+> This file is just the orientation. Read that one before changing anything.
+
+---
+
+## The shape of it in 30 seconds
+
+```
+johanna-benchmarks/
+├── frontend/     ← the Next.js app. Everything runs from in here.
+├── aws/          ← SAM templates (S3 assets bucket)
+└── *.md          ← design docs & feature write-ups (never deployed)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Two databases, on purpose:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **`frontend/dev.db`** — a local SQLite file. Your private authoring DB. This is
+  what `pnpm dev` reads and writes; it holds every run, including the ones you'd
+  never publish.
+- **A remote Turso DB** — what the public site reads. It changes **only** when you
+  explicitly run `pnpm db:publish-snapshot`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The app you run locally is the **admin instance**: it spends OpenRouter credits,
+executes models, uploads media. The deployed site is read-only browsing of
+published results, with the admin surface suppressed three independent ways
+(runtime gate, UI gate, and physically stripped from the deploy build). See
+`DEPLOY_DETAILS.md`.
 
-## Learn More
+## Getting it running
 
-To learn more about Next.js, take a look at the following resources:
+```sh
+cd frontend
+pnpm install
+pnpm db:migrate         # create/upgrade dev.db and generate the Prisma client
+pnpm db:seed            # optional sample data
+pnpm dev                # admin instance on http://localhost:3000
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+You'll need `OPENROUTER_API_KEY` in `frontend/.env` before anything can actually
+run a model. The full env-var table is §11 of `DOCUMENTATION.md`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## The main surfaces
 
-## Deploy on Vercel
+| | |
+|---|---|
+| **The Arena** | The centrepiece. Load a local video, scrub to a frame, fan that frame out to N models at once and watch the answers fill side-by-side columns. Everything auto-persists as runs. `frontend/src/app/benchmarks/[slug]/challenges/[cSlug]/arena/` |
+| **Head-to-head** | Blind pairwise judging of two completed runs, with live Elo standings. |
+| **Compare** | Side-by-side / overlay / table views of any set of runs. |
+| **Publish** | Curate which runs and challenges are public, then snapshot to Turso. |
+| **Models** | Browser over the cached OpenRouter catalog. |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Going live
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```powershell
+# 1. Curate what's public:  Nav → Publish
+# 2. From frontend/ :
+$env:TURSO_DATABASE_URL="libsql://<db>.turso.io"; $env:TURSO_AUTH_TOKEN="<token>"
+pnpm db:publish-snapshot        # add  -- --dry-run  to preview row counts first
+# 3. Only when code changed:
+pnpm publish-deploy             # filtered copy → deploy repo → push → Vercel
+```
+
+## Before you write code here
+
+1. **`AGENTS.md` first.** This repo runs a *modified* build of Next.js — its APIs
+   and conventions differ from the stock framework. Check
+   `frontend/node_modules/next/dist/docs/` rather than going from memory.
+2. **`DOCUMENTATION.md` §13** lists the conventions and the traps (the admin-gate
+   checklist, `filterSnapshot()`, the `zoom`-not-`scale` rule, JSON-in-string
+   columns).
+3. **Touching the Arena?** Read `ARENA_FEATURE_DOCUMENTATION.md` in the arena
+   folder — and update it after.
+
+## Doc map
+
+| Doc | Read when… |
+|---|---|
+| `DOCUMENTATION.md` | always — the reference for this project |
+| `AGENTS.md` / `CLAUDE.md` | always — modified-Next.js warning |
+| `DEPLOY_DETAILS.md` | deploying, publishing, env vars, the safety model |
+| `ABOUT_SCORING_AND_COMPARING_MODELS.md` | touching scoring, leaderboards, comparisons |
+| `frontend/src/app/…/arena/ARENA_FEATURE_DOCUMENTATION.md` | modifying the Arena |
+| `20260801_CHINESE_IMAGE_MODELS_AND_SCRIPT_BACKED_PROVIDERS.md` | script-backed (`script/…`) image providers |
+| `20260619_*.md` | the car-identification vision challenge |
+| `20260428_*`, `EXPANDING_TO_ALLOW_MORE_MANUAL_CHALLENGES.md`, `RETRIEVE_ALL_OPENROUTER_MODELS.md` | historical design notes; partially outdated |

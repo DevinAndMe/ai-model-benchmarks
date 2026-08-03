@@ -448,9 +448,12 @@ Third pass, same day — sessions, history, setup persistence, cost:
   scroll a busy vendor's whole back-catalog (e.g. `openai/o1`) before reaching a
   newer rival, so `applyPickerFilter` (`arenaShared.ts`) adds two things on top
   of the API's `rankCatalog` order, shared by the inline list and Browse modal:
-  (1) with **nothing typed**, models older than `STALE_MODEL_DAYS` (120 ≈ 4
-  months, by OpenRouter listing date) are floated to the bottom — stably, so
-  rank order survives within the fresh and stale blocks; nothing is hidden.
+  (1) with **nothing typed**, models older than `STALE_MODEL_DAYS[bucket]` (by
+  OpenRouter listing date) are floated to the bottom — stably, so rank order
+  survives within the fresh and stale blocks; nothing is hidden. The threshold
+  is **per preset bucket**: 120 days (≈4 months) for `text`/`vision`, 365 for
+  `image`/`audio`, because media models re-list far less often than text ones
+  (see §8d). Callers pass the challenge's `presetBucket`; the default is `text`.
   (2) an **age token** typed anywhere in the filter box — `> 200 days` (unit
   word optional; `>` reads "newer than N days ago") — hard-limits the list to
   models listed within that many days and can combine with text (`gpt > 30 d`).
@@ -492,13 +495,15 @@ Third pass, same day — sessions, history, setup persistence, cost:
   `bytedance-seed`, `inclusionai`, `kwaipilot`, `kwaivgi`, `meituan`, `stepfun`,
   `tencent`, `xiaomi` added), and `vendorOf` now strips the leading `~` so
   router aliases (`~deepseek/…-latest`) classify with their vendor.
-- **Note on the stale-sink for image challenges.** `STALE_MODEL_DAYS = 120` was
-  tuned for text models, which re-list constantly. Image models don't: 12 of the
-  40 image-output entries — *all* of Flux 2, Seedream 4.5, GPT-5-Image,
-  Gemini 2.5/3-Pro-Image — are older than 120 days and get floated to the bottom
-  of the picker with nothing typed. Nothing is hidden, but on an image challenge
-  the sink pushes down about a third of the real contenders. Consider a
-  per-challenge-type threshold if this gets annoying on camera.
+- **The stale-sink for image challenges** — *fixed 2026-08-03.* A single
+  `STALE_MODEL_DAYS = 120` was tuned for text models, which re-list constantly.
+  Image models don't: 12 of the 40 image-output entries — *all* of Flux 2,
+  Seedream 4.5, GPT-5-Image, Gemini 2.5/3-Pro-Image — were older than 120 days
+  and got floated to the bottom with nothing typed, sinking about a third of the
+  real contenders on an image challenge. `STALE_MODEL_DAYS` is now a
+  `Record<PresetBucket, number>` (text/vision 120, image/audio 365) and
+  `applyPickerFilter` takes the challenge's bucket. Both call sites — the inline
+  picker in `ArenaView` and `ModelBrowserModal` — pass `presetBucket`.
 
 ## 8e. Recent changes (2026-08-02) — media output + a second provider
 

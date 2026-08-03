@@ -261,8 +261,10 @@ Not just typechecks — real generations end to end.
    local-only until it is. Publishing also makes the ids visible in the public
    catalog — harmless (the public site is view-only and can't run anything), but
    it is a visible change.
-3. **Consider a per-challenge-type `STALE_MODEL_DAYS`** if the image-picker
-   stale-sink (§1.4) proves annoying while recording.
+3. ~~**Consider a per-challenge-type `STALE_MODEL_DAYS`**~~ — **done 2026-08-03.**
+   It's now `Record<PresetBucket, number>` (text/vision 120, image/audio 365) and
+   `applyPickerFilter` takes the challenge's bucket; both call sites pass it.
+   The §1.4 sink no longer applies to image challenges.
 4. **Only three models registered.** fal also hosts Qwen-Image 2.0 (native
    2048×2048) and Hunyuan Image 3.0 if more Chinese coverage is wanted; both
    would be new registry entries plus a script, following the same pattern.

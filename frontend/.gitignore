@@ -54,4 +54,7 @@ prisma/dev.db-journal
 # local dev preferences (Arena "Save preset" — see /api/admin/arena-preset)
 /data/arena-preset.json
 
+# Local scratch file, kept out of git.
+PRISMA_SETUP.txt
+
 **/node_modules/**

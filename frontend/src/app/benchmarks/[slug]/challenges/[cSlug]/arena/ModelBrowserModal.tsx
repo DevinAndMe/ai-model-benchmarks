@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { X, Search, Check, Plus, Star } from "lucide-react";
 import { formatPricePerMillion } from "@/lib/models";
-import { applyPickerFilter } from "./arenaShared";
+import { applyPickerFilter, type PresetBucket } from "./arenaShared";
 
 // Full model shape we care about for the browser (subset of SerializedModel).
 type Model = {
@@ -24,6 +24,7 @@ export function ModelBrowserModal({
   open,
   onClose,
   catalogQuery,
+  bucket,
   selected,
   onToggle,
   onSetSelected,
@@ -33,27 +34,45 @@ export function ModelBrowserModal({
   onClose: () => void;
   /** Modality filter query string for this challenge type (arenaCatalogQuery). */
   catalogQuery: string;
+  /** Challenge's preset bucket — picks the stale-sink threshold. */
+  bucket: PresetBucket;
   selected: Set<string>;
   onToggle: (id: string) => void;
   onSetSelected: (ids: string[]) => void;
   presetLineup: string[];
 }) {
   const [models, setModels] = useState<Model[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loadedQuery, setLoadedQuery] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("all");
   const [focusedId, setFocusedId] = useState<string | null>(null);
 
+  // Derived rather than a setLoading(true) in the effect body: a synchronous
+  // setState inside an effect cascades an extra render on every open, and the
+  // "is the catalog I'm holding the one this challenge type asked for?"
+  // question already answers it. Reopening on the same query shows the cached
+  // list immediately while it refreshes underneath.
+  const loading = open && loadedQuery !== catalogQuery;
+
   useEffect(() => {
     if (!open) return;
-    setLoading(true);
+    let cancelled = false;
     // Same challenge-type-appropriate catalog as the inline picker (the filter
     // used to be hardcoded to vision models from before the challenge-type split).
     fetch(`/api/admin/models?${catalogQuery}&limit=1000`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((data: Model[]) => setModels(data))
-      .catch(() => setModels([]))
-      .finally(() => setLoading(false));
+      .then((data: Model[]) => {
+        if (!cancelled) setModels(data);
+      })
+      .catch(() => {
+        if (!cancelled) setModels([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedQuery(catalogQuery);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [open, catalogQuery]);
 
   useEffect(() => {
@@ -79,9 +98,10 @@ export function ModelBrowserModal({
       (m, q) =>
         m.id.toLowerCase().includes(q) ||
         m.name.toLowerCase().includes(q) ||
-        m.description.toLowerCase().includes(q)
+        m.description.toLowerCase().includes(q),
+      bucket
     );
-  }, [models, query, group]);
+  }, [models, query, group, bucket]);
 
   const focused = models.find((m) => m.id === focusedId) ?? null;
 
