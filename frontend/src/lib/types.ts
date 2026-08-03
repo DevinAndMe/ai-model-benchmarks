@@ -3,12 +3,17 @@
 // "vision-image" = uploaded image(s) + text prompt → text (e.g. photo Q&A);
 // "vision-video" = a frame grabbed from a local video + text prompt → text
 //   (e.g. car identification — the Arena's load-video/grab-frame flow);
+// "vision-clip"  = a whole short video or audio clip + text prompt → text. The
+//   model gets the moving picture (and, if it has audio input, the sound) —
+//   not one still. Needs a video- or audio-input model; the frame-grab types
+//   only need image input;
 // "image" = image *generation*. Keep in sync with TYPES in the challenge
 // new/edit pages, the type switch in ModelPickerModal / arenaCatalogQuery,
 // and typeIcons in ChallengeList. ("vision" is the retired pre-split value —
 // old rows were migrated to "vision-video".)
 export type ChallengeType =
-  | "text" | "vision-image" | "vision-video" | "image" | "tts" | "video" | "code" | "other";
+  | "text" | "vision-image" | "vision-video" | "vision-clip"
+  | "image" | "tts" | "video" | "code" | "other";
 export type ScoringMethod = "numeric" | "subjective";
 export type RunStatus = "pending" | "running" | "completed" | "failed";
 export type ArtifactType =

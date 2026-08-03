@@ -62,23 +62,28 @@ export default async function ArenaPage({
       const byModel = new Map<string, (typeof runs)[number]>();
       for (const r of runs) byModel.set(r.model, r);
 
-      // The shared input frame was persisted as an artifact with
-      // metadata.role = "input" on every run of the batch — take the first.
-      const frameArtifact = runs
-        .flatMap((r) => r.artifacts)
-        .find((a) => {
-          if (a.type !== "image" || !a.url) return false;
-          try {
-            return JSON.parse(a.metadata ?? "{}").role === "input";
-          } catch {
-            return false;
-          }
-        });
+      // The shared input was persisted as an artifact with metadata.role =
+      // "input" on every run of the batch — take the first. Its `type` says
+      // which input the challenge sent: a still to restore into the frame cell,
+      // or a whole clip to remount in the player.
+      const inputArtifacts = runs.flatMap((r) => r.artifacts).filter((a) => {
+        if (!a.url) return false;
+        try {
+          return JSON.parse(a.metadata ?? "{}").role === "input";
+        } catch {
+          return false;
+        }
+      });
+      const frameArtifact = inputArtifacts.find((a) => a.type === "image");
+      const clipArtifact = inputArtifacts.find((a) => a.type === "video" || a.type === "audio");
 
       initialSession = {
         id: session,
         createdAt: runs[0].createdAt.toISOString(),
         frameUrl: frameArtifact?.url ?? null,
+        clip: clipArtifact?.url
+          ? { url: clipArtifact.url, kind: clipArtifact.type === "audio" ? "audio" : "video" }
+          : null,
         results: Array.from(byModel.values()).map((r) => {
           const turn = r.turns[0];
           // Model-generated media is linked to the turn; the shared input frame

@@ -2,7 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { runModel, resolveModalities, summarizeRunModelError } from "@/lib/openrouter";
 import { isScriptModel, runScriptModel } from "@/lib/scriptModels";
-import { persistFirstTurn, markRunFailed } from "@/lib/runExecution";
+import {
+  persistFirstTurn,
+  markRunFailed,
+  readInputMedia,
+  persistInputMedia,
+  resolveInputMedia,
+  countInputMedia,
+} from "@/lib/runExecution";
 import { devLog } from "@/lib/devLog";
 import { adminGate } from "@/lib/adminGuard";
 import { readJson, badRequest } from "@/lib/apiErrors";
@@ -69,12 +76,10 @@ export async function POST(req: NextRequest) {
     return badRequest("model is required");
   }
 
-  // Optional input images (vision challenges). Accept a list of image sources —
-  // each a data URL or an https URL that OpenRouter can fetch. These are attached
-  // to the opening prompt and also persisted as run artifacts for the record.
-  const inputImageUrls: string[] = Array.isArray(body.inputImageUrls)
-    ? body.inputImageUrls.filter((u: unknown): u is string => typeof u === "string" && u.length > 0)
-    : [];
+  // Optional input media (vision / clip challenges): images, video clips, audio
+  // clips — each a public https URL (or data URL) attached to the opening prompt
+  // and persisted as run artifacts for the record. See lib/runExecution.ts.
+  const inputMedia = readInputMedia(body);
 
   // Arena fan-out batch id — one per "Run on all N models" click; retries send
   // the id of the batch they repair. Groups runs for arena history / restore.
@@ -85,7 +90,7 @@ export async function POST(req: NextRequest) {
 
   devLog.info("runs.POST", "received", {
     challengeId, model, temperature, maxTokens, challengeVersionId,
-    inputImages: inputImageUrls.length, arenaSessionId,
+    inputMedia: countInputMedia(inputMedia), arenaSessionId,
   });
 
   // Fetch the challenge
@@ -158,20 +163,7 @@ export async function POST(req: NextRequest) {
     promptLength: openingPromptForRun.length,
   });
 
-  // Persist input images as run artifacts up front, so the frame is preserved
-  // with the run even if the completion later fails. metadata.role = "input"
-  // distinguishes these from model-generated output artifacts.
-  for (let i = 0; i < inputImageUrls.length; i++) {
-    await prisma.artifact.create({
-      data: {
-        runId: run.id,
-        type: "image",
-        url: inputImageUrls[i],
-        label: inputImageUrls.length > 1 ? `Input image ${i + 1}` : "Input image",
-        metadata: JSON.stringify({ role: "input" }),
-      },
-    });
-  }
+  await persistInputMedia(run.id, inputMedia);
 
   // Execute the first turn
   try {
@@ -195,7 +187,7 @@ export async function POST(req: NextRequest) {
         temperature: temperature ?? 0.7,
         maxTokens: maxTokens ?? 8000,
         modalities,
-        inputImages: inputImageUrls.map((url) => ({ source: url, mimeType: null })),
+        ...(await resolveInputMedia(inputMedia)),
       });
     }
 

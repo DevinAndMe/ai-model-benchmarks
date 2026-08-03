@@ -82,8 +82,14 @@ OpenRouterModel  (standalone cached catalog; Run.model is a free string, NOT a F
 - **Benchmark** — a themed bundle of challenges (e.g. "Vision Perception").
   Has `slug`, `color` for UI badges.
 - **Challenge** — a reusable test template.
-  - `type`: `"text" | "vision" | "image" | "tts" | "video" | "code" | "other"`
-    (`vision` = image input → text output; `image` = image *generation*).
+  - `type`: `"text" | "vision-image" | "vision-video" | "vision-clip" | "image"
+    | "tts" | "video" | "code" | "other"`. The three vision types all mean
+    "media in → text out" but differ in what is actually sent:
+    `vision-image` an uploaded still, `vision-video` **one frame grabbed** from a
+    local video (the video never leaves the browser — needs only image input),
+    `vision-clip` the **whole short video or audio file** (needs a video- or
+    audio-input model). `image` is image *generation*. (`vision` is the retired
+    pre-split value; those rows were migrated to `vision-video`.)
   - `mode`: `"automatic"` (OpenRouter only) | `"manual"` (uploaded results only) | `"both"`.
   - `chainMode`: `"single"` (one-shot) | `"chat"` (multi-turn refinement, full
     history) | `"sampler"` (same prompt resubmitted N times, no shared history).
@@ -249,17 +255,21 @@ from deploy where marked ✂), **key** = `x-api-key` must equal `INGEST_API_KEY`
 | `/api/headtohead` | POST / DELETE | admin ✂ | record one pairwise vote (both runs must belong to the challenge and be `completed`) / undo a vote by `voteId` — for the mid-stream misclick |
 | `/api/publish` | POST | admin ✂ | bulk set `visibility` on runs/challenges |
 | `/api/admin/models` | GET / POST | admin ✂ | catalog query (modality/group/q filters, `includeRetired=1`) / manual model entry |
-| `/api/admin/arena-preset` | GET / PUT | admin ✂ | the Arena's saved "Preset lineup", keyed by output-modality bucket (`text`/`vision`/`image`/`audio`). Stored as a **gitignored JSON file** at `data/arena-preset.json`, not a DB table — it's local dev preference, not publishable data. Bucketed because an image lineup handed to a text challenge is a set of models that can't answer it |
+| `/api/admin/arena-preset` | GET / PUT | admin ✂ | the Arena's saved "Preset lineup", keyed by modality bucket (`text`/`vision`/`clip`/`image`/`audio`). Stored as a **gitignored JSON file** at `data/arena-preset.json`, not a DB table — it's local dev preference, not publishable data. Bucketed because an image lineup handed to a text challenge is a set of models that can't answer it |
 | `/api/uploads/start,part,complete` | POST | admin ✂ | S3 multipart: create → presigned part URLs → complete/abort. Client: `src/lib/uploadMultipart.ts` |
 
 ## 9. OpenRouter integration (`src/lib/openrouter.ts`)
 
 - `runModel()` — single call: prompt or prebuilt `messages[]`, optional
-  `inputImages` (data/https URLs), optional `modalities`. Clamps
-  `max_tokens` (≤64k) and temperature (0–2). Passes `usage: {include: true}`
-  so OpenRouter returns actual **cost** on the response (no second call).
-  Returns text + images + full token breakdown (incl. reasoning/cached) +
-  provenance + raw completion.
+  `inputImages` / `inputVideos` (data/https URLs) and `inputAudio` (base64),
+  optional `modalities`. Clamps `max_tokens` (≤64k) and temperature (0–2).
+  Passes `usage: {include: true}` so OpenRouter returns actual **cost** on the
+  response (no second call). Returns text + images + full token breakdown
+  (incl. reasoning/cached) + provenance + raw completion.
+- `buildUserContent()` / `buildMessages()` — assemble the (possibly multimodal)
+  user message: plain string when there's no media, else text part + `image_url`
+  / `video_url` / `input_audio` parts. Shared by `runModel` and
+  `runModelStream`, which used to carry copies of this and could drift.
 - `resolveModalities(modelId, challengeType)` — for `image`/`tts` challenges,
   intersects the challenge's required output modality with the model's cached
   `outputModalities` (OpenRouter treats `modalities` as an AND-requirement;
@@ -270,9 +280,16 @@ from deploy where marked ✂), **key** = `x-api-key` must equal `INGEST_API_KEY`
 - `usageFromRaw()` — recover reasoning/cached token counts from a stored
   `Turn.rawResponse` without schema changes.
 
+**`src/lib/mediaInput.ts`** — turning uploaded clip URLs into request-ready
+input. Video passes straight through as a URL; **audio has no URL form in
+OpenRouter's API**, so it is fetched back off S3 and base64-encoded here
+(`inlineAudioFromUrl`, capped at `MAX_INLINE_AUDIO_BYTES` = 20 MB), plus
+`mediaKindOf` / `audioFormatFor` for classifying an upload.
+
 Both run routes share their persistence through **`src/lib/runExecution.ts`**
 (`persistFirstTurn`, `markRunFailed`, `RUN_INCLUDE`) so the blocking and SSE
-paths can't drift. Supporting modules: `apiErrors.ts` (`readJson`,
+paths can't drift — and for the same reason, their input media handling
+(`readInputMedia`, `persistInputMedia`, `resolveInputMedia`). Supporting modules: `apiErrors.ts` (`readJson`,
 `badRequest`, `isRecordNotFound` — Prisma P2025 would otherwise surface as a raw
 500), `devLog.ts` (dev-only coloured console tracing), `youtube.ts` (URL + `t=`
 timestamp parsing for YouTube artifacts).

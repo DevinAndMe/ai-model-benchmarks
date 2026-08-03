@@ -12,15 +12,15 @@ export const dynamic = "force-dynamic";
 // than a DB table. No saved bucket means the client falls back to the built-in
 // PRESET_BUCKETS in arenaShared.ts.
 //
-// Shape: { lineups: { text?: string[], vision?: string[], image?: string[],
-//          audio?: string[] }, savedAt: string }
+// Shape: { lineups: { text?: string[], vision?: string[], clip?: string[],
+//          image?: string[], audio?: string[] }, savedAt: string }
 //
 // Lineups are keyed by bucket because a lineup is only valid for the output
 // modality it was picked for — saving an image lineup must not hand text
 // challenges a set of models that can't answer them (and vice versa).
 const PRESET_FILE = path.join(process.cwd(), "data", "arena-preset.json");
 
-const BUCKETS = ["text", "vision", "image", "audio"] as const;
+const BUCKETS = ["text", "vision", "clip", "image", "audio"] as const;
 
 function isBucket(raw: unknown): raw is PresetBucket {
   return typeof raw === "string" && (BUCKETS as readonly string[]).includes(raw);

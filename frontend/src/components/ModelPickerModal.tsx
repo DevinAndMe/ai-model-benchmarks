@@ -31,15 +31,18 @@ const NO_MODELS: PickedModel[] = [];
 
 // Challenge type → OpenRouter modality filters.
 // "image"/"tts"/"video" filter by the OUTPUT the model must produce (generation).
-// The vision types are the inverse: the model must ACCEPT image input and emit
+// The vision types are the inverse: the model must ACCEPT media input and emit
 // text — whether the image comes from an upload ("vision-image") or a grabbed
 // video frame ("vision-video") doesn't change the model requirements.
+// "vision-clip" is the one that does: sending the whole clip needs *video*
+// input, a far smaller set of models than image input.
 // "other"/unknown → no filter (show everything).
 function modalityFilters(type: string): { input?: string; output?: string } {
   switch (type) {
     case "image": return { output: "image" };
     case "tts": return { output: "audio" };
     case "video": return { output: "video" };
+    case "vision-clip": return { input: "video", output: "text" };
     case "vision-image":
     case "vision-video":
     case "vision": // retired pre-split value; kept so stale rows still filter sanely

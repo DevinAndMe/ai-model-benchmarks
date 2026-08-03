@@ -5,7 +5,10 @@ import { useRouter, useParams } from "next/navigation";
 import { MediaPicker, toArtifact, type MediaItem } from "@/components/MediaPicker";
 import { isAdminMode } from "@/lib/adminMode";
 
-const TYPES = ["text", "vision-image", "vision-video", "image", "tts", "video", "code", "other"];
+const TYPES = [
+  "text", "vision-image", "vision-video", "vision-clip",
+  "image", "tts", "video", "code", "other",
+];
 const SCORING = ["numeric", "subjective"];
 const MODES = [
   { value: "automatic", label: "Automatic", hint: "Runs via OpenRouter only" },

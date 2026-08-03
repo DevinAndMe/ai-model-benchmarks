@@ -34,12 +34,39 @@ export type RunModelParams = {
    * may be a data URL or an https URL — OpenRouter accepts both.
    */
   inputImages?: InlineImage[];
+  /**
+   * Input video clips, same calling-style rule as `inputImages`. Sent as
+   * `video_url` parts; a public https URL is the sane choice (the provider
+   * fetches it), though data URLs are accepted too. Note a video's *audio track*
+   * rides along inside the clip — models with audio input (Gemini) hear it,
+   * video-only ones (Qwen3.x-VL) just watch. See `inputAudio` for a separate
+   * audio file.
+   */
+  inputVideos?: InlineVideo[];
+  /**
+   * Input audio clips, same calling-style rule as `inputImages`. Unlike images
+   * and video these must be inlined as base64 — OpenRouter does not accept a URL
+   * for audio — so callers hold the bytes, not a link. See
+   * `lib/mediaInput.ts:inlineAudioFromUrl`, which does that fetch-and-encode.
+   */
+  inputAudio?: InlineAudio[];
 };
 
 export type InlineImage = {
   // Either a data URL ("data:image/png;base64,...") or an https URL.
   source: string;
   mimeType: string | null;
+};
+
+// Same shape as InlineImage (a URL plus its type) — distinct alias so a call
+// site can't quietly hand a video to the image parameter.
+export type InlineVideo = InlineImage;
+
+export type InlineAudio = {
+  /** Raw base64 of the audio file — NOT a data URL (no "data:…;base64," prefix). */
+  data: string;
+  /** OpenRouter's format tag: wav | mp3 | aiff | aac | ogg | flac | m4a | pcm16 | pcm24. */
+  format: string;
 };
 
 export type RunModelResult = {
@@ -423,6 +450,65 @@ function clampTemperature(requested: number | undefined): number {
   return Math.min(Math.max(n, 0), 2);
 }
 
+// One user-message content part. `image_url` and `input_audio` are in the OpenAI
+// schema the SDK types; `video_url` is an OpenRouter extension (OpenRouter
+// forwards unknown fields to the provider), which is why the assembled message
+// is cast on the way into the SDK rather than typed by it.
+type ContentPart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string } }
+  | { type: "video_url"; video_url: { url: string } }
+  | { type: "input_audio"; input_audio: { data: string; format: string } };
+
+// Build the user message content for the single-prompt calling style: a plain
+// string when there's no media (so text-only models are completely unaffected),
+// otherwise a multimodal array — text first, then images, video, audio.
+//
+// Shared by runModel and runModelStream. It used to be copy-pasted into both,
+// which is exactly how the two drift: media added to one path silently doesn't
+// exist on the other, and the streaming path is the one the Arena uses.
+function buildUserContent(prompt: string, params: RunModelParams): string | ContentPart[] {
+  const images = params.inputImages ?? [];
+  const videos = params.inputVideos ?? [];
+  const audio = params.inputAudio ?? [];
+  if (images.length === 0 && videos.length === 0 && audio.length === 0) return prompt;
+
+  return [
+    { type: "text", text: prompt },
+    ...images.map((img): ContentPart => ({ type: "image_url", image_url: { url: img.source } })),
+    ...videos.map((vid): ContentPart => ({ type: "video_url", video_url: { url: vid.source } })),
+    ...audio.map(
+      (aud): ContentPart => ({
+        type: "input_audio",
+        input_audio: { data: aud.data, format: aud.format },
+      })
+    ),
+  ];
+}
+
+// Assemble the messages[] for a request: either the caller's prebuilt array or
+// system + one (possibly multimodal) user message. Shared by both run paths.
+function buildMessages(
+  params: RunModelParams,
+  caller: string
+): OpenAI.Chat.ChatCompletionMessageParam[] {
+  if (params.messages && params.messages.length > 0) {
+    return params.messages as OpenAI.Chat.ChatCompletionMessageParam[];
+  }
+  if (typeof params.prompt !== "string") {
+    throw new Error(`${caller}: must provide either \`messages\` or \`prompt\``);
+  }
+  const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [];
+  if (params.systemPrompt) {
+    messages.push({ role: "system", content: params.systemPrompt });
+  }
+  messages.push({
+    role: "user",
+    content: buildUserContent(params.prompt, params),
+  } as OpenAI.Chat.ChatCompletionMessageParam);
+  return messages;
+}
+
 export async function runModel(params: RunModelParams): Promise<RunModelResult> {
   // Image-only models (Flux 2, Seedream, GPT-Image, …) aren't servable on
   // chat/completions at all — they'd 404. Same result shape either way, so
@@ -431,35 +517,7 @@ export async function runModel(params: RunModelParams): Promise<RunModelResult> 
 
   const start = Date.now();
 
-  let messages: OpenAI.Chat.ChatCompletionMessageParam[];
-  if (params.messages && params.messages.length > 0) {
-    messages = params.messages as OpenAI.Chat.ChatCompletionMessageParam[];
-  } else {
-    if (typeof params.prompt !== "string") {
-      throw new Error("runModel: must provide either `messages` or `prompt`");
-    }
-    messages = [];
-    if (params.systemPrompt) {
-      messages.push({ role: "system", content: params.systemPrompt });
-    }
-    // With input images, the user message becomes a multimodal content array:
-    // a text part followed by one image_url part per image. Without images it
-    // stays a plain string so text-only models are unaffected.
-    if (params.inputImages && params.inputImages.length > 0) {
-      const content: OpenAI.Chat.ChatCompletionContentPart[] = [
-        { type: "text", text: params.prompt },
-        ...params.inputImages.map(
-          (img): OpenAI.Chat.ChatCompletionContentPart => ({
-            type: "image_url",
-            image_url: { url: img.source },
-          })
-        ),
-      ];
-      messages.push({ role: "user", content });
-    } else {
-      messages.push({ role: "user", content: params.prompt });
-    }
-  }
+  const messages = buildMessages(params, "runModel");
 
   // `modalities` and `usage:{include:true}` aren't part of the core OpenAI
   // chat schema but OpenRouter forwards/honors extra fields. `usage.include`
@@ -526,32 +584,7 @@ export async function runModelStream(
 
   const start = Date.now();
 
-  let messages: OpenAI.Chat.ChatCompletionMessageParam[];
-  if (params.messages && params.messages.length > 0) {
-    messages = params.messages as OpenAI.Chat.ChatCompletionMessageParam[];
-  } else {
-    if (typeof params.prompt !== "string") {
-      throw new Error("runModelStream: must provide either `messages` or `prompt`");
-    }
-    messages = [];
-    if (params.systemPrompt) {
-      messages.push({ role: "system", content: params.systemPrompt });
-    }
-    if (params.inputImages && params.inputImages.length > 0) {
-      const content: OpenAI.Chat.ChatCompletionContentPart[] = [
-        { type: "text", text: params.prompt },
-        ...params.inputImages.map(
-          (img): OpenAI.Chat.ChatCompletionContentPart => ({
-            type: "image_url",
-            image_url: { url: img.source },
-          })
-        ),
-      ];
-      messages.push({ role: "user", content });
-    } else {
-      messages.push({ role: "user", content: params.prompt });
-    }
-  }
+  const messages = buildMessages(params, "runModelStream");
 
   // `usage: {include: true}` makes OpenRouter attach a final usage chunk
   // (with cost) at the end of the stream, same as the blocking call.

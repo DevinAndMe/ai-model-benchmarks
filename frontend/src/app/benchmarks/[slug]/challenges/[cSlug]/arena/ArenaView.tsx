@@ -5,8 +5,10 @@ import Link from "next/link";
 import {
   Film,
   Camera,
+  Clapperboard,
   Dice5,
   ImageUp,
+  Music,
   Play,
   Loader2,
   ExternalLink,
@@ -57,10 +59,23 @@ import {
   parsePrice,
   defaultPresetFor,
   presetBucketFor,
+  formatBytes,
+  formatClipDuration,
   IMAGE_TOKENS_ESTIMATE,
   MAX_FRAME_EDGE,
+  VIDEO_TOKENS_PER_SECOND,
+  AUDIO_TOKENS_PER_SECOND,
+  ASSUMED_CLIP_SECONDS,
+  CLIP_WARN_SECONDS,
+  CLIP_WARN_BYTES,
 } from "./arenaShared";
-import type { PickedModel, RunResult, RestoredSession, Visibility } from "./arenaShared";
+import type {
+  ClipKind,
+  PickedModel,
+  RunResult,
+  RestoredSession,
+  Visibility,
+} from "./arenaShared";
 
 // Order model ids so the focus model (if set) leads — it owns the first chip
 // and the first result column. Stable no-op when focus is unset or not present.
@@ -70,6 +85,15 @@ function orderWithFocus(ids: string[], focus: string | null): string[] {
   if (i <= 0) return ids;
   return [ids[i], ...ids.slice(0, i), ...ids.slice(i + 1)];
 }
+
+// What one fan-out attaches to the locked prompt. At most one of these is set:
+// the challenge type decides whether the arena collects a still or a clip, and
+// each POST /api/runs maps it onto the matching inputUrls field.
+type RunAttachment = {
+  imageUrl?: string;
+  clipUrl?: string;
+  clipKind?: ClipKind;
+};
 
 // These types (and the helpers imported above) used to be declared here AND in
 // arenaShared.ts. The copies drifted — the shared RunResult grew `images`/`audio`
@@ -134,10 +158,34 @@ export function ArenaView({
   // URL of the original frame (revokeObjectURL on a non-blob URL is a no-op).
   const [frameUrl, setFrameUrl] = useState<string | null>(initialSession?.frameUrl ?? null);
   const frameBlobRef = useRef<Blob | null>(null);
-  // S3 URL of the frame used in the most recent fan-out, so "retry failed" and
-  // re-runs of a restored session can re-send the exact same image without
-  // re-uploading.
-  const lastImageUrlRef = useRef<string | undefined>(initialSession?.frameUrl ?? undefined);
+
+  // ─── Clip input ("vision-clip") ──────────────────────────────────────────
+  //
+  // The other vision modes reduce their input to one still before anything
+  // leaves the browser. Clip mode is the opposite: the whole file is what the
+  // model gets, so it must be uploaded as-is. Video then rides to the provider
+  // as a URL; audio is fetched back and base64-inlined server-side, because
+  // OpenRouter has no URL form for audio (see lib/mediaInput.ts).
+  const [clipFile, setClipFile] = useState<File | null>(null);
+  const [clipKind, setClipKind] = useState<ClipKind | null>(initialSession?.clip?.kind ?? null);
+  // Object URL for local playback — or the S3 URL on a restored session.
+  const [clipUrl, setClipUrl] = useState<string | null>(initialSession?.clip?.url ?? null);
+  // Read off the media element's metadata once it loads. Drives the cost
+  // estimate (clip input is billed by duration) and the too-long warning.
+  const [clipSeconds, setClipSeconds] = useState<number | null>(null);
+  const [uploadingClip, setUploadingClip] = useState(false);
+  const [clipProgress, setClipProgress] = useState(0);
+
+  // What the most recent fan-out actually attached, so "Retry failed" and a
+  // re-run of a restored session re-send the exact same input without
+  // re-uploading. One ref rather than one per modality: it's a single fact
+  // ("what went out last time"), and splitting it is how the two halves drift
+  // out of sync on a challenge that switches input kind.
+  const lastAttachRef = useRef<RunAttachment>(
+    initialSession?.clip
+      ? { clipUrl: initialSession.clip.url, clipKind: initialSession.clip.kind }
+      : { imageUrl: initialSession?.frameUrl ?? undefined }
+  );
   // Groups the runs of one fan-out (a Run.arenaSessionId). Regenerated on every
   // "Run on all"; retries keep the id of the batch they repair.
   const sessionIdRef = useRef<string | null>(initialSession?.id ?? null);
@@ -203,26 +251,36 @@ export function ArenaView({
   const batchRef = useRef(0);
 
   // How this challenge's model input is assembled — drives which input UI the
-  // arena shows and whether a run may proceed without an image.
+  // arena shows and whether a run may proceed without one.
   //   "video": grab a frame from a local video (car identification etc.)
   //   "image": upload a single still image
-  //   "none":  prompt-only (reasoning, code, generation, …) — no image UI at all
+  //   "clip":  send a whole short video/audio file, not a still
+  //   "none":  prompt-only (reasoning, code, generation, …) — no input UI at all
   // ("vision" is the retired pre-split type; those rows were video-based.)
   const inputMode =
     challengeType === "vision-video" || challengeType === "vision"
       ? "video"
       : challengeType === "vision-image"
         ? "image"
-        : "none";
-  const needsImage = inputMode !== "none";
-  const inputNoun = inputMode === "video" ? "frame" : "image";
+        : challengeType === "vision-clip"
+          ? "clip"
+          : "none";
+  // "needsImage" is specifically the still-image paths (canvas, frame grab,
+  // lightbox); "needsInput" is the broader "this challenge attaches something".
+  const needsImage = inputMode === "video" || inputMode === "image";
+  const needsClip = inputMode === "clip";
+  const needsInput = needsImage || needsClip;
+  const inputNoun = inputMode === "video" ? "frame" : inputMode === "clip" ? "clip" : "image";
 
   // Load the models that fit this challenge (pricing feeds the cost estimate):
-  // image-input models for the vision types, text/media generators otherwise.
-  // The description/context/cutoff fields are carried too — they're what the
-  // model info panel in the large result view reads.
+  // image-input models for the vision types, video- or audio-input models for a
+  // clip challenge (whichever the loaded clip actually is — hence clipKind in
+  // the query), text/media generators otherwise. The description/context/cutoff
+  // fields are carried too — they're what the model info panel in the large
+  // result view reads.
+  const catalogQuery = arenaCatalogQuery(challengeType, clipKind);
   useEffect(() => {
-    fetch(`/api/admin/models?${arenaCatalogQuery(challengeType)}&limit=1000`)
+    fetch(`/api/admin/models?${catalogQuery}&limit=1000`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then(
         (
@@ -255,7 +313,7 @@ export function ArenaView({
       .catch(() => {
         /* picker still works by typing ids; preset is preselected */
       });
-  }, [challengeType]);
+  }, [catalogQuery]);
 
   // Load the user-saved preset for this bucket (if any). On failure the built-in
   // fallback stays in place — the button still works, it just restores defaults.
@@ -368,12 +426,13 @@ export function ArenaView({
 
   // ─── Frame capture ───────────────────────────────────────────────────────
 
-  // A new frame invalidates whatever results are on screen — they answered the
-  // *previous* frame, which is confusing on stream (a viewer who just tuned in
-  // would pair them with the new image). Clear the columns; nothing is lost,
-  // because every finished column was already saved as a Run row the moment it
-  // returned. Remember the batch so we can link to it in the compare gallery.
-  function clearResultsForNewFrame() {
+  // A new input invalidates whatever results are on screen — they answered the
+  // *previous* frame or clip, which is confusing on stream (a viewer who just
+  // tuned in would pair them with the new one). Clear the columns; nothing is
+  // lost, because every finished column was already saved as a Run row the
+  // moment it returned. Remember the batch so we can link to it in the compare
+  // gallery.
+  function clearResultsForNewInput() {
     setRestoredNotice(false);
     if (results.size === 0) return;
     batchRef.current++; // drop late patches from the superseded fan-out
@@ -401,7 +460,7 @@ export function ArenaView({
     c.toBlob(
       (blob) => {
         if (!blob) return;
-        clearResultsForNewFrame();
+        clearResultsForNewInput();
         frameBlobRef.current = blob;
         setFrameUrl((prev) => {
           if (prev) URL.revokeObjectURL(prev);
@@ -463,6 +522,58 @@ export function ArenaView({
     };
     img.src = url;
     e.target.value = "";
+  }
+
+  // ─── Clip capture ────────────────────────────────────────────────────────
+
+  // Load a whole video/audio file as the input. Nothing is re-encoded here (a
+  // browser can't transcode without shipping a wasm encoder, and re-encoding is
+  // exactly what would destroy the audio track the models are being tested on),
+  // so what you pick is what gets uploaded — trim and compress before loading.
+  function onClipFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    const kind: ClipKind = file.type.startsWith("audio/")
+      ? "audio"
+      : file.type.startsWith("video/")
+        ? "video"
+        : // No usable type from the OS — fall back to the extension, then to
+          // video, which is the overwhelmingly common case here.
+          /\.(mp3|wav|m4a|aac|ogg|opus|flac|aiff?)$/i.test(file.name)
+          ? "audio"
+          : "video";
+
+    clearResultsForNewInput();
+    setError(null);
+    setClipFile(file);
+    setClipKind(kind);
+    setClipSeconds(null);
+    setClipUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return URL.createObjectURL(file);
+    });
+  }
+
+  // Duration arrives asynchronously from the media element. Infinity/NaN show up
+  // for some streamed WebM files — treat those as "unknown" rather than charging
+  // an absurd estimate for them.
+  function onClipMetadata(e: React.SyntheticEvent<HTMLVideoElement | HTMLAudioElement>) {
+    const d = e.currentTarget.duration;
+    setClipSeconds(Number.isFinite(d) && d > 0 ? d : null);
+  }
+
+  function clearClip() {
+    clearResultsForNewInput();
+    setClipFile(null);
+    setClipKind(null);
+    setClipSeconds(null);
+    setClipUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+    lastAttachRef.current = {};
   }
 
   // ─── Model selection ─────────────────────────────────────────────────────
@@ -624,9 +735,20 @@ export function ArenaView({
   const effTemperature =
     Number.isFinite(temperature) && temperature >= 0 ? Math.min(temperature, 2) : 0.3;
 
-  async function runOne(model: string, imageUrl: string | undefined, batch: number) {
+  // Map the attachment onto the request fields POST /api/runs expects. A video
+  // clip goes as a URL the provider fetches; an audio clip goes as a URL too,
+  // but the server base64-inlines it before the call (OpenRouter takes no URL
+  // for audio) — from here they look the same.
+  function attachmentBody(attach: RunAttachment): Record<string, string[]> {
+    if (attach.imageUrl) return { inputImageUrls: [attach.imageUrl] };
+    if (attach.clipUrl && attach.clipKind === "video") return { inputVideoUrls: [attach.clipUrl] };
+    if (attach.clipUrl && attach.clipKind === "audio") return { inputAudioUrls: [attach.clipUrl] };
+    return {};
+  }
+
+  async function runOne(model: string, attach: RunAttachment, batch: number) {
     // The run is persisted server-side regardless; the batch check only stops a
-    // late response from painting a column after a new frame cleared the board.
+    // late response from painting a column after a new input cleared the board.
     const patch = (p: Partial<RunResult>) => {
       if (batch === batchRef.current) patchResult(model, p);
     };
@@ -639,7 +761,7 @@ export function ArenaView({
           model,
           maxTokens: effMaxTokens,
           temperature: effTemperature,
-          ...(imageUrl ? { inputImageUrls: [imageUrl] } : {}),
+          ...attachmentBody(attach),
           ...(sessionIdRef.current ? { arenaSessionId: sessionIdRef.current } : {}),
         }),
       });
@@ -691,12 +813,16 @@ export function ArenaView({
       setError("Select at least one model.");
       return;
     }
-    if (needsImage && !frameBlobRef.current && !lastImageUrlRef.current) {
+    if (needsImage && !frameBlobRef.current && !lastAttachRef.current.imageUrl) {
       setError(
         inputMode === "video"
           ? "Grab a frame (or upload an image) first — this challenge sends one to every model."
           : "Load an image first — this challenge sends one to every model."
       );
+      return;
+    }
+    if (needsClip && !clipFile && !lastAttachRef.current.clipUrl) {
+      setError("Load a clip first — this challenge sends the whole file to every model.");
       return;
     }
 
@@ -708,9 +834,9 @@ export function ArenaView({
     sessionIdRef.current = newSessionId();
     setResults(new Map(ids.map((id) => [id, { status: "running" }])));
 
-    // Upload the frame once; every model gets the same S3 URL. Prompt-only
-    // challenges never attach an image, even if state somehow holds one.
-    let imageUrl: string | undefined;
+    // Upload the input once; every model gets the same S3 URL. Prompt-only
+    // challenges never attach anything, even if state somehow holds it.
+    let attach: RunAttachment = {};
     if (needsImage && frameBlobRef.current) {
       try {
         setUploadingFrame(true);
@@ -718,7 +844,7 @@ export function ArenaView({
           type: "image/jpeg",
         });
         const up = await uploadFileViaMultipart(file, { prefix: "arena-frames" });
-        imageUrl = up.publicUrl;
+        attach = { imageUrl: up.publicUrl };
       } catch (err) {
         setError(`Frame upload failed: ${err instanceof Error ? err.message : "unknown"}`);
         // No runs ever started — clear the placeholder columns rather than
@@ -730,18 +856,43 @@ export function ArenaView({
       } finally {
         setUploadingFrame(false);
       }
-    } else if (needsImage && lastImageUrlRef.current) {
-      // Restored session with no locally grabbed frame: the original frame is
-      // already on S3 — fan out against the exact same image, no re-upload.
-      imageUrl = lastImageUrlRef.current;
+    } else if (needsClip && clipFile && clipKind) {
+      // Clips are uploaded whole and can be tens of megabytes, so this is the
+      // one upload in the arena worth showing progress for.
+      try {
+        setUploadingClip(true);
+        setClipProgress(0);
+        const up = await uploadFileViaMultipart(clipFile, {
+          prefix: "arena-clips",
+          onProgress: setClipProgress,
+        });
+        attach = { clipUrl: up.publicUrl, clipKind };
+      } catch (err) {
+        setError(`Clip upload failed: ${err instanceof Error ? err.message : "unknown"}`);
+        setResults(new Map());
+        setRunning(false);
+        setUploadingClip(false);
+        return;
+      } finally {
+        setUploadingClip(false);
+        setClipProgress(0);
+      }
+      // The file is on S3 now; drop the local handle so a re-run reuses the
+      // upload instead of pushing the same bytes again.
+      setClipFile(null);
+    } else if (needsInput) {
+      // Restored session (or a re-run after upload) with nothing loaded
+      // locally: the original input is already on S3 — fan out against the
+      // exact same file, no re-upload.
+      attach = lastAttachRef.current;
     }
 
-    lastImageUrlRef.current = imageUrl;
-    await Promise.allSettled(ids.map((id) => runOne(id, imageUrl, batch)));
+    lastAttachRef.current = attach;
+    await Promise.allSettled(ids.map((id) => runOne(id, attach, batch)));
     setRunning(false);
   }
 
-  // Re-run only the columns that errored, reusing the already-uploaded frame.
+  // Re-run only the columns that errored, reusing the already-uploaded input.
   // Handy when a free endpoint 429s mid-recording — no need to redo the others.
   async function retryFailed() {
     const failed = Array.from(results.entries())
@@ -756,7 +907,7 @@ export function ArenaView({
       for (const id of failed) next.set(id, { status: "running" });
       return next;
     });
-    await Promise.allSettled(failed.map((id) => runOne(id, lastImageUrlRef.current, batch)));
+    await Promise.allSettled(failed.map((id) => runOne(id, lastAttachRef.current, batch)));
     setRunning(false);
   }
 
@@ -776,10 +927,22 @@ export function ArenaView({
   ).length;
 
   // Worst-case cost of one fan-out: every model billed for the prompt (plus a
-  // ballpark vision-frame overhead) and a full effMaxTokens completion. Real
-  // cost is usually far lower — answers rarely hit the cap; this is a ceiling.
+  // ballpark media overhead) and a full effMaxTokens completion. Real cost is
+  // usually far lower — answers rarely hit the cap; this is a ceiling.
+  //
+  // A clip's share is by duration, not file size, and dwarfs everything else:
+  // half a minute of video is worth ~9k input tokens per model, so the estimate
+  // is the difference between "pennies" and "watch out" on a big lineup.
+  const clipTokensEstimate = needsClip
+    ? Math.round(
+        (clipSeconds ?? ASSUMED_CLIP_SECONDS) *
+          (clipKind === "audio" ? AUDIO_TOKENS_PER_SECOND : VIDEO_TOKENS_PER_SECOND)
+      )
+    : 0;
   const promptTokensEstimate =
-    Math.ceil(openingPrompt.length / 4) + (needsImage ? IMAGE_TOKENS_ESTIMATE : 0);
+    Math.ceil(openingPrompt.length / 4) +
+    (needsImage ? IMAGE_TOKENS_ESTIMATE : 0) +
+    clipTokensEstimate;
   let costCeiling = 0;
   let unpricedCount = 0;
   for (const id of selected) {
@@ -808,13 +971,17 @@ export function ArenaView({
               <Film className="h-7 w-7 text-blue-400" />
             ) : inputMode === "image" ? (
               <ImageUp className="h-7 w-7 text-blue-400" />
+            ) : inputMode === "clip" ? (
+              <Clapperboard className="h-7 w-7 text-blue-400" />
             ) : (
               <Zap className="h-7 w-7 text-blue-400" />
             )}{" "}
             Arena
           </h1>
           <p className="text-zinc-400 mt-1 text-sm">
-            {inputMode === "video"
+            {inputMode === "clip"
+              ? "Send a whole clip — motion, and the soundtrack too if the model can hear — to every selected model at once. Same prompt, same file, side by side."
+              : inputMode === "video"
               ? "Grab a frame, fan it out to every selected model at once, watch the answers race in. Same prompt, same image, side by side — nothing to copy-paste on camera."
               : inputMode === "image"
                 ? "Load an image, fan it out to every selected model at once, watch the answers race in. Same prompt, same image, side by side — nothing to copy-paste on camera."
@@ -845,8 +1012,10 @@ export function ArenaView({
               timeStyle: "short",
             })}{" "}
             ({initialSession.results.length} model
-            {initialSession.results.length === 1 ? "" : "s"}). Press Run to repeat this lineup on
-            the same frame, or grab a new one.
+            {initialSession.results.length === 1 ? "" : "s"}).{" "}
+            {needsInput
+              ? `Press Run to repeat this lineup on the same ${inputNoun}, or load a new one.`
+              : "Press Run to repeat this lineup."}
           </span>
         </div>
       )}
@@ -952,6 +1121,93 @@ export function ArenaView({
           </section>
           </Zoomable>
           )}
+          {inputMode === "clip" && (
+          <Zoomable label="Clip source">
+          <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
+            <h2 className="text-sm font-semibold mb-3 pr-8">1 · Clip</h2>
+
+            <div className="flex flex-wrap items-center gap-2 mb-3">
+              <label className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-700 cursor-pointer">
+                <Clapperboard className="h-3.5 w-3.5" /> Load clip
+                <input
+                  type="file"
+                  accept="video/*,audio/*"
+                  className="hidden"
+                  onChange={onClipFile}
+                />
+              </label>
+              {clipUrl && (
+                <button
+                  onClick={clearClip}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 px-2.5 py-1.5 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+                >
+                  <X className="h-3.5 w-3.5" /> Clear
+                </button>
+              )}
+            </div>
+
+            {clipUrl ? (
+              <div className="space-y-2">
+                {clipKind === "audio" ? (
+                  <div className="rounded-md border border-zinc-800 bg-black/40 p-3">
+                    <div className="mb-2 flex items-center gap-1.5 text-xs text-zinc-400">
+                      <Music className="h-3.5 w-3.5 text-blue-400" /> Audio clip
+                    </div>
+                    <audio
+                      src={clipUrl}
+                      controls
+                      onLoadedMetadata={onClipMetadata}
+                      className="w-full"
+                    />
+                  </div>
+                ) : (
+                  <video
+                    src={clipUrl}
+                    controls
+                    onLoadedMetadata={onClipMetadata}
+                    className="w-full rounded-md border border-zinc-800 bg-black"
+                  />
+                )}
+
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-500">
+                  <span className="font-mono uppercase text-zinc-400">{clipKind}</span>
+                  <span>
+                    {clipSeconds != null ? formatClipDuration(clipSeconds) : "measuring…"}
+                  </span>
+                  {clipFile && <span>{formatBytes(clipFile.size)}</span>}
+                  {clipFile && <span className="truncate">{clipFile.name}</span>}
+                  {!clipFile && <span className="text-emerald-500/80">already uploaded</span>}
+                </div>
+
+                {/* Two different warnings, because they have different causes:
+                    length drives token cost (and provider limits), size drives
+                    upload time (and the hard base64 ceiling on audio). */}
+                {clipSeconds != null && clipSeconds > CLIP_WARN_SECONDS && (
+                  <p className="rounded border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-300">
+                    {formatClipDuration(clipSeconds)} is long for a fan-out — clip input is billed
+                    per second, so this is roughly {clipTokensEstimate.toLocaleString()} input
+                    tokens <em>per model</em>, and some providers reject clips this long outright.
+                  </p>
+                )}
+                {clipFile && clipFile.size > CLIP_WARN_BYTES && (
+                  <p className="rounded border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-300">
+                    {formatBytes(clipFile.size)} will take a while to upload. Low resolution is
+                    plenty — models sample a few frames per second anyway.
+                  </p>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-zinc-500">
+                Load a short video or audio file. Unlike the frame-grab challenges, the{" "}
+                <em>whole file</em> is uploaded and sent — so keep it short and low-resolution.
+                A video carries its own soundtrack: models with audio input (Gemini) hear it,
+                video-only ones (Qwen3.x-VL) just watch.
+              </p>
+            )}
+          </section>
+          </Zoomable>
+          )}
+
           {/* Hidden canvas both image paths draw through (downscale + JPEG). */}
           {needsImage && <canvas ref={canvasRef} className="hidden" />}
 
@@ -963,7 +1219,7 @@ export function ArenaView({
           <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
             <div className="flex items-center justify-between mb-3 pr-8">
               <h2 className="text-sm font-semibold">
-                {needsImage ? 2 : 1} · Models <span className="text-zinc-500">({selected.size})</span>
+                {needsInput ? 2 : 1} · Models <span className="text-zinc-500">({selected.size})</span>
               </h2>
               <div className="flex gap-2">
                 <button
@@ -1062,9 +1318,11 @@ export function ArenaView({
               value={modelQuery}
               onChange={(e) => setModelQuery(e.target.value)}
               placeholder={
-                needsImage
-                  ? `Filter image-input models… e.g. "chinese", "> 200 days"`
-                  : `Filter models… e.g. "chinese", "> 200 days"`
+                needsClip
+                  ? `Filter ${clipKind === "audio" ? "audio" : "video"}-input models… e.g. "chinese", "> 200 days"`
+                  : needsImage
+                    ? `Filter image-input models… e.g. "chinese", "> 200 days"`
+                    : `Filter models… e.g. "chinese", "> 200 days"`
               }
               className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none mb-2"
             />
@@ -1096,7 +1354,7 @@ export function ArenaView({
 
           {/* Run */}
           <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 space-y-3">
-            <h2 className="text-sm font-semibold">{needsImage ? 3 : 2} · Run</h2>
+            <h2 className="text-sm font-semibold">{needsInput ? 3 : 2} · Run</h2>
             <div className="flex gap-3">
               <label className="flex-1 text-xs text-zinc-400">
                 Max tokens
@@ -1131,7 +1389,11 @@ export function ArenaView({
               {running ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  {uploadingFrame ? "Uploading frame…" : "Running…"}
+                  {uploadingFrame
+                    ? "Uploading frame…"
+                    : uploadingClip
+                      ? `Uploading clip… ${Math.round(clipProgress * 100)}%`
+                      : "Running…"}
                 </>
               ) : (
                 <>
@@ -1245,9 +1507,34 @@ export function ArenaView({
               The exact input every model receives{" "}
               <span className="font-mono text-xs text-zinc-500">v{versionLabel}</span>
             </h2>
-            <div className={needsImage ? "grid grid-cols-1 md:grid-cols-2 gap-4" : ""}>
-              {/* Prompt-only challenges have no image cell — the locked prompt
+            <div className={needsInput ? "grid grid-cols-1 md:grid-cols-2 gap-4" : ""}>
+              {/* Prompt-only challenges have no media cell — the locked prompt
                   takes the full panel width. */}
+              {needsClip && (
+              <div>
+                <div className="text-xs uppercase text-zinc-500 mb-1">
+                  Clip{clipSeconds != null && ` · ${formatClipDuration(clipSeconds)}`}
+                </div>
+                {clipUrl ? (
+                  clipKind === "audio" ? (
+                    <div className="flex aspect-video flex-col items-center justify-center gap-3 rounded-md border border-zinc-800 bg-black/40 p-4">
+                      <Music className="h-8 w-8 text-blue-400" />
+                      <audio src={clipUrl} controls className="w-full" />
+                    </div>
+                  ) : (
+                    <video
+                      src={clipUrl}
+                      controls
+                      className="w-full rounded-md border border-zinc-800 bg-black"
+                    />
+                  )
+                ) : (
+                  <div className="flex aspect-video items-center justify-center rounded-md border border-dashed border-zinc-700 text-xs text-zinc-600">
+                    No clip loaded yet
+                  </div>
+                )}
+              </div>
+              )}
               {needsImage && (
               <div>
                 <div className="text-xs uppercase text-zinc-500 mb-1">
@@ -1347,7 +1634,7 @@ export function ArenaView({
       <ModelBrowserModal
         open={browserOpen}
         onClose={() => setBrowserOpen(false)}
-        catalogQuery={arenaCatalogQuery(challengeType)}
+        catalogQuery={catalogQuery}
         bucket={presetBucket}
         selected={selected}
         onToggle={toggleModel}

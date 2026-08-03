@@ -8,7 +8,10 @@ import { Trash2 } from "lucide-react";
 
 type VersionBump = "major" | "minor";
 
-const TYPES = ["text", "vision-image", "vision-video", "image", "tts", "video", "code", "other"];
+const TYPES = [
+  "text", "vision-image", "vision-video", "vision-clip",
+  "image", "tts", "video", "code", "other",
+];
 const SCORING = ["numeric", "subjective"];
 const MODES = [
   { value: "automatic", label: "Automatic", hint: "Runs via OpenRouter only" },

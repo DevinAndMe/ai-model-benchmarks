@@ -27,7 +27,7 @@ export const PRESET_LINEUP = [
 // The buckets deliberately mirror arenaCatalogQuery's cases: same challenge type
 // in, same partition out, so what the preset selects is always a subset of what
 // the picker offers.
-export type PresetBucket = "text" | "vision" | "image" | "audio";
+export type PresetBucket = "text" | "vision" | "clip" | "image" | "audio";
 
 export function presetBucketFor(challengeType: string): PresetBucket {
   switch (challengeType) {
@@ -35,6 +35,8 @@ export function presetBucketFor(challengeType: string): PresetBucket {
     case "vision-video":
     case "vision": // retired pre-split value; kept so stale rows still bucket sanely
       return "vision";
+    case "vision-clip":
+      return "clip";
     case "image":
       return "image";
     case "tts":
@@ -44,13 +46,17 @@ export function presetBucketFor(challengeType: string): PresetBucket {
   }
 }
 
-// Built-in fallback per bucket. Image and audio start *empty* on purpose: there
-// is no obvious default media lineup, and an empty selection is honest ("pick
-// some") where a wrong one is a trap you only notice when every column 404s.
+// Built-in fallback per bucket. Clip, image and audio start *empty* on purpose:
+// there is no obvious default media lineup, and an empty selection is honest
+// ("pick some") where a wrong one is a trap you only notice when every column
+// 404s. Clip has its own bucket rather than sharing "vision" precisely because
+// the vision lineup is image-input models — most of them cannot take a video at
+// all, so inheriting it would preselect models that must fail.
 // Select a lineup once and hit Save — it persists per bucket from then on.
 export const PRESET_BUCKETS: Record<PresetBucket, string[]> = {
   text: PRESET_LINEUP,
   vision: PRESET_LINEUP,
+  clip: [],
   image: [],
   audio: [],
 };
@@ -67,6 +73,44 @@ export const MAX_FRAME_EDGE = 1536;
 // Rough per-image token overhead a vision model pays for one ≤1536px frame.
 // Providers tile/cap differently; this is deliberately a coarse ballpark.
 export const IMAGE_TOKENS_ESTIMATE = 1100;
+
+// Clip input is billed by *duration*, not by file size, and it is the one thing
+// in the arena that can quietly cost real money — a minute of video is worth
+// more input tokens than the entire prompt history of a text challenge. These
+// are coarse ballparks from Gemini's published rates (~258 tokens per sampled
+// frame at 1 fps, ~32 tokens per second of audio); other providers differ, some
+// by a lot. Used only for the worst-case estimate under the Run button.
+export const VIDEO_TOKENS_PER_SECOND = 300;
+export const AUDIO_TOKENS_PER_SECOND = 32;
+
+// What a clip costs when its duration isn't known yet (metadata still loading,
+// or a restored session where only the S3 URL came back). Deliberately not zero
+// — showing "$0.00" for an unmeasured clip is the one wrong answer here.
+export const ASSUMED_CLIP_SECONDS = 15;
+
+// Above this the arena warns before running: providers reject long clips, and
+// on video the token cost climbs fast enough to be worth a second look.
+export const CLIP_WARN_SECONDS = 90;
+// Above this the arena warns on upload size (slow upload, likely provider
+// reject). Not a hard limit — audio has one (MAX_INLINE_AUDIO_BYTES, enforced
+// server-side); video is passed to the provider as a URL, so nothing local caps it.
+export const CLIP_WARN_BYTES = 64 * 1024 * 1024;
+
+export type ClipKind = "video" | "audio";
+
+export function formatClipDuration(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return "unknown length";
+  if (seconds < 60) return `${seconds.toFixed(1)}s`;
+  const m = Math.floor(seconds / 60);
+  const s = Math.round(seconds % 60);
+  return `${m}m ${s.toString().padStart(2, "0")}s`;
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
 
 export type RunStatus = "running" | "done" | "error";
 
@@ -120,12 +164,18 @@ export type RunResult = {
 };
 
 // A past fan-out reloaded from the DB (arena history → "open in arena"). The
-// frame comes back as its S3 URL, so re-running the lineup reuses it without
+// input comes back as its S3 URL, so re-running the lineup reuses it without
 // re-uploading — the restored screen behaves as if it had just been run.
+//
+// `frameUrl` and `clip` are separate fields, not one polymorphic input, because
+// they restore into different UI: a frame paints the image cell (and can be
+// enlarged in the lightbox), a clip mounts a <video>/<audio> player. Exactly one
+// is ever set for a given session — whichever the challenge type sent.
 export type RestoredSession = {
   id: string;
   createdAt: string; // ISO timestamp of the original fan-out
   frameUrl: string | null;
+  clip: { url: string; kind: ClipKind } | null;
   results: Array<[string, RunResult]>;
 };
 
@@ -211,12 +261,23 @@ export function friendlyError(status: number | null | undefined, details: string
 
 // Catalog filters per challenge type — which models make sense to fan out to.
 // Mirrors ModelPickerModal.modalityFilters.
-export function arenaCatalogQuery(challengeType: string): string {
+//
+// `clipKind` only matters on a "vision-clip" challenge, where what the model
+// must accept depends on what was actually loaded: an .mp4 needs video input,
+// an .mp3 needs audio input, and those are different (overlapping) sets — the
+// Gemini family does both, Qwen3.x-VL takes video but is deaf, GPT-4o-audio
+// hears but can't watch. The arena re-queries when the loaded clip changes, so
+// the picker always lists models that can actually take the file on screen.
+export function arenaCatalogQuery(challengeType: string, clipKind?: ClipKind | null): string {
   switch (challengeType) {
     case "vision-image":
     case "vision-video":
     case "vision": // retired pre-split value; kept so stale rows still filter sanely
       return "inputModality=image&outputModality=text";
+    case "vision-clip":
+      return clipKind === "audio"
+        ? "inputModality=audio&outputModality=text"
+        : "inputModality=video&outputModality=text";
     case "image":
       return "outputModality=image";
     case "tts":
@@ -250,6 +311,9 @@ export function arenaCatalogQuery(challengeType: string): string {
 export const STALE_MODEL_DAYS: Record<PresetBucket, number> = {
   text: 120,
   vision: 120,
+  // Video/audio-input models are a small, slow-moving catalog (dozens, not
+  // hundreds) — a 120-day cut would sink most of the real contenders.
+  clip: 365,
   image: 365,
   audio: 365,
 };

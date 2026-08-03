@@ -7,7 +7,13 @@ import {
   summarizeRunModelError,
 } from "@/lib/openrouter";
 import { isScriptModel, runScriptModel } from "@/lib/scriptModels";
-import { persistFirstTurn, markRunFailed } from "@/lib/runExecution";
+import {
+  persistFirstTurn,
+  markRunFailed,
+  readInputMedia,
+  persistInputMedia,
+  resolveInputMedia,
+} from "@/lib/runExecution";
 import { devLog } from "@/lib/devLog";
 import { adminGate } from "@/lib/adminGuard";
 import { readJson, badRequest } from "@/lib/apiErrors";
@@ -43,9 +49,7 @@ export async function POST(req: NextRequest) {
     return badRequest("model is required");
   }
 
-  const inputImageUrls: string[] = Array.isArray(body.inputImageUrls)
-    ? body.inputImageUrls.filter((u: unknown): u is string => typeof u === "string" && u.length > 0)
-    : [];
+  const inputMedia = readInputMedia(body);
 
   const arenaSessionId: string | null =
     typeof body.arenaSessionId === "string" && body.arenaSessionId.length <= 64
@@ -94,17 +98,7 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  for (let i = 0; i < inputImageUrls.length; i++) {
-    await prisma.artifact.create({
-      data: {
-        runId: run.id,
-        type: "image",
-        url: inputImageUrls[i],
-        label: inputImageUrls.length > 1 ? `Input image ${i + 1}` : "Input image",
-        metadata: JSON.stringify({ role: "input" }),
-      },
-    });
-  }
+  await persistInputMedia(run.id, inputMedia);
 
   devLog.info("runs.stream", `run ${run.id} created → streaming ${model}`, {
     challenge: challenge.slug,
@@ -141,26 +135,23 @@ export async function POST(req: NextRequest) {
         let result;
         if (isScriptModel(model)) {
           result = await runScriptModel(model, { prompt: openingPrompt });
-        } else if (modalities && modalities.length) {
-          result = await runModel({
+        } else {
+          // Resolved once for whichever OpenRouter path runs below: attached
+          // audio costs a fetch + base64 encode, and doing it per branch would
+          // mean doing it twice. A failure here throws before the model is
+          // called and lands in the catch as a normal run error.
+          const attached = await resolveInputMedia(inputMedia);
+          const call = {
             model,
             prompt: openingPrompt,
             temperature: temperature ?? 0.7,
             maxTokens: maxTokens ?? 8000,
-            modalities,
-            inputImages: inputImageUrls.map((url) => ({ source: url, mimeType: null })),
-          });
-        } else {
-          result = await runModelStream(
-            {
-              model,
-              prompt: openingPrompt,
-              temperature: temperature ?? 0.7,
-              maxTokens: maxTokens ?? 8000,
-              inputImages: inputImageUrls.map((url) => ({ source: url, mimeType: null })),
-            },
-            (text) => send({ type: "delta", text })
-          );
+            ...attached,
+          };
+          result =
+            modalities && modalities.length
+              ? await runModel({ ...call, modalities })
+              : await runModelStream(call, (text) => send({ type: "delta", text }));
         }
 
         const { updatedRun } = await persistFirstTurn({

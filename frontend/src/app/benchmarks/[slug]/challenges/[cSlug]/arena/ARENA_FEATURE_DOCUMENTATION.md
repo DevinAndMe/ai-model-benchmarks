@@ -20,19 +20,26 @@ A **record-the-video / livestream tool.** You fan one input out to many models
 **at once** and watch the answers stream into side-by-side columns under one
 shared prompt. Nothing to copy-paste on camera.
 
-The input UI adapts to the challenge's `type` (three **input modes**):
+The input UI adapts to the challenge's `type` (four **input modes**):
 
 | Challenge type | Input mode | Section 1 UI |
 |---|---|---|
 | `vision-video` (and retired `vision`) | `video` | "Frame source": load a local video, scrub/frame-step, grab a frame (or fall back to a still) |
 | `vision-image` | `image` | "Image": load a single still image |
+| `vision-clip` | `clip` | "Clip": load a short video **or** audio file — the whole thing is uploaded and sent, no frame grab |
 | everything else (`text`, `code`, `image`, …) | `none` | no input section at all — the locked prompt is the whole input |
 
-In `none` mode every frame/image affordance disappears (input section, the
-"Frame" cell in the exact-input panel, the image guard before Run, the
-per-image token overhead in the cost estimate) and the model picker is filtered
-for the challenge type instead of image-input models (`arenaCatalogQuery` in
-`arenaShared.ts`).
+Note `vision-video` and `vision-clip` are opposites despite the similar names:
+`vision-video` reduces a video to *one still* before anything leaves the browser
+(so it only needs an image-input model), while `vision-clip` sends the *whole
+file* (so it needs a video- or audio-input model, a far smaller catalog). Two
+code flags separate them — `needsImage` covers the still-image paths (canvas,
+frame grab, lightbox), `needsInput` covers "this challenge attaches something".
+
+In `none` mode every media affordance disappears (input section, the media cell
+in the exact-input panel, the guard before Run, the media token overhead in the
+cost estimate) and the model picker is filtered for the challenge type instead
+of image-input models (`arenaCatalogQuery` in `arenaShared.ts`).
 
 Live URL (dev):
 `/benchmarks/<benchmarkSlug>/challenges/<challengeSlug>/arena`
@@ -111,8 +118,8 @@ Load local video (stays on your machine)
 
 Run on all N models
   └─ upload frameBlobRef ONCE via multipart → one S3 publicUrl (imageUrl)
-       (stashed in lastImageUrlRef so "Retry failed" reuses it, no re-upload)
-  └─ Promise.allSettled( runOne(model, imageUrl) for each selected model )
+       (stashed in lastAttachRef so "Retry failed" reuses it, no re-upload)
+  └─ Promise.allSettled( runOne(model, attachment) for each selected model )
        └─ POST /api/runs { challengeId, model, maxTokens, temperature, inputImageUrls:[imageUrl] }
             └─ patchResult(model, …) as each returns → columns update live
 ```
@@ -121,6 +128,29 @@ Key point: the **video never leaves the browser** — only the single grabbed,
 downscaled frame is uploaded. `MAX_FRAME_EDGE = 1536` trims upload size / latency
 / per-image token cost; vision models tile+cap anyway so there's no real accuracy
 loss for "what cars are these".
+
+`clip` mode (`vision-clip`) is the exception to that key point — there the whole
+file *is* the input:
+
+```
+Load a clip (video or audio)                       [<video>/<audio> + object URL]
+  └─ clipFile (File) + clipKind ("video"|"audio") + clipSeconds (from metadata)
+     nothing is re-encoded: a browser can't transcode without a wasm encoder,
+     and re-encoding would destroy the audio track being tested
+
+Run on all N models
+  └─ upload clipFile ONCE via multipart → S3 publicUrl        [progress shown]
+  └─ POST /api/runs { …, inputVideoUrls:[url] }   ← video clip
+     POST /api/runs { …, inputAudioUrls:[url] }   ← audio clip
+```
+
+The two clip kinds diverge **server-side**, because OpenRouter's contract is not
+symmetric: video is sent as a `video_url` part (the provider fetches the URL, so
+the S3 object must be publicly readable — it is), while audio has **no URL form
+at all** and must be inlined as base64. `lib/mediaInput.ts` does that fetch-and-
+encode, capped at `MAX_INLINE_AUDIO_BYTES` (20 MB). A video's own audio track
+rides along inside the file: models with audio input (Gemini) hear it, video-only
+ones (Qwen3.x-VL) report no audio.
 
 ---
 
@@ -131,19 +161,24 @@ loss for "what cars are these".
 scoringMethod, openingPrompt, versionLabel`. `scoringMethod`
 (`"numeric" | "subjective"`, straight off the `Challenge`) picks which rating
 control the large view shows (§8g). `challengeType` derives `inputMode`
-(`"video" | "image" | "none"`, see §1) plus the helpers `needsImage`
-(inputMode ≠ none: gates the input section, the exact-input Frame/Image cell,
-the "grab/load one first" guard, image upload/attachment in `runAll`, and the
-per-image cost overhead) and `inputNoun` ("frame"/"image", used in copy).
+(`"video" | "image" | "clip" | "none"`, see §1) plus the helpers `needsImage`
+(the still-image paths: hidden canvas, frame/image section, exact-input
+Frame/Image cell, per-image cost overhead), `needsClip` (the clip section,
+player cell, clip upload, duration-based cost), `needsInput` (either — gates the
+section numbering and the "load one first" guard) and `inputNoun`
+("frame"/"image"/"clip", used in copy).
 
 ### State (top of the component)
 | State | Purpose |
 |-------|---------|
 | `videoUrl` / `frameUrl` | object URLs for the loaded video and the preview of the grabbed frame. Revoked on replace. |
 | `frameBlobRef` | the actual JPEG Blob that gets uploaded. |
-| `lastImageUrlRef` | S3 URL of the last fanned-out frame, so "Retry failed" reuses it. |
-| `models` / `selected` / `modelQuery` | model catalog, the chosen lineup (`Set<string>`), and the inline filter box. Seeded with `defaultPresetFor(challengeType)` — empty on image/tts challenges. |
-| `presetBucket` | `presetBucketFor(challengeType)` — which preset this challenge reads and writes (`text` / `vision` / `image` / `audio`). |
+| `clipFile` / `clipKind` / `clipUrl` / `clipSeconds` | clip mode: the picked `File` (cleared once uploaded, so a re-run reuses the upload), `"video"`/`"audio"`, the object URL (or S3 URL on restore) for local playback, and the duration read from the media element's `loadedmetadata` — `null` when it's `Infinity`/`NaN`, which some streamed WebM files report. |
+| `uploadingClip` / `clipProgress` | clips are uploaded whole, so this is the one arena upload worth a progress readout. |
+| `lastAttachRef` | (ref) `{imageUrl}` **or** `{clipUrl, clipKind}` — what the last fan-out actually attached, so "Retry failed" and a re-run of a restored session re-send the identical input with no re-upload. One ref, not one per modality: it's a single fact, and splitting it is how the halves drift apart. |
+| `models` / `selected` / `modelQuery` | model catalog, the chosen lineup (`Set<string>`), and the inline filter box. Seeded with `defaultPresetFor(challengeType)` — empty on clip/image/tts challenges. |
+| `presetBucket` | `presetBucketFor(challengeType)` — which preset this challenge reads and writes (`text` / `vision` / `clip` / `image` / `audio`). |
+| `catalogQuery` | `arenaCatalogQuery(challengeType, clipKind)`. On a clip challenge this **changes when the loaded clip changes** (`.mp4` → video-input models, `.mp3` → audio-input models) and the catalog effect re-fetches, because those are different overlapping sets: Gemini does both, Qwen3.x-VL takes video but is deaf, GPT-4o-audio hears but can't watch. Also passed to `ModelBrowserModal` so Browse offers the same list. |
 | `preset` / `presetSaved` | what the "Preset lineup" button restores. Starts as the built-in `PRESET_BUCKETS[presetBucket]` fallback, replaced on mount by the user-saved preset from `GET /api/admin/arena-preset?bucket=…` (if any). "Save" (`savePresetLineup`) PUTs the current `selected` to that bucket and flashes `presetSaved` ("Saved ✓") for 2s. Also passed to `ModelBrowserModal` as `presetLineup`. Both restore buttons disable when it's empty. |
 | `focusModel` | id of the model singled out as the video's protagonist, or `null` for plain arena mode. Drives ordering + amber highlight (see "Focus mode" below). |
 | `maxTokens` / `temperature` | run params (default 8000 / 0.3). |
@@ -153,19 +188,27 @@ per-image cost overhead) and `inputNoun` ("frame"/"image", used in copy).
 | `browserOpen` | ModelBrowserModal visibility. |
 | `largeResult` | model id whose answer is open in `LargeResultModal` (TV-readable view). |
 | `lightboxUrl` | image URL open in `ImageLightbox` (full-screen single image). |
-| `prevBatch` | `{ count, runIds }` of the results that were cleared when a new frame was grabbed — feeds the "previous batch" notice + compare link. Reset on the next `runAll`. |
+| `prevBatch` | `{ count, runIds }` of the results that were cleared when a new frame or clip was loaded — feeds the "previous batch" notice + compare link. Reset on the next `runAll`. |
 | `batchRef` | (ref) monotonic fan-out token. `runOne` drops its patch if the token moved on (new frame / new fan-out), so late responses can't repaint cleared columns. |
 | `sessionIdRef` | (ref) the current `Run.arenaSessionId`. Regenerated (`newSessionId()`) on every `runAll`; `retryFailed` keeps it so retries join the batch they repair; initialized from `initialSession.id` on restore. |
 | `restoredNotice` | shows the "Restored session from …" banner; cleared by `runAll` / a new frame. |
 | `setupKey` effects | persist `{selected, maxTokens, temperature, fps, focusModel}` to `localStorage` (`arena-setup:<challengeSlug>`) and restore them on mount (lineup restore is skipped when a session is being restored — the session dictates the lineup). |
 
 ### Session restore (`initialSession` prop)
-When set: `results`/`frameUrl`/`selected`/`sessionIdRef` initialize from it, and
-`lastImageUrlRef` gets the frame's S3 URL — so **Run re-fans-out on the exact
-same frame without re-uploading** (`runAll` falls back to `lastImageUrlRef`
-when there's no locally grabbed blob). Restored error columns can "Retry
-failed" the same way. Reasoning/cached token counts aren't persisted per turn,
-so restored usage pills show plain in/out/total.
+When set: `results`/`frameUrl`/`clipUrl`/`clipKind`/`selected`/`sessionIdRef`
+initialize from it, and `lastAttachRef` gets the input's S3 URL — so **Run
+re-fans-out on the exact same input without re-uploading** (`runAll` falls back
+to `lastAttachRef` when nothing is loaded locally). Restored error columns can
+"Retry failed" the same way. Reasoning/cached token counts aren't persisted per
+turn, so restored usage pills show plain in/out/total.
+
+`RestoredSession` carries `frameUrl` and `clip` as **separate fields** rather
+than one polymorphic input, because they restore into different UI (an image
+cell with a lightbox vs. a mounted player). Exactly one is ever set — whichever
+the challenge type sent. `page.tsx` tells them apart by the input artifact's
+`type` (`image` vs `video`/`audio`); the arena history page uses the same
+distinction to show a labelled placeholder where a clip session has no
+thumbnail.
 
 ### Focus mode (single-model spotlight)
 For videos themed "model X vs the field": one selected model can be promoted to
@@ -195,16 +238,27 @@ For videos themed "model X vs the field": one selected model can be promoted to
 
 ### Cost estimate
 Under the Run button: worst-case ceiling per fan-out = for each selected model,
-`promptPrice × (prompt chars/4 + ~1100 image tokens if vision) + completionPrice × effMaxTokens`.
+`promptPrice × (prompt chars/4 + ~1100 image tokens if vision + clip tokens) + completionPrice × effMaxTokens`.
 Prices parsed from the model catalog (`pricing.prompt/completion`, $-per-token
 strings); models missing from the catalog are counted as "without pricing
 data". `effMaxTokens`/`effTemperature` are the send-time-clamped params (guards
 against cleared number inputs, where `Number("") === 0`).
 
+**Clip input is billed by duration, not file size**, and it dominates
+everything else: `clipSeconds × VIDEO_TOKENS_PER_SECOND (300)` or
+`× AUDIO_TOKENS_PER_SECOND (32)` — so half a minute of video is ~9k input
+tokens *per model*, i.e. the difference between pennies and a real bill on a big
+lineup. Both constants are coarse ballparks from Gemini's published rates
+(~258 tokens per sampled frame at 1 fps, ~32 tokens per second of audio); other
+providers differ, some by a lot. When the duration isn't known yet the estimate
+falls back to `ASSUMED_CLIP_SECONDS` (15) rather than 0 — showing "$0.00" for an
+unmeasured clip is the one wrong answer. Past `CLIP_WARN_SECONDS` (90) the clip
+panel warns, with the token count spelled out.
+
 ### Layout
 Two-column grid `lg:grid-cols-[420px_1fr]`:
-- **Left (controls):** `1 · Frame source` (video/image, frame-step, grab/random) → `2 · Models` (chips + inline filter + Browse/Preset/Clear; wrapped in `Zoomable` so the lineup and on-camera model picking can be enlarged for viewers) → `3 · Run` (max tokens, temperature, Run, Retry failed, "open in compare") → `Publish` (only once something has finished: `n/N public`, Publish all / All private, and the private-challenge warning — §8i).
-- **Right (output):** the `<Zoomable>` "exact input every model receives" panel (Frame | locked Prompt), then the result columns grid (`repeat(min(N,3), 1fr)`).
+- **Left (controls):** `1 · Frame source` / `1 · Image` / `1 · Clip` (per input mode) → `2 · Models` (chips + inline filter + Browse/Preset/Clear; wrapped in `Zoomable` so the lineup and on-camera model picking can be enlarged for viewers) → `3 · Run` (max tokens, temperature, Run, Retry failed, "open in compare") → `Publish` (only once something has finished: `n/N public`, Publish all / All private, and the private-challenge warning — §8i). Numbering shifts down by one in `none` mode.
+- **Right (output):** the `<Zoomable>` "exact input every model receives" panel (Frame or Clip player | locked Prompt), then the result columns grid (`repeat(min(N,3), 1fr)`).
 
 ### Component tree (all defined in `ArenaView.tsx`)
 - `ArenaView` (default export)
@@ -219,10 +273,11 @@ Two-column grid `lg:grid-cols-[420px_1fr]`:
 - `ModelBrowserModal` (imported) + inside it `ModelDetail`, `Fact`, `ChipRow`, `priceSummary`.
 
 ### Fan-out functions
-- `runOne(model, imageUrl, batch)` — POSTs `/api/runs`, then patches the column with either a `done` payload (text, durationMs, costUsd, provider, resolved, openrouterId, finishReason, usage, runId) or an `error` (via `friendlyError(upstreamStatus, raw)`). The patch is dropped if `batch !== batchRef.current` (the run is still persisted server-side; only the stale paint is suppressed).
-- `runAll()` — validates (≥1 model; frame required if vision), bumps `batchRef`, uploads the frame once, `Promise.allSettled` over `runOne`. If the frame upload fails the placeholder columns are cleared (no eternal spinners).
-- `clearResultsForNewFrame()` — called from the `drawScaledToFrame` blob callback (the single choke point both "grab frame" and "use an image" go through). If results are on screen: bump `batchRef`, stash `{count, runIds}` into `prevBatch`, empty `results`, close `LargeResultModal`. Rationale: results always answer the *previous* frame at that point, which reads as wrong data on stream — and clearing loses nothing because each column is saved as a `Run` the moment it finishes.
-- `retryFailed()` — re-runs only the `error` columns, reusing `lastImageUrlRef` (no re-upload). Handy when a free endpoint 429s mid-recording.
+- `runOne(model, attachment, batch)` — POSTs `/api/runs`, then patches the column with either a `done` payload (text, durationMs, costUsd, provider, resolved, openrouterId, finishReason, usage, runId) or an `error` (via `friendlyError(upstreamStatus, raw)`). The patch is dropped if `batch !== batchRef.current` (the run is still persisted server-side; only the stale paint is suppressed). `attachmentBody()` maps the `RunAttachment` onto `inputImageUrls` / `inputVideoUrls` / `inputAudioUrls`.
+- `runAll()` — validates (≥1 model; frame required if vision, clip required if clip mode), bumps `batchRef`, uploads the frame **or** clip once, `Promise.allSettled` over `runOne`. If the upload fails the placeholder columns are cleared (no eternal spinners). After a successful clip upload `clipFile` is dropped so a re-run reuses the S3 object instead of re-sending the bytes.
+- `clearResultsForNewInput()` — called from the `drawScaledToFrame` blob callback (the choke point both "grab frame" and "use an image" go through) and from `onClipFile`/`clearClip`. If results are on screen: bump `batchRef`, stash `{count, runIds}` into `prevBatch`, empty `results`, close `LargeResultModal`. Rationale: results always answer the *previous* input at that point, which reads as wrong data on stream — and clearing loses nothing because each column is saved as a `Run` the moment it finishes.
+- `onClipFile()` / `onClipMetadata()` / `clearClip()` — load a clip (kind from the MIME type, falling back to the extension, then to video), read its duration when the element reports one, and unload it.
+- `retryFailed()` — re-runs only the `error` columns, reusing `lastAttachRef` (no re-upload). Handy when a free endpoint 429s mid-recording.
 - `friendlyError(status, details)` — maps upstream HTTP status → stream-friendly copy (429 overloaded, 404 no endpoints, 402 out of credits, 401/403 auth, 408/504 timeout, ≥500 transient).
 
 ### `PRESET_LINEUP`, buckets, and the saved preset
@@ -237,10 +292,13 @@ synced catalog is still selectable/runnable. See
 `20260619_CAR_ID_VISION_MODELS.md` (referenced in code).
 
 **Presets are per bucket, not global.** `presetBucketFor(challengeType)` maps a
-challenge to `text` / `vision` / `image` / `audio` using the same cases as
-`arenaCatalogQuery`, so the preset is always a subset of what the picker offers.
+challenge to `text` / `vision` / `clip` / `image` / `audio` using the same cases
+as `arenaCatalogQuery`, so the preset is always a subset of what the picker
+offers. `clip` is its own bucket rather than sharing `vision` precisely because
+the vision lineup is *image*-input models, most of which cannot take a video at
+all — inheriting it would preselect models that must fail.
 `PRESET_BUCKETS` seeds `text` and `vision` with `PRESET_LINEUP` and leaves
-`image` and `audio` **empty** — those five are text-output models, and
+`clip`, `image` and `audio` **empty** — those five are text-output models, and
 preselecting them on an image/tts challenge opened the Arena with a lineup that
 physically could not answer it *and* could not be unticked from the list below
 (the catalog list is modality-filtered, so the chips had no matching rows). An
@@ -256,10 +314,11 @@ for `text`/`vision`, where the old global lineup could not have been wrong.
 
 ## 5. `POST /api/runs` contract (what the columns depend on)
 
-**Request:** `{ challengeId, model, maxTokens, temperature, inputImageUrls?: string[], arenaSessionId?: string }`
-(each image source is a data URL or an https URL OpenRouter can fetch;
-`arenaSessionId` — ≤64 chars — is stamped on the created `Run` to group one
-fan-out for history/restore).
+**Request:** `{ challengeId, model, maxTokens, temperature, inputImageUrls?: string[], inputVideoUrls?: string[], inputAudioUrls?: string[], arenaSessionId?: string }`
+(image and video sources are data URLs or https URLs OpenRouter can fetch;
+**audio must be an https URL the server itself can fetch**, because it gets
+base64-inlined before the model call — see below; `arenaSessionId` — ≤64 chars —
+is stamped on the created `Run` to group one fan-out for history/restore).
 
 **Success (201):** the updated `Run` (with challenge/turns/artifacts/tags) **plus**
 `latestUsage: { inputTokens, outputTokens, reasoningTokens, cachedInputTokens, totalTokens }`.
@@ -271,10 +330,20 @@ feeds `friendlyError`.
 
 Server-side notes (see `route.ts`): rejects `mode === "manual"` challenges (400);
 runs the challenge version matching current `major.minor` unless
-`challengeVersionId` given; **persists input images as `Artifact` rows with
-`metadata.role = "input"` up front** (frame is kept with the run even if the
-completion fails); output images (for image-gen challenges) are stored to S3 and
-linked as artifacts. `POST` is guarded by `adminGate()`.
+`challengeVersionId` given; **persists every input as an `Artifact` row with
+`metadata.role = "input"` and the matching `type` (`image`/`video`/`audio`) up
+front** (the input is kept with the run even if the completion fails); output
+images (for image-gen challenges) are stored to S3 and linked as artifacts.
+`POST` is guarded by `adminGate()`.
+
+The three input lists are parsed, persisted and resolved by shared helpers in
+`lib/runExecution.ts` (`readInputMedia`, `persistInputMedia`,
+`resolveInputMedia`) so the blocking and SSE routes can't drift — same rationale
+as `persistFirstTurn`. `resolveInputMedia` is where audio is fetched back off S3
+and base64-encoded (`lib/mediaInput.ts`); a failure there throws *before* the
+model is called, so it surfaces as an ordinary failed run with a readable
+message ("Audio clip is 34.2 MB — the limit is 20 MB…") rather than an opaque
+upstream 400.
 
 ---
 
@@ -787,6 +856,64 @@ Notes:
   DB write stands either way; only the stale paint is suppressed). The per-column
   toggles surface failures on themselves; the sidebar has its own
   `publishBusy` / `publishError`.
+
+## 8j. Recent changes (2026-08-03) — whole-clip input (`vision-clip`)
+
+Until now every "video" challenge in the arena was really an *image* challenge:
+`vision-video` grabs one frame and the video never leaves the browser. With
+video-input models now common on OpenRouter (57 in the catalog take video, 33
+take audio), the arena can send the clip itself.
+
+### 1. New challenge type + input mode
+`vision-clip` (in `lib/types.ts`, both challenge form `TYPES` lists,
+`typeIcons` as `VIS·C`, `ModelPickerModal.modalityFilters`, `arenaCatalogQuery`,
+`presetBucketFor`). Input mode `clip`: load a video **or** audio file, see it in
+a player, and the whole file is uploaded to `arena-clips/` and sent. Nothing is
+re-encoded on the way — a browser can't transcode without shipping a wasm
+encoder, and re-encoding is exactly what would destroy the audio track being
+tested. Guidance in the panel is to keep clips short and low-resolution.
+
+### 2. The audio asymmetry (the one real gotcha)
+OpenRouter's content parts are **not** symmetric:
+
+| Modality | Part | Source |
+|---|---|---|
+| image | `image_url` | URL or data URL |
+| video | `video_url` | URL or data URL — provider fetches it |
+| audio | `input_audio` | **base64 only — no URL form exists** |
+
+So video costs nothing extra (pass the S3 URL through), while audio must be
+fetched back off S3 and base64-encoded server-side before the request can be
+built. That's the whole reason `lib/mediaInput.ts` exists, and why audio has a
+size cap (`MAX_INLINE_AUDIO_BYTES`, 20 MB) that video doesn't.
+
+Because the provider fetches video URLs itself, **the assets bucket must stay
+publicly readable** — it already is (the same property the grabbed-frame flow
+has always depended on).
+
+### 3. Video carries its own audio
+A model with audio input hears the clip's soundtrack from the `video_url` part;
+a video-only model doesn't. Verified against the real API with a generated test
+clip (6s, red→green→blue, a 1 kHz tone only during seconds 2–4):
+
+- `qwen/qwen3.7-flash` — correct colour sequence with timings, then
+  "NO AUDIO INPUT" (matches its declared `text+image+video->text`).
+- `google/gemini-3.5-flash` — same colours, *plus* the tone.
+- Standalone `.mp3` through `input_audio` — silence, steady tone, silence,
+  with roughly correct boundaries.
+
+That difference is the interesting thing to put on camera, and it's why the
+picker re-queries by `clipKind`: loading an `.mp3` switches the catalog to
+audio-input models, since a video-input filter would offer deaf models.
+
+### 4. Shared plumbing
+`readInputMedia` / `persistInputMedia` / `resolveInputMedia` in
+`lib/runExecution.ts` (both run routes), `buildUserContent` / `buildMessages` in
+`lib/openrouter.ts` — the latter also collapsed the message-building that was
+copy-pasted between `runModel` and `runModelStream`, which is precisely how
+media support could have landed on one path and silently not the other.
+
+---
 
 ## 9. Ideas / natural next steps (not implemented)
 

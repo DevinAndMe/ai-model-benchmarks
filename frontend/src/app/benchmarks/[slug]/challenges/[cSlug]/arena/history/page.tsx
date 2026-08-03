@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { History, Play } from "lucide-react";
+import { Clapperboard, History, Music, Play } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { isAdminMode } from "@/lib/adminMode";
 import { ModelBadge } from "@/components/ModelBadge";
@@ -51,6 +51,9 @@ export default async function ArenaHistoryPage({
     failed: number;
     publicCount: number;
     frameUrl: string | null;
+    // Clip sessions have no thumbnail to show (nothing renders a video frame
+    // server-side), so the card gets a labelled placeholder instead.
+    clipKind: "video" | "audio" | null;
     snippet: string;
   };
   const sessions: Session[] = [];
@@ -67,6 +70,7 @@ export default async function ArenaHistoryPage({
         failed: 0,
         publicCount: 0,
         frameUrl: null,
+        clipKind: null,
         snippet: "",
       };
       byId.set(sid, s);
@@ -79,16 +83,21 @@ export default async function ArenaHistoryPage({
       else s.failed++;
       if (r.visibility === "public") s.publicCount++;
     }
-    if (!s.frameUrl) {
+    if (!s.frameUrl && !s.clipKind) {
       const input = r.artifacts.find((a) => {
-        if (a.type !== "image" || !a.url) return false;
+        if (!a.url || (a.type !== "image" && a.type !== "video" && a.type !== "audio")) {
+          return false;
+        }
         try {
           return JSON.parse(a.metadata ?? "{}").role === "input";
         } catch {
           return false;
         }
       });
-      if (input?.url) s.frameUrl = input.url;
+      if (input?.url) {
+        if (input.type === "image") s.frameUrl = input.url;
+        else s.clipKind = input.type === "audio" ? "audio" : "video";
+      }
     }
     if (!s.snippet && r.turns[0]?.response) {
       s.snippet = r.turns[0].response.replace(/\s+/g, " ").trim().slice(0, 140);
@@ -130,6 +139,15 @@ export default async function ArenaHistoryPage({
                   alt="Session input frame"
                   className="h-24 w-40 shrink-0 rounded-md border border-zinc-800 object-cover"
                 />
+              ) : s.clipKind ? (
+                <div className="flex h-24 w-40 shrink-0 flex-col items-center justify-center gap-1.5 rounded-md border border-zinc-800 bg-black/40 text-[11px] text-zinc-400">
+                  {s.clipKind === "audio" ? (
+                    <Music className="h-6 w-6 text-blue-400" />
+                  ) : (
+                    <Clapperboard className="h-6 w-6 text-blue-400" />
+                  )}
+                  {s.clipKind} clip
+                </div>
               ) : (
                 <div className="flex h-24 w-40 shrink-0 items-center justify-center rounded-md border border-dashed border-zinc-700 text-[11px] text-zinc-600">
                   no image

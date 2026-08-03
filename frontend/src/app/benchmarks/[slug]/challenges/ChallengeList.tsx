@@ -10,6 +10,7 @@ const typeIcons: Record<ChallengeType, string> = {
   text: "T",
   "vision-image": "VIS·I",
   "vision-video": "VIS·V",
+  "vision-clip": "VIS·C",
   image: "IMG",
   tts: "TTS",
   video: "VID",
