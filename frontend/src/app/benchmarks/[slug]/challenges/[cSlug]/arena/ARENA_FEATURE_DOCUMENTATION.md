@@ -26,7 +26,7 @@ The input UI adapts to the challenge's `type` (four **input modes**):
 |---|---|---|
 | `vision-video` (and retired `vision`) | `video` | "Frame source": load a local video, scrub/frame-step, grab a frame (or fall back to a still) |
 | `vision-image` | `image` | "Image": load a single still image |
-| `vision-clip` | `clip` | "Clip": load a short video **or** audio file — the whole thing is uploaded and sent, no frame grab |
+| `vision-clip` | `clip` | "Clip": grab your latest recording in one click, or pick a short video/audio file — the whole thing is uploaded and sent, no frame grab |
 | everything else (`text`, `code`, `image`, …) | `none` | no input section at all — the locked prompt is the whole input |
 
 Note `vision-video` and `vision-clip` are opposites despite the similar names:
@@ -138,8 +138,15 @@ Load a clip (video or audio)                       [<video>/<audio> + object URL
      nothing is re-encoded: a browser can't transcode without a wasm encoder,
      and re-encoding would destroy the audio track being tested
 
+  ── OR "Grab latest recording" ──────────────────────────────────────────
+  └─ POST /api/admin/latest-clip → server reads the newest file in
+     CLIP_SOURCE_DIR and PUTs it to S3 itself, returns { url, kind, … }
+       └─ clipFile stays null (nothing local to upload), clipUrl = the S3 URL,
+          lastAttachRef primed so Run uses it directly
+
 Run on all N models
   └─ upload clipFile ONCE via multipart → S3 publicUrl        [progress shown]
+     (skipped entirely when the clip was grabbed — already on S3)
   └─ POST /api/runs { …, inputVideoUrls:[url] }   ← video clip
      POST /api/runs { …, inputAudioUrls:[url] }   ← audio clip
 ```
@@ -960,6 +967,41 @@ tone inside a `video_url`: `gemini-3.6-flash`, `gemini-3.5-flash`,
 `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`,
 `nvidia/nemotron-3-nano-omni…:free` (sloppy timing). Deaf: `qwen/qwen3.7-flash`
 (correctly reports so), `xiaomi/mimo-v2.5` (does not).
+
+---
+
+## 8l. Recent changes (2026-08-03) — "Grab latest recording"
+
+Recording a clip and then hand-navigating a file dialog to it is the slowest
+part of the loop, and it happens on camera every take. The browser can't help:
+whether a file dialog reopens in the last-used folder is OS/Chrome behaviour, not
+something a page can set or rely on.
+
+`GET/POST /api/admin/latest-clip` closes it. GET peeks at the newest file in
+`CLIP_SOURCE_DIR` (default `~/Videos/Screen Recordings`, where Windows Game Bar
+writes) so the button can name the take — "newest: Screen Recording ….mp4 · 8s
+ago · 1.2 MB". POST reads that file and PUTs it to S3 server-side, returning the
+same shape a browser upload produces, so everything downstream is identical and
+`clipFile` simply stays `null` (there is nothing local left to upload).
+
+The peek re-runs on **window focus**, because the moment that matters is
+alt-tabbing back from stopping a recording — a mount-time fetch is stale by then.
+
+Only possible because the app runs locally in dev: server and recordings share a
+machine. Three things worth keeping:
+
+- **The directory is server-configured and never client-supplied.** A path in
+  the request body would turn this into "read any file on this box and publish it
+  to a public S3 bucket". It is not worth the convenience.
+- **Settle check.** A file still being flushed by Game Bar has a very recent
+  mtime; if it's under 1.5s old the route waits and re-stats, and refuses with a
+  409 if the size moved. Uploading mid-write yields a truncated clip that fails
+  confusingly at the provider.
+- **512 MB ceiling**, so a full session recording left in the folder produces a
+  clear refusal rather than a very long silent upload.
+
+`storeBuffer()` (`lib/s3.ts`) is the server-side counterpart to the browser
+multipart flow — same key naming, so objects from either path sort together.
 
 ---
 

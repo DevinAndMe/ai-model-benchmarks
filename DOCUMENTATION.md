@@ -257,6 +257,7 @@ from deploy where marked ✂), **key** = `x-api-key` must equal `INGEST_API_KEY`
 | `/api/admin/models` | GET / POST | admin ✂ | catalog query (modality/group/q filters, `includeRetired=1`) / manual model entry |
 | `/api/admin/arena-preset` | GET / PUT | admin ✂ | the Arena's saved "Preset lineup", keyed by modality bucket (`text`/`vision`/`clip`/`image`/`audio`). Stored as a **gitignored JSON file** at `data/arena-preset.json`, not a DB table — it's local dev preference, not publishable data. Bucketed because an image lineup handed to a text challenge is a set of models that can't answer it |
 | `/api/uploads/start,part,complete` | POST | admin ✂ | S3 multipart: create → presigned part URLs → complete/abort. Client: `src/lib/uploadMultipart.ts` |
+| `/api/admin/latest-clip` | GET / POST | admin ✂ | the newest recording in `CLIP_SOURCE_DIR`: GET peeks (name/size/mtime) so the button can name the take, POST reads it and PUTs it to S3, returning the same shape a browser upload does. Only works because the server and the recordings share a machine in dev. **The directory is server-configured and never taken from the request** — a client-supplied path would make this "read any file on the box and publish it publicly" |
 
 ## 9. OpenRouter integration (`src/lib/openrouter.ts`)
 
@@ -346,6 +347,7 @@ video-planning material: "what's new this week / cover it before it's gone."
 | `AWS_REGION`, `S3_ASSETS_BUCKET` | uploads (creds from `~/.aws` or shell env) |
 | `NEXT_PUBLIC_ASSETS_BASE_URL` | public base URL for S3 media |
 | `NEXT_PUBLIC_ADMIN_MODE` | force admin mode on/off (never set in Vercel) |
+| `CLIP_SOURCE_DIR` | folder the Arena's "Grab latest recording" reads (default `~/Videos/Screen Recordings`, where Windows Game Bar writes). Server-side only and never client-supplied — see `/api/admin/latest-clip` |
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | publish scripts' target |
 | `FAL_KEY`, `REPLICATE_API_TOKEN` | script-backed providers (§9a) — read by the spawned Python CLIs, so they must be set in the shell that starts `next dev` |
 | `UV_BIN`, `IMAGE_SCRIPT_REPO_DIR`, `IMAGE_SCRIPT_TIMEOUT_MS` | script-provider overrides (`uv` path, CLI repo location, 300 s default timeout) |

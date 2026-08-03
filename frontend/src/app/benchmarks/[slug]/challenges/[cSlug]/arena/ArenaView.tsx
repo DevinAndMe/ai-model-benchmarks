@@ -7,6 +7,7 @@ import {
   Camera,
   Clapperboard,
   Dice5,
+  Download,
   ImageUp,
   Lightbulb,
   MonitorPlay,
@@ -65,6 +66,7 @@ import {
   splitVerdictSections,
   formatBytes,
   formatClipDuration,
+  formatRecencyShort,
   IMAGE_TOKENS_ESTIMATE,
   MAX_FRAME_EDGE,
   VIDEO_TOKENS_PER_SECOND,
@@ -174,11 +176,29 @@ export function ArenaView({
   const [clipKind, setClipKind] = useState<ClipKind | null>(initialSession?.clip?.kind ?? null);
   // Object URL for local playback — or the S3 URL on a restored session.
   const [clipUrl, setClipUrl] = useState<string | null>(initialSession?.clip?.url ?? null);
+  // Display name / size of the loaded clip. Separate from `clipFile` because a
+  // clip grabbed straight off disk by the server (see "Grab latest recording")
+  // has no File object here — it is already on S3 — but should still say what
+  // it is.
+  const [clipLabel, setClipLabel] = useState<string | null>(null);
+  const [clipBytes, setClipBytes] = useState<number | null>(null);
   // Read off the media element's metadata once it loads. Drives the cost
   // estimate (clip input is billed by duration) and the too-long warning.
   const [clipSeconds, setClipSeconds] = useState<number | null>(null);
   const [uploadingClip, setUploadingClip] = useState(false);
   const [clipProgress, setClipProgress] = useState(0);
+  // "Grab latest recording": what the server sees as the newest file in the
+  // watched folder, and whether a grab is in flight. The peek exists so the
+  // button can name the take before you commit to it — on camera, "grabbing
+  // *which* file?" is a fair question from the audience.
+  const [latestPeek, setLatestPeek] = useState<{
+    fileName: string;
+    sizeBytes: number;
+    modifiedAt: string;
+    kind: string;
+  } | null>(null);
+  const [peekDir, setPeekDir] = useState<string | null>(null);
+  const [grabbing, setGrabbing] = useState(false);
 
   // What the most recent fan-out actually attached, so "Retry failed" and a
   // re-run of a restored session re-send the exact same input without
@@ -553,11 +573,72 @@ export function ArenaView({
     setError(null);
     setClipFile(file);
     setClipKind(kind);
+    setClipLabel(file.name);
+    setClipBytes(file.size);
     setClipSeconds(null);
     setClipUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
       return URL.createObjectURL(file);
     });
+  }
+
+  // Ask the server what the newest recording in the watched folder is, so the
+  // button can name it. Re-run on window focus: the interesting moment is right
+  // after you alt-tab back from stopping a recording, and by then a mount-time
+  // fetch is already stale.
+  const peekLatestClip = useCallback(() => {
+    if (challengeType !== "vision-clip") return;
+    fetch("/api/admin/latest-clip")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { dir?: string; clip?: typeof latestPeek } | null) => {
+        if (!data) return;
+        setPeekDir(data.dir ?? null);
+        setLatestPeek(data.clip ?? null);
+      })
+      .catch(() => {
+        /* folder unreadable — the button still works, it just can't preview */
+      });
+  }, [challengeType]);
+
+  useEffect(() => {
+    peekLatestClip();
+    window.addEventListener("focus", peekLatestClip);
+    return () => window.removeEventListener("focus", peekLatestClip);
+  }, [peekLatestClip]);
+
+  // One-click: the server reads the newest file in the recordings folder and
+  // pushes it to S3 itself. Skips the file dialog *and* the browser upload —
+  // the bytes never round-trip through this tab. What comes back is the same
+  // shape a browser upload produces, so everything downstream is identical.
+  async function grabLatestClip() {
+    setGrabbing(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/latest-clip", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+
+      const kind: ClipKind = data.kind === "audio" ? "audio" : "video";
+      clearResultsForNewInput();
+      setClipFile(null); // already on S3 — nothing local left to upload
+      setClipKind(kind);
+      setClipLabel(data.fileName ?? null);
+      setClipBytes(typeof data.sizeBytes === "number" ? data.sizeBytes : null);
+      setClipSeconds(null);
+      setClipUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return data.url;
+      });
+      // Runs fan out against this without re-uploading (see runAll's fallback).
+      lastAttachRef.current = { clipUrl: data.url, clipKind: kind };
+      peekLatestClip();
+    } catch (err) {
+      setError(
+        `Couldn't grab the latest recording: ${err instanceof Error ? err.message : "unknown error"}`
+      );
+    } finally {
+      setGrabbing(false);
+    }
   }
 
   // Duration arrives asynchronously from the media element. Infinity/NaN show up
@@ -572,6 +653,8 @@ export function ArenaView({
     clearResultsForNewInput();
     setClipFile(null);
     setClipKind(null);
+    setClipLabel(null);
+    setClipBytes(null);
     setClipSeconds(null);
     setClipUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
@@ -1130,9 +1213,45 @@ export function ArenaView({
           <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
             <h2 className="text-sm font-semibold mb-3 pr-8">1 · Clip</h2>
 
+            {/* The fast path: stop the recording, alt-tab back, one click. No
+                file dialog, and the bytes never pass through this tab — the
+                server reads the folder and uploads it directly. */}
+            <div className="mb-3 space-y-1.5">
+              <button
+                onClick={grabLatestClip}
+                disabled={grabbing}
+                title={
+                  peekDir
+                    ? `Grab the newest recording in ${peekDir}`
+                    : "Grab the newest recording from your recordings folder"
+                }
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-500 disabled:opacity-50"
+              >
+                {grabbing ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" /> Grabbing…
+                  </>
+                ) : (
+                  <>
+                    <Download className="h-3.5 w-3.5" /> Grab latest recording
+                  </>
+                )}
+              </button>
+              {latestPeek ? (
+                <p className="truncate text-[11px] text-zinc-500" title={latestPeek.fileName}>
+                  newest: <span className="text-zinc-400">{latestPeek.fileName}</span> ·{" "}
+                  {formatRecencyShort(latestPeek.modifiedAt)} · {formatBytes(latestPeek.sizeBytes)}
+                </p>
+              ) : (
+                <p className="text-[11px] text-zinc-600">
+                  {peekDir ? `Nothing in ${peekDir} yet` : "Checking your recordings folder…"}
+                </p>
+              )}
+            </div>
+
             <div className="flex flex-wrap items-center gap-2 mb-3">
               <label className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-700 cursor-pointer">
-                <Clapperboard className="h-3.5 w-3.5" /> Load clip
+                <Clapperboard className="h-3.5 w-3.5" /> Pick a file…
                 <input
                   type="file"
                   accept="video/*,audio/*"
@@ -1178,8 +1297,12 @@ export function ArenaView({
                   <span>
                     {clipSeconds != null ? formatClipDuration(clipSeconds) : "measuring…"}
                   </span>
-                  {clipFile && <span>{formatBytes(clipFile.size)}</span>}
-                  {clipFile && <span className="truncate">{clipFile.name}</span>}
+                  {clipBytes != null && <span>{formatBytes(clipBytes)}</span>}
+                  {clipLabel && (
+                    <span className="max-w-[15rem] truncate" title={clipLabel}>
+                      {clipLabel}
+                    </span>
+                  )}
                   {!clipFile && <span className="text-emerald-500/80">already uploaded</span>}
                 </div>
 
@@ -1202,7 +1325,7 @@ export function ArenaView({
               </div>
             ) : (
               <p className="text-xs text-zinc-500">
-                Load a short video or audio file. Unlike the frame-grab challenges, the{" "}
+                Grab your latest recording, or pick a file. Unlike the frame-grab challenges, the{" "}
                 <em>whole file</em> is uploaded and sent — so keep it short and low-resolution.
                 A video carries its own soundtrack: models with audio input (Gemini) hear it,
                 video-only ones (Qwen3.x-VL) just watch.

@@ -1,4 +1,5 @@
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { randomUUID } from "node:crypto";
 import { isAdminMode } from "@/lib/adminMode";
 
 let cached: S3Client | null = null;
@@ -30,6 +31,32 @@ export function publicUrlFor(key: string) {
 // Upload endpoints share the same admin gate as the rest of the write surface.
 export function isAdminModeRequest() {
   return isAdminMode();
+}
+
+// Upload bytes we already hold server-side. The browser multipart flow
+// (/api/uploads/{start,part,complete}) exists because the *browser* holds the
+// file; when the server does, a single PutObject is the whole job. Key naming
+// matches that flow so objects from either path sort together in the bucket.
+export async function storeBuffer(
+  body: Buffer,
+  keyPrefix: string,
+  fileName: string,
+  contentType: string
+): Promise<StoredImage> {
+  const safeName = fileName.replace(/[^a-zA-Z0-9._-]+/g, "_");
+  const safePrefix = keyPrefix.replace(/[^a-zA-Z0-9/_-]+/g, "_");
+  const key = `${safePrefix}/${Date.now()}-${randomUUID().slice(0, 8)}-${safeName}`;
+
+  await s3().send(
+    new PutObjectCommand({
+      Bucket: assetsBucket(),
+      Key: key,
+      Body: body,
+      ContentType: contentType,
+    })
+  );
+
+  return { key, publicUrl: publicUrlFor(key), mimeType: contentType, sizeBytes: body.length };
 }
 
 const MIME_EXT: Record<string, string> = {
