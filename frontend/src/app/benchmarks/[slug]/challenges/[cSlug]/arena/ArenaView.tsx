@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Film,
@@ -8,8 +8,11 @@ import {
   Clapperboard,
   Dice5,
   ImageUp,
+  Lightbulb,
+  MonitorPlay,
   Music,
   Play,
+  Volume2,
   Loader2,
   ExternalLink,
   AlertTriangle,
@@ -59,6 +62,7 @@ import {
   parsePrice,
   defaultPresetFor,
   presetBucketFor,
+  splitVerdictSections,
   formatBytes,
   formatClipDuration,
   IMAGE_TOKENS_ESTIMATE,
@@ -2094,6 +2098,9 @@ function ResultColumn({
   onSetVisibility: (v: Visibility) => Promise<void>;
 }) {
   const canExpand = result.status === "done";
+  // Memoized because every column re-renders whenever any other column patches
+  // (they share one `results` Map), and this parses the whole answer.
+  const textSections = useMemo(() => splitVerdictSections(result.text ?? ""), [result.text]);
   return (
     <div
       className={`rounded-lg border bg-zinc-900/50 overflow-hidden flex flex-col ${
@@ -2243,12 +2250,80 @@ function ResultColumn({
                 title="Click to view large"
                 className="block w-full cursor-zoom-in text-left text-sm text-zinc-200 max-h-[32rem] overflow-y-auto"
               >
-                <Markdown>{result.text}</Markdown>
+                {/* A prompt that asked for headed sections ("## Visuals" /
+                    "## Audio") renders as labelled panes, so the same heading
+                    lines up across columns and can be compared at a glance.
+                    Everything else renders exactly as before. */}
+                {textSections ? (
+                  <VerdictPanes sections={textSections} size="sm" />
+                ) : (
+                  <Markdown>{result.text}</Markdown>
+                )}
               </button>
             )}
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+// Icon for a section heading, matched on what the heading is *about* rather
+// than an exact string, so "Audio", "🔊 Audio", "On the audio" and "Sound" all
+// land on the same icon. Unknown headings get no icon — a wrong one is worse
+// than none.
+function sectionIcon(heading: string) {
+  const h = heading.toLowerCase();
+  if (/\b(audio|sound|voice|mic|music)\b/.test(h)) return Volume2;
+  if (/\b(visual|video|picture|image|look|framing)\b/.test(h)) return MonitorPlay;
+  if (/\b(tip|advice|action|recommend|next step)\b/.test(h)) return Lightbulb;
+  return null;
+}
+
+// A sectioned answer rendered as stacked labelled panes (see
+// splitVerdictSections). `size` matches the two places answers are shown: the
+// live column and the TV-readable large view.
+function VerdictPanes({
+  sections,
+  size,
+}: {
+  sections: ReturnType<typeof splitVerdictSections>;
+  size: "sm" | "lg";
+}) {
+  if (!sections) return null;
+  const large = size === "lg";
+  return (
+    <div className={large ? "space-y-5" : "space-y-2.5"}>
+      {sections.map((section, i) => {
+        const Icon = section.heading ? sectionIcon(section.heading) : null;
+        // Preamble (no heading) is rendered bare — it's the model talking
+        // before it got to the sections, not a section of its own.
+        if (!section.heading) {
+          return (
+            <div key={i} className={large ? "text-zinc-300" : "text-zinc-400"}>
+              <Markdown>{section.body}</Markdown>
+            </div>
+          );
+        }
+        return (
+          <div
+            key={i}
+            className={`rounded-md border border-zinc-800 bg-zinc-950/40 ${large ? "p-4" : "p-2.5"}`}
+          >
+            <div
+              className={`mb-1.5 flex items-center gap-1.5 font-semibold uppercase tracking-wide text-blue-300/90 ${
+                large ? "text-sm" : "text-[10px]"
+              }`}
+            >
+              {Icon && <Icon className={large ? "h-4 w-4" : "h-3 w-3"} />}
+              {section.heading}
+            </div>
+            <div className={large ? "text-zinc-100" : "text-zinc-200"}>
+              <Markdown>{section.body}</Markdown>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -2288,6 +2363,8 @@ function LargeResultModal({
   const [frameZoomed, setFrameZoomed] = useState(false);
   // Model detail card, expanded under the header by clicking the model badge.
   const [infoOpen, setInfoOpen] = useState(false);
+  // Same opportunistic split as the column, at TV size (see VerdictPanes).
+  const textSections = useMemo(() => splitVerdictSections(result.text ?? ""), [result.text]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -2422,7 +2499,11 @@ function LargeResultModal({
           {/* Large, high-contrast text so it's legible from across the room. */}
           {result.text && (
             <div className="min-w-0 flex-1 px-6 py-6 text-lg leading-relaxed text-zinc-100 [&_h3]:text-2xl [&_h2]:text-2xl [&_strong]:text-white">
-              <Markdown>{result.text}</Markdown>
+              {textSections ? (
+                <VerdictPanes sections={textSections} size="lg" />
+              ) : (
+                <Markdown>{result.text}</Markdown>
+              )}
             </div>
           )}
         </div>

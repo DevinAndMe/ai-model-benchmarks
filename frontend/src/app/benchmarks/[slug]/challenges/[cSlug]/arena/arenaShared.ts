@@ -438,6 +438,79 @@ export function mediaFromTurnArtifacts(
   return { images, audio };
 }
 
+// ─── Split verdicts ─────────────────────────────────────────────────────────
+//
+// A prompt that asks for its answer under headings ("## Visuals" / "## Audio")
+// is asking two questions at once, and the interesting thing on camera is
+// comparing the *same* heading across models — "who noticed the mic clipping?"
+// Rendered as one blob of prose that comparison is buried in a paragraph, so
+// when an answer turns out to be sectioned the column renders it as stacked,
+// labelled panes instead.
+//
+// Purely opportunistic: no sections found → null → the caller renders the plain
+// Markdown it always did. Nothing about a challenge declares that its answers
+// are sectioned, which is deliberate — the prompt is the only place that
+// decides, so changing the bit is editing the prompt, not the schema.
+
+export type VerdictSection = {
+  /** Heading text, or null for content that appeared before the first heading. */
+  heading: string | null;
+  body: string;
+};
+
+// A heading line: ATX ("## Audio", up to 4 levels) or a line that is entirely
+// bold ("**Audio**"), since models emit the latter about as often when asked
+// for sections. Trailing colons are trimmed — "**Audio:**" is the same heading.
+const ATX_HEADING_RE = /^\s{0,3}#{1,4}\s+(.+?)\s*#*\s*$/;
+const BOLD_HEADING_RE = /^\s*\*\*(.+?)\*\*\s*:?\s*$/;
+
+function headingOf(line: string): string | null {
+  const atx = line.match(ATX_HEADING_RE);
+  if (atx) return atx[1].replace(/\s*:\s*$/, "").trim() || null;
+  const bold = line.match(BOLD_HEADING_RE);
+  if (bold) return bold[1].replace(/\s*:\s*$/, "").trim() || null;
+  return null;
+}
+
+// Split an answer into its headed sections. Returns null unless there are at
+// least two headed sections — a single heading is just a title, not a split,
+// and splitting on it would put the whole answer in one pane with a redundant
+// label above it.
+export function splitVerdictSections(text: string): VerdictSection[] | null {
+  const lines = text.split(/\r?\n/);
+  const sections: VerdictSection[] = [];
+  let current: VerdictSection | null = null;
+  let headed = 0;
+
+  // Fenced code blocks are content, not structure: a "# comment" inside one is
+  // not a heading, and neither is a bold line in an example.
+  let inFence = false;
+
+  for (const line of lines) {
+    if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
+
+    const heading = inFence ? null : headingOf(line);
+    if (heading) {
+      current = { heading, body: "" };
+      sections.push(current);
+      headed++;
+      continue;
+    }
+    if (!current) {
+      // Preamble before any heading — kept, unlabelled, so nothing is dropped.
+      current = { heading: null, body: "" };
+      sections.push(current);
+    }
+    current.body += (current.body ? "\n" : "") + line;
+  }
+
+  if (headed < 2) return null;
+  // Drop sections that ended up empty (e.g. two headings back to back), but
+  // keep a headed one with no body — "## Audio" followed by nothing is itself
+  // the finding, and silently hiding it would misrepresent the answer.
+  return sections.filter((s) => s.heading !== null || s.body.trim().length > 0);
+}
+
 // Letters for blind mode ("Model A", "Model B", …).
 export function blindLabelFor(index: number): string {
   const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";

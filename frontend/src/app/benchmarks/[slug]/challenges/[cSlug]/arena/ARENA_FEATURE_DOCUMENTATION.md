@@ -915,6 +915,54 @@ media support could have landed on one path and silently not the other.
 
 ---
 
+## 8k. Recent changes (2026-08-03) — split verdicts
+
+A prompt that asks for its answer under headings ("## Visuals" / "## Audio") is
+asking two questions at once, and the interesting comparison on camera is the
+*same* heading across models — "who noticed the mic clipping?" As one blob of
+prose that comparison is buried mid-paragraph.
+
+`splitVerdictSections()` (`arenaShared.ts`, pure + unit-checked) parses an
+answer into headed sections; `VerdictPanes` renders them as stacked labelled
+panes in both `ResultColumn` and `LargeResultModal`, so headings line up
+row-wise across columns.
+
+Deliberately **opportunistic**: fewer than two headings → `null` → the caller
+renders the plain `Markdown` it always did. Nothing in the schema or the
+challenge declares "this challenge is sectioned" — the prompt is the only thing
+that decides, so changing the format means editing the prompt, and existing
+challenges (car identification) are untouched.
+
+Parsing notes, all driven by what models actually emit:
+- ATX headings (`#`–`####`) **and** whole-line bold (`**Audio**`, `**Audio:**`),
+  because models use the latter about as often when asked for sections.
+- Inline bold (`**Tip:** move the overlay`) is not a heading — only a line that
+  is *entirely* bold.
+- Fenced code blocks are content: a `# comment` inside one isn't structure.
+- Text before the first heading is kept as an unlabelled lead-in pane; a headed
+  section with an empty body is kept too (an empty "## Audio" is itself the
+  finding).
+- Heading → icon is matched on meaning (`/audio|sound|voice|mic|music/` etc.),
+  so "🔊 On the audio" and "Audio" get the same icon; unknown headings get none.
+
+### Field note: models take the escape hatch
+A prompt of the form "if you received no audio, say exactly X" gets X from
+models that **can** hear. `gemini-3.5-flash-lite` said "No audio reached me" on
+a consultant-style prompt, then correctly reported "a beep at 00:02" on the same
+clip when asked directly. Word the fallback narrowly ("only if you received no
+audio stream at all — if you can hear anything, however faint, describe it").
+
+Conversely `xiaomi/mimo-v2.5` is listed with audio input but answered `NONE` when
+asked directly — and *invented* an audio description ("consistent tonal signal
+pattern") under the consultant prompt. Catalog `inputModalities` says what a
+model advertises, not what a given endpoint delivers. Verified hearing a 1kHz
+tone inside a `video_url`: `gemini-3.6-flash`, `gemini-3.5-flash`,
+`gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`,
+`nvidia/nemotron-3-nano-omni…:free` (sloppy timing). Deaf: `qwen/qwen3.7-flash`
+(correctly reports so), `xiaomi/mimo-v2.5` (does not).
+
+---
+
 ## 9. Ideas / natural next steps (not implemented)
 
 - Per-column "regenerate this one" (single-model re-run) alongside "Retry failed".
