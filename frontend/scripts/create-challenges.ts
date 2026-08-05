@@ -1,0 +1,295 @@
+// Create (and re-sync) challenges from a checked-in definition file.
+//
+//   pnpm create-challenges challenge-defs/clip-probes.json [--dry-run] [--update]
+//
+// Why this exists: authoring a challenge through the /new form is fine for one,
+// but a set of them — a themed batch built for a single recording — wants to
+// live in git next to the code, where the prompts can be diffed and a bad edit
+// can be reverted. The prompt is the whole experiment; treating it as
+// disposable UI state is how you end up unable to say what a past run was
+// actually asked.
+//
+// Talks to Prisma directly rather than to POST /api/challenges, matching the
+// other scripts here (sync-openrouter-models, seed-script-models) so it works
+// with no dev server running. The one piece of route logic it deliberately
+// mirrors is the initial 1.0 ChallengeVersion snapshot — see the comment on
+// createOne. If POST /api/challenges changes how it seeds versions, change it
+// here too.
+//
+// Safe to re-run: an existing slug is left alone and reported, unless --update
+// is passed. Nothing is ever deleted.
+
+import path from "path";
+import fs from "fs/promises";
+import "dotenv/config";
+import { PrismaClient } from "../src/generated/prisma/client";
+import { PrismaLibSql } from "@prisma/adapter-libsql";
+import { slugify, uniqueSlug } from "../src/lib/slug";
+
+// ─── Definition file shape ──────────────────────────────────────────────────
+//
+// {
+//   "benchmark": "vision-perception",        // slug, resolved to an id
+//   "defaults": { …any challenge field… },   // merged under every entry
+//   "challenges": [
+//     { "slug": "count-the-cuts", "title": "…", "description": "…",
+//       "promptFile": "prompts/count-the-cuts.md", "details": "…" }
+//   ]
+// }
+//
+// `promptFile` is relative to the definition file, so a defs file and its
+// prompts move together. `openingPrompt` inline is accepted too, for short ones.
+
+type ChallengeDef = {
+  slug?: string;
+  title: string;
+  description: string;
+  details?: string | null;
+  type?: string;
+  category?: string | null;
+  mode?: string;
+  chainMode?: string;
+  openingPrompt?: string;
+  promptFile?: string;
+  scoringMethod?: string;
+  maxScore?: number;
+  maxTurns?: number;
+  visibility?: string;
+  tags?: string[];
+  /** Required by --update when the prompt text has actually changed. */
+  changeNote?: string;
+};
+
+type DefsFile = {
+  benchmark: string;
+  defaults?: Partial<ChallengeDef>;
+  challenges: ChallengeDef[];
+};
+
+const MODES = ["automatic", "manual", "both"];
+const CHAIN_MODES = ["single", "chat", "sampler"];
+const VISIBILITIES = ["public", "private"];
+
+function fail(message: string): never {
+  console.error(`✗ ${message}`);
+  process.exit(1);
+}
+
+// Validate before touching the database, so a typo in entry 6 of 7 doesn't
+// leave five challenges created and the batch half-applied.
+function validate(def: ChallengeDef, index: number): void {
+  const where = `challenges[${index}] (${def.title || def.slug || "untitled"})`;
+  if (!def.title?.trim()) fail(`${where}: title is required`);
+  if (!def.description?.trim()) fail(`${where}: description is required`);
+
+  const mode = def.mode ?? "automatic";
+  if (!MODES.includes(mode)) fail(`${where}: mode must be ${MODES.join("|")}`);
+  if (mode !== "manual" && !def.openingPrompt?.trim()) {
+    fail(`${where}: openingPrompt (or promptFile) is required unless mode is "manual"`);
+  }
+
+  const chainMode = def.chainMode ?? "single";
+  if (!CHAIN_MODES.includes(chainMode)) {
+    fail(`${where}: chainMode must be ${CHAIN_MODES.join("|")}`);
+  }
+  if (def.visibility && !VISIBILITIES.includes(def.visibility)) {
+    fail(`${where}: visibility must be ${VISIBILITIES.join("|")}`);
+  }
+}
+
+// Resolve promptFile → openingPrompt. Done up front for every entry so a
+// missing prompt file is caught before anything is written.
+async function loadPrompts(defs: ChallengeDef[], baseDir: string): Promise<void> {
+  for (const def of defs) {
+    if (!def.promptFile) continue;
+    if (def.openingPrompt) {
+      fail(`${def.slug ?? def.title}: set either openingPrompt or promptFile, not both`);
+    }
+    const file = path.resolve(baseDir, def.promptFile);
+    try {
+      def.openingPrompt = (await fs.readFile(file, "utf8")).trim();
+    } catch {
+      fail(`${def.slug ?? def.title}: cannot read promptFile ${file}`);
+    }
+    if (!def.openingPrompt) fail(`${def.slug ?? def.title}: promptFile ${file} is empty`);
+  }
+}
+
+type Prisma = PrismaClient;
+
+async function tagConnections(prisma: Prisma, names: string[]) {
+  return Promise.all(
+    names.map(async (name) => {
+      const tag = await prisma.tag.upsert({ where: { name }, update: {}, create: { name } });
+      return { tagId: tag.id };
+    })
+  );
+}
+
+// Mirrors POST /api/challenges: a fresh challenge gets a 1.0 ChallengeVersion
+// snapshot so there is always a stable handle for "the prompt as authored",
+// even before any run exists.
+async function createOne(prisma: Prisma, def: ChallengeDef, benchmarkId: string) {
+  const chainMode = def.chainMode ?? "single";
+  const defaultMaxTurns = chainMode === "single" ? 1 : chainMode === "chat" ? 5 : 50;
+
+  const slugTaken = async (candidate: string) =>
+    (await prisma.challenge.count({ where: { slug: candidate } })) > 0;
+  const slug = await uniqueSlug(slugify(def.slug || def.title), slugTaken);
+
+  const tags = def.tags?.length ? await tagConnections(prisma, def.tags) : null;
+
+  return prisma.challenge.create({
+    data: {
+      title: def.title,
+      slug,
+      benchmarkId,
+      description: def.description,
+      details: def.details ?? null,
+      type: def.type ?? "text",
+      category: def.category ?? null,
+      mode: def.mode ?? "automatic",
+      chainMode,
+      openingPrompt: def.openingPrompt ?? null,
+      scoringMethod: def.scoringMethod ?? "numeric",
+      maxScore: def.maxScore ?? 100,
+      maxTurns: def.maxTurns ?? defaultMaxTurns,
+      visibility: def.visibility ?? "public",
+      versions: {
+        create: {
+          majorVersion: 1,
+          minorVersion: 0,
+          openingPrompt: def.openingPrompt ?? "",
+          changeNote: "Initial version",
+        },
+      },
+      ...(tags ? { tags: { create: tags } } : {}),
+    },
+  });
+}
+
+// --update path. Mirrors PATCH /api/challenges/:slug: metadata overwrites in
+// place, but a changed openingPrompt bumps the minor version and writes a
+// snapshot, and refuses to proceed without a changeNote. A run's prompt must
+// always be recoverable from its version row.
+async function updateOne(prisma: Prisma, def: ChallengeDef, slug: string) {
+  const existing = await prisma.challenge.findUnique({
+    where: { slug },
+    select: { id: true, openingPrompt: true, majorVersion: true, minorVersion: true },
+  });
+  if (!existing) fail(`${slug}: vanished between lookup and update`);
+
+  const promptChanged =
+    def.openingPrompt !== undefined && def.openingPrompt !== existing.openingPrompt;
+  if (promptChanged && !def.changeNote?.trim()) {
+    fail(`${slug}: prompt changed — add a "changeNote" to this entry before --update`);
+  }
+
+  const nextMinor = promptChanged ? existing.minorVersion + 1 : existing.minorVersion;
+  const tags = def.tags?.length ? await tagConnections(prisma, def.tags) : null;
+
+  await prisma.$transaction(async (tx) => {
+    if (promptChanged) {
+      await tx.challengeVersion.create({
+        data: {
+          challengeId: existing.id,
+          majorVersion: existing.majorVersion,
+          minorVersion: nextMinor,
+          openingPrompt: def.openingPrompt ?? "",
+          changeNote: def.changeNote!.trim(),
+        },
+      });
+    }
+    await tx.challenge.update({
+      where: { slug },
+      data: {
+        title: def.title,
+        description: def.description,
+        ...(def.details !== undefined ? { details: def.details } : {}),
+        ...(def.type !== undefined ? { type: def.type } : {}),
+        ...(def.category !== undefined ? { category: def.category } : {}),
+        ...(def.mode !== undefined ? { mode: def.mode } : {}),
+        ...(def.chainMode !== undefined ? { chainMode: def.chainMode } : {}),
+        ...(def.scoringMethod !== undefined ? { scoringMethod: def.scoringMethod } : {}),
+        ...(def.maxScore !== undefined ? { maxScore: def.maxScore } : {}),
+        ...(def.maxTurns !== undefined ? { maxTurns: def.maxTurns } : {}),
+        ...(def.visibility !== undefined ? { visibility: def.visibility } : {}),
+        ...(promptChanged
+          ? { openingPrompt: def.openingPrompt, minorVersion: nextMinor }
+          : {}),
+        ...(tags ? { tags: { deleteMany: {}, create: tags } } : {}),
+      },
+    });
+  });
+
+  return { promptChanged, version: `${existing.majorVersion}.${nextMinor}` };
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const dryRun = args.includes("--dry-run");
+  const update = args.includes("--update");
+  const defsPath = args.find((a) => !a.startsWith("--"));
+  if (!defsPath) {
+    fail("usage: pnpm create-challenges <defs.json> [--dry-run] [--update]");
+  }
+
+  const resolved = path.resolve(process.cwd(), defsPath);
+  let defsFile: DefsFile;
+  try {
+    defsFile = JSON.parse(await fs.readFile(resolved, "utf8"));
+  } catch (err) {
+    fail(`cannot read ${resolved}: ${err instanceof Error ? err.message : String(err)}`);
+  }
+  if (!defsFile.benchmark) fail(`${resolved}: "benchmark" (a benchmark slug) is required`);
+  if (!Array.isArray(defsFile.challenges) || defsFile.challenges.length === 0) {
+    fail(`${resolved}: "challenges" must be a non-empty array`);
+  }
+
+  const defs = defsFile.challenges.map((c) => ({ ...(defsFile.defaults ?? {}), ...c }));
+  await loadPrompts(defs, path.dirname(resolved));
+  defs.forEach(validate);
+
+  const dbUrl = process.env.DATABASE_URL ?? `file:${path.join(__dirname, "..", "dev.db")}`;
+  const prisma = new PrismaClient({ adapter: new PrismaLibSql({ url: dbUrl }) });
+
+  const benchmark = await prisma.benchmark.findUnique({
+    where: { slug: defsFile.benchmark },
+    select: { id: true, title: true },
+  });
+  if (!benchmark) fail(`no benchmark with slug "${defsFile.benchmark}"`);
+
+  console.log(
+    `${dryRun ? "[dry run] " : ""}${defs.length} challenge(s) → ${benchmark.title}` +
+      `${update ? " (--update: existing rows will be re-synced)" : ""}\n`
+  );
+
+  for (const def of defs) {
+    const slug = slugify(def.slug || def.title);
+    const existing = await prisma.challenge.findUnique({
+      where: { slug },
+      select: { slug: true, majorVersion: true, minorVersion: true },
+    });
+
+    if (existing && !update) {
+      console.log(`  = ${slug} — already exists (v${existing.majorVersion}.${existing.minorVersion}), skipped`);
+      continue;
+    }
+    if (dryRun) {
+      console.log(`  ${existing ? "~" : "+"} ${slug} — would ${existing ? "update" : "create"}`);
+      continue;
+    }
+    if (existing) {
+      const { promptChanged, version } = await updateOne(prisma, def, slug);
+      console.log(`  ~ ${slug} — updated${promptChanged ? `, prompt bumped to v${version}` : " (metadata only)"}`);
+    } else {
+      const created = await createOne(prisma, def, benchmark.id);
+      console.log(`  + ${slug} — created v1.0 (${created.visibility})`);
+    }
+  }
+
+  if (dryRun) console.log("\nNothing written — drop --dry-run to apply.");
+  await prisma.$disconnect();
+}
+
+main();

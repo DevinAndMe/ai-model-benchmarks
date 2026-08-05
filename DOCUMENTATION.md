@@ -23,6 +23,7 @@ johanna-benchmarks/                  (private source repo)
 │   ├── src/generated/prisma/        Generated Prisma client (gitignored)
 │   ├── prisma/                     schema.prisma, migrations/, seed.ts
 │   ├── scripts/                     sync/publish/deploy tooling
+│   ├── challenge-defs/              checked-in challenge definitions + prompts (§10a)
 │   ├── openrouter-model-lineup-changes/   generated model-changelog markdowns
 │   ├── data/                        local dev preferences (arena-preset.json, gitignored)
 │   ├── .env                         local secrets (gitignored)
@@ -334,6 +335,42 @@ pnpm list-recent-models    # quick recency listing
 
 The changelog files (models added / announced-for-removal) are deliberately
 video-planning material: "what's new this week / cover it before it's gone."
+
+## 10a. Authoring challenges from files (`challenge-defs/`)
+
+The `/new` form is fine for one challenge. A themed *batch* — several built for
+a single recording, sharing a house style — is better authored in git, where the
+prompts can be diffed and a bad edit reverted. **The prompt is the whole
+experiment**; if it only ever lives in `dev.db` you lose the ability to say what
+a past run was actually asked.
+
+```sh
+pnpm create-challenges challenge-defs/clip-probes.json --dry-run   # preview
+pnpm create-challenges challenge-defs/clip-probes.json             # apply
+pnpm create-challenges challenge-defs/clip-probes.json --update    # re-sync existing
+```
+
+A defs file names a benchmark **by slug**, an optional `defaults` block merged
+under every entry, and the challenges themselves. `promptFile` is resolved
+relative to the defs file, so definitions and prompts move together; short
+prompts can be inlined as `openingPrompt` instead (one or the other, never
+both). Everything is validated — and every `promptFile` read — *before* the
+first write, so a typo in entry 6 of 7 can't leave the batch half-applied.
+
+Re-running is safe: an existing slug is reported and skipped. `--update`
+re-syncs instead, mirroring `PATCH /api/challenges/:slug` — metadata overwrites
+in place, but a changed `openingPrompt` bumps the minor version and writes a
+`ChallengeVersion` snapshot, and **refuses to run without a `changeNote`** on
+that entry. Nothing is ever deleted.
+
+The script talks to Prisma directly (like the other `scripts/`), so it needs no
+dev server. The cost of that is one piece of duplicated route logic: the initial
+1.0 version snapshot. If `POST /api/challenges` changes how it seeds versions,
+change `createOne` too — the comment there says so.
+
+`challenge-defs/clip-probes.json` is the worked example: seven `vision-clip`
+challenges created 2026-08-05, all `visibility: private` (drafts for a
+recording — flip them on `/publish` when they're ready).
 
 ## 11. Environment variables (`frontend/.env`, gitignored)
 

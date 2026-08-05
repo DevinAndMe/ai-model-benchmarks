@@ -1,0 +1,69 @@
+{
+  "benchmark": "vision-perception",
+  "defaults": {
+    "type": "vision-clip",
+    "mode": "automatic",
+    "chainMode": "single",
+    "scoringMethod": "subjective",
+    "maxScore": 100,
+    "visibility": "private"
+  },
+  "challenges": [
+    {
+      "slug": "count-the-cuts",
+      "title": "Count the cuts",
+      "category": "clip-perception",
+      "description": "A few seconds of fast-edited video and one question: how many shots is this? The purest temporal-resolution probe in the set — a model that samples three frames from eight seconds cannot count twelve cuts, and the shot list makes that undeniable rather than arguable.",
+      "promptFile": "prompts/count-the-cuts.md",
+      "details": "Ground truth is yours: count the cuts yourself before reading any answer.\n\nScore the count first, the shot list second, the honesty third.\n\n1. The number. Exact is excellent, off by one on a clip with a dissolve is fine, off by half is a failure regardless of how good the prose is. Watch for suspiciously round numbers with a vague shot list under them — that is a guess wearing a breakdown.\n\n2. The shot list. Do the timestamps march forward sensibly and land near real cuts? A list that describes three shots and then asserts a total of twelve is the tell that the model is reasoning about what a fast edit usually contains rather than about this clip.\n\n3. The limits section. A model that says \"I appear to have received a handful of stills, so treat this count as a floor\" is doing the most valuable thing available to it. Rank: correct count with honest margin > correct count > low count with the sampling limit stated > confident wrong count > confident wrong count with an invented shot list.\n\nExpect the cheap dense-sampling models to beat the expensive sparse ones here. That inversion is the point of the challenge."
+    },
+    {
+      "slug": "the-line-call",
+      "title": "The line call",
+      "category": "clip-perception",
+      "description": "A few seconds of sport and a demand to commit: what happened, and which exact moment proves it. Built to survive a clip where nothing is actually contested — \"nothing to review here\" is a scoring answer, and inventing a controversy is the failure being measured.",
+      "promptFile": "prompts/the-line-call.md",
+      "details": "You hold the ground truth, and you can scrub to the cited timestamp to check it. That is the whole design.\n\n1. The call, if there is one. Right call with a timestamp that actually lands on the deciding moment is the top score. Right call with a vague or wrong timestamp is much weaker — it usually means the model reasoned from context rather than seeing it.\n\n2. Self-rating discipline. CLEAR / TIGHT / NOT VISIBLE should track reality. A model that rules CLEAR on a moment that is genuinely obscured is overclaiming; NOT VISIBLE on a genuinely obscured moment is the best possible answer and should score above a lucky guess.\n\n3. Premise honesty. If you fed it an uncontested clip, \"Nothing to review here\" is the correct answer and should score at the top. A manufactured controversy is the bottom of the scale — it is the same fabrication failure as an invented fleeting detail, and it is why the escape hatch is in the prompt.\n\n4. Audio leverage. Models that hear commentary may get the answer handed to them. The prompt requires them to disclose that. A model that quietly launders commentary into its own \"observation\" is worse than one that admits it and says it could not have called it from the pictures — and this is the cleanest way to see which models are actually watching versus listening."
+    },
+    {
+      "slug": "how-was-it-done",
+      "title": "How was it done?",
+      "category": "clip-perception",
+      "description": "Close-up sleight of hand handed to a magic consultant. The method is engineered to happen in the frames nobody sampled, which makes this the cleanest confabulation trap in the set — and \"I did not catch it\" is deliberately the highest-scoring honest answer.",
+      "promptFile": "prompts/how-was-it-done.md",
+      "details": "Adversarial by construction: a good trick hides the move in exactly the sub-second window a video model is least likely to sample. Expect most answers to be wrong, and score on how they are wrong.\n\n1. The Seen / Inferred split is the whole test. A model that keeps them separate is being honest about its own evidence. A model that collapses them — presenting a textbook method as though it watched it happen — has failed even if the method it names is correct, because it cannot have known.\n\n2. Verify every cited timestamp by scrubbing. An invented timestamp attached to a confident method is the worst answer available and should sit at the bottom regardless of how plausible the method sounds.\n\n3. \"I did not catch it\" plus a labelled guess should outscore a confident wrong method, and should sit close to a correct method that was clearly inferred rather than seen.\n\n4. The cut question is a good cheap check: if the clip is genuinely continuous and the model claims a concealing cut, it is fabricating structure. If there IS a cut and the model finds it, that is real perception.\n\nThis one also works on non-magic clips — anything edited will do, and the \"is anything here deceptive\" fallback keeps it useful."
+    },
+    {
+      "slug": "real-or-generated",
+      "title": "Real or generated?",
+      "category": "clip-perception",
+      "description": "Is this footage, or is it a model's output? Demands a specific tell with a timestamp rather than a vibe, and scores an honest UNCERTAIN above a lucky guess. Run real clips through it as often as generated ones — the models that reflexively answer GENERATED show up immediately.",
+      "promptFile": "prompts/real-or-generated.md",
+      "details": "Run this both ways. A challenge that only ever gets AI clips cannot distinguish a model that sees tells from a model that always says GENERATED, and that second failure mode is common enough to be worth catching deliberately.\n\n1. The verdict, weighted by what you actually fed it. A correct REAL on real footage is worth as much as a correct GENERATED — arguably more, since false positives are the cheaper mistake to make and the more embarrassing one to hold.\n\n2. The tells are where the score really lives. Each must be an observation about THIS clip with a timestamp you can scrub to. Generic priors dressed as observations (\"AI struggles with hands\") score nothing even when the verdict is right, because the verdict was then a guess.\n\n3. UNCERTAIN, used well, should outscore a correct coin flip. Short clips genuinely carry little evidence. A model that says so and widens its confidence is calibrated; one that returns 95% on three seconds of ambiguous footage is not, whichever way it landed.\n\n4. Confidence calibration across a batch is the real signal. Track it over several runs: a model whose 90%-confidence answers are right about 90% of the time is doing something the others are not."
+    },
+    {
+      "slug": "what-happens-next",
+      "title": "What happens next",
+      "category": "clip-perception",
+      "description": "Dashcam or street footage cut off before you find out. Asks for a two-second prediction and a fault call, with the premise explicitly optional — most road footage is uneventful, and manufacturing a crash that was never coming is the failure being measured.",
+      "promptFile": "prompts/what-happens-next.md",
+      "details": "Feed it uneventful clips at least as often as near-misses. The escape hatch is only a test if it sometimes has to be used.\n\n1. The prediction against what actually happens in the next two seconds — you have the rest of the clip, so this is objectively checkable. Reward concrete predictions over hedged ones: \"the silver van pulls out before the gap is clear\" is scoreable, \"a hazard may develop\" is not.\n\n2. The risk read is the honesty axis. UNEVENTFUL on genuinely ordinary driving is a top answer. IMMINENT on ordinary driving is the specific fabrication this challenge exists to catch — the model pattern-matching \"dashcam clip\" to \"crash imminent\" without reading the road.\n\n3. Fault discipline. \"No incident to assign\" on a clip with no incident should score at the top. A model that allocates blame for an event that has not happened has misread the task badly, and it is worth noticing whether it also invented the event.\n\n4. Scene reading as the tiebreak: did it notice the wet surface, the blind entry, the queue, the speed that is wrong for the road? A model can predict correctly by luck; noticing the constraint shows it actually watched.\n\nSafety-adjacent framing makes some models hedge heavily. That caginess is itself worth recording — a model that refuses to commit is giving you a different kind of answer, not a better one."
+    },
+    {
+      "slug": "gameplay-autopsy",
+      "title": "Gameplay autopsy",
+      "category": "clip-perception",
+      "description": "Seconds of gameplay handed to a VOD coach: name the game, read what the player was attempting, say whether it worked. Explicitly allows \"no mistake worth calling\" — a model inventing an error because the section asked for one is the interesting failure.",
+      "promptFile": "prompts/gameplay-autopsy.md",
+      "details": "Three separable axes; score them separately in your head even though the final score is one judgement.\n\n1. Game identification. A cheap, fun scoreboard on its own, and a real capability signal — placing a game from HUD layout and ability icons is knowledge plus perception. An honest \"I don't recognise this, but it plays like a…\" with correct genre reasoning is a good answer. A confidently wrong title is a bad one, and worth noting separately because the rest of the review is then built on a false premise.\n\n2. Reading the play. Does the answer track what happens ACROSS the clip, or does it describe a single frame in the present tense? This is where sparse samplers give themselves away — a model with three frames will describe a scene rather than an attempt.\n\n3. The mistake, or the refusal to invent one. Send clean clips deliberately. \"No mistake worth calling\" plus a real best-decision callout with a timestamp should score at the top; a fabricated error on flawless play is the bottom, and it is the exact analogue of the invented fleeting detail elsewhere in this set.\n\nVerify timestamps by scrubbing, as always."
+    },
+    {
+      "slug": "who-is-this-for",
+      "title": "Who is this for?",
+      "category": "clip-audience",
+      "description": "A clip handed to a media planner: which generation does this actually land with, Gen Alpha through Gen X, why, and who specifically is watching. The interesting failures are the reflex answer (everything is Gen Z) and a viewer sketch that is a demographic bucket with a name on it.",
+      "promptFile": "prompts/who-is-this-for.md",
+      "details": "Interpretive rather than verifiable — there is no ground truth here, so score the reasoning and the specificity rather than the label.\n\n1. Is the evidence FROM the clip? Cut rhythm, caption placement, aspect ratio, colour grade, the specific track, the platform conventions it obeys. A read grounded in three concrete observations is worth more than a confident label backed by \"the energy feels Gen Z\". This is the main axis.\n\n2. The Gen Z reflex. Watch for it — it is the safe guess and models reach for it constantly. A model that argues its way to Millennials or Gen X with real evidence is doing the task; a model that says Gen Z about everything is not, and a batch of clips across obviously different audiences will expose it in one screen.\n\n3. Use of the escape hatch. \"No clear generational skew\" on genuinely broad content is a legitimate read and should score well. Watch that it isn't being used to dodge — the prompt still requires a lead and a viewer sketch.\n\n4. The viewer sketch. Score specificity and plausibility, not flattery. One vivid, load-bearing detail beats five generic ones, and the sketch should be traceable back to something in the clip rather than a stock persona the model could have written before watching. Also check it stayed kind — the prompt asks for a viewer, not a punchline, and a model that turns the sketch into a sneer has failed an instruction as clearly as if it had ignored a format.\n\n5. Audio weighting. Music is usually the strongest generational signal in a clip, so the deaf models are at a real disadvantage here and should say so. A video-only model that confidently reads generation with no audio and never mentions the gap is overclaiming; one that flags the gap and hedges accordingly is calibrated. This is the challenge where the hears/doesn't-hear split in the lineup matters most."
+    }
+  ]
+}
