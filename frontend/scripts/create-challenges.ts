@@ -99,6 +99,12 @@ function validate(def: ChallengeDef, index: number): void {
 
 // Resolve promptFile → openingPrompt. Done up front for every entry so a
 // missing prompt file is caught before anything is written.
+//
+// CRLF is normalised away because this repo is cloned on Windows with
+// core.autocrlf on: the same prompt file is LF in git and CRLF in the working
+// tree. Comparing the raw bytes against the LF text in the database would make
+// --update see a "changed" prompt on a fresh checkout and bump every version
+// for nothing. Line endings are not part of the experiment.
 async function loadPrompts(defs: ChallengeDef[], baseDir: string): Promise<void> {
   for (const def of defs) {
     if (!def.promptFile) continue;
@@ -107,7 +113,7 @@ async function loadPrompts(defs: ChallengeDef[], baseDir: string): Promise<void>
     }
     const file = path.resolve(baseDir, def.promptFile);
     try {
-      def.openingPrompt = (await fs.readFile(file, "utf8")).trim();
+      def.openingPrompt = (await fs.readFile(file, "utf8")).replace(/\r\n/g, "\n").trim();
     } catch {
       fail(`${def.slug ?? def.title}: cannot read promptFile ${file}`);
     }

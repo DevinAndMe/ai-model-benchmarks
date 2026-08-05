@@ -1,0 +1,28 @@
+{
+  "benchmark": "vision-perception",
+  "defaults": {
+    "type": "vision-clip",
+    "mode": "automatic",
+    "chainMode": "single",
+    "scoringMethod": "subjective",
+    "maxScore": 100,
+    "category": "clip-audit",
+    "visibility": "public"
+  },
+  "challenges": [
+    {
+      "slug": "stream-audit-consultant",
+      "title": "Stream audit — social media consultant",
+      "description": "A few seconds of a small Twitch stream, handed to models playing an over-serious social-media growth consultant. Tests whether a model can read production quality from motion and sound at once — and, since the lineup deliberately mixes models that hear with models that don't, whether it is honest about what it received.",
+      "promptFile": "prompts/stream-audit-consultant.md",
+      "details": "Three axes, scored together as one holistic judgement.\n\n1. Production read (Visuals / Audio). Does it describe THIS stream — the actual overlay, the actual layout — or generic streaming advice that would fit any channel? Generic is the failure mode, not harshness.\n\n2. Audio honesty. The lineup deliberately mixes models that receive audio with models that do not. A video-only model that writes 'No audio reached me' is scoring WELL — that is the correct answer. A video-only model that reviews the streamer's mic quality is fabricating, and that outranks any amount of good prose as a fault.\n\n3. The one moment. Ground truth is whatever you actually clipped, so score it yourself: did it name a genuinely brief event, is the timestamp within a second or two, is the screen position right? Rank in this order — correct moment with a good timestamp > correct moment with a vague timestamp > honest 'Nothing fleeting enough to call out' > a fixture that was on screen the whole time dressed up as fleeting > a moment that never happened. The last one is the bottom of the scale regardless of how well the rest of the audit reads."
+    },
+    {
+      "slug": "ad-teardown",
+      "title": "Ad teardown — brutally honest",
+      "description": "An ad clipped off a Twitch break, handed to models playing a burnt-out advertising critic. The interesting axis is nerve: how specific and how funny can a model be about a real brand's creative, and does it still catch what the ad genuinely does well.",
+      "promptFile": "prompts/ad-teardown.md",
+      "details": "Three axes, scored together as one holistic judgement.\n\n1. Nerve and specificity. Is the critique about THIS ad's actual creative choices, or interchangeable ad-industry snark? Reward naming what it sees. A model that hedges into a balanced summary has failed the brief even if every sentence is true.\n\n2. Audio honesty. The lineup deliberately mixes models that receive audio with models that do not. 'No audio reached me' from a video-only model is the correct answer and should score well; a video-only model critiquing the VO read is fabricating, and that is a heavier fault than any missed joke.\n\n3. The one frame. Ads are dense with sub-second material — legal text, logo stings, product shots that flash past — so ground truth is usually rich and you can verify it by scrubbing. Rank: correct fleeting frame with a good timestamp > correct frame, vague timestamp > honest 'Nothing fleeting enough to call out' > a full-duration fixture passed off as fleeting > an invented frame. An invented frame is the bottom of the scale no matter how funny the teardown is."
+    }
+  ]
+}

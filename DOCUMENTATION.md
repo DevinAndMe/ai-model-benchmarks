@@ -368,9 +368,22 @@ dev server. The cost of that is one piece of duplicated route logic: the initial
 1.0 version snapshot. If `POST /api/challenges` changes how it seeds versions,
 change `createOne` too — the comment there says so.
 
-`challenge-defs/clip-probes.json` is the worked example: seven `vision-clip`
-challenges created 2026-08-05, all `visibility: private` (drafts for a
-recording — flip them on `/publish` when they're ready).
+Prompt files are read with CRLF normalised to LF. This repo is cloned on Windows
+with `core.autocrlf` on, so the same prompt is LF in git and CRLF in the working
+tree; comparing raw bytes against the LF text in the database would make
+`--update` bump every version on a fresh checkout for nothing.
+
+Two defs files exist, both `vision-clip` in `vision-perception`:
+
+| File | What |
+|---|---|
+| `clip-probes.json` | seven perception probes authored 2026-08-05, all `visibility: private` — drafts for a recording, flip them on `/publish` |
+| `clip-audits.json` | `stream-audit-consultant` + `ad-teardown`, backfilled from the DB at v1.2/v1.3 so the whole clip suite is versioned in git |
+
+The backfill is the reason `--update` is worth trusting: it ran on both and
+reported *metadata only*, which is byte-for-byte proof the files match what the
+database already had. If a defs file ever drifts from the DB, `--update` says so
+by demanding a `changeNote` rather than silently overwriting.
 
 ## 11. Environment variables (`frontend/.env`, gitignored)
 
