@@ -183,7 +183,7 @@ section numbering and the "load one first" guard) and `inputNoun`
 | `clipFile` / `clipKind` / `clipUrl` / `clipSeconds` | clip mode: the picked `File` (cleared once uploaded, so a re-run reuses the upload), `"video"`/`"audio"`, the object URL (or S3 URL on restore) for local playback, and the duration read from the media element's `loadedmetadata` — `null` when it's `Infinity`/`NaN`, which some streamed WebM files report. |
 | `uploadingClip` / `clipProgress` | clips are uploaded whole, so this is the one arena upload worth a progress readout. |
 | `lastAttachRef` | (ref) `{imageUrl}` **or** `{clipUrl, clipKind}` — what the last fan-out actually attached, so "Retry failed" and a re-run of a restored session re-send the identical input with no re-upload. One ref, not one per modality: it's a single fact, and splitting it is how the halves drift apart. |
-| `models` / `selected` / `modelQuery` | model catalog, the chosen lineup (`Set<string>`), and the inline filter box. Seeded with `defaultPresetFor(challengeType)` — empty on clip/image/tts challenges. |
+| `models` / `selected` / `modelQuery` | model catalog, the chosen lineup (`Set<string>`), and the inline filter box. Seeded with `defaultPresetFor(challengeType)` — `CLIP_LINEUP` on clip challenges, empty on image/tts. |
 | `presetBucket` | `presetBucketFor(challengeType)` — which preset this challenge reads and writes (`text` / `vision` / `clip` / `image` / `audio`). |
 | `catalogQuery` | `arenaCatalogQuery(challengeType, clipKind)`. On a clip challenge this **changes when the loaded clip changes** (`.mp4` → video-input models, `.mp3` → audio-input models) and the catalog effect re-fetches, because those are different overlapping sets: Gemini does both, Qwen3.x-VL takes video but is deaf, GPT-4o-audio hears but can't watch. Also passed to `ModelBrowserModal` so Browse offers the same list. |
 | `preset` / `presetSaved` | what the "Preset lineup" button restores. Starts as the built-in `PRESET_BUCKETS[presetBucket]` fallback, replaced on mount by the user-saved preset from `GET /api/admin/arena-preset?bucket=…` (if any). "Save" (`savePresetLineup`) PUTs the current `selected` to that bucket and flashes `presetSaved` ("Saved ✓") for 2s. Also passed to `ModelBrowserModal` as `presetLineup`. Both restore buttons disable when it's empty. |
@@ -304,13 +304,28 @@ as `arenaCatalogQuery`, so the preset is always a subset of what the picker
 offers. `clip` is its own bucket rather than sharing `vision` precisely because
 the vision lineup is *image*-input models, most of which cannot take a video at
 all — inheriting it would preselect models that must fail.
-`PRESET_BUCKETS` seeds `text` and `vision` with `PRESET_LINEUP` and leaves
-`clip`, `image` and `audio` **empty** — those five are text-output models, and
-preselecting them on an image/tts challenge opened the Arena with a lineup that
-physically could not answer it *and* could not be unticked from the list below
-(the catalog list is modality-filtered, so the chips had no matching rows). An
-empty selection is the honest default there; pick a lineup once and Save it.
-Both "Preset lineup" buttons (panel + Browse modal) disable on an empty preset.
+`PRESET_BUCKETS` seeds `text` and `vision` with `PRESET_LINEUP`, `clip` with
+`CLIP_LINEUP`, and leaves `image` and `audio` **empty**. The five in
+`PRESET_LINEUP` are text-output models, and preselecting them on an image/tts
+challenge opened the Arena with a lineup that physically could not answer it
+*and* could not be unticked from the list below (the catalog list is
+modality-filtered, so the chips had no matching rows). An empty selection is the
+honest default there; pick a lineup once and Save it. Both "Preset lineup"
+buttons (panel + Browse modal) disable on an empty preset.
+
+`clip` was empty for the same reason until it turned out the emptiness had a
+cost of its own. Video input is the narrowest catalog in the app — 46 of ~390
+live models take video and emit text, and **no** non-Google Western frontier lab
+is among them (no OpenAI, Anthropic, xAI, Mistral, DeepSeek) — so three of the
+five names in `PRESET_LINEUP` cannot answer a clip challenge at all. Opening the
+Arena with nothing ticked meant hand-picking under time pressure, which in
+practice meant Gemini and Qwen every time: the two vendors already known to be
+in the list. `CLIP_LINEUP` is six models checked against the synced catalog,
+spread across the two axes that actually separate video models — whether the
+model receives the clip's **audio track** (gemini-3.6-flash, muse-spark,
+mimo hear it; qwen3.7-flash, glm-5v-turbo, seed-2.0-lite do not, and the clip
+challenges ask them to say so) and **price**, ~50× from end to end. Re-check it
+after a `pnpm db:sync-models` that moves the video catalog.
 
 The per-challenge `arena-setup:<slug>` localStorage payload carries a `bucket`
 field for the same reason: a stored lineup is only restored when its bucket

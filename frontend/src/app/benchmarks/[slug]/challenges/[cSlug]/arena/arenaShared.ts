@@ -46,17 +46,49 @@ export function presetBucketFor(challengeType: string): PresetBucket {
   }
 }
 
-// Built-in fallback per bucket. Clip, image and audio start *empty* on purpose:
-// there is no obvious default media lineup, and an empty selection is honest
+// The clip lineup, and why it isn't PRESET_LINEUP.
+//
+// Video input is the narrowest catalog in the app: of ~390 live models, 46 take
+// video and emit text, and *none* of them are OpenAI, Anthropic, xAI, Mistral or
+// DeepSeek — outside Google, no Western frontier lab accepts video on OpenRouter
+// at all. So three of the five names in PRESET_LINEUP physically cannot answer a
+// clip challenge, and the habit of reaching for that lineup is exactly why the
+// first clip runs were Gemini and Qwen and nothing else: they are the two
+// vendors you already know are in the list.
+//
+// Hence a hand-picked six, verified against the synced catalog, chosen to spread
+// the two axes that actually separate video models:
+//   • hears / doesn't — gemini, muse-spark and mimo receive the audio track;
+//     qwen, glm and seed are silent and should say so (see the "No audio reached
+//     me" clause the clip challenges carry).
+//   • price — $0.03/M to $1.50/M input, ~50× across one row of columns.
+// Two Western (Google, Meta) against four Chinese labs, which is the same
+// framing PRESET_LINEUP uses; there is no wider Western bench to pick from.
+//
+// Re-check after a `pnpm db:sync-models` that moves the video catalog.
+export const CLIP_LINEUP = [
+  "google/gemini-3.6-flash",
+  "meta/muse-spark-1.1",
+  "qwen/qwen3.7-flash",
+  "z-ai/glm-5v-turbo",
+  "bytedance-seed/seed-2.0-lite",
+  "xiaomi/mimo-v2.5",
+];
+
+// Built-in fallback per bucket. Image and audio start *empty* on purpose: there
+// is no obvious default lineup for them, and an empty selection is honest
 // ("pick some") where a wrong one is a trap you only notice when every column
-// 404s. Clip has its own bucket rather than sharing "vision" precisely because
+// 404s. Clip used to be empty for that reason too, but the trap it was avoiding
+// is a lineup that *can't take the input* — and CLIP_LINEUP is checked against
+// the catalog for exactly that, so the honest default is now a real lineup.
+// Clip still has its own bucket rather than sharing "vision" precisely because
 // the vision lineup is image-input models — most of them cannot take a video at
 // all, so inheriting it would preselect models that must fail.
 // Select a lineup once and hit Save — it persists per bucket from then on.
 export const PRESET_BUCKETS: Record<PresetBucket, string[]> = {
   text: PRESET_LINEUP,
   vision: PRESET_LINEUP,
-  clip: [],
+  clip: CLIP_LINEUP,
   image: [],
   audio: [],
 };
