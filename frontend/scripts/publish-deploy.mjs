@@ -54,6 +54,10 @@ const PUBLISH_PATHS = [
   // and it talks to OpenRouter), so the read-only deploy has no use for it.
   "next.config.ts",
   "next-env.d.ts",
+  // Pins framework: nextjs. Without it a project created via `vercel project
+  // add` has no framework preset and CLI deploys skip the build entirely,
+  // publishing the tree as static files (every route 404s).
+  "vercel.json",
   "tsconfig.json",
   "postcss.config.mjs",
   "eslint.config.mjs",
