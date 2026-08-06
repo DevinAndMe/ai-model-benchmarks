@@ -169,7 +169,7 @@ export default async function ChallengeDetailPage({
       {challenge.details && (
         <section className="mb-8">
           <h2 className="text-lg font-semibold mb-2">Details</h2>
-          <Zoomable label="Details">
+          <Zoomable label="Details" minZoom={1.9}>
           <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-sm text-zinc-300">
             <Markdown>{challenge.details}</Markdown>
           </div>
@@ -193,7 +193,9 @@ export default async function ChallengeDetailPage({
       {challenge.openingPrompt && (
         <section className="mb-8">
           <h2 className="text-lg font-semibold mb-2">Opening prompt</h2>
-          <Zoomable label="Opening prompt">
+          {/* minZoom: this panel is already page-width, so fit-to-width alone
+              barely enlarges it — force a real jump in text size for viewers. */}
+          <Zoomable label="Opening prompt" minZoom={1.9}>
           <div className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 text-sm text-zinc-300">
             <Markdown>{challenge.openingPrompt}</Markdown>
           </div>

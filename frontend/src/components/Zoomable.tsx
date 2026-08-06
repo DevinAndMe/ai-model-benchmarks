@@ -25,6 +25,7 @@ export function Zoomable({
   label,
   className = "",
   maxZoom = 2.2,
+  minZoom = 1,
 }: {
   children: React.ReactNode;
   /** Shown in the enlarged view's header and the button tooltip. */
@@ -33,6 +34,15 @@ export function Zoomable({
   className?: string;
   /** Cap how far a small panel is blown up (default 2.2×). */
   maxZoom?: number;
+  /**
+   * Guarantee at least this much enlargement, even for a panel that is already
+   * as wide as the viewport (where fitting to width alone changes nothing).
+   * The enlarged copy is then laid out *narrower* than the inline one so the
+   * content reflows and the text really does get bigger — only set it on
+   * panels whose content wraps happily (prose, markdown), not on tables or
+   * fixed grids that need their width.
+   */
+  minZoom?: number;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   // The panel's on-screen width at the moment it was enlarged. Non-null === open;
@@ -63,7 +73,13 @@ export function Zoomable({
       {children}
 
       {baseWidth !== null && (
-        <ZoomOverlay baseWidth={baseWidth} maxZoom={maxZoom} label={label} onClose={close}>
+        <ZoomOverlay
+          baseWidth={baseWidth}
+          maxZoom={maxZoom}
+          minZoom={minZoom}
+          label={label}
+          onClose={close}
+        >
           {children}
         </ZoomOverlay>
       )}
@@ -75,16 +91,20 @@ function ZoomOverlay({
   children,
   baseWidth,
   maxZoom,
+  minZoom,
   label,
   onClose,
 }: {
   children: React.ReactNode;
   baseWidth: number;
   maxZoom: number;
+  minZoom: number;
   label?: string;
   onClose: () => void;
 }) {
-  const [zoom, setZoom] = useState(1);
+  // Zoom factor plus the width the enlarged copy is laid out at — normally the
+  // panel's inline width, but narrower when minZoom has to force reflow.
+  const [{ zoom, width }, setSize] = useState({ zoom: 1, width: baseWidth });
 
   useEffect(() => {
     // Fit the panel to the available width, never below 0.6× (avoid horizontal
@@ -92,7 +112,17 @@ function ZoomOverlay({
     const compute = () => {
       const avail = window.innerWidth - VIEWPORT_PADDING;
       const fit = baseWidth > 0 ? avail / baseWidth : 1;
-      setZoom(Math.min(Math.max(fit, 0.6), maxZoom));
+      const fitted = Math.min(Math.max(fit, 0.6), maxZoom);
+      // A panel that already spans the page can't grow by fitting to width —
+      // fitted lands near 1×. Take the requested minimum instead and shrink the
+      // layout width to match, so the content reflows into fewer, bigger lines
+      // and still ends up filling the screen.
+      const target = Math.min(minZoom, maxZoom);
+      if (fitted >= target) {
+        setSize({ zoom: fitted, width: baseWidth });
+      } else {
+        setSize({ zoom: target, width: Math.min(baseWidth, avail / target) });
+      }
     };
     compute();
 
@@ -110,7 +140,7 @@ function ZoomOverlay({
       window.removeEventListener("resize", compute);
       document.body.style.overflow = prevOverflow;
     };
-  }, [baseWidth, maxZoom, onClose]);
+  }, [baseWidth, maxZoom, minZoom, onClose]);
 
   // Backdrop click closes; stopPropagation so a Zoomable nested in a clickable
   // parent doesn't re-fire through React's portal event bubbling.
@@ -145,7 +175,7 @@ function ZoomOverlay({
       <div className="flex min-h-[calc(100%-2.5rem)] items-start justify-center px-6 pb-12">
         <div
           onClick={(e) => e.stopPropagation()}
-          style={{ width: baseWidth, zoom } as React.CSSProperties & { zoom: number }}
+          style={{ width, zoom } as React.CSSProperties & { zoom: number }}
         >
           {children}
         </div>
