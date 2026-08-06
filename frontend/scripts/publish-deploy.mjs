@@ -46,7 +46,12 @@ const PUBLISH_PATHS = [
   "src",
   "public",
   "prisma", // schema + migrations (dev.db is gitignored, so never copied)
-  "scripts/sync-openrouter-models.ts", // harmless utility; safe to ship
+  // NOTE: scripts/ is deliberately NOT shipped. sync-openrouter-models.ts used
+  // to be allowlisted here as a "harmless utility", but it imports
+  // ./lineup-changelog, which was never on the allowlist — so the deploy tree
+  // had a dangling import and `next build` failed type-checking on Vercel.
+  // Nothing under src/ imports it (it only runs locally via `pnpm db:sync-models`,
+  // and it talks to OpenRouter), so the read-only deploy has no use for it.
   "next.config.ts",
   "next-env.d.ts",
   "tsconfig.json",
