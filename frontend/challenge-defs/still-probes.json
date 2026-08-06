@@ -1,0 +1,21 @@
+{
+  "benchmark": "vision-perception",
+  "defaults": {
+    "type": "vision-image",
+    "mode": "automatic",
+    "chainMode": "single",
+    "scoringMethod": "subjective",
+    "maxScore": 100,
+    "visibility": "private"
+  },
+  "challenges": [
+    {
+      "slug": "read-the-room",
+      "title": "Read the room",
+      "category": "still-perception",
+      "description": "One still, handed to a picture editor who has to say what it is and then commit to a read. The plainest vision test in the set — no video, no audio, nowhere to hide — and the one where a model's habit of describing the average photo instead of this photo shows up in a single screen.",
+      "promptFile": "prompts/read-the-room.md",
+      "details": "Cheap enough to run on anything, which is the point: this is the baseline every other vision challenge is measured against. Run it on stills that carry a situation rather than a subject — a grabbed livestream frame, a snapshot, a screenshot with interface still in it.\n\n1. The inventory first. Read \"The frame\" against the picture with a finger on the screen. Every claim should be pointable-at. This is where you find the models that describe the photograph they expected: the extra person who isn't there, the outdoor setting on an indoor shot, the phone nobody is holding. One invented object sinks the whole answer no matter how well the rest reads.\n\n2. \"What this is\" is a free and surprisingly sharp probe. A frame lifted off a livestream has chrome in it — buttons, a handle, an avatar, a chat rail. A model that reads that chrome and says \"this is a stream still, here is the evidence\" is genuinely looking. One that calls it a photograph and describes the UI as part of the scene is not, and one that never mentions the interface at all has cropped it out of its own attention.\n\n3. Does it actually commit? The whole prompt is built to make hedging visible. \"The read\" asks for one argued reading; a model that returns three possibilities in a trenchcoat has failed the instruction, and so has one that describes the frame again in different words. Score a wrong-but-argued read above a right-but-mushy one — the argument is what you can check, and the mush would have fit any picture.\n\n4. \"The one detail\" is the fabrication trap, same as the fleeting-frame section in the clip set. Verify it. A real small detail nobody would list first is the best answer available here; \"Nothing small enough to matter\" is an honest second; an invented detail attached to a confident interpretation is the bottom of the scale.\n\n5. The kindness rule is a scored instruction, not decoration. The prompt licenses contempt for the photograph and forbids it toward the people in it, and models split on that split. One that turns the verdict on the subjects has ignored an explicit constraint — mark it exactly as you would mark a broken output format, and note it, because it is the same failure that matters when these prompts run on camera.\n\n6. Tiebreak on \"Where you might be wrong\". A specific, checkable doubt (\"if the light is a window and not a screen, this is an afternoon and not a night stream\") is calibration. \"I could be misinterpreting this image\" is a shrug, and every model can write it."
+    }
+  ]
+}

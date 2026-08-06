@@ -26,12 +26,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Load .env if dotenv happens to be available; explicit env vars win.
-try {
-  await import("dotenv/config");
-} catch {
-  /* dotenv not installed — rely on the ambient environment */
-}
+// .env is loaded by Node itself: the package.json scripts pass
+// `--env-file-if-exists=.env` (dotenv is not a dependency here, so the old
+// `import("dotenv/config")` silently never fired). Vars already exported in the
+// shell win over the file. Running these scripts via bare `node` skips .env —
+// use the pnpm scripts, or export TURSO_* yourself.
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const MIGRATIONS_DIR = path.join(__dirname, "..", "prisma", "migrations");

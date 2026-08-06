@@ -24,15 +24,20 @@ The input UI adapts to the challenge's `type` (four **input modes**):
 
 | Challenge type | Input mode | Section 1 UI |
 |---|---|---|
-| `vision-video` (and retired `vision`) | `video` | "Frame source": load a local video, scrub/frame-step, grab a frame (or fall back to a still) |
+| `vision-frame` (and retired `vision-video` / `vision`) | `video` | "Frame source": load a local video, scrub/frame-step, grab a frame (or fall back to a still) |
 | `vision-image` | `image` | "Image": load a single still image |
 | `vision-clip` | `clip` | "Clip": grab your latest recording in one click, or pick a short video/audio file — the whole thing is uploaded and sent, no frame grab |
 | everything else (`text`, `code`, `image`, …) | `none` | no input section at all — the locked prompt is the whole input |
 
-Note `vision-video` and `vision-clip` are opposites despite the similar names:
-`vision-video` reduces a video to *one still* before anything leaves the browser
-(so it only needs an image-input model), while `vision-clip` sends the *whole
-file* (so it needs a video- or audio-input model, a far smaller catalog). Two
+The mapping lives in `arenaInputMode()` (`arenaShared.ts`), which normalises
+retired stored values first — the view never switches on a type string itself.
+
+Note `vision-frame` and `vision-clip` are opposites despite both starting from a
+video: `vision-frame` reduces one to *one still* before anything leaves the
+browser (so it only needs an image-input model, and is really image evaluation —
+which is why it is no longer called `vision-video`), while `vision-clip` sends
+the *whole file* (so it needs a video- or audio-input model, a far smaller
+catalog). Two
 code flags separate them — `needsImage` covers the still-image paths (canvas,
 frame grab, lightbox), `needsInput` covers "this challenge attaches something".
 
@@ -167,8 +172,9 @@ ones (Qwen3.x-VL) report no audio.
 `benchmarkSlug, challengeId, challengeSlug, challengeTitle, challengeType,
 scoringMethod, openingPrompt, versionLabel`. `scoringMethod`
 (`"numeric" | "subjective"`, straight off the `Challenge`) picks which rating
-control the large view shows (§8g). `challengeType` derives `inputMode`
-(`"video" | "image" | "clip" | "none"`, see §1) plus the helpers `needsImage`
+control the large view shows (§8g). `challengeType` derives `inputMode` via
+`arenaInputMode()` (`"video" | "image" | "clip" | "none"`, see §1) plus the
+helpers `needsImage`
 (the still-image paths: hidden canvas, frame/image section, exact-input
 Frame/Image cell, per-image cost overhead), `needsClip` (the clip section,
 player cell, clip upload, duration-based cost), `needsInput` (either — gates the
@@ -506,7 +512,8 @@ Third pass, same day — sessions, history, setup persistence, cost:
   the image in shot. Only rendered when the run had an input frame; click still
   enlarges via `frameZoomed`. See §7.
 - **Challenge-type split + adaptive input modes.** The `vision` challenge type
-  was split into `vision-video` (frame grabbed from a local video + prompt) and
+  was split into `vision-video` (frame grabbed from a local video + prompt;
+  renamed `vision-frame` on 2026-08-05, see §8m) and
   `vision-image` (uploaded still + prompt); the one existing `vision` row
   (car-identification) was migrated to `vision-video` in dev.db (re-run
   `db:publish-snapshot` to propagate). The arena now renders per input mode
@@ -882,13 +889,14 @@ Notes:
 ## 8j. Recent changes (2026-08-03) — whole-clip input (`vision-clip`)
 
 Until now every "video" challenge in the arena was really an *image* challenge:
-`vision-video` grabs one frame and the video never leaves the browser. With
+`vision-video` (now `vision-frame`) grabs one frame and the video never leaves
+the browser — the naming confusion this created is what §8m fixes. With
 video-input models now common on OpenRouter (57 in the catalog take video, 33
 take audio), the arena can send the clip itself.
 
 ### 1. New challenge type + input mode
-`vision-clip` (in `lib/types.ts`, both challenge form `TYPES` lists,
-`typeIcons` as `VIS·C`, `ModelPickerModal.modalityFilters`, `arenaCatalogQuery`,
+`vision-clip` (in `lib/types.ts`, the challenge form type list,
+`ModelPickerModal.modalityFilters`, `arenaCatalogQuery`,
 `presetBucketFor`). Input mode `clip`: load a video **or** audio file, see it in
 a player, and the whole file is uploaded to `arena-clips/` and sent. Nothing is
 re-encoded on the way — a browser can't transcode without shipping a wasm
@@ -1020,7 +1028,34 @@ multipart flow — same key naming, so objects from either path sort together.
 
 ---
 
-## 9. Ideas / natural next steps (not implemented)
+## 8m. Recent changes (2026-08-05) — `vision-video` → `vision-frame`, typed labels
+
+`vision-video` named the *source* and mislabelled the *test*. Nothing about a
+frame-grab challenge is video evaluation: one still is downscaled and uploaded,
+an image-input model answers, and the video never leaves the machine. Sitting
+next to `vision-clip` — which genuinely does send moving pictures — the old name
+made the two look like variants of one thing when they are opposites.
+
+**The value is now `vision-frame`.** `vision-video` and the older pre-split
+`vision` are retired, not deleted: `normalizeChallengeType()` (`lib/types.ts`)
+maps them onto `vision-frame`, and the three switches that care
+(`ModelPickerModal.modalityFilters`, `presetBucketFor`, `arenaCatalogQuery`)
+plus the new `arenaInputMode()` normalise before switching. A row that never
+gets re-synced still buckets, filters and labels correctly instead of falling
+through to the text defaults. The one affected row (`car-identification`) was
+updated in dev.db; **re-run `pnpm db:publish-snapshot` to propagate**.
+
+**Stored values are no longer rendered anywhere.** `CHALLENGE_TYPE_LABELS` and
+`CHALLENGE_TYPE_HINTS` (`lib/types.ts`) own the display strings, read by the
+challenge cards, the type filter row, the challenge header, and the type
+dropdowns in the new/edit forms. The card badge used to be a cryptic mono
+abbreviation (`VIS·V`, `VIS·C`, `VIS·I`) which said nothing at a glance; it now
+reads "Video frame" / "Video clip" / "Image" / "Image gen" with the hint on
+`title`. The filter row stopped upper-casing the raw slug for the same reason.
+
+Adding a type now means: the union + `CHALLENGE_TYPES` + both label maps in
+`lib/types.ts`, then the modality/bucket/input-mode switches. The form pages and
+list UI pick it up for free.
 
 - Per-column "regenerate this one" (single-model re-run) alongside "Retry failed".
 - Keyboard nav between result columns / models in the large view.

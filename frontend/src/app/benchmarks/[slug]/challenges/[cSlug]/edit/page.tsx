@@ -5,13 +5,10 @@ import { useRouter, useParams } from "next/navigation";
 import { MediaPicker, toArtifact, type MediaItem } from "@/components/MediaPicker";
 import { isAdminMode } from "@/lib/adminMode";
 import { Trash2 } from "lucide-react";
+import { CHALLENGE_TYPES, challengeTypeLabel, challengeTypeHint } from "@/lib/types";
 
 type VersionBump = "major" | "minor";
 
-const TYPES = [
-  "text", "vision-image", "vision-video", "vision-clip",
-  "image", "tts", "video", "code", "other",
-];
 const SCORING = ["numeric", "subjective"];
 const MODES = [
   { value: "automatic", label: "Automatic", hint: "Runs via OpenRouter only" },
@@ -295,7 +292,14 @@ export default function EditChallengePage() {
         </div>
 
         <div className="grid grid-cols-2 gap-4">
-          <SelectField label="Type" value={type} onChange={setType} options={TYPES} />
+          <SelectField
+            label="Type"
+            value={type}
+            onChange={setType}
+            options={CHALLENGE_TYPES}
+            optionLabel={challengeTypeLabel}
+            optionTitle={challengeTypeHint}
+          />
           <SelectField
             label="Scoring Method"
             value={scoringMethod}
@@ -574,11 +578,16 @@ function SelectField({
   value,
   onChange,
   options,
+  optionLabel,
+  optionTitle,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
-  options: string[];
+  options: readonly string[];
+  /** Display name for an option value. Defaults to capitalising the value. */
+  optionLabel?: (value: string) => string;
+  optionTitle?: (value: string) => string | undefined;
 }) {
   return (
     <div>
@@ -589,8 +598,8 @@ function SelectField({
         className="w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
       >
         {options.map((opt) => (
-          <option key={opt} value={opt}>
-            {opt.charAt(0).toUpperCase() + opt.slice(1)}
+          <option key={opt} value={opt} title={optionTitle?.(opt)}>
+            {optionLabel ? optionLabel(opt) : opt.charAt(0).toUpperCase() + opt.slice(1)}
           </option>
         ))}
       </select>

@@ -83,14 +83,20 @@ OpenRouterModel  (standalone cached catalog; Run.model is a free string, NOT a F
 - **Benchmark** — a themed bundle of challenges (e.g. "Vision Perception").
   Has `slug`, `color` for UI badges.
 - **Challenge** — a reusable test template.
-  - `type`: `"text" | "vision-image" | "vision-video" | "vision-clip" | "image"
+  - `type`: `"text" | "vision-image" | "vision-frame" | "vision-clip" | "image"
     | "tts" | "video" | "code" | "other"`. The three vision types all mean
     "media in → text out" but differ in what is actually sent:
-    `vision-image` an uploaded still, `vision-video` **one frame grabbed** from a
+    `vision-image` an uploaded still, `vision-frame` **one frame grabbed** from a
     local video (the video never leaves the browser — needs only image input),
     `vision-clip` the **whole short video or audio file** (needs a video- or
-    audio-input model). `image` is image *generation*. (`vision` is the retired
-    pre-split value; those rows were migrated to `vision-video`.)
+    audio-input model). `image` is image *generation*. Never render the stored
+    value: `CHALLENGE_TYPE_LABELS` in `lib/types.ts` holds the display strings
+    ("Image", "Video frame", "Video clip", "Image gen", …) and
+    `normalizeChallengeType` maps retired values onto current ones. (Retired:
+    `vision`, the pre-split value, and `vision-video`, which was `vision-frame`'s
+    name until 2026-08-05 — it read as "the model watches a video", which it
+    never did. Both were migrated in dev.db; re-run `db:publish-snapshot` to
+    propagate.)
   - `mode`: `"automatic"` (OpenRouter only) | `"manual"` (uploaded results only) | `"both"`.
   - `chainMode`: `"single"` (one-shot) | `"chat"` (multi-turn refinement, full
     history) | `"sampler"` (same prompt resubmitted N times, no shared history).
@@ -373,12 +379,13 @@ with `core.autocrlf` on, so the same prompt is LF in git and CRLF in the working
 tree; comparing raw bytes against the LF text in the database would make
 `--update` bump every version on a fresh checkout for nothing.
 
-Two defs files exist, both `vision-clip` in `vision-perception`:
+Three defs files exist, all in `vision-perception`:
 
 | File | What |
 |---|---|
-| `clip-probes.json` | seven perception probes authored 2026-08-05, all `visibility: private` — drafts for a recording, flip them on `/publish` |
-| `clip-audits.json` | `stream-audit-consultant` + `ad-teardown`, backfilled from the DB at v1.2/v1.3 so the whole clip suite is versioned in git |
+| `clip-probes.json` | seven `vision-clip` perception probes authored 2026-08-05, all `visibility: private` — drafts for a recording, flip them on `/publish` |
+| `clip-audits.json` | `stream-audit-consultant` + `ad-teardown` (`vision-clip`), backfilled from the DB at v1.2/v1.3 so the whole clip suite is versioned in git |
+| `still-probes.json` | `read-the-room` — the first `vision-image` challenge: one still, described and judged by a picture editor with opinions. The cheap baseline the clip challenges are measured against |
 
 The backfill is the reason `--update` is worth trusting: it ran on both and
 reported *metadata only*, which is byte-for-byte proof the files match what the

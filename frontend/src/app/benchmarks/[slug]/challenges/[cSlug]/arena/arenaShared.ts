@@ -1,6 +1,8 @@
 // Shared types, constants and pure helpers for the Arena.
 // See ARENA_FEATURE_DOCUMENTATION.md (this folder) before changing anything.
 
+import { normalizeChallengeType } from "@/lib/types";
+
 // Fallback preset lineup (see 20260619_CAR_ID_VISION_MODELS.md): three Western
 // frontier labs + two Chinese challengers. Only used until a preset has been
 // saved from the Arena UI ("Save" next to "Preset lineup"), which persists to
@@ -30,10 +32,11 @@ export const PRESET_LINEUP = [
 export type PresetBucket = "text" | "vision" | "clip" | "image" | "audio";
 
 export function presetBucketFor(challengeType: string): PresetBucket {
-  switch (challengeType) {
+  // Retired stored values ("vision", "vision-video") normalise to their current
+  // type, so a stale row still buckets sanely.
+  switch (normalizeChallengeType(challengeType)) {
     case "vision-image":
-    case "vision-video":
-    case "vision": // retired pre-split value; kept so stale rows still bucket sanely
+    case "vision-frame":
       return "vision";
     case "vision-clip":
       return "clip";
@@ -95,6 +98,29 @@ export const PRESET_BUCKETS: Record<PresetBucket, string[]> = {
 
 export function defaultPresetFor(challengeType: string): string[] {
   return PRESET_BUCKETS[presetBucketFor(challengeType)];
+}
+
+// How this challenge's model input is assembled — drives which input UI the
+// arena shows and whether a run may proceed without one.
+//   "video": grab a frame from a local video (car identification etc.)
+//   "image": upload a single still image
+//   "clip":  send a whole short video/audio file, not a still
+//   "none":  prompt-only (reasoning, code, generation, …) — no input UI at all
+// Note "vision-frame" → "video": the *input* the user works with is a video,
+// even though what leaves the browser is one still.
+export type ArenaInputMode = "video" | "image" | "clip" | "none";
+
+export function arenaInputMode(challengeType: string): ArenaInputMode {
+  switch (normalizeChallengeType(challengeType)) {
+    case "vision-frame":
+      return "video";
+    case "vision-image":
+      return "image";
+    case "vision-clip":
+      return "clip";
+    default:
+      return "none";
+  }
 }
 
 // Cap the long edge of grabbed frames. Vision models tile/cap images anyway, so
@@ -314,10 +340,9 @@ export function friendlyError(status: number | null | undefined, details: string
 // hears but can't watch. The arena re-queries when the loaded clip changes, so
 // the picker always lists models that can actually take the file on screen.
 export function arenaCatalogQuery(challengeType: string, clipKind?: ClipKind | null): string {
-  switch (challengeType) {
+  switch (normalizeChallengeType(challengeType)) {
     case "vision-image":
-    case "vision-video":
-    case "vision": // retired pre-split value; kept so stale rows still filter sanely
+    case "vision-frame":
       return "inputModality=image&outputModality=text";
     case "vision-clip":
       return clipKind === "audio"

@@ -4,19 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ModelBadge } from "@/components/ModelBadge";
 import { ScoreBadge } from "@/components/ScoreBadge";
-import type { ChallengeType } from "@/lib/types";
-
-const typeIcons: Record<ChallengeType, string> = {
-  text: "T",
-  "vision-image": "VIS·I",
-  "vision-video": "VIS·V",
-  "vision-clip": "VIS·C",
-  image: "IMG",
-  tts: "TTS",
-  video: "VID",
-  code: "</>",
-  other: "...",
-};
+import { challengeTypeLabel, challengeTypeHint } from "@/lib/types";
 
 type ChallengeItem = {
   id: string;
@@ -59,7 +47,7 @@ export function ChallengeList({
                 : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
             }`}
           >
-            {t === "all" ? "All" : t.toUpperCase()}
+            {t === "all" ? "All" : challengeTypeLabel(t)}
           </button>
         ))}
       </div>
@@ -77,8 +65,11 @@ export function ChallengeList({
               className="group rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 hover:bg-zinc-900 hover:border-zinc-700 transition-all"
             >
               <div className="flex items-start justify-between mb-2">
-                <span className="inline-flex items-center rounded bg-zinc-800 px-2 py-0.5 text-xs font-mono text-zinc-400">
-                  {typeIcons[challenge.type as ChallengeType] ?? challenge.type}
+                <span
+                  className="inline-flex items-center rounded bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-300"
+                  title={challengeTypeHint(challenge.type)}
+                >
+                  {challengeTypeLabel(challenge.type)}
                 </span>
                 <span className="text-xs text-zinc-500">v{challenge.majorVersion}.{challenge.minorVersion}</span>
               </div>

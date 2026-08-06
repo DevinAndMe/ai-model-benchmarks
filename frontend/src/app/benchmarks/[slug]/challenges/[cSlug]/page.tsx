@@ -10,6 +10,7 @@ import { Markdown } from "@/components/Markdown";
 import { Zoomable } from "@/components/Zoomable";
 import { RunChallengeButton } from "./RunChallengeButton";
 import { VersionHistoryButton } from "@/components/VersionHistoryModal";
+import { challengeTypeLabel, challengeTypeHint } from "@/lib/types";
 import Link from "next/link";
 import { Upload, Pencil, Film, Swords } from "lucide-react";
 
@@ -60,8 +61,11 @@ export default async function ChallengeDetailPage({
       <div className="flex items-start justify-between gap-4 mb-6">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="rounded bg-zinc-800 px-2 py-0.5 text-xs font-mono text-zinc-400 uppercase">
-              {challenge.type}
+            <span
+              className="rounded bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-300"
+              title={challengeTypeHint(challenge.type)}
+            >
+              {challengeTypeLabel(challenge.type)}
             </span>
             <span className="rounded bg-zinc-800 px-2 py-0.5 text-xs font-mono text-zinc-300 uppercase">
               {mode}

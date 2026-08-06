@@ -53,6 +53,7 @@ import {
 import { ModelBrowserModal } from "./ModelBrowserModal";
 import {
   arenaCatalogQuery,
+  arenaInputMode,
   applyPickerFilter,
   friendlyError,
   formatModelAge,
@@ -274,21 +275,10 @@ export function ArenaView({
   // superseded batch can't repopulate cleared columns.
   const batchRef = useRef(0);
 
-  // How this challenge's model input is assembled — drives which input UI the
-  // arena shows and whether a run may proceed without one.
-  //   "video": grab a frame from a local video (car identification etc.)
-  //   "image": upload a single still image
-  //   "clip":  send a whole short video/audio file, not a still
-  //   "none":  prompt-only (reasoning, code, generation, …) — no input UI at all
-  // ("vision" is the retired pre-split type; those rows were video-based.)
-  const inputMode =
-    challengeType === "vision-video" || challengeType === "vision"
-      ? "video"
-      : challengeType === "vision-image"
-        ? "image"
-        : challengeType === "vision-clip"
-          ? "clip"
-          : "none";
+  // Which input UI this challenge gets ("video" | "image" | "clip" | "none").
+  // See arenaInputMode in arenaShared.ts — it owns the challenge-type mapping,
+  // retired stored values included.
+  const inputMode = arenaInputMode(challengeType);
   // "needsImage" is specifically the still-image paths (canvas, frame grab,
   // lightbox); "needsInput" is the broader "this challenge attaches something".
   const needsImage = inputMode === "video" || inputMode === "image";
