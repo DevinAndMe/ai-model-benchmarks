@@ -417,7 +417,7 @@ pnpm install
 pnpm db:migrate         # create/upgrade dev.db (+ generates client)
 pnpm db:seed            # optional sample data
 pnpm db:seed-script-models   # register the script/… catalog rows (§9a)
-pnpm dev                # admin instance on :3000
+pnpm dev                # admin instance on :3058
 pnpm lint
 pnpm build              # prisma generate && next build
 pnpm db:studio          # inspect dev.db

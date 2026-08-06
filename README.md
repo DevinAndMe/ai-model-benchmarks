@@ -45,7 +45,7 @@ cd frontend
 pnpm install
 pnpm db:migrate         # create/upgrade dev.db and generate the Prisma client
 pnpm db:seed            # optional sample data
-pnpm dev                # admin instance on http://localhost:3000
+pnpm dev                # admin instance on http://localhost:3058
 ```
 
 You'll need `OPENROUTER_API_KEY` in `frontend/.env` before anything can actually

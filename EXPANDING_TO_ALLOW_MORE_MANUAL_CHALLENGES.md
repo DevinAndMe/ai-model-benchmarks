@@ -14,7 +14,7 @@ we created this AI benchmark website where I can run coding (and other) challeng
   necessarily have a "Prompt Template".  Instead, I would probably want to describe in        
   English language "Goal" ... what does it mean for a model to perform well on the            
   challenge? And when I go to an existing challenge such as                                   
-  http://localhost:3000/benchmarks/coding/challenges/todo-app-react , I only see a way to     
+  http://localhost:3058/benchmarks/coding/challenges/todo-app-react , I only see a way to     
   "Run Challenge" automatically.  I should be able to manually add results. Maybe we need     
   checkboxes per challenge... if they are "fully automatic" "fully manual" or "both" that     
   determine if this is one  of the simple challenges that we only run via OpenRouter or if    
