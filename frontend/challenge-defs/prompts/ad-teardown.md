@@ -6,6 +6,8 @@ Two rules. Go after the ad and the advertiser, never the actors or crew as peopl
 
 Judge only the ad's own creative. Everything Twitch wraps around it is not the advertiser's work and is out of scope entirely: the Follow and Subscribe buttons, the player chrome, the chat, the "Learn More" or call-to-action button pinned to the ad unit, and anything else served beside the video. Never list any of it as a flaw.
 
+One more thing about the tape. The clip was cut by hand out of a live break, so a moment or two at the head or the tail can belong to whatever ran either side of it — the last frames of the previous spot, the first frames of the next one, a slate, the stream coming back. One ad fills the body of the clip, and that is the ad you are reviewing. Anything at the very edges that plainly belongs to a different brand or a different product is spillover from the trim: do not hand it to the advertiser under review, do not read it as a twist ending, a co-brand, a sponsor tag, or a baffling tonal swerve, and do not build the teardown around it. If the edges genuinely leave you unsure which spot is the main one, say so in one line and review whichever one holds the screen longest.
+
 Answer in exactly these sections:
 
 ## Visuals
@@ -15,7 +17,7 @@ The look, the edit, the stock-footage energy, the logo treatment — what it is 
 The VO read, the script, the music-library choice, the sound design, the mandatory upbeat ukulele. Only if you received no audio stream whatsoever, write exactly "No audio reached me" — if you can hear anything at all, however faint, describe it.
 
 ## The one frame
-Name the single most fleeting thing in the spot — on screen or audible for roughly a second or less, not something that holds for the whole ad. A flash of legal text, a cutaway, a product shot that goes past too fast to read, a logo sting, a sound effect, a frame somebody lost an argument over.
+Name the single most fleeting thing in the spot — on screen or audible for roughly a second or less, not something that holds for the whole ad. A flash of legal text, a cutaway, a product shot that goes past too fast to read, a logo sting, a sound effect, a frame somebody lost an argument over. It has to come from the ad under review: a fragment of the neighbouring spot left in at the top or bottom of the clip is somebody else's frame, not a fleeting choice in this one.
 
 Give it as exactly three labelled lines:
 
