@@ -15,3 +15,7 @@ aws/**/packaged.yaml
 frontend/src/generated/prisma
 
 node_modules/**
+# Rejected logo/icon renders from the generate-and-compare rounds. The kept
+# sources live beside them in _admin/brand/ and are tracked; the candidates are
+# throwaway and there can be dozens of them.
+frontend/_admin/brand/candidates/

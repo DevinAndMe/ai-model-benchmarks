@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Simplified cut for the 16 and 24px .ico frames. Identical to podium.svg
+       except the numeral is heavier and set further inside the gold block —
+       at 16px the fine version collapses into an unreadable smudge that
+       touches the block edges. See README.md. -->
+  <rect x="6" y="28" width="14" height="27" rx="1.5" fill="#fafafa" />
+  <rect x="44" y="34" width="14" height="21" rx="1.5" fill="#fafafa" />
+  <rect x="22" y="16" width="20" height="39" rx="1.5" fill="#f59e0b" />
+  <g fill="#09090b">
+    <rect x="29.75" y="25" width="5.5" height="17" />
+    <path d="M29.75 25 L29.75 34.5 L24.5 31 Z" />
+    <rect x="25.5" y="42" width="13" height="4.5" />
+  </g>
+</svg>

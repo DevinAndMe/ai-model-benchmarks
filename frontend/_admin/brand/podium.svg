@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- Figure only, transparent ground, 64-unit box. Hand-drawn — these
+       coordinates are meant to be read and edited. See README.md.
+
+       A winner's podium: 2nd left, 1st centre, 3rd right. The gold centre
+       block is what carries the idea at small sizes; the numeral is a bonus
+       that only survives from about 20px up, which is why podium-16.svg
+       exists. -->
+  <rect x="6" y="28" width="14" height="27" rx="1.5" fill="#fafafa" />
+  <rect x="44" y="34" width="14" height="21" rx="1.5" fill="#fafafa" />
+  <rect x="22" y="16" width="20" height="39" rx="1.5" fill="#f59e0b" />
+  <!-- The "1", painted in the tile colour so it reads as cut out of the gold. -->
+  <g fill="#09090b">
+    <rect x="30" y="25" width="4" height="16" />
+    <path d="M30 25 L30 33 L25.8 30 Z" />
+    <rect x="26.5" y="41" width="11" height="3.5" />
+  </g>
+</svg>

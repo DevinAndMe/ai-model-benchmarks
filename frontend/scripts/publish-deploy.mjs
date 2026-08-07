@@ -98,6 +98,11 @@ const EXCLUDE_PATTERNS = [
   /^src\/app\/benchmarks\/\[slug\]\/challenges\/\[cSlug\]\/headtohead\//,
   /^src\/app\/models\/lineup\//,
   /^src\/app\/publish\//,
+  // Brand/icon authoring tooling: generator scripts, the master sources and
+  // every rejected logo candidate. Already outside PUBLISH_PATHS, but stated
+  // explicitly so it survives anyone widening the allowlist later — [account]
+  // shipped its rejected candidates to Vercel exactly that way.
+  /^_admin\//,
   // Windows Zone.Identifier cruft.
   /:Zone\.Identifier$/,
 ];

@@ -68,6 +68,17 @@ export function Nav() {
           {/* Left: branding + benchmark context */}
           <div className="flex items-center gap-2">
             <Link href="/" className="flex items-center gap-2">
+              {/* Same file the 192px manifest tile uses, so the header mark and
+                  the tab icon cannot drift apart. Regenerate both together with
+                  _admin/brand/build-icons.mjs — never edit either by hand. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/icon-192.png"
+                alt=""
+                width={28}
+                height={28}
+                className="rounded-md"
+              />
               <span className="text-lg font-bold text-white">Johanna</span>
               <span className="text-lg text-zinc-400">Benchmarks</span>
             </Link>
