@@ -57,11 +57,39 @@ function parseArgs(argv) {
 //
 // Keep this in sync with the schema: any new child table hanging off Run or
 // Challenge must be filtered here too, or private data leaks on next publish.
-function filterSnapshot(snapshot) {
+// Exported for testing: this is the function standing between dev.db and the
+// public internet, and it is worth being able to assert on directly.
+export function filterSnapshot(snapshot) {
   const keptChallenges = new Set();
   const keptRuns = new Set();
   const keptTurns = new Set();
   const excluded = {};
+
+  // Pre-pass: which arena sessions are *wholly* public?
+  //
+  // A SessionReview quotes and ranks every run in its fan-out, so it may only
+  // publish when all of them did — otherwise a review of five runs leaks the
+  // existence and content of the two that were held back.
+  //
+  // This deliberately does NOT read `keptRuns` inside the main loop, because the
+  // loop order can't be relied on here: topoSort orders by real foreign keys and
+  // SessionReview references only Challenge, so it can be emitted BEFORE Run.
+  // The rule would then see an empty keptRuns, withhold everything, and look
+  // like it worked. Decide it up front, where order cannot matter.
+  const rowsOf = (table) => snapshot.find((e) => e.table === table)?.rows ?? [];
+  const publicChallengeIds = new Set(
+    rowsOf("Challenge")
+      .filter((c) => c.visibility === "public")
+      .map((c) => c.id)
+  );
+  const sessionsWithPublicRun = new Set();
+  const sessionsWithWithheldRun = new Set();
+  for (const run of rowsOf("Run")) {
+    if (!run.arenaSessionId) continue;
+    const isPublic =
+      run.visibility === "public" && publicChallengeIds.has(run.challengeId);
+    (isPublic ? sessionsWithPublicRun : sessionsWithWithheldRun).add(run.arenaSessionId);
+  }
 
   const rules = {
     Challenge: (row) => row.visibility === "public" && keptChallenges.add(row.id),
@@ -84,6 +112,14 @@ function filterSnapshot(snapshot) {
       keptChallenges.has(row.challengeId) &&
       keptRuns.has(row.runAId) &&
       keptRuns.has(row.runBId),
+    // Same principle as a vote, one level up: the review covers a whole fan-out,
+    // so every run in the session must be public — and at least one must exist,
+    // or we'd publish commentary about nothing. See the pre-pass above for why
+    // this can't consult keptRuns.
+    SessionReview: (row) =>
+      keptChallenges.has(row.challengeId) &&
+      sessionsWithPublicRun.has(row.arenaSessionId) &&
+      !sessionsWithWithheldRun.has(row.arenaSessionId),
   };
 
   for (const entry of snapshot) {
@@ -219,7 +255,14 @@ async function main() {
   console.log(`\nPublished ${total} rows across ${snapshot.length} tables.`);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+// Same guard migrate-turso.mjs carries, and for the same reason: this module is
+// now importable (filterSnapshot is exported for testing), and importing it must
+// not kick off a publish.
+const invokedDirectly =
+  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (invokedDirectly) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

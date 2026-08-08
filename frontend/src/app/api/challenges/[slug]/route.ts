@@ -146,6 +146,11 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         ...(body.scoringMethod !== undefined ? { scoringMethod: body.scoringMethod } : {}),
         ...(body.maxScore !== undefined ? { maxScore: body.maxScore } : {}),
         ...(body.maxTurns !== undefined ? { maxTurns: body.maxTurns } : {}),
+        // Round Review config. Metadata, like the fields above it: which model
+        // judges a fan-out doesn't change what the challenge asked, so it must
+        // not bump the version (20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md).
+        ...(body.reviewModel !== undefined ? { reviewModel: body.reviewModel } : {}),
+        ...(body.autoReview !== undefined ? { autoReview: Boolean(body.autoReview) } : {}),
         ...(tagCreates !== null
           ? { tags: { deleteMany: {}, create: tagCreates } }
           : {}),

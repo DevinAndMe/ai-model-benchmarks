@@ -135,6 +135,17 @@ OpenRouterModel  (standalone cached catalog; Run.model is a free string, NOT a F
   document in a model's answer becomes an `html` artifact automatically
   (`metadata: {"role":"output"}`, inline `content`, no S3) — see
   `src/lib/htmlArtifact.ts` in §9.
+- **SessionReview** — one LLM meta-evaluation of one Arena fan-out, keyed by
+  `arenaSessionId`. Holds the judge's commentary (`sections`), slide data
+  (`slides`), the A–E→model `blindMap`, per-quote verification (`quoteChecks`)
+  and its own token/cost record. Re-running inserts a new row; the UI shows the
+  latest. **Deliberately not a `Run`** (a Run would land in leaderboards) and it
+  never writes back to `Run.finalScore` — the ranking is a prediction to be
+  compared against the human score, not a source for it. Publishes only when the
+  challenge *and every run in the session* are public (`filterSnapshot`, §7).
+  Config lives on `Challenge.reviewModel` / `Challenge.autoReview` and
+  `Benchmark.reviewModel`; neither review field bumps the challenge version.
+  Full design: `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md`.
 - **HeadToHeadVote** — one pairwise judgment: `challengeId`, `runAId`, `runBId`,
   `winner` (`"A" | "B" | "tie"`). Cast on the head-to-head page (§5), where two
   completed runs of one challenge are shown blind side by side. **Elo standings
@@ -265,6 +276,7 @@ from deploy where marked ✂), **key** = `x-api-key` must equal `INGEST_API_KEY`
 | `/api/ingest` | POST | key ✂ | external-harness result ingestion (503 if key unconfigured) |
 | `/api/headtohead` | POST / DELETE | admin ✂ | record one pairwise vote (both runs must belong to the challenge and be `completed`) / undo a vote by `voteId` — for the mid-stream misclick |
 | `/api/publish` | POST | admin ✂ | bulk set `visibility` on runs/challenges |
+| `/api/reviews` | GET / POST | public / admin | the **Round Review**: GET the latest review of an `arenaSessionId`; POST runs a judge model over every completed run in that fan-out. Blinds the responses A–E, validates the reply against a fixed slide schema, and machine-checks every quote against the answer it was attributed to. **Never writes `Run.finalScore`** — see `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` |
 | `/api/admin/models` | GET / POST | admin ✂ | catalog query (modality/group/q filters, `includeRetired=1`) / manual model entry |
 | `/api/admin/arena-preset` | GET / PUT | admin ✂ | the Arena's saved "Preset lineup", keyed by modality bucket (`text`/`vision`/`clip`/`image`/`audio`). Stored as a **gitignored JSON file** at `data/arena-preset.json`, not a DB table — it's local dev preference, not publishable data. Bucketed because an image lineup handed to a text challenge is a set of models that can't answer it |
 | `/api/uploads/start,part,complete` | POST | admin ✂ | S3 multipart: create → presigned part URLs → complete/abort. Client: `src/lib/uploadMultipart.ts` |
@@ -315,6 +327,14 @@ stops a quoted patch snippet becoming an empty iframe — and an unterminated
 fence is kept on purpose, because a page truncated at `max_tokens` still renders
 and still shows you what happened. Never throws: a page that fails to store must
 not fail a run the model already answered.
+
+**`src/lib/roundReview.ts`** — the pure half of the Round Review (§8,
+`/api/reviews`): judge resolution, A–E blinding with per-response truncation
+marking, the judge system prompt, JSON extraction (models fence it anyway),
+lenient payload validation against a closed slide-type union, and
+`verifyQuotes()`, which whitespace-normalises and checks every quote against the
+response it was attributed to. Fabricated quotes are dropped and recorded rather
+than rendered. No I/O — the route owns the model call and persistence.
 
 Supporting modules: `apiErrors.ts` (`readJson`,
 `badRequest`, `isRecordNotFound` — Prisma P2025 would otherwise surface as a raw

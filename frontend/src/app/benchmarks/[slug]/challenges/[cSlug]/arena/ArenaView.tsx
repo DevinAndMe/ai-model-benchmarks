@@ -41,6 +41,7 @@ import {
 } from "lucide-react";
 import { ModelBadge } from "@/components/ModelBadge";
 import { Markdown } from "@/components/Markdown";
+import { RoundReviewPanel } from "./RoundReviewPanel";
 import { Zoomable } from "@/components/Zoomable";
 import { uploadFileViaMultipart } from "@/lib/uploadMultipart";
 import { ScoreBadge } from "@/components/ScoreBadge";
@@ -122,6 +123,8 @@ export function ArenaView({
   challengeVisibility,
   openingPrompt,
   versionLabel,
+  autoReview,
+  judgeModel,
   initialSession = null,
 }: {
   benchmarkSlug: string;
@@ -135,6 +138,10 @@ export function ArenaView({
   challengeVisibility: Visibility;
   openingPrompt: string;
   versionLabel: string;
+  /** Challenge.autoReview at load — the round-review panel can flip it. */
+  autoReview: boolean;
+  /** Resolved judge for this challenge. Display only; the route re-resolves. */
+  judgeModel: string;
   initialSession?: RestoredSession | null;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -1028,6 +1035,13 @@ export function ArenaView({
   const publicCount = Array.from(results.values()).filter(
     (r) => r.status === "done" && r.runId && r.visibility === "public"
   ).length;
+  // Gate for the round review's ranking: every finished column has a score, so
+  // reading the judge's prediction can no longer anchor your own call.
+  const allScored =
+    doneRunIds.length > 0 &&
+    Array.from(results.values())
+      .filter((r) => r.status === "done" && r.runId)
+      .every((r) => r.score != null);
 
   // Worst-case cost of one fan-out: every model billed for the prompt (plus a
   // ballpark media overhead) and a full effMaxTokens completion. Real cost is
@@ -1584,6 +1598,27 @@ export function ArenaView({
               </Link>
             )}
           </section>
+
+          {/* The round review — one strong model reads the whole board and says
+              where to look. Sits above Publish deliberately: on stream you read
+              it while deciding what's worth keeping.
+
+              Reading sessionIdRef during render is safe *here* specifically: the
+              panel only exists once a column has finished, and runAll assigns
+              the session id before any run can complete. A fresh fan-out clears
+              `results`, which unmounts this and remounts it against the new id —
+              which is also what resets its one-auto-review-per-session guard. */}
+          {doneRunIds.length > 0 && (
+            <RoundReviewPanel
+              challengeSlug={challengeSlug}
+              arenaSessionId={sessionIdRef.current}
+              doneCount={doneRunIds.length}
+              allScored={allScored}
+              running={running}
+              autoReview={autoReview}
+              judgeModelHint={judgeModel}
+            />
+          )}
 
           {/* Publish curation for this fan-out. Only appears once something has
               finished — before that there's nothing to decide about. */}

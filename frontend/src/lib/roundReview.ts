@@ -1,0 +1,459 @@
+import { devLog } from "@/lib/devLog";
+
+// The Round Review — one strong model reads a whole Arena fan-out and reports
+// back. See 20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md for the design and
+// the reasons behind the constraints below; the short version:
+//
+//   • The judge is a contestant, not an oracle. Nothing here writes to
+//     Run.finalScore — its ranking is a prediction, and the gap between it and
+//     the human score is the interesting number.
+//   • Numbers come from the database, never from the judge. There is no field
+//     in the output schema for a duration, a token count or a cost, so there is
+//     nothing for a model to hallucinate into a slide.
+//   • Quotes are verbatim and machine-checked against the response they are
+//     attributed to (verifyQuotes). A quote that isn't there is a finding.
+//   • Responses are blinded A/B/C/… so a judge can't favour its own vendor.
+//
+// This module is pure: it builds the request, parses and validates the reply,
+// and checks the quotes. Persistence and the OpenRouter call live in the route.
+
+// ─── Judge selection ────────────────────────────────────────────────────────
+
+/**
+ * Last-resort judge when neither the challenge nor its benchmark names one.
+ * Deliberately a constant rather than an env var: which model judged is
+ * recorded on every SessionReview row, and a silently-changing default would
+ * make that record meaningless across a series.
+ */
+export const FALLBACK_JUDGE_MODEL = "anthropic/claude-opus-4.8";
+
+export function resolveJudgeModel(
+  challengeReviewModel: string | null | undefined,
+  benchmarkReviewModel: string | null | undefined
+): string {
+  return (
+    challengeReviewModel?.trim() ||
+    benchmarkReviewModel?.trim() ||
+    FALLBACK_JUDGE_MODEL
+  );
+}
+
+// ─── Blinding ───────────────────────────────────────────────────────────────
+
+export type ReviewEntrant = {
+  /** Run id — never shown to the judge. */
+  runId: string;
+  /** Model id — never shown to the judge. */
+  model: string;
+  response: string;
+  /** Output image URLs, for challenges whose answer *is* an image. */
+  images?: string[];
+};
+
+/** An entrant as the judge sees it: a letter and some text. */
+export type BlindEntrant = {
+  label: string;
+  response: string;
+  truncated: boolean;
+  images?: string[];
+};
+
+export type BlindMap = Record<string, string>; // label → model id
+
+/**
+ * Per-response character budget. Generous enough that a full single-file page
+ * (~30 KB) survives intact, capped so nine of them can't produce a six-figure
+ * token bill on one call. A truncated response is *marked* rather than silently
+ * shortened — a judge that can't see the end of an answer needs to know that,
+ * or it will confidently report that a model never finished.
+ */
+export const MAX_RESPONSE_CHARS = 40_000;
+
+const LABELS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+/**
+ * Assign letters to entrants and return both the blinded view and the mapping.
+ *
+ * Order is the caller's (the Arena's column order), not shuffled: the label is
+ * only a mask, and a stable order keeps a re-run comparable to the one before
+ * it. If a judge is ever suspected of position bias, shuffle *here* — the map
+ * makes that safe — but don't do it speculatively.
+ */
+export function blindEntrants(entrants: ReviewEntrant[]): {
+  blinded: BlindEntrant[];
+  blindMap: BlindMap;
+} {
+  const blinded: BlindEntrant[] = [];
+  const blindMap: BlindMap = {};
+
+  entrants.forEach((entrant, i) => {
+    // Past Z, keep going with AA, AB, … rather than colliding.
+    const label =
+      i < LABELS.length
+        ? LABELS[i]
+        : LABELS[Math.floor(i / LABELS.length) - 1] + LABELS[i % LABELS.length];
+    blindMap[label] = entrant.model;
+
+    const full = entrant.response ?? "";
+    const truncated = full.length > MAX_RESPONSE_CHARS;
+    blinded.push({
+      label,
+      response: truncated ? full.slice(0, MAX_RESPONSE_CHARS) : full,
+      truncated,
+      images: entrant.images?.length ? entrant.images : undefined,
+    });
+  });
+
+  return { blinded, blindMap };
+}
+
+// ─── The prompt ─────────────────────────────────────────────────────────────
+
+/**
+ * The judge's system prompt.
+ *
+ * Written to the same standard as the challenge prompts in `challenge-defs/`:
+ * a persona with a job, exact output shape, hard limits, and escape hatches
+ * that are *scored answers* rather than failures. A judge asked for "funny
+ * highlights" with no way to say "nothing was funny" will invent one.
+ */
+export const JUDGE_SYSTEM_PROMPT = `You are the resident critic on a live show that compares AI models. Several models were given the same task; you have read every answer. The host is about to go through them on camera and needs to know where to look.
+
+You are talking to an audience, out loud, on a stream. Not writing a report.
+
+## How you talk
+
+- Short sentences. Say each one in a single breath.
+- No markdown, no tables, no bullets inside your text, no headings.
+- No preamble. Never "I've reviewed the responses and..." — just start.
+- Entrants are called by their letter: "B", "D". You do not know which model is which and must not guess or speculate about it.
+
+## The rules that matter
+
+**Quote verbatim or not at all.** Every highlight carries an exact quote, copied character for character from that entrant's answer. It will be checked automatically against the original. A quote that has been tidied, shortened with "..." in the middle, paraphrased or invented is thrown out, and inventing one is the worst thing you can do here.
+
+**Never state a number.** Not speed, not tokens, not cost, not a score out of ten. Those are measured and displayed separately, and anything you assert about them will be wrong. Talk about what the answers *say*.
+
+**"Nothing" is a real answer.** If nobody fell over, say so. If nothing was funny, say so. If the entrants are hard to separate, say that instead of manufacturing a gap. An honest flat round beats invented drama, and the host would rather hear "these were all fine" than a story you made up.
+
+**Say when you cannot tell.** If the task was to build something visual — a page, an image, a simulation — you are reading source code or a description, not looking at the result. You cannot know whether it renders, whether it looks good, or whether it does what it claims. Say so plainly in \`blindSpot\` and keep your confidence low on anything that depends on seeing it.
+
+## What to send back
+
+Reply with a single JSON object and nothing else. No prose around it, no code fence.
+
+{
+  "hookLine": "One sentence, 12 words or fewer, that could be a video chapter title. Concrete and about THIS round.",
+  "howItWent": "Two sentences. How the round went overall. No preamble.",
+  "blindSpot": "One sentence on what you could not judge from what you were given, or empty string if you could judge everything.",
+  "lookAtThis": [
+    {
+      "entrant": "B",
+      "quote": "exact words from B's answer",
+      "why": "Why it is worth looking at. 25 words maximum."
+    }
+  ],
+  "faceplants": [
+    {
+      "entrant": "D",
+      "what": "What went wrong, one sentence.",
+      "quote": "exact words from D's answer showing it, or empty string if the failure is that something is missing"
+    }
+  ],
+  "ranking": [
+    { "entrant": "B", "note": "One short line on why it placed here." }
+  ],
+  "slides": [
+    { "type": "title", "heading": "short", "sub": "short", "aside": "what the robot says" }
+  ]
+}
+
+Rules for each part:
+
+- \`lookAtThis\`: two or three entries. The surprising, the revealing, the funny. Funny means a real thing an entrant actually wrote that is absurd in context — never a joke of your own.
+- \`faceplants\`: only genuine failures — ignored the task, broke a stated rule, contradicted itself, stopped halfway. Being merely worse than the others is not a faceplant. **Empty array is expected and good** on a clean round.
+- \`ranking\`: every entrant, best first. If two are genuinely level, put them in either order and say so in the note.
+- \`slides\`: six to nine, ordered as the host should page through them. Every slide needs an \`aside\`: one short line, in character, that a small robot sidekick says out loud when the slide appears. Dry, fond, occasionally rude about the answers — never about people.
+
+Allowed slide types, and the fields each takes beyond \`aside\`:
+
+- \`title\` — \`heading\`, \`sub\`
+- \`speed\` — \`heading\` only. Numbers are added automatically. Do not describe them.
+- \`spend\` — \`heading\` only. Same.
+- \`quote\` — \`entrant\`, \`quote\` (verbatim), \`heading\`
+- \`faceplant\` — \`entrant\`, \`what\`, \`quote\` (may be empty)
+- \`watchout\` — \`heading\`, \`points\` (array of 2-3 short strings)
+- \`podium\` — \`heading\` only. The ranking is filled in automatically.
+- \`verdict\` — \`heading\`, \`sub\`
+
+Use \`speed\` and \`spend\` once each, \`podium\` once, and put \`verdict\` last. Any other type is invalid and the whole reply will be rejected.`;
+
+export type ReviewRequestContext = {
+  challengeTitle: string;
+  challengeType: string;
+  /** The prompt the runs actually used — from the ChallengeVersion, not the live challenge. */
+  openingPrompt: string;
+  /** Human-readable note about attached input media, if any. */
+  inputNote?: string;
+};
+
+export function buildJudgeUserMessage(
+  ctx: ReviewRequestContext,
+  blinded: BlindEntrant[]
+): string {
+  const parts: string[] = [];
+
+  parts.push(`# The task they were given`);
+  parts.push(`Challenge: ${ctx.challengeTitle} (type: ${ctx.challengeType})`);
+  if (ctx.inputNote) parts.push(ctx.inputNote);
+  parts.push("");
+  parts.push("The prompt, in full:");
+  parts.push("");
+  parts.push(ctx.openingPrompt);
+  parts.push("");
+  parts.push(`# The answers (${blinded.length} entrants)`);
+
+  for (const entrant of blinded) {
+    parts.push("");
+    parts.push(`## Entrant ${entrant.label}`);
+    if (entrant.truncated) {
+      parts.push(
+        `[This answer was longer than the space available and has been cut off below. Do not treat the ending as the model's ending — it did not stop here.]`
+      );
+    }
+    if (entrant.images?.length) {
+      parts.push(`[Produced ${entrant.images.length} image(s), attached.]`);
+    }
+    parts.push("");
+    parts.push(entrant.response.trim() || "(no text returned)");
+  }
+
+  return parts.join("\n");
+}
+
+// ─── The reply ──────────────────────────────────────────────────────────────
+
+export const SLIDE_TYPES = [
+  "title",
+  "speed",
+  "spend",
+  "quote",
+  "faceplant",
+  "watchout",
+  "podium",
+  "verdict",
+] as const;
+export type SlideType = (typeof SLIDE_TYPES)[number];
+
+export type ReviewSlide = {
+  type: SlideType;
+  aside: string;
+  heading?: string;
+  sub?: string;
+  entrant?: string;
+  quote?: string;
+  what?: string;
+  points?: string[];
+};
+
+export type ReviewHighlight = { entrant: string; quote: string; why: string };
+export type ReviewFaceplant = { entrant: string; what: string; quote: string };
+export type ReviewRankEntry = { entrant: string; note: string };
+
+export type ReviewPayload = {
+  hookLine: string;
+  howItWent: string;
+  blindSpot: string;
+  lookAtThis: ReviewHighlight[];
+  faceplants: ReviewFaceplant[];
+  ranking: ReviewRankEntry[];
+  slides: ReviewSlide[];
+};
+
+function str(value: unknown, max = 2000): string {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+function arr(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
+/**
+ * Pull the JSON object out of a reply.
+ *
+ * Models fence JSON despite being told not to, and some prepend a line of
+ * throat-clearing. Rather than fail the round over formatting, strip a fence if
+ * there is one and otherwise take the outermost {...}. Anything beyond that is
+ * a genuine failure and should surface as one.
+ */
+export function extractJsonObject(raw: string): unknown {
+  const text = raw.trim();
+
+  const fenced = /```(?:json)?\s*\n([\s\S]*?)\n\s*```/.exec(text);
+  const candidate = fenced ? fenced[1] : text;
+
+  try {
+    return JSON.parse(candidate);
+  } catch {
+    // Fall through to brace matching.
+  }
+
+  const start = candidate.indexOf("{");
+  const end = candidate.lastIndexOf("}");
+  if (start === -1 || end <= start) return null;
+  try {
+    return JSON.parse(candidate.slice(start, end + 1));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Coerce a parsed reply into the payload shape, dropping anything malformed.
+ *
+ * Lenient on purpose. A missing `faceplants` array means an empty one, not a
+ * failed round — the show has to go on, and a partially-good review beats a red
+ * error box. Returns null only when there is nothing usable at all.
+ */
+export function validateReviewPayload(parsed: unknown): ReviewPayload | null {
+  if (!parsed || typeof parsed !== "object") return null;
+  const src = parsed as Record<string, unknown>;
+
+  const howItWent = str(src.howItWent);
+  const slides = arr(src.slides)
+    .map((raw): ReviewSlide | null => {
+      if (!raw || typeof raw !== "object") return null;
+      const s = raw as Record<string, unknown>;
+      const type = str(s.type, 40) as SlideType;
+      if (!SLIDE_TYPES.includes(type)) return null;
+      return {
+        type,
+        aside: str(s.aside, 400),
+        heading: str(s.heading, 200) || undefined,
+        sub: str(s.sub, 400) || undefined,
+        entrant: str(s.entrant, 8) || undefined,
+        quote: str(s.quote, 2000) || undefined,
+        what: str(s.what, 500) || undefined,
+        points: arr(s.points)
+          .map((p) => str(p, 200))
+          .filter(Boolean)
+          .slice(0, 4),
+      };
+    })
+    .filter((s): s is ReviewSlide => s !== null);
+
+  // Nothing to say and nothing to show — treat as a failed parse so the caller
+  // can keep the raw text and report honestly rather than render an empty deck.
+  if (!howItWent && slides.length === 0) return null;
+
+  return {
+    hookLine: str(src.hookLine, 200),
+    howItWent,
+    blindSpot: str(src.blindSpot, 500),
+    lookAtThis: arr(src.lookAtThis)
+      .map((raw) => {
+        const h = (raw ?? {}) as Record<string, unknown>;
+        return {
+          entrant: str(h.entrant, 8),
+          quote: str(h.quote, 2000),
+          why: str(h.why, 300),
+        };
+      })
+      .filter((h) => h.entrant && h.quote),
+    faceplants: arr(src.faceplants)
+      .map((raw) => {
+        const f = (raw ?? {}) as Record<string, unknown>;
+        return {
+          entrant: str(f.entrant, 8),
+          what: str(f.what, 500),
+          quote: str(f.quote, 2000),
+        };
+      })
+      .filter((f) => f.entrant && f.what),
+    ranking: arr(src.ranking)
+      .map((raw) => {
+        const r = (raw ?? {}) as Record<string, unknown>;
+        return { entrant: str(r.entrant, 8), note: str(r.note, 300) };
+      })
+      .filter((r) => r.entrant),
+    slides,
+  };
+}
+
+// ─── Quote verification ─────────────────────────────────────────────────────
+
+export type QuoteCheck = {
+  where: string; // "lookAtThis[0]", "slides[3]", …
+  entrant: string;
+  quote: string;
+  found: boolean;
+  /** True when the entrant letter itself doesn't exist in this round. */
+  unknownEntrant: boolean;
+};
+
+/**
+ * Whitespace-insensitive containment.
+ *
+ * Models reflow quotes across line breaks when they copy them, and a quote that
+ * differs only in where the newlines fall is honest. Anything beyond that —
+ * changed words, an elided middle, invented text — fails, which is the point.
+ */
+function normalize(text: string): string {
+  return text.replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+export function verifyQuotes(
+  payload: ReviewPayload,
+  blinded: BlindEntrant[]
+): { checks: QuoteCheck[]; payload: ReviewPayload } {
+  const byLabel = new Map(blinded.map((b) => [b.label, normalize(b.response)]));
+  const checks: QuoteCheck[] = [];
+
+  const check = (where: string, entrant: string, quote: string): boolean => {
+    if (!quote) return true; // an empty quote is allowed on a faceplant
+    const haystack = byLabel.get(entrant);
+    const unknownEntrant = haystack === undefined;
+    const found = !unknownEntrant && haystack.includes(normalize(quote));
+    checks.push({ where, entrant, quote, found, unknownEntrant });
+    return found;
+  };
+
+  // A highlight whose quote isn't real has nothing left worth showing, so drop
+  // it. The check survives in `checks` — a fabricating judge is a finding, and
+  // the UI surfaces it rather than hiding the failure.
+  const lookAtThis = payload.lookAtThis.filter((h, i) =>
+    check(`lookAtThis[${i}]`, h.entrant, h.quote)
+  );
+
+  // A faceplant is still a real claim without its quote (a model that produced
+  // nothing has nothing to quote), so keep the entry and blank the bad quote.
+  const faceplants = payload.faceplants.map((f, i) => {
+    if (f.quote && !check(`faceplants[${i}]`, f.entrant, f.quote)) {
+      return { ...f, quote: "" };
+    }
+    return f;
+  });
+
+  const slides = payload.slides.map((slide, i) => {
+    if (!slide.quote || !slide.entrant) return slide;
+    if (check(`slides[${i}]`, slide.entrant, slide.quote)) return slide;
+    return { ...slide, quote: "" };
+  });
+
+  const failed = checks.filter((c) => !c.found).length;
+  if (failed) {
+    devLog.warn(
+      "roundReview",
+      `${failed} of ${checks.length} quotes did not match the response they were attributed to`
+    );
+  }
+
+  return { checks, payload: { ...payload, lookAtThis, faceplants, slides } };
+}
+
+// ─── Un-blinding ────────────────────────────────────────────────────────────
+
+/** Resolve a judge's letter to the model it stood for. */
+export function unblind(label: string, blindMap: BlindMap): string | null {
+  return blindMap[label] ?? null;
+}

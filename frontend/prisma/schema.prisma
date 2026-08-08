@@ -16,6 +16,11 @@ model Benchmark {
   description String
   color       String?  // hex color for UI badges
 
+  // Default judge for the Round Review (20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md).
+  // Benchmark-level because "Opus judges coding, a Google model judges vision"
+  // is a benchmark-shaped statement; Challenge.reviewModel overrides per case.
+  reviewModel String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -78,6 +83,15 @@ model Challenge {
   // so the scorer can weigh "needed hand-holding" themselves).
   maxTurns          Int @default(1) // max conversation turns (1 = single-shot, no follow-ups)
 
+  // Round Review config (20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md).
+  // reviewModel overrides Benchmark.reviewModel for this challenge; null falls
+  // back. autoReview arms the Arena to fire a review the moment the last column
+  // settles — off by default because a judge reading nine full answers is a real
+  // per-round cost and an always-on default would spend it on every retry.
+  // NEITHER FIELD BUMPS THE CHALLENGE VERSION: they don't change what was asked.
+  reviewModel String?
+  autoReview  Boolean @default(false)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -86,6 +100,7 @@ model Challenge {
   tags      TagOnChallenge[]
   versions  ChallengeVersion[]
   headToHeadVotes HeadToHeadVote[]
+  reviews   SessionReview[]
 }
 
 // ─── ChallengeVersion: immutable snapshot of a prompt version ───────────────
@@ -291,6 +306,54 @@ model TagOnRun {
 // no stored rating, so deleting runs/votes can never leave a stale number.
 // filterSnapshot() in publish-snapshot.mjs keeps a vote only when BOTH runs
 // are published, so private runs can't leak through vote rows.
+
+// One meta-evaluation of one Arena fan-out: a strong model reads the prompt and
+// every response in the session and returns commentary + a slide deck.
+// See 20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md.
+//
+// Deliberately NOT a Run. It is a model call with cost and provenance, and Run
+// carries all of that — but a Run lands in leaderboards and the model matrix,
+// where "the judge" means nothing.
+//
+// Nothing here ever writes back to Run.finalScore. The ranking is a prediction;
+// the gap between it and the human score is the point (see
+// ABOUT_SCORING_AND_COMPARING_MODELS.md on why retryPenaltyPct was removed).
+//
+// Re-running inserts a new row rather than updating, so the history of what the
+// judge said *before* you retried the failed columns survives.
+model SessionReview {
+  id             String    @id @default(cuid())
+  // The fan-out under review. Not a relation: arenaSessionId is a loose grouping
+  // key on Run, not a table of its own.
+  arenaSessionId String
+  challengeId    String
+  challenge      Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  judgeModel   String  // resolved at call time and recorded, not read back from config
+  status       String  @default("pending") // pending | running | completed | failed
+  errorMessage String?
+
+  hookLine    String? // one sentence: chapter title / thumbnail text
+  sections    String? // JSON: the spoken-shaped commentary (howItWent, lookAtThis, …)
+  slides      String? // JSON: validated slide data for the deck
+  // JSON { "A": "openai/…", … }. Responses go to the judge blinded; the mapping
+  // is held here and revealed after, so a self-preferring judge can't quietly
+  // rank its own vendor first.
+  blindMap    String?
+  // JSON: per-quote verbatim verification. A quote the app could not find in the
+  // response it was attributed to is a finding, not a slide.
+  quoteChecks String?
+
+  inputTokens  Int    @default(0)
+  outputTokens Int    @default(0)
+  costUsd      Float  @default(0)
+  rawResponse  String?
+
+  createdAt DateTime @default(now())
+
+  @@index([arenaSessionId])
+  @@index([challengeId])
+}
 
 model HeadToHeadVote {
   id          String    @id @default(cuid())

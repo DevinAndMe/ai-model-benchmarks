@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { isAdminMode } from "@/lib/adminMode";
 import { ArenaView, type RestoredSession, type RunResult } from "./ArenaView";
 import { mediaFromTurnArtifacts } from "./arenaShared";
+import { resolveJudgeModel } from "@/lib/roundReview";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,12 @@ export default async function ArenaPage({
       openingPrompt: true,
       majorVersion: true,
       minorVersion: true,
-      benchmark: { select: { title: true, slug: true } },
+      // Round Review config. reviewModel falls back to the benchmark's, then to
+      // FALLBACK_JUDGE_MODEL — resolved here only so the panel can *name* the
+      // judge; the route resolves it again authoritatively at call time.
+      reviewModel: true,
+      autoReview: true,
+      benchmark: { select: { title: true, slug: true, reviewModel: true } },
     },
   });
 
@@ -159,6 +165,8 @@ export default async function ArenaPage({
       challengeVisibility={challenge.visibility === "private" ? "private" : "public"}
       openingPrompt={challenge.openingPrompt ?? ""}
       versionLabel={`${challenge.majorVersion}.${challenge.minorVersion}`}
+      autoReview={challenge.autoReview}
+      judgeModel={resolveJudgeModel(challenge.reviewModel, challenge.benchmark.reviewModel)}
       initialSession={initialSession}
     />
   );
