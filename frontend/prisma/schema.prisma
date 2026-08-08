@@ -355,6 +355,30 @@ model OpenRouterModel {
   notes                String?                    // free-text for manual entries
   fetchedAt            DateTime @default(now()) @updatedAt
 
+  // ─── Curator layer ────────────────────────────────────────────────────────
+  // Everything below is ours, never written by db:sync-models (its upsert
+  // `record` deliberately omits these), because OpenRouter cannot supply it:
+  //
+  //  * Its feed truncates description mid-sentence at ~200 chars for 342 of the
+  //    395 available models — the /endpoints route returns the same short text,
+  //    so there is no fuller copy to fetch. curatorSummary/curatorNote amend it
+  //    rather than overwrite it: the official blurb still renders, ours sits
+  //    beneath it and is attributed as ours.
+  //  * Its input_modalities lists which content PARTS an endpoint accepts, which
+  //    is not the same question as whether audio survives inside a video_url
+  //    clip. A model can accept a standalone input_audio part while its video
+  //    path decodes to frames and drops the track — so it answers questions
+  //    about a clip's soundtrack by inventing one. Only a probe settles it.
+  curatorSummary       String?   // one-liner, read out on stream
+  curatorNote          String?   // longer observations, Markdown
+
+  // Written by `pnpm probe-audio`. Both: "hears" | "deaf" | "unclear" | null.
+  // null means untested — NOT "no audio", a distinction the UI must preserve.
+  audioInVideo         String?   // audio track inside a video_url clip
+  audioStandalone      String?   // a bare input_audio part
+  audioProbedAt        DateTime?
+  audioProbeDetail     String?   // JSON: verbatim answers from both legs, for receipts
+
   @@index([openrouterCreatedAt])
   @@index([group])
   @@index([availableOnOpenRouter])

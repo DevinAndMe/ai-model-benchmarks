@@ -2,6 +2,7 @@
 // See ARENA_FEATURE_DOCUMENTATION.md (this folder) before changing anything.
 
 import { normalizeChallengeType } from "@/lib/types";
+import type { AudioVerdict } from "@/lib/models";
 
 // Fallback preset lineup (see 20260619_CAR_ID_VISION_MODELS.md): three Western
 // frontier labs + two Chinese challengers. Only used until a preset has been
@@ -277,6 +278,16 @@ export type PickedModel = {
   knowledgeCutoff: string | null;
   /** Raw OpenRouter pricing map — see priceFacts() for the unit caveats. */
   pricing: Record<string, unknown>;
+  /** Needed by audioClaim() to phrase the untested case correctly. */
+  inputModalities: string[];
+  // Curator layer — ours, not OpenRouter's. The info panel is the on-camera
+  // explainer, and OpenRouter's blurb is truncated mid-sentence for most models,
+  // so this is usually the only substantive thing there is to say.
+  curatorSummary: string | null;
+  curatorNote: string | null;
+  audioInVideo: AudioVerdict;
+  audioStandalone: AudioVerdict;
+  audioProbedAt: string | null;
 };
 
 // `script/…` ids run a local CLI instead of OpenRouter (see lib/scriptModels).

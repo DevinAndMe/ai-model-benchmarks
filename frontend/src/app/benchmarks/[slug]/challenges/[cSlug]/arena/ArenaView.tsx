@@ -36,13 +36,15 @@ import {
   ZoomOut,
   Globe,
   Lock,
+  VolumeX,
+  NotebookPen,
 } from "lucide-react";
 import { ModelBadge } from "@/components/ModelBadge";
 import { Markdown } from "@/components/Markdown";
 import { Zoomable } from "@/components/Zoomable";
 import { uploadFileViaMultipart } from "@/lib/uploadMultipart";
 import { ScoreBadge } from "@/components/ScoreBadge";
-import { formatPricePerMillion } from "@/lib/models";
+import { formatPricePerMillion, audioClaim, type AudioVerdict } from "@/lib/models";
 import {
   SUBJECTIVE_LABELS,
   numericToSubjective,
@@ -313,6 +315,12 @@ export function ArenaView({
             knowledgeCutoff?: string | null;
             pricing?: Record<string, unknown>;
             openrouterCreatedAt: string;
+            inputModalities?: string[];
+            curatorSummary?: string | null;
+            curatorNote?: string | null;
+            audioInVideo?: AudioVerdict;
+            audioStandalone?: AudioVerdict;
+            audioProbedAt?: string | null;
           }>
         ) =>
           setModels(
@@ -327,6 +335,12 @@ export function ArenaView({
               contextLength: m.contextLength ?? null,
               knowledgeCutoff: m.knowledgeCutoff ?? null,
               pricing: m.pricing ?? {},
+              inputModalities: m.inputModalities ?? [],
+              curatorSummary: m.curatorSummary ?? null,
+              curatorNote: m.curatorNote ?? null,
+              audioInVideo: m.audioInVideo ?? null,
+              audioStandalone: m.audioStandalone ?? null,
+              audioProbedAt: m.audioProbedAt ?? null,
             }))
           )
       )
@@ -2856,11 +2870,75 @@ function ModelInfoPanel({ model, info }: { model: string; info: PickedModel | nu
         ))}
       </div>
 
-      {info.description && (
-        <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-400">
-          {info.description}
-        </p>
+      <AudioCapabilityRow info={info} />
+
+      {/* Ours first, deliberately. OpenRouter truncates its own blurb
+          mid-sentence for most models (342 of 395 at last sync), so the curator
+          note is usually the only substantive thing on this card — and it's the
+          part worth reading out. The official text stays below it, attributed,
+          so it's clear which words are whose. */}
+      {(info.curatorSummary || info.curatorNote) && (
+        <div className="mb-3 rounded-md border border-amber-500/25 bg-amber-500/5 px-3 py-2">
+          <div className="mb-1 flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-amber-400/80">
+            <NotebookPen className="h-3 w-3" />
+            Our notes
+          </div>
+          {info.curatorSummary && (
+            <p className="text-sm font-medium leading-relaxed text-zinc-100">
+              {info.curatorSummary}
+            </p>
+          )}
+          {info.curatorNote && (
+            <div className="mt-1 text-sm leading-relaxed text-zinc-300">
+              <Markdown>{info.curatorNote}</Markdown>
+            </div>
+          )}
+        </div>
       )}
+
+      {info.description && (
+        <>
+          <div className="mb-1 text-[10px] uppercase tracking-wide text-zinc-600">
+            OpenRouter description
+          </div>
+          <p className="whitespace-pre-line text-sm leading-relaxed text-zinc-400">
+            {info.description}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+// Whether this model can hear a clip's soundtrack — the one fact that decides,
+// live, whether its commentary on audio is reporting or invention. Loud on
+// purpose: it has to be readable on a compressed video feed at a glance.
+function AudioCapabilityRow({ info }: { info: PickedModel }) {
+  // Only meaningful for models that take video at all. For everything else the
+  // question never arises and the row would be noise.
+  if (!info.inputModalities.includes("video")) return null;
+
+  const claim = audioClaim(info);
+  const tone =
+    claim.state === "hears"
+      ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-300"
+      : claim.state === "deaf"
+        ? "border-red-500/30 bg-red-500/5 text-red-300"
+        : "border-zinc-700 bg-zinc-800/40 text-zinc-400";
+  const Icon = claim.state === "hears" ? Volume2 : VolumeX;
+
+  return (
+    <div className={`mb-3 rounded-md border px-3 py-2 ${tone}`}>
+      <div className="flex items-center gap-2">
+        <Icon className="h-4 w-4 shrink-0" />
+        <span className="text-sm font-semibold">{claim.label}</span>
+        {info.audioProbedAt && (
+          <span className="text-[10px] uppercase tracking-wide opacity-60">
+            probed {info.audioProbedAt.slice(0, 10)}
+          </span>
+        )}
+      </div>
+      <p className="mt-1 text-xs leading-relaxed text-zinc-400">{claim.detail}</p>
     </div>
   );
 }

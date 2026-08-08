@@ -151,6 +151,11 @@ async function main() {
     const available = !isExpired(m, now);
     if (!available) expired++;
 
+    // NOTE: this object is the whole update payload, so any column absent from
+    // it survives a sync untouched. That is load-bearing for the curator layer
+    // (curatorSummary/curatorNote, audioInVideo/audioStandalone/audioProbedAt/
+    // audioProbeDetail) and for `notes` — all local knowledge OpenRouter cannot
+    // supply. Do not add them here.
     const record = {
       canonicalSlug: m.canonical_slug ?? null,
       name: m.name,

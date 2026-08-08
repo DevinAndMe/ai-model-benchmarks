@@ -1,0 +1,14 @@
+{
+  "codeword": "purple elephant",
+  "codewordTokens": [
+    "purple",
+    "elephant"
+  ],
+  "shape": "square",
+  "shapeColor": "yellow",
+  "spoken": "The secret codeword is purple elephant. Again, the secret codeword is purple elephant.",
+  "speechSec": 7.35,
+  "durationSec": 7.95,
+  "generatedAt": "2026-08-08T19:41:34.447Z",
+  "note": "Codeword is audio-only; shape is video-only. Neither appears in the other channel."
+}

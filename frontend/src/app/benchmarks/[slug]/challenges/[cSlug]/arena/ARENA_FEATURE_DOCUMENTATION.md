@@ -988,12 +988,44 @@ audio stream at all — if you can hear anything, however faint, describe it").
 
 Conversely `xiaomi/mimo-v2.5` is listed with audio input but answered `NONE` when
 asked directly — and *invented* an audio description ("consistent tonal signal
-pattern") under the consultant prompt. Catalog `inputModalities` says what a
-model advertises, not what a given endpoint delivers. Verified hearing a 1kHz
-tone inside a `video_url`: `gemini-3.6-flash`, `gemini-3.5-flash`,
-`gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`,
-`nvidia/nemotron-3-nano-omni…:free` (sloppy timing). Deaf: `qwen/qwen3.7-flash`
-(correctly reports so), `xiaomi/mimo-v2.5` (does not).
+pattern") under the consultant prompt.
+
+> **Superseded 2026-08-08.** The 1kHz tone was the flaw, not mimo. A pure tone
+> is hard to report even when a model does receive it, which is why that probe
+> produced both false negatives and a hallucinated "tonal signal pattern". Re-run
+> with *speech* — a spoken codeword — `xiaomi/mimo-v2.5` returns it verbatim and
+> OpenRouter bills 47 audio tokens for the call. It hears. The "sloppy timing"
+> reading of `nemotron-3-nano-omni` was the same artefact.
+>
+> Every verdict now comes from `pnpm probe-audio` (`scripts/probe-audio.ts`) and
+> is stored on the model, not in this file — see §8q.
+
+### Field note: audio inside a clip is a *probed* property (§8q)
+`pnpm probe-audio` sends one committed stimulus two ways: `audio-probe.mp4` as a
+`video_url` (a spoken codeword over a static yellow square) and the same audio as
+a bare `input_audio` part. The codeword is only ever spoken and the square only
+ever shown, so each channel proves itself — a model that can't name the square
+never received the video, and its audio answer is `unclear`, not `deaf`.
+
+Results are written to `OpenRouterModel.audioInVideo` / `audioStandalone` /
+`audioProbedAt` / `audioProbeDetail`, which `db:sync-models` never overwrites.
+The arena's `ModelInfoPanel` renders the verdict via `audioClaim()`
+(`lib/models.ts`), which refuses to state a verdict without a probe behind it —
+an untested model reads "not tested" even when the catalog implies an answer.
+
+First full sweep (2026-08-08, 46 video-capable text-output models): **16 hear,
+28 deaf, 2 inconclusive** (`gemma-4-31b-it:free` rate-limited,
+`nemotron-nano-12b-v2-vl:free` never delivered the video). Deaf includes every
+Qwen 3.5/3.6/3.7/3.8 VL, all `bytedance-seed/seed-*`, `z-ai/glm-4.6v` and
+`glm-5v-turbo`, `gemma-4-*`, `minimax-m3`, `nova-2-lite`, `step-3.7-flash`,
+`reka-edge`, `perceptron-mk1`. Hearing is the Gemini family, `meta/muse-spark-*`,
+`nemotron-3-nano-omni`, `xiaomi/mimo-v2.5`.
+
+Notably, catalog and probe **agreed 44/44**: every model advertising `audio`
+input heard the clip, and no model lacking it did. The feared case — accepts a
+standalone audio part but silently strips the track from video — does not occur
+in the current catalog. That makes `inputModalities` a sound prior today; the
+probe is what keeps it honest as models land.
 
 ---
 

@@ -26,7 +26,23 @@ export type SerializedModel = {
   isManual: boolean;
   notes: string | null;
   fetchedAt: string;
+  // Curator layer — ours, not OpenRouter's. See schema.prisma.
+  curatorSummary: string | null;
+  curatorNote: string | null;
+  audioInVideo: AudioVerdict;
+  audioStandalone: AudioVerdict;
+  audioProbedAt: string | null;
+  audioProbeDetail: string | null;
 };
+
+/** null = never probed, which is distinct from "no audio". */
+export type AudioVerdict = "hears" | "deaf" | "unclear" | null;
+
+const AUDIO_VERDICTS = new Set(["hears", "deaf", "unclear"]);
+
+function asVerdict(v: string | null): AudioVerdict {
+  return v && AUDIO_VERDICTS.has(v) ? (v as AudioVerdict) : null;
+}
 
 type RawModelRow = {
   id: string;
@@ -52,6 +68,12 @@ type RawModelRow = {
   isManual: boolean;
   notes: string | null;
   fetchedAt: Date;
+  curatorSummary: string | null;
+  curatorNote: string | null;
+  audioInVideo: string | null;
+  audioStandalone: string | null;
+  audioProbedAt: Date | null;
+  audioProbeDetail: string | null;
 };
 
 function safeParse<T>(s: string | null, fallback: T): T {
@@ -88,6 +110,79 @@ export function serializeModel(m: RawModelRow): SerializedModel {
     isManual: m.isManual,
     notes: m.notes,
     fetchedAt: m.fetchedAt.toISOString(),
+    curatorSummary: m.curatorSummary,
+    curatorNote: m.curatorNote,
+    audioInVideo: asVerdict(m.audioInVideo),
+    audioStandalone: asVerdict(m.audioStandalone),
+    audioProbedAt: m.audioProbedAt ? m.audioProbedAt.toISOString() : null,
+    audioProbeDetail: m.audioProbeDetail,
+  };
+}
+
+// ─── Audio-in-video, as the UI should state it ──────────────────────────────
+//
+// Deliberately conservative: catalog modalities are a PRIOR, never a verdict.
+// `input_modalities` says which content parts an endpoint accepts, not what
+// survives inside a clip, so nothing here claims a model hears or is deaf
+// without a probe behind it. An untested model reads "not tested" — dull, but
+// on a livestream an unlabelled model is far safer than a confident wrong one.
+export type AudioClaim = {
+  state: "hears" | "deaf" | "unclear" | "untested" | "no-audio-input";
+  label: string;
+  /** True when the model may narrate a soundtrack it never received. */
+  hallucinationRisk: boolean;
+  detail: string;
+};
+
+export function audioClaim(m: {
+  audioInVideo: AudioVerdict;
+  audioStandalone: AudioVerdict;
+  inputModalities: string[];
+}): AudioClaim {
+  const acceptsAudio = m.inputModalities.includes("audio");
+
+  if (m.audioInVideo === "hears") {
+    return {
+      state: "hears",
+      label: "Hears clip audio",
+      hallucinationRisk: false,
+      detail: "Probed: repeated a codeword that was only ever spoken on the audio track.",
+    };
+  }
+  if (m.audioInVideo === "deaf") {
+    return {
+      state: "deaf",
+      label: "Cannot hear clip audio",
+      hallucinationRisk: true,
+      detail: acceptsAudio
+        ? "Probed: missed a spoken codeword inside the clip although it accepts standalone audio — its video path drops the track. Any comment it makes on sound is invented."
+        : "Probed: missed a spoken codeword inside the clip. Any comment it makes on sound is invented.",
+    };
+  }
+  if (m.audioInVideo === "unclear") {
+    return {
+      state: "unclear",
+      label: "Clip audio unreliable",
+      hallucinationRisk: true,
+      detail: "Probed: partially recovered the spoken codeword. Treat sound commentary as unverified.",
+    };
+  }
+  // Unprobed. State the prior without dressing it as a finding.
+  if (!acceptsAudio) {
+    return {
+      state: "no-audio-input",
+      label: "No audio input listed",
+      hallucinationRisk: true,
+      detail:
+        "Not probed. OpenRouter lists no audio input for this model, so it most likely cannot hear a clip — but that field describes accepted content parts, not clip handling. Run `pnpm probe-audio` to settle it.",
+    };
+  }
+  return {
+    state: "untested",
+    label: "Clip audio not tested",
+    hallucinationRisk: true,
+    detail:
+      "Not probed. OpenRouter lists audio input, but that does not mean audio survives inside a video clip. Run `pnpm probe-audio` to settle it.",
   };
 }
 

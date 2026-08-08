@@ -104,3 +104,52 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json(serializeModel(created), { status: 201 });
 }
+
+// PATCH /api/admin/models — edit the curator layer on an existing model.
+// Body: { id, curatorSummary?, curatorNote? }
+//
+// Scope is deliberately narrow. This endpoint can only write fields that are
+// ours: it must never touch name/description/pricing/modalities, because those
+// are OpenRouter's and db:sync-models would overwrite an edit on the next run,
+// silently losing it. Amend alongside, never in place.
+//
+// Audio verdicts are not editable here either — they are evidence from
+// `pnpm probe-audio`, and a hand-typed verdict with no probe behind it is
+// exactly the unverified claim the whole feature exists to prevent. Write an
+// observation in curatorNote instead.
+export async function PATCH(req: NextRequest) {
+  if (!isAdminMode()) {
+    return NextResponse.json({ error: "Not available" }, { status: 404 });
+  }
+
+  const body = await readJson(req);
+  if (!body) return badRequest("Request body must be a JSON object");
+
+  const { id } = body as { id?: string };
+  if (!id) return badRequest("id is required");
+
+  const exists = await prisma.openRouterModel.findUnique({ where: { id }, select: { id: true } });
+  if (!exists) return NextResponse.json({ error: `Unknown model ${id}` }, { status: 404 });
+
+  // Empty string clears the field; an absent key leaves it untouched.
+  const asText = (v: unknown): string | null | undefined => {
+    if (v === undefined) return undefined;
+    if (v === null) return null;
+    if (typeof v !== "string") return undefined;
+    const t = v.trim();
+    return t.length === 0 ? null : t;
+  };
+
+  const data: { curatorSummary?: string | null; curatorNote?: string | null } = {};
+  const summary = asText(body.curatorSummary);
+  const note = asText(body.curatorNote);
+  if (summary !== undefined) data.curatorSummary = summary;
+  if (note !== undefined) data.curatorNote = note;
+
+  if (Object.keys(data).length === 0) {
+    return badRequest("Nothing to update — send curatorSummary and/or curatorNote");
+  }
+
+  const updated = await prisma.openRouterModel.update({ where: { id }, data });
+  return NextResponse.json(serializeModel(updated));
+}

@@ -1,9 +1,16 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ChevronLeft, ExternalLink } from "lucide-react";
+import { ChevronLeft, ExternalLink, Volume2, VolumeX } from "lucide-react";
 import { prisma } from "@/lib/db";
-import { serializeModel, formatPricePerMillion } from "@/lib/models";
+import {
+  serializeModel,
+  formatPricePerMillion,
+  audioClaim,
+  type SerializedModel,
+} from "@/lib/models";
 import { Markdown } from "@/components/Markdown";
+import { AdminOnly } from "@/components/AdminOnly";
+import { CuratorNotesEditor } from "./CuratorNotesEditor";
 
 export const dynamic = "force-dynamic";
 
@@ -58,10 +65,46 @@ export default async function ModelDetailPage({
         )}
       </div>
 
+      {/* Audio-in-video capability, for models that take video at all. The one
+          fact that decides whether a model's commentary on a clip's soundtrack
+          is reporting or invention — see audioClaim() in lib/models.ts. */}
+      {m.inputModalities.includes("video") && <AudioCapabilityCard model={m} />}
+
+      {/* Ours before OpenRouter's: their blurb is truncated mid-sentence for
+          most of the catalog, so this is usually the substantive part. */}
+      {(m.curatorSummary || m.curatorNote) && (
+        <section className="mb-8">
+          <h2 className="text-lg font-semibold mb-2">Our notes</h2>
+          <div className="rounded-lg border border-amber-500/25 bg-amber-500/5 p-4">
+            {m.curatorSummary && (
+              <p className="text-base font-medium leading-relaxed text-zinc-100">
+                {m.curatorSummary}
+              </p>
+            )}
+            {m.curatorNote && (
+              <div className="mt-2 text-sm text-zinc-300">
+                <Markdown>{m.curatorNote}</Markdown>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      <AdminOnly>
+        <CuratorNotesEditor
+          modelId={m.id}
+          initialSummary={m.curatorSummary}
+          initialNote={m.curatorNote}
+        />
+      </AdminOnly>
+
       {/* Description */}
       {m.description && (
         <section className="mb-8">
-          <h2 className="text-lg font-semibold mb-2">Description</h2>
+          <h2 className="text-lg font-semibold mb-2">
+            Description
+            <span className="ml-2 text-xs font-normal text-zinc-500">from OpenRouter</span>
+          </h2>
           <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-4 text-sm text-zinc-300">
             <Markdown>{m.description}</Markdown>
           </div>
@@ -149,6 +192,65 @@ export default async function ModelDetailPage({
         )}
       </section>
     </div>
+  );
+}
+
+// Verdict + the evidence behind it. The receipts matter: on stream the useful
+// move is not "trust me", it's "here is the clip, here is what it said".
+function AudioCapabilityCard({ model }: { model: SerializedModel }) {
+  const claim = audioClaim(model);
+  const tone =
+    claim.state === "hears"
+      ? "border-emerald-500/30 bg-emerald-500/5"
+      : claim.state === "deaf"
+        ? "border-red-500/30 bg-red-500/5"
+        : "border-zinc-700 bg-zinc-900/40";
+  const Icon = claim.state === "hears" ? Volume2 : VolumeX;
+  const iconTone =
+    claim.state === "hears"
+      ? "text-emerald-400"
+      : claim.state === "deaf"
+        ? "text-red-400"
+        : "text-zinc-500";
+
+  let said: string | null = null;
+  if (model.audioProbeDetail) {
+    try {
+      const d = JSON.parse(model.audioProbeDetail) as {
+        embedded?: { said?: string };
+      };
+      said = d.embedded?.said?.trim() || null;
+    } catch {
+      said = null;
+    }
+  }
+
+  return (
+    <section className="mb-8">
+      <h2 className="text-lg font-semibold mb-2">Audio inside a video clip</h2>
+      <div className={`rounded-lg border p-4 ${tone}`}>
+        <div className="flex items-center gap-2">
+          <Icon className={`h-5 w-5 shrink-0 ${iconTone}`} />
+          <span className="text-base font-semibold text-zinc-100">{claim.label}</span>
+          {model.audioProbedAt && (
+            <span className="text-xs text-zinc-500">
+              probed {model.audioProbedAt.slice(0, 10)}
+            </span>
+          )}
+        </div>
+        <p className="mt-2 text-sm leading-relaxed text-zinc-400">{claim.detail}</p>
+        {said && (
+          <div className="mt-3">
+            <div className="text-[10px] uppercase tracking-wide text-zinc-500">
+              What it answered
+            </div>
+            <pre className="mt-1 whitespace-pre-wrap rounded-md border border-zinc-800 bg-zinc-950/60 p-2 font-mono text-xs text-zinc-300">
+              {said}
+            </pre>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
