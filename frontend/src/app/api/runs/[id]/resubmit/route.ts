@@ -10,6 +10,7 @@ import {
 import { storeGeneratedImage } from "@/lib/s3";
 import { isScriptModel, runScriptModel } from "@/lib/scriptModels";
 import { devLog } from "@/lib/devLog";
+import { persistHtmlArtifacts } from "@/lib/htmlArtifact";
 import { adminGate } from "@/lib/adminGuard";
 
 type Params = { params: Promise<{ id: string }> };
@@ -212,6 +213,18 @@ export async function POST(req: NextRequest, { params }: Params) {
           });
         }
       }
+
+      // Page extraction, as on every other turn path (lib/runExecution.ts). A
+      // sampler run over a code challenge is N attempts at the same page — the
+      // gallery of them is the result.
+      await persistHtmlArtifacts({
+        runId: id,
+        turnId: turn.id,
+        turnNumber: turn.turnNumber,
+        model: run.model,
+        response: result.response,
+        logTag: "runs.resubmit",
+      });
 
       created.push({ id: turn.id, turnNumber: turn.turnNumber });
       inputTokens += result.inputTokens;

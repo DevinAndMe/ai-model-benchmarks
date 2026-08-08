@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { isAdminMode } from "@/lib/adminMode";
 import { ArenaView, type RestoredSession, type RunResult } from "./ArenaView";
+import { mediaFromTurnArtifacts } from "./arenaShared";
 
 export const dynamic = "force-dynamic";
 
@@ -88,25 +89,23 @@ export default async function ArenaPage({
           const turn = r.turns[0];
           // Model-generated media is linked to the turn; the shared input frame
           // is run-level (no turnId). That distinction is the only thing telling
-          // the two apart on a restored session.
-          const outputMedia = r.artifacts.filter((a) => a.turnId && a.url);
-          const outImages = outputMedia
-            .filter((a) => a.type === "image")
-            .map((a) => a.url as string);
-          const outAudio = outputMedia
-            .filter((a) => a.type === "audio")
-            .map((a) => a.url as string);
+          // the two apart on a restored session — hence the filter, after which
+          // this is the same helper the live path uses. It used to be a
+          // hand-rolled copy, which is how `pages` would have gone missing here
+          // the moment it was added to `runOne`.
+          const media = mediaFromTurnArtifacts(r.artifacts.filter((a) => a.turnId));
           const storedText = turn?.response ?? "";
           const result: RunResult =
             r.status === "completed"
               ? {
                   status: "done",
-                  images: outImages,
-                  audio: outAudio,
+                  images: media.images,
+                  audio: media.audio,
+                  pages: media.pages,
                   // Don't claim text is missing on an image/TTS run that
                   // answered with media.
                   text:
-                    storedText || outImages.length || outAudio.length
+                    storedText || media.images.length || media.audio.length || media.pages.length
                       ? storedText
                       : "(no text stored)",
                   durationMs: r.durationMs,

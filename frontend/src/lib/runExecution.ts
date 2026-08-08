@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { storeGeneratedImage } from "@/lib/s3";
 import { devLog } from "@/lib/devLog";
+import { persistHtmlArtifacts } from "@/lib/htmlArtifact";
 import { inlineAudioFromUrls } from "@/lib/mediaInput";
 import type { RunModelResult, RunModelErrorMeta } from "@/lib/openrouter";
 
@@ -168,6 +169,18 @@ export async function persistFirstTurn(opts: {
       });
     }
   }
+
+  // A complete HTML document in the answer becomes a renderable artifact, so a
+  // code challenge's output can be *seen* rather than read as source. No-op for
+  // answers that aren't pages — see lib/htmlArtifact.ts.
+  await persistHtmlArtifacts({
+    runId,
+    turnId: turn.id,
+    turnNumber: turn.turnNumber,
+    model,
+    response: result.response,
+    logTag,
+  });
 
   // Update the run with aggregated metrics.
   const completedAt = new Date();

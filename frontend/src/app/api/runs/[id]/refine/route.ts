@@ -8,6 +8,7 @@ import {
 } from "@/lib/openrouter";
 import { storeGeneratedImage } from "@/lib/s3";
 import { devLog } from "@/lib/devLog";
+import { persistHtmlArtifacts } from "@/lib/htmlArtifact";
 import { adminGate } from "@/lib/adminGuard";
 import { readJson, badRequest } from "@/lib/apiErrors";
 
@@ -175,6 +176,18 @@ export async function POST(req: NextRequest, { params }: Params) {
         });
       }
     }
+
+    // Same page extraction as the first turn (lib/runExecution.ts). Matters most
+    // here: a chat-mode code challenge returns a fresh full file every turn, and
+    // the point of the exercise is comparing turn 3's page against turn 1's.
+    await persistHtmlArtifacts({
+      runId: id,
+      turnId: turn.id,
+      turnNumber: turn.turnNumber,
+      model: run.model,
+      response: result.response,
+      logTag: "runs.refine",
+    });
 
     await prisma.run.update({
       where: { id },

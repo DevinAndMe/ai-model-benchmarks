@@ -1191,6 +1191,71 @@ It renders for *no* other state, which is the likely source of the doubt: a
 `running`, `error` or restore-of-a-failed-run column shows no bar at all,
 because `PATCH /api/runs/<id>` refuses to score a failed run (§2).
 
+## 8p. Recent changes (2026-08-08) — the arena renders returned pages
+
+A `code` challenge asks for a complete single-file page. Until now the answer
+arrived as **prose**: the column showed the markdown, so seeing the thing run
+meant copy-pasting the source into a file. `ArtifactViewer` had rendered `html`
+artifacts in a sandboxed iframe since the manual-result flow was built — nothing
+ever *created* one from an automatic run. A fan-out on a code challenge is now a
+wall of live pages, the same way an image challenge is a wall of images.
+
+### The extractor — `src/lib/htmlArtifact.ts`
+
+`extractHtmlDocuments(response)` pulls every complete HTML document out of a
+turn's answer; `persistHtmlArtifacts()` stores each as an `html` Artifact on the
+run **and** the turn (inline `content`, `mimeType: "text/html"`, `metadata.role
+= "output"`). No S3 — unlike images, the page *is* text and lives in the row.
+
+Three decisions worth keeping:
+
+- **A block must look like a document** (`<!doctype html>` or `<html`) to
+  qualify. This is the whole false-positive defence, and it is not theoretical:
+  `three-bugs-and-a-lie` asks models to quote the broken lines they are patching,
+  and they fence those as ```` ```html ````. Without the test every quoted
+  `<circle …>` would have become its own empty iframe. Unfenced answers are
+  accepted only when the response *starts* with the marker, so prose that
+  mentions `<html>` can't trigger it.
+- **An unterminated fence is kept**, deliberately against CommonMark. A model
+  that hits its token ceiling mid-file produces exactly that, and half a rendered
+  layout is a better diagnosis on screen than a column claiming nothing came
+  back.
+- **Not gated on `challenge.type === "code"`.** The document test is what
+  decides; a creative-writing answer has no doctype, and if one does, rendering
+  it is the right outcome. Gating would couple persistence to the taxonomy for
+  nothing.
+
+Wired into all three turn-creating paths: `persistFirstTurn` in
+`lib/runExecution.ts` (so `POST /api/runs` *and* `/api/runs/stream` get it for
+free), plus `refine` and `resubmit`. Refine matters most — a chat-mode code
+challenge returns a fresh full file every turn, and comparing turn 3's page
+against turn 1's is the entire point of `dont-break-it`.
+
+### The arena side
+
+`mediaFromTurnArtifacts()` gained a third bucket, `pages: string[]`. Note the
+`if (!a.url) continue;` guard that used to sit at the top of its loop is now
+per-branch: page artifacts carry `content` and no `url`, so hoisting the guard
+back would silently drop every one of them.
+
+`RunResult.pages` follows `images`/`audio` (one declaration, in `arenaShared` —
+§8e). `ResultColumn` renders each page as a live `h-64` iframe above the write-up;
+`LargeResultModal` renders it at `70vh`. Both use `sandbox="allow-scripts"`
+**without** `allow-same-origin`, for the reason spelled out in `ArtifactViewer`:
+the two together are spec-defined as effectively unsandboxed, and this is the
+admin origin with the spending endpoints on it. It is also why the challenge
+prompts ban `localStorage` — in a null origin, touching it throws.
+
+Session restore in `page.tsx` now calls `mediaFromTurnArtifacts` instead of the
+hand-rolled artifact filtering it carried before. That copy was the §8e drift
+trap forming again: it would have kept working, silently, while showing no pages
+on any restored session.
+
+**Fixed in passing:** the large modal gated its media block on
+`{(result.images?.length || result.audio?.length) && …}`. Once a run completes
+those are always arrays, so a text-only answer evaluated `0 && …` and React
+rendered a literal **"0"** above the text. Now wrapped in `Boolean()`.
+
 - Per-column "regenerate this one" (single-model re-run) alongside "Retry failed".
 - Keyboard nav between result columns / models in the large view.
 - Show the input frame's original vs. downscaled dimensions somewhere (recording

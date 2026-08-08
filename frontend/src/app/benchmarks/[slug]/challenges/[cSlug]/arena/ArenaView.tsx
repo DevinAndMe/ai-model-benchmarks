@@ -870,10 +870,13 @@ export function ArenaView({
         status: "done",
         images: media.images,
         audio: media.audio,
+        pages: media.pages,
         // Only call out missing text when there's no media either — otherwise a
         // pure-image model would be labelled as having returned nothing.
         text:
-          text || media.images.length || media.audio.length ? text : "(no text returned)",
+          text || media.images.length || media.audio.length || media.pages.length
+            ? text
+            : "(no text returned)",
         durationMs: data.durationMs,
         costUsd: data.totalCostUsd,
         provider: data.providerName,
@@ -2375,6 +2378,24 @@ function ResultColumn({
             {result.audio?.map((url, i) => (
               <audio key={url} src={url} controls className="w-full" aria-label={`${model} — audio ${i + 1}`} />
             ))}
+            {/* A returned page renders live, above its own write-up — on a code
+                challenge the file IS the answer, the same way an image is on an
+                image challenge. Sandboxed without allow-same-origin (see
+                ArtifactViewer): model HTML must not reach the admin origin. */}
+            {result.pages?.map((html, i) => (
+              <div
+                key={i}
+                className="overflow-hidden rounded border border-zinc-800 bg-white"
+              >
+                <iframe
+                  srcDoc={html}
+                  sandbox="allow-scripts"
+                  loading="lazy"
+                  className="h-64 w-full border-0"
+                  title={`${model} — page ${i + 1}`}
+                />
+              </div>
+            ))}
             {result.text && (
               <button
                 onClick={onExpand}
@@ -2696,8 +2717,14 @@ function LargeResultModal({
             </div>
           )}
           {/* Generated media, big. On an image challenge this is the whole
-              answer, so it leads — text (if any) reads underneath it. */}
-          {(result.images?.length || result.audio?.length) && (
+              answer, so it leads — text (if any) reads underneath it. The same
+              goes for a returned page on a code challenge.
+
+              Boolean(): these are lengths, and `0 && <jsx/>` renders a literal
+              "0" on screen. `images` is always an array once a run completes,
+              so without the coercion every text-only answer opened with a
+              stray zero above it. */}
+          {Boolean(result.images?.length || result.audio?.length || result.pages?.length) && (
             <div className="min-w-0 space-y-4 px-6 pt-6">
               {result.images?.map((url, i) => (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -2710,6 +2737,16 @@ function LargeResultModal({
               ))}
               {result.audio?.map((url, i) => (
                 <audio key={url} src={url} controls className="w-full" aria-label={`Generated audio ${i + 1}`} />
+              ))}
+              {result.pages?.map((html, i) => (
+                <div key={i} className="overflow-hidden rounded-lg border border-zinc-800 bg-white">
+                  <iframe
+                    srcDoc={html}
+                    sandbox="allow-scripts"
+                    className="h-[70vh] w-full border-0"
+                    title={`Generated page ${i + 1}`}
+                  />
+                </div>
               ))}
             </div>
           )}

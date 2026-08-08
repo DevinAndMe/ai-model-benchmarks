@@ -130,7 +130,10 @@ OpenRouterModel  (standalone cached catalog; Run.model is a free string, NOT a F
   `image | video | audio | html | iframe | code | text | youtube | other`.
   Input frames are stamped `metadata: {"role":"input"}`. HTML/iframe artifacts
   render in a sandboxed iframe **without** `allow-same-origin` (deliberate —
-  model-generated HTML must not reach the parent origin).
+  model-generated HTML must not reach the parent origin). A complete HTML
+  document in a model's answer becomes an `html` artifact automatically
+  (`metadata: {"role":"output"}`, inline `content`, no S3) — see
+  `src/lib/htmlArtifact.ts` in §9.
 - **HeadToHeadVote** — one pairwise judgment: `challengeId`, `runAId`, `runBId`,
   `winner` (`"A" | "B" | "tie"`). Cast on the head-to-head page (§5), where two
   completed runs of one challenge are shown blind side by side. **Elo standings
@@ -297,7 +300,22 @@ OpenRouter's API**, so it is fetched back off S3 and base64-encoded here
 Both run routes share their persistence through **`src/lib/runExecution.ts`**
 (`persistFirstTurn`, `markRunFailed`, `RUN_INCLUDE`) so the blocking and SSE
 paths can't drift — and for the same reason, their input media handling
-(`readInputMedia`, `persistInputMedia`, `resolveInputMedia`). Supporting modules: `apiErrors.ts` (`readJson`,
+(`readInputMedia`, `persistInputMedia`, `resolveInputMedia`).
+
+**`src/lib/htmlArtifact.ts`** — a model answering a code challenge returns a
+whole single-file page; this turns it into something you can *look at*.
+`extractHtmlDocuments()` finds every complete HTML document in a turn's answer
+(fenced ```` ```html ```` blocks, or an unfenced answer that starts with a
+doctype) and `persistHtmlArtifacts()` stores each as an `html` Artifact, which
+`ArtifactViewer` and the Arena then render live in a sandboxed iframe. Called
+from `persistFirstTurn` (so both run routes get it) and from `refine` /
+`resubmit`. A block must *look like a document* to qualify — that test is what
+stops a quoted patch snippet becoming an empty iframe — and an unterminated
+fence is kept on purpose, because a page truncated at `max_tokens` still renders
+and still shows you what happened. Never throws: a page that fails to store must
+not fail a run the model already answered.
+
+Supporting modules: `apiErrors.ts` (`readJson`,
 `badRequest`, `isRecordNotFound` — Prisma P2025 would otherwise surface as a raw
 500), `devLog.ts` (dev-only coloured console tracing), `youtube.ts` (URL + `t=`
 timestamp parsing for YouTube artifacts).
@@ -379,10 +397,11 @@ with `core.autocrlf` on, so the same prompt is LF in git and CRLF in the working
 tree; comparing raw bytes against the LF text in the database would make
 `--update` bump every version on a fresh checkout for nothing.
 
-Three defs files exist, all in `vision-perception`:
+Four defs files exist — one in `coding`, the other three in `vision-perception`:
 
 | File | What |
 |---|---|
+| `code-probes.json` | nine `code` challenges in `coding`, authored 2026-08-08, all `visibility: private`. Each pairs a build/repair task with a **mechanical check** — byte count, a grep ban list, reload-and-compare determinism, a fixed set of planted bugs, predicted-vs-measured fps — so a fan-out can be triaged fast on camera before any subjective judgement. Two (`three-bugs-and-a-lie`, `dont-break-it`) embed a working app in the prompt; their ground truth lives in the entry's `details` |
 | `clip-probes.json` | seven `vision-clip` perception probes authored 2026-08-05, all `visibility: private` — drafts for a recording, flip them on `/publish` |
 | `clip-audits.json` | `stream-audit-consultant` + `ad-teardown` (`vision-clip`), backfilled from the DB at v1.2/v1.3 so the whole clip suite is versioned in git |
 | `still-probes.json` | `read-the-room` — the first `vision-image` challenge: one still, described and judged by a picture editor with opinions. The cheap baseline the clip challenges are measured against |

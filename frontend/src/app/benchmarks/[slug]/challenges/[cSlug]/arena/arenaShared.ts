@@ -205,6 +205,12 @@ export type RunResult = {
   /** Output media (image-gen / TTS challenges): artifact URLs from the turn. */
   images?: string[];
   audio?: string[];
+  /**
+   * Complete HTML documents the model returned (code challenges), as inline
+   * source — rendered live in a sandboxed frame rather than linked. Extracted
+   * server-side by lib/htmlArtifact.ts; see mediaFromTurnArtifacts.
+   */
+  pages?: string[];
   error?: string;
   errorDetail?: string;
   durationMs?: number | null;
@@ -492,20 +498,26 @@ export function applyPickerFilter<T extends { id: string; openrouterCreatedAt: s
   return [...fresh, ...stale];
 }
 
-// Extract output media URLs from a run payload's first-turn artifacts (the
-// shape POST /api/runs and /api/runs/stream return). Input-frame artifacts are
+// Extract output media from a run payload's first-turn artifacts (the shape
+// POST /api/runs and /api/runs/stream return). Input-frame artifacts are
 // run-level (no turnId), so everything here is model output.
+//
+// `pages` are `html` artifacts extracted from the answer by lib/htmlArtifact.ts
+// — a code challenge's actual deliverable. They carry inline `content` rather
+// than a `url`, which is why the url guard is per-branch and not at the top of
+// the loop: hoisting it would silently drop every page.
 export function mediaFromTurnArtifacts(
-  artifacts: Array<{ type: string; url: string | null }> | undefined
-): { images: string[]; audio: string[] } {
+  artifacts: Array<{ type: string; url: string | null; content?: string | null }> | undefined
+): { images: string[]; audio: string[]; pages: string[] } {
   const images: string[] = [];
   const audio: string[] = [];
+  const pages: string[] = [];
   for (const a of artifacts ?? []) {
-    if (!a.url) continue;
-    if (a.type === "image") images.push(a.url);
-    else if (a.type === "audio") audio.push(a.url);
+    if (a.type === "image" && a.url) images.push(a.url);
+    else if (a.type === "audio" && a.url) audio.push(a.url);
+    else if ((a.type === "html" || a.type === "iframe") && a.content) pages.push(a.content);
   }
-  return { images, audio };
+  return { images, audio, pages };
 }
 
 // ─── Split verdicts ─────────────────────────────────────────────────────────
