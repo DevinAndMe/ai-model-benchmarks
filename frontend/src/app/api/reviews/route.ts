@@ -118,6 +118,29 @@ export async function POST(req: NextRequest) {
     ? `They were also shown a ${inputArtifact.type} as input, which you have not been given.`
     : undefined;
 
+  // Can this judge actually see pictures? On an image-generation challenge the
+  // outputs *are* the answer, and a text-only judge reviewing them is worthless.
+  // Read it off the cached catalog rather than assuming: an unknown model (a
+  // manual row, a script/… provider) is treated as text-only, which is the safe
+  // direction to be wrong in — the prompt then says so and the judge is told not
+  // to comment on what it cannot see.
+  const judgeRow = await prisma.openRouterModel.findUnique({
+    where: { id: judge },
+    select: { inputModalities: true },
+  });
+  let judgeSeesImages = false;
+  try {
+    judgeSeesImages = (
+      JSON.parse(judgeRow?.inputModalities ?? "[]") as string[]
+    ).includes("image");
+  } catch {
+    judgeSeesImages = false;
+  }
+
+  const outputImages = judgeSeesImages
+    ? blinded.flatMap((b) => b.images ?? []).map((url) => ({ source: url, mimeType: null }))
+    : [];
+
   const review = await prisma.sessionReview.create({
     data: {
       arenaSessionId,
@@ -135,7 +158,8 @@ export async function POST(req: NextRequest) {
       openingPrompt,
       inputNote,
     },
-    blinded
+    blinded,
+    outputImages.length > 0
   );
 
   devLog.info("reviews", `judging ${entrants.length} entrants with ${judge}`, {
@@ -150,6 +174,10 @@ export async function POST(req: NextRequest) {
       prompt: userMessage,
       maxTokens: JUDGE_MAX_TOKENS,
       temperature: JUDGE_TEMPERATURE,
+      // Only ever non-empty when the catalog says this judge takes images. The
+      // clip/frame *input* is never forwarded — the judge reads the prompt and
+      // the answers, so it needs no video support of its own.
+      ...(outputImages.length ? { inputImages: outputImages } : {}),
     });
 
     const parsed = validateReviewPayload(extractJsonObject(result.response));

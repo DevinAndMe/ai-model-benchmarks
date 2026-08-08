@@ -25,7 +25,7 @@ import { devLog } from "@/lib/devLog";
  * recorded on every SessionReview row, and a silently-changing default would
  * make that record meaningless across a series.
  */
-export const FALLBACK_JUDGE_MODEL = "anthropic/claude-opus-4.8";
+export const FALLBACK_JUDGE_MODEL = "anthropic/claude-opus-5";
 
 export function resolveJudgeModel(
   challengeReviewModel: string | null | undefined,
@@ -171,7 +171,7 @@ Reply with a single JSON object and nothing else. No prose around it, no code fe
 Rules for each part:
 
 - \`lookAtThis\`: two or three entries. The surprising, the revealing, the funny. Funny means a real thing an entrant actually wrote that is absurd in context — never a joke of your own.
-- \`faceplants\`: only genuine failures — ignored the task, broke a stated rule, contradicted itself, stopped halfway. Being merely worse than the others is not a faceplant. **Empty array is expected and good** on a clean round.
+- \`faceplants\`: only genuine failures — ignored the task, broke a stated rule, contradicted itself, stopped halfway. Being merely worse than the others is not a faceplant. **Empty array is expected and good** on a clean round. At most three entries, and never more than half the entrants: if most of them made the *same* mistake, that is one fact about the round, not a faceplant each — say it once in \`howItWent\` and name whoever avoided it, which is far more useful than six identical entries. Keep a faceplant for an entrant that failed in a way the others did not.
 - \`ranking\`: every entrant, best first. If two are genuinely level, put them in either order and say so in the note.
 - \`slides\`: six to nine, ordered as the host should page through them. Every slide needs an \`aside\`: one short line, in character, that a small robot sidekick says out loud when the slide appears. Dry, fond, occasionally rude about the answers — never about people.
 
@@ -197,9 +197,18 @@ export type ReviewRequestContext = {
   inputNote?: string;
 };
 
+/**
+ * Assemble the judge's user message.
+ *
+ * `judgeSeesImages` must reflect what the caller actually attaches to the
+ * request. Telling a model that images are attached when they are not is how
+ * you get confident commentary on pictures nobody sent it — the exact
+ * fabrication this feature is built to catch, caused by us.
+ */
 export function buildJudgeUserMessage(
   ctx: ReviewRequestContext,
-  blinded: BlindEntrant[]
+  blinded: BlindEntrant[],
+  judgeSeesImages: boolean
 ): string {
   const parts: string[] = [];
 
@@ -222,7 +231,11 @@ export function buildJudgeUserMessage(
       );
     }
     if (entrant.images?.length) {
-      parts.push(`[Produced ${entrant.images.length} image(s), attached.]`);
+      parts.push(
+        judgeSeesImages
+          ? `[Produced ${entrant.images.length} image(s). They are attached to this message, in order, after all the text.]`
+          : `[Produced ${entrant.images.length} image(s), which you have NOT been given and cannot see. Do not describe or judge them.]`
+      );
     }
     parts.push("");
     parts.push(entrant.response.trim() || "(no text returned)");
