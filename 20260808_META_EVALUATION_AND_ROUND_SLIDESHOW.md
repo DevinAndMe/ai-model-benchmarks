@@ -1,0 +1,506 @@
+# The Round Review — meta-evaluation + a slideshow the sidekick "made"
+
+**Date:** 2026-08-08
+**Status:** planned. Nothing built yet.
+**Companion docs:** `ABOUT_SCORING_AND_COMPARING_MODELS.md` (why the judge must
+stay out of `finalScore`), `frontend/src/app/.../arena/ARENA_FEATURE_DOCUMENTATION.md`
+(the fan-out this hangs off), `[local path]` (house style for
+the phase-4 animated recap).
+
+---
+
+## 1. Why this exists
+
+The stream problem, stated plainly: a fan-out returns five to nine long text
+answers at once, and reading them on camera is slow, flat television. The public
+dashboard already carries the full prompts and responses, so reading verbatim is
+also redundant — the receipts are a link away.
+
+What's missing is a **fast orientation pass**: something that tells you, thirty
+seconds after the last column lands, where the interesting bits are — so the rest
+of the segment is reactions and jokes rather than establishing basic quality.
+
+This feature adds a **Round Review**: one call to a strong model that reads the
+prompt and every response, and returns (a) a short spoken-shaped commentary for a
+sidekick character to deliver, and (b) a **slideshow** in a playful theme that
+can be paged through at your own pace on stream.
+
+### The workflow it is designed around
+
+1. Fan-out runs. Columns fill in.
+2. You kick off the Round Review (or it auto-fires, if armed for this challenge).
+3. **While it works**, you open the first model's response and go through it with
+   viewers properly. This is deliberate: it gives the audience the context they
+   need to understand everything that follows, and it covers the review latency.
+4. The review lands. You pull up the slideshow and page through it — speed,
+   spend, choice quotes, who fell over.
+5. The remaining responses now go *fast*, because quality is already established.
+   You're not laboriously proving a response was good or bad; you're jumping to
+   the funniest and most surprising parts.
+6. The sidekick robot — the character who "made" the slideshow — is on screen
+   throughout. You prompt it for asides rather than having it read paragraphs.
+
+Everything below serves that six-step loop. Anything that doesn't make that loop
+faster or funnier is out of scope.
+
+---
+
+## 2. The load-bearing decisions
+
+These are the ones that will be tempting to reverse later. Each has a reason.
+
+### 2.1 The judge is a contestant, not an oracle
+
+Its ranking is a **prediction**, and the gap between it and your score is the
+segment. This is not just staging — it's what keeps the feature from quietly
+corrupting the dataset.
+
+`ABOUT_SCORING_AND_COMPARING_MODELS.md` already settled the general question. The
+`retryPenaltyPct` field was removed because an automatic input "double-counts...
+and strips the scorer's nuance", and the doc closes by saying that when a real
+signal needs capturing, the right design is *a separate deliberate metric, not
+something folded into the score*. An LLM judge that suggests ratings is that same
+mistake wearing a new coat.
+
+So: **the review never writes to `Run.finalScore`, `scoreLabel` or `scoreNotes`.**
+Not as a default, not as a "prefill", not behind a confirm dialog. It is show
+material and a separate dataset.
+
+The payoff is that judge-vs-human agreement becomes its own series, collected for
+free because you were scoring anyway. "Which model is the best judge of other
+models" is a benchmark this channel should obviously run, and this generates its
+data as a side effect.
+
+### 2.2 Numbers come from the database. Never from the judge.
+
+The slides show speed, token counts, cost. **The app fills those in.** The judge
+is never asked to transcribe a number, because it will eventually get one wrong,
+and a confidently wrong token count on screen damages the one thing this channel
+sells: that the results aren't faked.
+
+The judge supplies *judgement and words*. The app supplies *facts*. The slide
+schema enforces the split — number fields aren't in the model's output schema at
+all, so there is nothing to hallucinate into.
+
+### 2.3 Quotes are verbatim, and the app checks them
+
+Every highlight the judge raises must carry a verbatim quote plus which model
+said it. On receipt, the app **verifies each quote appears in that model's
+response** (whitespace-normalised substring match) and drops or flags the ones
+that don't.
+
+This is the same discipline every challenge prompt in `challenge-defs/` carries,
+turned on the judge itself. It also makes the judge falsifiable live: you jump to
+the quote and it's either there or it isn't. A pointer you can't find on screen
+is worse than no pointer.
+
+Asking a model for "funny highlights" without this is an invitation to fabricate.
+Bound properly, "funny" means *quote something a model actually wrote that is
+absurd in context* — which is funnier than a judge's own jokes anyway.
+
+### 2.4 The judge emits data, not code
+
+The seductive version of this feature is "the intelligent model writes a Remotion
+composition." **Don't.** Model-generated TSX has to compile, bundle and render
+inside a live segment; when it doesn't, the recovery is a 90-second retry with
+dead air, which is precisely the pacing failure the feature exists to prevent.
+(It is also, exactly, the failure mode `three-bugs-and-a-lie` was written to
+measure.)
+
+Instead: the judge returns **strict JSON against a fixed slide schema**, and a
+hand-built set of Remotion scene components renders it. That means
+
+- it always renders, because the components are yours and they're tested;
+- no bundling per round — one bundle, many prop sets;
+- the whimsical theme is authored once, deliberately, in `theme.ts`;
+- a malformed response is *detectable* and falls back to the text-only view;
+- output tokens stay small, so the call is cheaper and faster.
+
+This also matches how the Remotion workspace is already organised: a project is
+a theme plus a component vocabulary plus a scene table. The judge is just filling
+in the scene table.
+
+### 2.5 Blind by default
+
+Responses go to the judge labelled **A–E**, with the mapping held server-side and
+revealed after. LLM judges show measurable self-preference, and a Claude sidekick
+ranking a lineup containing Claude is a fair thing for a commenter to throw at
+you. Blinding is cheap, makes the ranking defensible, and is already idiomatic
+here — the head-to-head screen is blind for the same reason.
+
+It also buys a beat on camera: the reveal.
+
+### 2.6 The ranking is gated behind your own score
+
+The **pointers** ("where should I look") appear as soon as the review lands —
+that's navigation, and you need it early. The **ranking** stays collapsed until
+every completed run in the session has a `finalScore`.
+
+On camera this is a segment: *"right, I've called it — now let's see what the
+judge thought."* In the data it's what keeps your scores independent enough for
+the agreement series in §2.1 to mean anything.
+
+### 2.7 Auto-run is opt-in, per challenge, and priced up front
+
+A strong model reading nine full answers is a real input — for the coding suite,
+six models × ~8k tokens is ~50k input tokens before the prompt. That's cents, not
+dollars, but it's *per round*, and an always-on auto-fire would spend it on every
+accidental fan-out and every retry.
+
+So: a **checkbox in the Arena, default off**, remembered per challenge, plus a
+manual "Review this round" button that is always available. Before firing, show
+the same worst-case estimate the Run button already shows — it's the one call in
+the Arena that isn't a Run and it should not be the one call whose cost is
+invisible.
+
+---
+
+## 3. Configuration
+
+### 3.1 Which model judges
+
+Separate from the lineup, and resolved in this order:
+
+1. `Challenge.reviewModel` — per-challenge override
+2. `Benchmark.reviewModel` — the sensible default for a whole suite
+3. A hardcoded fallback constant
+
+The benchmark level is the one that will get used most: "Claude Opus for
+`coding`, a Google model for `vision-perception`" is a benchmark-shaped
+statement, and per-challenge exists for the exceptions.
+
+**Modality matters and should be validated.** On an `image` challenge the
+outputs *are* images, and a multimodal judge can actually see them — which is
+the real reason a Google model is the right judge there and a text-only model
+isn't. The picker for this field should filter through the existing
+`arenaCatalogQuery` / `presetBucketFor` machinery and warn when the selected
+judge can't accept what the challenge produces.
+
+Changing `reviewModel` is metadata: **it must not bump the challenge version.**
+It isn't the opening prompt and it doesn't change what was asked.
+
+### 3.2 Arming auto-run
+
+`Challenge.autoReview: Boolean @default(false)`. The Arena checkbox writes it.
+
+Rationale for putting it in the DB rather than in `data/arena-preset.json`: the
+preset file is local UI preference keyed by modality bucket, whereas "this
+challenge is expensive to review / cheap to review" is a property of the
+challenge and should travel with it.
+
+---
+
+## 4. Data model
+
+```prisma
+model SessionReview {
+  id             String   @id @default(cuid())
+  arenaSessionId String            // the fan-out this reviews
+  challengeId    String
+  challenge      Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  judgeModel     String            // resolved at call time, recorded as run
+  status         String            // pending | running | completed | failed
+  errorMessage   String?
+
+  hookLine       String?           // one-sentence chapter title / thumbnail text
+  sections       String?           // JSON: the spoken-shaped commentary
+  slides         String?           // JSON: validated slide data (see §5.2)
+  blindMap       String?           // JSON: { "A": "openai/…", … } — revealed after
+  quoteChecks    String?           // JSON: per-quote verbatim verification result
+
+  inputTokens    Int      @default(0)
+  outputTokens   Int      @default(0)
+  costUsd        Float    @default(0)
+  rawResponse    String?
+
+  createdAt      DateTime @default(now())
+  @@index([arenaSessionId])
+}
+```
+
+Plus three columns:
+
+- `Challenge.reviewModel String?`
+- `Challenge.autoReview Boolean @default(false)`
+- `Benchmark.reviewModel String?`
+
+**Publishing rule — do not skip this.** `DOCUMENTATION.md` §7 warns that a new
+child table under Run/Challenge needs a `filterSnapshot()` rule or private data
+leaks on the next publish. A `SessionReview` quotes and ranks the runs of its
+session, so the rule mirrors `HeadToHeadVote`'s: **publish only when the
+challenge is public and every run carrying that `arenaSessionId` is public.**
+Otherwise a review of five runs leaks the existence and content of the two you
+kept back.
+
+Re-running a review inserts a new row rather than updating; the UI shows the
+latest. Cheap, and you keep the history of what the judge said before you retried
+the failed columns.
+
+**Not a Run.** It was tempting — it's a model call with cost and provenance, and
+`Run` already carries all of that. But it would land in leaderboards and the
+model matrix, where it means nothing. Separate table, own cost tracking.
+
+---
+
+## 5. The judge contract
+
+### 5.1 What the app sends
+
+Built server-side, never client-supplied:
+
+- challenge title, type, and the **exact opening prompt** (from the
+  `ChallengeVersion` the runs used, not the live challenge — the runs may be
+  older than the current prompt)
+- the input media where there is any (frame / clip / still)
+- for each response, blinded as A–E: the response text, capped per model with an
+  explicit `[truncated]` marker so the judge knows it's seeing part
+- for `image` challenges, the **generated images**, when the judge accepts image
+  input
+
+Deliberately *not* sent: durations, token counts, costs. See §2.2 — those go
+straight from the DB onto the slides.
+
+### 5.2 What it returns
+
+Strict JSON, validated before anything renders. Sections are shaped as answers to
+questions you actually ask out loud, which forces brevity and makes the sidekick
+dialogue write itself:
+
+| Field | What | Constraint |
+|---|---|---|
+| `hookLine` | chapter title / thumbnail text | one sentence, ≤ 12 words |
+| `howItWent` | *"So how did that round go?"* | 2 sentences, no preamble |
+| `lookAtThis[]` | *"Anything I should actually look at?"* | 2–3 items, each with `entrant`, `quote` (verbatim), `why` (≤ 25 words) |
+| `faceplants[]` | *"Did anyone completely faceplant?"* | may be **empty** — `"Nobody did"` is a valid and expected answer |
+| `ranking[]` | *"Who won?"* | ordered `entrant` + one-line reason; **gated**, see §2.6 |
+| `slides[]` | the deck | typed union, see below |
+
+Every slide carries an `aside`: one short line the robot says, separate from the
+on-slide text. That's the thing you prompt it for — never a paragraph.
+
+Fixed slide types (the model picks and orders from these; it cannot invent one):
+
+- `title` — hook line + challenge name
+- `speed` — duration bars *(numbers injected by the app)*
+- `spend` — tokens / cost bars *(numbers injected by the app)*
+- `quote` — one verbatim quote, large, attributed
+- `faceplant` — the failure, or omitted entirely if there wasn't one
+- `watchout` — the pointers
+- `podium` — the ranking *(withheld until scored)*
+- `verdict` — the two-sentence close
+
+Because it's a closed union, an unknown `type` is a validation failure with a
+clean fallback, not a broken render.
+
+### 5.3 Prompt constraints
+
+The judge prompt needs the same discipline as the challenge prompts:
+
+- no markdown, no tables, no nested lists — a TTS sidekick may read this
+- sentences short enough to say in one breath
+- hard word caps per field, stated numerically
+- **escape hatches are scored answers**: "nobody faceplanted", "nothing
+  surprising here", "I can't tell from this"
+- an explicit statement of its own blind spot on code challenges — see §7
+
+---
+
+## 6. The slideshow
+
+### 6.1 The decision: two renderers, one contract
+
+The renderer is **not** the load-bearing part of this feature — the JSON schema in
+§5.2 is. The schema is renderer-agnostic, which makes this decision cheap and
+reversible, and means it does not have to be made once for all purposes.
+
+Split it by what each medium is actually good at:
+
+| | Live, on stream | Post, in the edit |
+|---|---|---|
+| **Renderer** | in-app React deck | Remotion |
+| **Why** | zero latency, always works, interactive | real motion, texture, film feel |
+| **Paced by** | you, arrow keys | the timeline |
+
+**Live is an in-app React deck.** The reasoning is latency, and it's decisive:
+you page through slides *at your own pace*, so at the moment you're looking at
+any given slide it is **static**. Frame-accurate animation buys you almost
+nothing there — and it costs a spawn, a bundle, a render, and a whole new class
+of failure that ends in dead air. An in-app deck appears the instant the JSON
+validates, and CSS transitions with staggered reveals are entirely sufficient
+for something you advance by hand.
+
+**Post is Remotion, from the same JSON.** This is where its advantages are real:
+easing curves, grain and scanlines, chromatic type, cuts that read as film.
+There's no latency pressure in an edit, and an animated round-recap is a genuinely
+better artefact than a slideshow of stills. Rendering it *after* the stream, from
+JSON already sitting in the database, costs nothing on air.
+
+So: build the deck, and keep Remotion for phase 4. Your instinct was right —
+the earlier plan had Remotion rendering stills for live use, which is the worst
+of both: video-pipeline cost and complexity, without the animation that justifies
+it.
+
+The cost of two renderers is two implementations of the *look*. That's
+acceptable: they don't need to match pixel-for-pixel any more than a website and
+an ad for the same brand do. The shared asset is the schema.
+
+### 6.2 The live deck
+
+A route under the Arena (or a modal over it), full-bleed, arrow-key paged, sized
+to be legible on a stream overlay at whatever crop you use.
+
+It deliberately **breaks the app's dark zinc palette**, and that's fine — this is
+a diegetic object, the thing the robot "made", not app chrome. Scratch-paper
+ground, a comic hand for display type, hand-drawn rules, a bit of grain. Bundle
+the display font through `next/font` rather than a CDN, and keep the paper
+texture in `public/`.
+
+One slide component per type in §5.2, each taking validated props. Nothing in the
+deck parses model output — validation happens once at the boundary.
+
+### 6.3 What the live deck can do that a video cannot
+
+This is the part that turns the simpler option into the *better* one, and it's
+worth designing for rather than discovering later:
+
+- **The quote slide can be a button.** Jump straight to that model's response,
+  scrolled to the quote. That's the segment: read the quote big, then dive.
+- **The coding suite gets live pages on a slide.** You now render model HTML in
+  sandboxed iframes (`7a90b0b`). A slide showing four models' pages side by side,
+  *actually running* — the slinky dropping, the safe opening — is the single best
+  thing this feature could put on screen, and a rendered video can only ever show
+  a screenshot of it.
+- **Numbers stay live.** Retry a failed column and the speed slide is just correct,
+  with no re-render.
+- **You can edit on air.** Drop a highlight that fell flat, reorder slides.
+  Impossible once a video is rendered.
+
+### 6.4 The Remotion side, when you get to it
+
+Follow the workspace's documented layout: `src/projects/roundreview/` with its
+own `theme.ts`, `components.tsx` and scenes, registered in `src/Root.tsx`, assets
+under `public/roundreview/`.
+
+Its house rules are worth obeying rather than fighting — never bare `spring()`,
+never Inter, always `<Texture />`, cut don't dissolve, animate structure not
+opacity. A playful theme is not an excuse for stock Remotion motion. Fonts go
+through `@remotion/google-fonts` with **pinned weights and subsets**; a bare
+`loadFont()` pulls every weight on every frame. And TypeScript must stay on 5.x
+in that workspace — a bare `npm i -D typescript` pulls 7 and breaks rendering.
+
+Invocation, when built, should copy `src/lib/scriptModels.ts`: spawn with an args
+array and **no `shell: true`** (slide text is model output and will contain
+quotes, newlines and `$`), pass props as a JSON *file path* rather than an
+argument, and read back a `@@RESULT_JSON@@` sentinel. Env: `REMOTION_REPO_DIR`,
+`REMOTION_RENDER_TIMEOUT_MS`, `REMOTION_OUT_DIR`.
+
+Licensing: Remotion is not MIT and needs a company licence above a team-size
+threshold. Solo use is fine — noted so nobody is surprised later.
+
+---
+
+## 7. The blind spot, stated plainly
+
+**A text judge reads source. It cannot see the rendered page.**
+
+For the coding suite this matters a lot. It cannot tell you whether the slinky's
+bottom stayed put, whether the safe opens on 4-8-1, whether the 1998 page holds
+together, or what the fps counter actually reads. Its commentary will be about
+code quality while the real result sits rendering next to it — which is exactly
+the way to look confidently wrong on camera.
+
+Two mitigations:
+
+1. **Now:** the prompt requires it to say so — *"I'm reading source, not
+   output"* — on any challenge whose deliverable is visual.
+2. **Later:** screenshot the rendered pages and send them to a multimodal judge.
+   You now have the pages rendering in sandboxed iframes (as of `7a90b0b`), so
+   this is a headless-browser step away.
+
+   One idea worth testing rather than assuming: a Remotion composition that
+   embeds the model's HTML in an iframe would give a screenshot pipeline out of
+   infrastructure you'd already have. Whether headless Chrome renders a
+   `srcDoc` iframe reliably inside a Remotion still is **unverified** — try it
+   on one file before designing around it.
+
+---
+
+## 8. UI surfaces
+
+**Arena** (primary):
+
+- a "Review this round" button, enabled once every column has settled
+- an "auto-review" checkbox next to it, with the cost estimate beside it
+- a status strip while it runs, so it's visibly working rather than apparently hung
+- the sections rendered through the existing `VerdictPanes` idiom — the judge's
+  fixed `##` headings mean `splitVerdictSections` picks them up with no new UI
+- the slideshow, paged with ← / →, full-bleed, TV-legible
+- the ranking collapsed behind a reveal until every run is scored
+
+**Challenge page**: past reviews for that challenge, so a rewatch or an edit can
+find them.
+
+**Public site**: only for sessions where every run published. Genuinely good
+material for a viewer arriving from the video.
+
+---
+
+## 9. Failure modes and what happens on stream
+
+Every one of these needs an answer that isn't "the screen is broken":
+
+| Failure | Behaviour |
+|---|---|
+| Judge call fails / times out | `status: failed`, error shown in the strip, Retry button. Segment continues. |
+| JSON doesn't validate | Keep the raw text, render the sections, skip the deck. Log the raw response for prompt fixing. |
+| A quote doesn't appear in the named response | Drop that highlight, mark it in `quoteChecks`. **Worth surfacing** — a judge that fabricates quotes is a finding, and a funny one. |
+| Remotion render fails | Fall back to text sections. Never block on the deck. |
+| Session has one completed run | Offer the review but warn — ranking one entrant is noise. |
+| Runs still streaming | Button disabled; auto-review waits for the last column to settle. |
+
+---
+
+## 10. Build order
+
+**Phase 1 — the judge, text only.** Schema (`SessionReview` + three columns +
+`filterSnapshot` rule), the review route, blinding, quote verification, the four
+sections in the Arena through `VerdictPanes`, ranking gated behind scoring,
+auto-review checkbox, cost estimate. *This is independently useful and should be
+run for several rounds before any Remotion work* — the judge prompt will need
+iteration, and iterating it is much cheaper without a render pipeline attached.
+
+**Phase 2 — the live deck.** In-app React slideshow: theme, one component per
+slide type, arrow-key paging, the jump-to-quote button. No new infrastructure, no
+spawn, no render step. If the judge prompt from phase 1 is solid this is mostly
+styling work.
+
+**Phase 3 — sight.** Live pages on a slide for the coding suite (§6.3); send
+output images to multimodal judges on image challenges; screenshot rendered pages
+for a text judge. The image-input part is nearly free and could arguably move
+into phase 1.
+
+**Phase 4 — post-production.** The Remotion `roundreview` project, rendering the
+same JSON into an animated recap for the edited video. Plus the two ideas from
+the earlier conversation that belong here: the hook line as a chapter title, and
+a timestamped session event log as an edit list.
+
+---
+
+## 11. Open questions
+
+1. **Per-model asides.** Should the sidekick get a line per *model*, not just per
+   slide? Better for the back-and-forth, more output tokens, more to go wrong.
+2. **Does the judge see the scores after the fact?** A second, cheaper call that
+   reacts to your ranking — *"you scored B above D, here's why I disagree"* —
+   might be the best television in the whole feature. It is also scope.
+3. **Judge as a benchmarked entrant.** Once agreement data accumulates, the
+   natural move is a `judging` benchmark where the challenge is *"review this
+   round"* and the score is agreement with you. Fits the existing schema almost
+   unchanged. Worth keeping the door open in the data model — it's the reason
+   `judgeModel` is recorded per review rather than read back from config.
+4. **Truncation policy.** What per-model cap keeps the input affordable without
+   cutting the thing the judge should have quoted? Needs a real measurement on
+   the coding suite, where answers are longest.
+5. **Does the deck need the input media on a slide?** For clip and frame
+   challenges, probably — the audience needs to see what was asked.

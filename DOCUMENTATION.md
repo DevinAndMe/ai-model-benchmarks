@@ -42,6 +42,7 @@ johanna-benchmarks/                  (private source repo)
 | `ABOUT_SCORING_AND_COMPARING_MODELS.md` | touching scoring, leaderboards, comparisons |
 | `frontend/src/app/.../arena/ARENA_FEATURE_DOCUMENTATION.md` | modifying the Arena (keep it updated!) |
 | `20260801_CHINESE_IMAGE_MODELS_AND_SCRIPT_BACKED_PROVIDERS.md` | script-backed (`script/…`) providers; why they exist and what's deliberate |
+| `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` | **planned, not built** — the Round Review: an LLM judge over a whole fan-out + a paged slideshow for streaming |
 | `20260619_*.md` (car identification) | vision/car-ID challenge context |
 | `20260528_NEW_ANALYSIS_CLAUDE.md` | history/backlog context |
 | `RETRIEVE_ALL_OPENROUTER_MODELS.md`, `EXPANDING_TO_ALLOW_MORE_MANUAL_CHALLENGES.md`, `20260428_*` | historical; partially outdated |
