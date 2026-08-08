@@ -22,8 +22,17 @@ function parseMeta(metadata: string | null | undefined): Record<string, unknown>
   }
 }
 
-export function ArtifactViewer({ artifact }: { artifact: ArtifactProps }) {
+export function ArtifactViewer({
+  artifact,
+  textSize = "sm",
+}: {
+  artifact: ArtifactProps;
+  /** "base" bumps text and code artifacts to body size for single-run reading
+      views. Dense many-model screens (compare) stay on the "sm" default. */
+  textSize?: "sm" | "base";
+}) {
   const [expanded, setExpanded] = useState(false);
+  const bodyText = textSize === "base" ? "text-base leading-relaxed" : "text-sm";
 
   switch (artifact.type) {
     case "youtube": {
@@ -109,7 +118,7 @@ export function ArtifactViewer({ artifact }: { artifact: ArtifactProps }) {
               {artifact.label}
             </div>
           )}
-          <pre className="p-4 text-sm overflow-x-auto text-zinc-300 max-h-96">
+          <pre className={`p-4 ${bodyText} overflow-x-auto text-zinc-300 max-h-96`}>
             <code>{artifact.content ?? artifact.url}</code>
           </pre>
         </div>
@@ -121,7 +130,7 @@ export function ArtifactViewer({ artifact }: { artifact: ArtifactProps }) {
           {artifact.label && (
             <div className="text-xs text-zinc-400 mb-2">{artifact.label}</div>
           )}
-          <p className="text-sm text-zinc-300 whitespace-pre-wrap">
+          <p className={`${bodyText} text-zinc-300 whitespace-pre-wrap`}>
             {artifact.content ?? artifact.url}
           </p>
         </div>

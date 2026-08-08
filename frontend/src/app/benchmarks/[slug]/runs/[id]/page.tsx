@@ -110,7 +110,9 @@ export default async function RunDetailPage({
       {isFailed && (
         <div className="mb-6 rounded-lg border border-red-500/30 bg-red-500/5 p-4">
           <div className="text-sm font-semibold text-red-300 mb-1">Run failed</div>
-          <div className="text-sm text-red-200/90 whitespace-pre-wrap break-words">
+          {/* For a failed run this message IS the result — same reading size as
+              a model answer, not the size of the metadata around it. */}
+          <div className="text-base leading-relaxed text-red-200/90 whitespace-pre-wrap break-words">
             {run.errorMessage ?? "No error details recorded."}
           </div>
           <div className="text-xs text-red-300/60 mt-2">
@@ -229,7 +231,7 @@ export default async function RunDetailPage({
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {runLevelArtifacts.map((artifact) => (
-              <ArtifactViewer key={artifact.id} artifact={artifact} />
+              <ArtifactViewer key={artifact.id} artifact={artifact} textSize="base" />
             ))}
           </div>
         </section>

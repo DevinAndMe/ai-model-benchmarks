@@ -2,6 +2,7 @@
 
 import { ArtifactViewer } from "@/components/ArtifactViewer";
 import { SampleFlagControl } from "@/components/SampleFlagControl";
+import { Markdown } from "@/components/Markdown";
 import { Zoomable } from "@/components/Zoomable";
 import type { ArtifactDetail } from "@/lib/types";
 
@@ -141,7 +142,11 @@ function TurnCard({
             }
           >
             {turn.artifacts.map((artifact) => (
-              <ArtifactViewer key={artifact.id} artifact={artifact as ArtifactDetail} />
+              <ArtifactViewer
+                key={artifact.id}
+                artifact={artifact as ArtifactDetail}
+                textSize="base"
+              />
             ))}
           </div>
         </div>
@@ -151,21 +156,30 @@ function TurnCard({
   );
 }
 
+// The prompt and the model's answer are what this page exists to show, so they
+// read at body size (16px) rather than the 14px used for surrounding metadata.
+// Dense many-model screens (compare, leaderboards) keep their smaller type.
+//
+// Both sides render as Markdown, matching HeadToHeadView and the arena: model
+// answers come back as Markdown, and the user side is the challenge's
+// openingPrompt, which the challenge page already renders that way.
 function ChatBubble({ role, content }: { role: "user" | "assistant"; content: string }) {
   const isUser = role === "user";
   return (
     <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
       <div
-        className={`max-w-[85%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap ${
+        className={`max-w-[90%] rounded-lg px-4 py-3 text-base ${
           isUser
             ? "bg-blue-500/10 border border-blue-500/20 text-zinc-100"
             : "bg-zinc-800/70 border border-zinc-700 text-zinc-200"
         }`}
       >
-        <div className="text-[10px] uppercase tracking-wide text-zinc-500 mb-1">
+        <div className="text-[11px] uppercase tracking-wide text-zinc-500 mb-1.5">
           {role}
         </div>
-        <div className="max-h-96 overflow-y-auto">{content}</div>
+        <div className="max-h-[32rem] overflow-y-auto">
+          <Markdown>{content}</Markdown>
+        </div>
       </div>
     </div>
   );
