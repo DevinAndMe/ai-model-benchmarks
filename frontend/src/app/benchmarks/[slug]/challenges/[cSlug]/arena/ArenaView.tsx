@@ -19,6 +19,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Maximize2,
+  Minimize2,
   SkipBack,
   SkipForward,
   ChevronLeft,
@@ -263,6 +264,11 @@ export function ArenaView({
   const [fps, setFps] = useState(30);
   const [browserOpen, setBrowserOpen] = useState(false);
   const [largeResult, setLargeResult] = useState<string | null>(null);
+  // Rating in "big" mode: the full-height rating sidebar in the large view (§8o).
+  // Lives here rather than in LargeResultModal because that modal is keyed by
+  // model and remounts on every column you open — the mode has to survive that,
+  // and a whole recording session, so it rides along in the setup blob below.
+  const [bigRating, setBigRating] = useState(false);
   // Ad-hoc full-screen look at a single image (the grabbed frame), for holding it
   // up to the audience mid-recording. Any URL here opens the lightbox.
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
@@ -383,6 +389,7 @@ export function ArenaView({
           temperature?: number;
           fps?: number;
           focusModel?: string | null;
+          bigRating?: boolean;
         };
         // Entries written before presets were split by bucket have no `bucket`
         // field and may hold the old global text lineup — which is a valid
@@ -410,6 +417,7 @@ export function ArenaView({
         // The lineup-invariant effect clears this if the model isn't selected
         // (e.g. a restored session whose lineup doesn't include it).
         if (typeof saved.focusModel === "string") setFocusModel(saved.focusModel);
+        if (typeof saved.bigRating === "boolean") setBigRating(saved.bigRating);
       }
     } catch {
       /* corrupt or blocked localStorage — start from defaults */
@@ -431,12 +439,13 @@ export function ArenaView({
           temperature,
           fps,
           focusModel,
+          bigRating,
         })
       );
     } catch {
       /* storage full/blocked — non-fatal */
     }
-  }, [setupKey, selected, presetBucket, maxTokens, temperature, fps, focusModel]);
+  }, [setupKey, selected, presetBucket, maxTokens, temperature, fps, focusModel, bigRating]);
 
   // ─── Frame capture ───────────────────────────────────────────────────────
 
@@ -1768,10 +1777,19 @@ export function ArenaView({
           result={results.get(largeResult)!}
           isFocus={largeResult === focusModel}
           frameUrl={frameUrl}
+          // The clip the fan-out actually sent — pinned in the modal so a claim
+          // about the video can be checked against the video without closing it.
+          clip={
+            needsClip && clipUrl
+              ? { url: clipUrl, kind: clipKind ?? "video", seconds: clipSeconds }
+              : null
+          }
           // Null when the model isn't in this challenge's catalog (retired, or a
           // restored session run on a model the picker no longer offers).
           modelInfo={models.find((m) => m.id === largeResult) ?? null}
           scoringMethod={scoringMethod}
+          bigRating={bigRating}
+          onToggleBigRating={() => setBigRating((v) => !v)}
           onScore={(payload) => scoreResult(largeResult, payload)}
           onSetVisibility={(v) => setRunsVisibility([largeResult], v)}
           onClose={() => setLargeResult(null)}
@@ -2450,8 +2468,11 @@ function LargeResultModal({
   result,
   isFocus,
   frameUrl,
+  clip,
   modelInfo,
   scoringMethod,
+  bigRating,
+  onToggleBigRating,
   onScore,
   onSetVisibility,
   onClose,
@@ -2460,8 +2481,13 @@ function LargeResultModal({
   result: RunResult;
   isFocus: boolean;
   frameUrl: string | null;
+  // The whole-clip counterpart to `frameUrl` — at most one is ever set (the
+  // challenge type decides which input the arena collected).
+  clip: { url: string; kind: ClipKind; seconds: number | null } | null;
   modelInfo: PickedModel | null;
   scoringMethod: "numeric" | "subjective";
+  bigRating: boolean;
+  onToggleBigRating: () => void;
   onScore: (payload: {
     finalScore: number | null;
     scoreLabel: string | null;
@@ -2474,22 +2500,42 @@ function LargeResultModal({
   // returns to the answer). Not a nested modal — just a swapped-in view, so the
   // answer's scroll position is preserved underneath.
   const [frameZoomed, setFrameZoomed] = useState(false);
+  // Clip band: 40vh normally, ~72vh when you want to show the clip itself off.
+  // Deliberately a *class swap on the same <video>*, not a takeover view like
+  // frameZoomed — moving the element in the tree would remount it and throw away
+  // playback position, and mid-recording that means re-scrubbing on camera.
+  const [clipBig, setClipBig] = useState(false);
   // Model detail card, expanded under the header by clicking the model badge.
   const [infoOpen, setInfoOpen] = useState(false);
   // Same opportunistic split as the column, at TV size (see VerdictPanes).
   const textSections = useMemo(() => splitVerdictSections(result.text ?? ""), [result.text]);
+  // One rating state for both surfaces (bottom bar + rating sidebar).
+  const rating = useRatingControls({ result, scoringMethod, onScore });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      // Esc unwinds one layer at a time: enlarged frame → info card → close.
-      if (frameZoomed) setFrameZoomed(false);
-      else if (infoOpen) setInfoOpen(false);
-      else onClose();
+      if (e.key === "Escape") {
+        // Esc unwinds one layer at a time: enlarged frame → info card → close.
+        // The rating mode is not a layer — it's a persisted preference, so it
+        // deliberately doesn't eat an Esc press on the way out.
+        if (frameZoomed) setFrameZoomed(false);
+        else if (infoOpen) setInfoOpen(false);
+        else onClose();
+        return;
+      }
+      // R toggles the big rating sidebar — the one control you reach for with the
+      // mouse off-camera. Ignored while typing a note (same guard as keys 1–6).
+      if (e.key === "r" || e.key === "R") {
+        const el = e.target as HTMLElement | null;
+        if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")) return;
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        e.preventDefault();
+        onToggleBigRating();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, frameZoomed, infoOpen]);
+  }, [onClose, frameZoomed, infoOpen, onToggleBigRating]);
 
   return (
     <div
@@ -2569,12 +2615,70 @@ function LargeResultModal({
             keep talking over the result. */}
         {infoOpen && <ModelInfoPanel model={model} info={modelInfo} />}
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        {/* Answer and, in big mode, the rating sidebar beside it — the rating
+            stays on screen at full height while you read the answer, instead of
+            living on the croppable bottom edge. */}
+        <div className="flex min-h-0 flex-1">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+          {/* Input clip pinned on top, same idea as the frame below: on a
+              vision-clip challenge the answer is a claim *about the clip*
+              ("there's a beep at 0:02"), so the thing you verify it against has
+              to stay in reach while the answer scrolls under it — and playable,
+              since half the point is whether the model heard the audio. */}
+          {clip && (
+            <div className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-950 px-6 py-3">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <span className="inline-flex items-center gap-1.5 text-xs uppercase tracking-wide text-zinc-500">
+                  {clip.kind === "audio" ? (
+                    <Music className="h-3.5 w-3.5 text-blue-400" />
+                  ) : (
+                    <Film className="h-3.5 w-3.5 text-blue-400" />
+                  )}
+                  Input clip
+                  {clip.seconds != null && (
+                    <span className="text-zinc-600">· {formatClipDuration(clip.seconds)}</span>
+                  )}
+                </span>
+                {clip.kind === "video" && (
+                  <button
+                    type="button"
+                    onClick={() => setClipBig((v) => !v)}
+                    title={clipBig ? "Shrink the clip" : "Enlarge the clip"}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 px-2.5 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+                  >
+                    {clipBig ? (
+                      <>
+                        <Minimize2 className="h-3.5 w-3.5" /> Smaller
+                      </>
+                    ) : (
+                      <>
+                        <Maximize2 className="h-3.5 w-3.5" /> Bigger
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+              {clip.kind === "audio" ? (
+                <div className="rounded-md border border-zinc-800 bg-black/40 p-3">
+                  <audio src={clip.url} controls className="w-full" />
+                </div>
+              ) : (
+                <video
+                  src={clip.url}
+                  controls
+                  playsInline
+                  className={`w-full rounded-md border border-zinc-800 bg-black object-contain ${
+                    clipBig ? "max-h-[72vh]" : "max-h-[40vh]"
+                  }`}
+                />
+              )}
+            </div>
+          )}
           {/* Input frame pinned on top (≤40vh): sticks to the top of the scroll
               area so you and the audience can keep eyeballing the image while
               the answer scrolls beneath it. Only when the run had an input frame
               — prompt-only runs render just the text. Click to enlarge full. */}
-          {frameUrl && (
+          {!clip && frameUrl && (
             <div className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-950 px-6 py-3">
               <button
                 type="button"
@@ -2620,11 +2724,24 @@ function LargeResultModal({
             </div>
           )}
         </div>
+          {bigRating && rating.canScore && (
+            <RatingSidebar
+              rating={rating}
+              scoringMethod={scoringMethod}
+              onClose={onToggleBigRating}
+            />
+          )}
+        </div>
 
         {/* Rating bar, pinned to the bottom. Scoring one column is independent
             of the rest of the fan-out — the run is already persisted, so you can
             rate this image while the other models are still thinking. */}
-        <RatingBar result={result} scoringMethod={scoringMethod} onScore={onScore} />
+        <RatingBar
+          rating={rating}
+          scoringMethod={scoringMethod}
+          big={bigRating}
+          onToggleBig={onToggleBigRating}
+        />
 
         {/* Ad-hoc enlarged frame — fills the modal so it's verifiable against the
             model's read-out. Not a nested modal; Back (or Esc) returns to the
@@ -2748,11 +2865,13 @@ function priceFacts(info: PickedModel): Array<{ label: string; value: string }> 
   return facts;
 }
 
-// Score this one result without leaving the arena. Subjective challenges rate in
-// one click (labels are also bound to keys 1–6); numeric ones drag a slider and
-// hit Save. Either way it's a PATCH on the Run that was persisted the moment the
-// column finished — no dependency on the rest of the fan-out.
-function RatingBar({
+// Everything needed to score one result, in one place. Both rating surfaces in
+// the large view — the compact bottom bar and the big rating sidebar (§8o) —
+// render from this, so a verdict picked on either shows on the other and there
+// is exactly one save path, one keyboard binding and one draft note.
+type RatingControls = ReturnType<typeof useRatingControls>;
+
+function useRatingControls({
   result,
   scoringMethod,
   onScore,
@@ -2794,10 +2913,16 @@ function RatingBar({
     [onScore, notes]
   );
 
+  // Clicking (or keying) the verdict that's already set clears it — a misclick
+  // on camera otherwise leaves a wrong verdict on the run with no way back
+  // except the run detail page. PATCH takes explicit nulls, so this really does
+  // unset both columns rather than writing a 0.
   const pickLabel = useCallback(
     (label: SubjectiveLabel) =>
-      save({ finalScore: subjectiveToNumeric(label), scoreLabel: label }),
-    [save]
+      currentLabel === label
+        ? save({ finalScore: null, scoreLabel: null })
+        : save({ finalScore: subjectiveToNumeric(label), scoreLabel: label }),
+    [save, currentLabel]
   );
 
   // 1–6 pick a subjective label (in the order they're rendered, best first) so a
@@ -2819,23 +2944,69 @@ function RatingBar({
     return () => window.removeEventListener("keydown", onKey);
   }, [scoringMethod, canScore, pickLabel]);
 
-  if (!canScore) return null;
+  // Notes-only save: re-send the score already on the run so the PATCH can't
+  // clear it.
+  const saveNotesOnly = useCallback(
+    () => save({ finalScore: result.score ?? null, scoreLabel: result.scoreLabel ?? null }),
+    [save, result.score, result.scoreLabel]
+  );
 
-  const sliderDirty = result.score == null || Math.round(slider) !== Math.round(result.score);
+  return {
+    canScore,
+    currentLabel,
+    slider,
+    setSlider,
+    sliderDirty: result.score == null || Math.round(slider) !== Math.round(result.score),
+    hasScore: result.score != null,
+    notes,
+    setNotes,
+    saving,
+    justSaved,
+    error,
+    save,
+    pickLabel,
+    saveNotesOnly,
+  };
+}
+
+// Score this one result without leaving the arena. Subjective challenges rate in
+// one click (labels are also bound to keys 1–6); numeric ones drag a slider and
+// hit Save. Either way it's a PATCH on the Run that was persisted the moment the
+// column finished — no dependency on the rest of the fan-out.
+//
+// In big mode the picking moves to the sidebar and this keeps only the
+// note field and the way back — the two surfaces never both offer the verdict.
+function RatingBar({
+  rating,
+  scoringMethod,
+  big,
+  onToggleBig,
+}: {
+  rating: RatingControls;
+  scoringMethod: "numeric" | "subjective";
+  big: boolean;
+  onToggleBig: () => void;
+}) {
+  const { currentLabel, slider, setSlider, notes, setNotes, saving, justSaved, error } = rating;
+  if (!rating.canScore) return null;
 
   return (
     <div className="shrink-0 border-t border-zinc-800 bg-zinc-900/70 px-6 py-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Rate</span>
 
-        {scoringMethod === "subjective" ? (
+        {big ? (
+          <span className="text-sm text-zinc-400">
+            Verdict is in the sidebar <ChevronRight className="inline h-4 w-4" />
+          </span>
+        ) : scoringMethod === "subjective" ? (
           <div className="flex flex-wrap gap-1.5">
             {SUBJECTIVE_LABELS.map((l, i) => {
               const active = currentLabel === l;
               return (
                 <button
                   key={l}
-                  onClick={() => pickLabel(l)}
+                  onClick={() => rating.pickLabel(l)}
                   disabled={saving}
                   title={`${l} (key ${i + 1})`}
                   className={`rounded-md border px-3 py-1.5 text-sm font-medium capitalize transition-colors disabled:opacity-50 ${
@@ -2864,11 +3035,11 @@ function RatingBar({
               {Math.round(slider)}
             </span>
             <button
-              onClick={() => save({ finalScore: Math.round(slider), scoreLabel: null })}
-              disabled={saving || !sliderDirty}
+              onClick={() => rating.save({ finalScore: Math.round(slider), scoreLabel: null })}
+              disabled={saving || !rating.sliderDirty}
               className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-40"
             >
-              {result.score != null ? "Update" : "Save"}
+              {rating.hasScore ? "Update" : "Save"}
             </button>
           </div>
         )}
@@ -2879,9 +3050,7 @@ function RatingBar({
           onKeyDown={(e) => {
             if (e.key !== "Enter") return;
             e.preventDefault();
-            // Notes-only save: re-send the score that's already on the run so
-            // the PATCH doesn't clear it.
-            void save({ finalScore: result.score ?? null, scoreLabel: result.scoreLabel ?? null });
+            void rating.saveNotesOnly();
           }}
           placeholder="Note (optional) — Enter to save"
           className="min-w-[10rem] flex-1 rounded-md border border-zinc-700 bg-zinc-800 px-2.5 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none"
@@ -2892,7 +3061,238 @@ function RatingBar({
           {!saving && justSaved && <span className="text-emerald-400">Saved ✓</span>}
           {!saving && !justSaved && error && <span className="text-red-400">{error}</span>}
         </span>
+
+        {/* The bar is at the bottom edge of the screen, which is exactly where
+            stream overlays and cropped viewports eat it. This promotes rating
+            to a full-height rail the audience can actually read. */}
+        <button
+          type="button"
+          onClick={onToggleBig}
+          title={big ? "Back to the compact bar (R)" : "Big rating sidebar for stream (R)"}
+          className="inline-flex items-center gap-1.5 rounded-md border border-zinc-700 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800 hover:text-white"
+        >
+          {big ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+          {big ? "Small" : "Big"}
+        </button>
       </div>
     </div>
+  );
+}
+
+// The six subjective labels as a ramp: red at the bottom, green at the top, one
+// distinct hue per step. Deliberately *not* scoreColor() — that buckets 0–100
+// into five colors, so "excellent" and "very good" would come out the same
+// green, and stacked in a column the audience reads two identical blocks as one.
+// Dark ink on every fill: white on lime/amber is unreadable at stream bitrates.
+const VERDICT_COLORS: Record<SubjectiveLabel, { fill: string; edge: string; glow: string }> = {
+  excellent: {
+    fill: "bg-emerald-400",
+    edge: "border-emerald-200",
+    glow: "shadow-[0_0_30px_-2px_rgba(52,211,153,0.85)]",
+  },
+  "very good": {
+    fill: "bg-green-500",
+    edge: "border-green-200",
+    glow: "shadow-[0_0_30px_-2px_rgba(34,197,94,0.85)]",
+  },
+  good: {
+    fill: "bg-lime-500",
+    edge: "border-lime-200",
+    glow: "shadow-[0_0_30px_-2px_rgba(132,204,22,0.85)]",
+  },
+  mediocre: {
+    fill: "bg-amber-500",
+    edge: "border-amber-200",
+    glow: "shadow-[0_0_30px_-2px_rgba(245,158,11,0.85)]",
+  },
+  bad: {
+    fill: "bg-orange-600",
+    edge: "border-orange-200",
+    glow: "shadow-[0_0_30px_-2px_rgba(234,88,12,0.85)]",
+  },
+  "very bad": {
+    fill: "bg-red-600",
+    edge: "border-red-200",
+    glow: "shadow-[0_0_30px_-2px_rgba(220,38,38,0.85)]",
+  },
+};
+
+// The big, stream-readable rating control: a full-height sidebar down the right
+// side of the large view. Full modal height on purpose — the compact bar it
+// replaces sits on the bottom edge, the first thing a cropped viewport or a
+// stream overlay covers, and at 13px nobody reads it on a phone anyway.
+//
+// Everything comes from useRatingControls, so this is presentation plus click
+// targets: picking here is the same PATCH as pressing 1–6.
+function RatingSidebar({
+  rating,
+  scoringMethod,
+  onClose,
+}: {
+  rating: RatingControls;
+  scoringMethod: "numeric" | "subjective";
+  onClose: () => void;
+}) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const { saving, justSaved, error } = rating;
+
+  // Numeric mode: pointer position on the track → 0–100, inverted because the
+  // track fills upward. Pointer capture so a drag that leaves the rail keeps
+  // steering the value instead of dropping it.
+  const setFromPointer = useCallback(
+    (clientY: number) => {
+      const el = trackRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.height === 0) return;
+      const pct = (1 - (clientY - rect.top) / rect.height) * 100;
+      rating.setSlider(Math.round(Math.min(100, Math.max(0, pct))));
+    },
+    [rating]
+  );
+
+  return (
+    <aside className="relative flex w-56 shrink-0 flex-col border-l border-zinc-800 bg-zinc-950 p-4">
+      <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500">
+          Verdict
+        </span>
+        <button
+          type="button"
+          onClick={onClose}
+          title="Back to the compact bar (R)"
+          className="rounded-md p-1 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
+          aria-label="Hide the rating sidebar"
+        >
+          <Minimize2 className="h-4 w-4" />
+        </button>
+      </div>
+
+      {scoringMethod === "subjective" ? (
+        <div className="flex min-h-0 flex-1 flex-col gap-1.5">
+          {SUBJECTIVE_LABELS.map((l, i) => {
+            // Exactly one verdict lights up — the one you picked. An earlier
+            // version filled every step at or below it (thermometer-style),
+            // which on camera read as five verdicts at once.
+            const active = rating.currentLabel === l;
+            const stop = VERDICT_COLORS[l];
+            return (
+              <button
+                key={l}
+                type="button"
+                onClick={() => rating.pickLabel(l)}
+                disabled={saving}
+                title={
+                  active
+                    ? `${l} — click again to clear the verdict (key ${i + 1})`
+                    : `${l} (key ${i + 1})`
+                }
+                className={`relative flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-lg border-2 px-3 transition-all duration-200 disabled:cursor-wait ${
+                  active
+                    ? `${stop.fill} ${stop.edge} text-zinc-950 ${stop.glow}`
+                    : "border-zinc-800 bg-zinc-900/40 text-zinc-300 hover:border-zinc-600 hover:bg-zinc-800/60 hover:text-white"
+                }`}
+              >
+                {/* The scale has to be readable *before* anyone votes, so each
+                    row always wears its own colour as a muted edge stripe. */}
+                {!active && (
+                  <span className={`absolute inset-y-0 left-0 w-2.5 ${stop.fill} opacity-60`} />
+                )}
+                <span
+                  className={`text-center uppercase leading-tight tracking-wide ${
+                    active ? "text-lg font-black" : "text-sm font-bold"
+                  }`}
+                >
+                  {l}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="flex min-h-0 flex-1 flex-col gap-3">
+          <div
+            className={`shrink-0 text-center text-5xl font-black tabular-nums ${scoreColor(
+              rating.slider
+            )}`}
+          >
+            {Math.round(rating.slider)}
+          </div>
+          {/* The ramp is always full height and the unfilled part is masked from
+              the top, so the mercury's color at any level matches the ramp at
+              that level (a fill that just stretched a gradient would show green
+              at 20). */}
+          <div
+            ref={trackRef}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              setFromPointer(e.clientY);
+            }}
+            onPointerMove={(e) => {
+              if (e.buttons !== 0) setFromPointer(e.clientY);
+            }}
+            className="relative min-h-0 w-full flex-1 cursor-ns-resize overflow-hidden rounded-xl border-2 border-zinc-700 bg-zinc-900"
+            role="slider"
+            aria-label="Score (0-100)"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(rating.slider)}
+            tabIndex={0}
+          >
+            <div className="absolute inset-0 bg-gradient-to-t from-red-600 via-amber-500 to-emerald-400" />
+            <div
+              className="absolute inset-x-0 top-0 bg-zinc-950/90 transition-[height] duration-150"
+              style={{ height: `${100 - rating.slider}%` }}
+            />
+            <div
+              className="absolute inset-x-0 h-1 bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)] transition-[bottom] duration-150"
+              style={{ bottom: `calc(${rating.slider}% - 2px)` }}
+            />
+            {[25, 50, 75].map((t) => (
+              <div
+                key={t}
+                className="absolute inset-x-0 h-px bg-white/15"
+                style={{ bottom: `${t}%` }}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => rating.save({ finalScore: Math.round(rating.slider), scoreLabel: null })}
+            disabled={saving || !rating.sliderDirty}
+            className="shrink-0 rounded-lg bg-blue-600 py-2.5 text-base font-bold text-white hover:bg-blue-500 disabled:opacity-40"
+          >
+            {rating.hasScore ? "Update" : "Save"}
+          </button>
+        </div>
+      )}
+
+      <div className="mt-3 h-9 shrink-0 text-center">
+        {saving ? (
+          <span className="text-sm text-zinc-400">Saving…</span>
+        ) : error ? (
+          <span className="text-xs text-red-400">{error}</span>
+        ) : rating.currentLabel ? (
+          <>
+            <div className="text-sm font-semibold capitalize text-zinc-300">
+              {rating.currentLabel}
+            </div>
+            <div className="text-[10px] text-zinc-600">click it again to clear</div>
+          </>
+        ) : (
+          <span className="text-sm text-zinc-600">Not rated yet</span>
+        )}
+      </div>
+
+      {/* Submit feedback has to survive a glance: the whole rail flashes a badge
+          rather than flipping a 12px "Saved ✓" nobody watching the stream sees. */}
+      {justSaved && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+          <div className="animate-score-pop flex items-center gap-2 rounded-full border-2 border-white/80 bg-zinc-950/95 px-5 py-3 text-lg font-black uppercase tracking-wider text-white shadow-2xl">
+            <CheckCircle2 className="h-6 w-6 text-emerald-400" /> Saved
+          </div>
+        </div>
+      )}
+    </aside>
   );
 }

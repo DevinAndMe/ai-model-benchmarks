@@ -200,6 +200,7 @@ section numbering and the "load one first" guard) and `inputNoun`
 | `fps` | used by `stepFrames` (HTML5 video has no native frame step; nudges `currentTime` by `N/fps`). |
 | `browserOpen` | ModelBrowserModal visibility. |
 | `largeResult` | model id whose answer is open in `LargeResultModal` (TV-readable view). |
+| `bigRating` | rating mode for the large view: `false` = compact bottom bar, `true` = the full-height `RatingSidebar` (§8o). Lives in `ArenaView`, not the modal, because the modal is keyed by model and remounts on every column you open. Persisted in the `setupKey` blob. |
 | `lightboxUrl` | image URL open in `ImageLightbox` (full-screen single image). |
 | `prevBatch` | `{ count, runIds }` of the results that were cleared when a new frame or clip was loaded — feeds the "previous batch" notice + compare link. Reset on the next `runAll`. |
 | `batchRef` | (ref) monotonic fan-out token. `runOne` drops its patch if the token moved on (new frame / new fan-out), so late responses can't repaint cleared columns. |
@@ -279,9 +280,11 @@ Two-column grid `lg:grid-cols-[420px_1fr]`:
   - `TokenPill` — in/out/reasoning/cached/total token chips.
   - `PublishToggle` — the 🌐/🔒 publish control for one run (§8i). `sm` = icon-only, in a column header; `md` = labelled pill, in the large view's header. Owns its own busy/error state.
   - `ResultColumn` — one model's live column. Header (badge + optional ⭐ focus chip + status icon + publish toggle + expand) and body (running/error/`Markdown` answer). Whole answer is a `cursor-zoom-in` button → `onExpand`. Double-clicking the header toggles focus mode for this model (clicks landing on the header's buttons/links are ignored). Focused column: amber border + ring.
-  - `LargeResultModal` — big, TV-readable single answer over everything. **Input frame is pinned on top of the scroll area (≤40vh, `sticky top-0`)** so it stays in view while the answer scrolls beneath it; click it to enlarge in place (see §7). Prompt-only runs (no `frameUrl`) render just the text. Also hosts the model info card and the rating bar (§8g); given `key={largeResult}` at the call site so per-model draft state can't leak between columns.
+  - `LargeResultModal` — big, TV-readable single answer over everything. **The input is pinned on top of the scroll area (≤40vh, `sticky top-0`)** so it stays in view while the answer scrolls beneath it: the frame on image/frame challenges (click to enlarge in place, see §7), a playable `<video>`/`<audio>` on clip challenges (Bigger/Smaller instead of enlarge, §8n). Prompt-only runs (neither `frameUrl` nor `clip`) render just the text. Also hosts the model info card and the rating bar (§8g); given `key={largeResult}` at the call site so per-model draft state can't leak between columns.
   - `ModelInfoPanel` + `InfoFact` + `priceFacts` — the model detail card expanded from the badge in the large view. Reads the already-loaded catalog row (`PickedModel`), so opening it costs no fetch.
-  - `RatingBar` — score/label/note controls at the bottom of the large view.
+  - `useRatingControls` — the hook that owns *all* rating state (draft slider, draft note, saving/justSaved/error, the save + pickLabel actions, the 1–6 key binding). Called once by `LargeResultModal`; `RatingBar` and `RatingSidebar` are both fed from it, so the two surfaces can never disagree or double-save.
+  - `RatingBar` — score/label/note controls at the bottom of the large view. In big mode it drops the verdict controls (the rail owns them) and keeps the note field + the way back.
+  - `RatingSidebar` — the big mode: a full-height rating sidebar down the right side of the large view (§8o). Six colour-coded verdict buttons on a subjective challenge, a draggable mercury thermometer on a numeric one.
   - `ImageLightbox` (+ `LightboxButton`) — full-screen single image (≤90vw/90vh, aspect preserved) with **pan/zoom** for pixel-peeping: wheel zooms at the cursor, drag pans, double-click toggles fit ⇄ 1:1, and a toolbar shows the magnification *relative to the image's own pixels* (§8h). Used by the "exact input" Frame thumbnail and by generated images in a result column.
 - `ModelBrowserModal` (imported) + inside it `ModelDetail`, `Fact`, `ChipRow`, `priceSummary`.
 
@@ -424,12 +427,13 @@ upstream 400.
      (`cursor-zoom-in`). Esc / backdrop / ✕ closes; locks `body` scroll while
      open; `z-[60]`. Keyed by url at the call site, so a different image always
      opens fitted instead of inheriting the last one's zoom.
-- **Pinned frame in `LargeResultModal`.** The input frame sits in a `sticky
+- **Pinned input in `LargeResultModal`.** The input sits in a `sticky
   top-0` band at the top of the modal's scroll area (`max-h-[40vh]`,
   `object-contain`, solid `bg-zinc-950` so scrolled text doesn't show through) —
-  it stays eyeball-able while the answer scrolls beneath it. Guarded by
-  `frameUrl`, so prompt-only runs show only the answer. It replaced the old
-  left-rail `w-64` thumbnail.
+  it stays eyeball-able while the answer scrolls beneath it. It replaced the old
+  left-rail `w-64` thumbnail. Two variants, exactly one ever rendered: `clip`
+  (a playable video/audio element, §8n) takes precedence, else `frameUrl` (the
+  still). Prompt-only runs have neither and show only the answer.
 - **In-modal frame enlarge (no modal-in-modal).** Clicking the pinned input
   frame enlarges it: it toggles `frameZoomed` (local
   state) which renders an `absolute inset-0` takeover *inside the same modal*
@@ -1056,6 +1060,136 @@ reads "Video frame" / "Video clip" / "Image" / "Image gen" with the hint on
 Adding a type now means: the union + `CHALLENGE_TYPES` + both label maps in
 `lib/types.ts`, then the modality/bucket/input-mode switches. The form pages and
 list UI pick it up for free.
+
+---
+
+## 8n. Recent changes (2026-08-07) — the clip is pinned in the large view too
+
+`LargeResultModal` took a single `frameUrl` prop, so on a `vision-clip`
+challenge the enlarged answer had **no input on screen at all** — the one place
+you'd want it, since a clip verdict is a claim *about the clip* ("colours go
+red→green→blue, there's a beep at 0:02") and the only way to check it on camera
+was to close the modal and scrub the player in the exact-input panel. §8j
+shipped clip input; this is the half of it that never reached the read-the-
+result view.
+
+The modal now takes `clip: { url, kind, seconds } | null` alongside `frameUrl`
+and renders the same `sticky top-0` band with a playable element instead of an
+image — `<video controls>` (or `<audio controls>` + the Music icon), captioned
+"Input clip · 0:12". Exactly one band renders: `clip` wins, `frameUrl` is the
+fallback, neither on prompt-only runs.
+
+Two things worth keeping if you touch it:
+
+- **"Bigger / Smaller", not the frame's enlarge-takeover.** `frameZoomed` swaps
+  in an `absolute inset-0` view; doing that to a `<video>` moves it in the React
+  tree, which **remounts it and throws away playback position and play state** —
+  mid-recording that means re-scrubbing on camera. So `clipBig` only swaps the
+  element's class (`max-h-[40vh]` ⇄ `max-h-[72vh]`) — same element, same node,
+  playback survives. Same class of hazard as the `attachVideo` callback-ref
+  dance in §7, different fix, because here there is only ever one copy.
+- **Esc is deliberately not wired to `clipBig`.** The Esc chain unwinds real
+  layers (enlarged frame → info card → close); a size toggle isn't one, and
+  making it swallow a keypress would cost a press when closing the modal.
+
+Audio clips get no size toggle — there's nothing to make bigger.
+
+---
+
+## 8o. Recent changes (2026-08-07) — the big rating sidebar
+
+The compact `RatingBar` is a 13px control strip on the **bottom edge** of the
+modal, which is the first thing a cropped viewport, a stream overlay or a
+phone-sized player covers — so on stream the verdict was effectively invisible,
+and it was easy to miss even while driving it. Big mode moves rating to a
+**full-height sidebar** down the right side of the large view: the answer stays
+readable next to it, and the score sits in the middle third of the frame where
+nothing crops it.
+
+Toggle: the **Big / Small** button at the right of the rating bar, or the **R**
+key while a result is open (ignored while typing a note, same guard as 1–6).
+The mode is a persisted preference, not a view layer — it rides in the
+`arena-setup:<slug>` blob (so it survives a reload mid-recording) and lives in
+`ArenaView`, because `LargeResultModal` is keyed by model and remounts every
+time you open a different column.
+
+**Subjective challenges** get the six labels as full-height buttons, best at the
+top. Each wears its own colour as a **muted left edge stripe at all times**, so
+the scale reads as a scale before anyone has voted; picking one gives *that
+button only* the full colour fill, `text-lg font-black` and a coloured glow.
+**Clicking the lit verdict again clears it** (`finalScore: null,
+scoreLabel: null` — PATCH takes explicit nulls), because a misclick on camera
+otherwise sticks until you go to the run detail page. Keys 1–6 toggle the same
+way.
+
+- The ramp is **its own six-stop scale**, not `scoreColor()`. That function
+  buckets 0–100 into five colours, so "excellent" and "very good" would render
+  as the same green and read as one block from across the room.
+  `VERDICT_COLORS` gives each label a distinct hue (emerald → green → lime →
+  amber → orange → red) as **static** Tailwind class strings — dynamic
+  `bg-${x}-500` names don't survive Tailwind's scan.
+- The fill carries **dark ink** (`text-zinc-950`), because white on lime/amber
+  turns to mush at stream bitrates.
+- **Only the picked verdict lights up.** The first cut filled every step at or
+  below it, thermometer-style, on the theory that the height of the stack reads
+  as the score. On camera it read as five verdicts at once — the eye takes six
+  bright blocks as six selections, not as one level. Kept for the *numeric*
+  control below, where a continuous fill is unambiguous.
+
+**Numeric challenges** get a mercury thermometer instead: click or drag anywhere
+on the track (pointer capture, so a drag that leaves the sidebar keeps
+steering), a 5xl readout above, Save below. The colour ramp is a full-height
+gradient with the *unfilled* part masked from the top, so the mercury's colour
+at any level matches the ramp at that level — a fill that merely stretched a
+gradient would show green at 20.
+
+**Submit feedback** is a `SAVED ✓` badge that pops over the sidebar
+(`animate-score-pop`, defined in `globals.css` — a small overshoot, 420ms).
+The bar's 12px "Saved ✓" is fine for an operator and useless to an audience.
+
+One structural change behind all this: rating state moved out of `RatingBar`
+into **`useRatingControls`**, called once by `LargeResultModal`. Both surfaces
+render from that one hook, so a verdict picked with the keyboard, in the bar, or
+in the sidebar is the same save path, the same draft note, and the same
+`justSaved` flash. Adding a third surface later means reading the hook, not
+copying state.
+
+### Field check: a published clip *does* play for viewers
+
+Verified end to end, because "the model watched a video" is worthless on the
+public site if the audience can't watch it too:
+
+1. `POST /api/runs` persists the clip as an `Artifact` row (`type: "video"` /
+   `"audio"`, `metadata.role = "input"`, `turnId` null) pointing at the S3
+   object — §5.
+2. `filterSnapshot()` in `scripts/publish-snapshot.mjs` keeps an artifact when
+   its run survives, so the row reaches Turso with the run.
+3. `ArtifactViewer` (`@/components/ArtifactViewer`) already had `video` and
+   `audio` cases — an HTML5 player. The run detail page renders run-level
+   artifacts under **"Run attachments"**, and the compare gallery renders them
+   per run. Neither is admin-gated.
+4. The S3 object is world-readable, checked with an unauthenticated ranged GET:
+   `206 Partial Content`, `content-type: video/mp4`. Range support is what lets
+   a `<video>` seek. That bucket policy is load-bearing for a second reason —
+   OpenRouter's provider fetches `video_url` itself (§8j).
+
+So the only step between a recorded clip and a viewer watching it is the
+ordinary one: mark the runs public (arena toggle or `/publish`) and run
+`pnpm db:publish-snapshot`. Nothing about clips needs special handling.
+
+Two things that follow from this and are *not* bugs: every run in a fan-out
+carries its own `Artifact` row for the same shared clip, so the compare gallery
+shows one player per column (same URL, browser-cached); and a clip only ever
+reaches the public site as an attachment on a **published run** — there is no
+challenge-level "here's the clip" surface.
+
+**Not a bug, for the record: rating already worked here.** `RatingBar` is the
+bottom bar of this same modal for every finished column (`runId` + status
+`done`), clip challenges included — six label buttons on a subjective challenge
+(also keys 1–6), a 0–100 slider + Save on a numeric one, plus the optional note.
+It renders for *no* other state, which is the likely source of the doubt: a
+`running`, `error` or restore-of-a-failed-run column shows no bar at all,
+because `PATCH /api/runs/<id>` refuses to score a failed run (§2).
 
 - Per-column "regenerate this one" (single-model re-run) alongside "Retry failed".
 - Keyboard nav between result columns / models in the large view.
