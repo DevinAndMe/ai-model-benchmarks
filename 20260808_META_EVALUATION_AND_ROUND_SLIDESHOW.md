@@ -420,8 +420,10 @@ an ad for the same brand do. The shared asset is the schema.
 
 ### 6.2 The live deck
 
-A route under the Arena (or a modal over it), full-bleed, arrow-key paged, sized
-to be legible on a stream overlay at whatever crop you use.
+**Built, then redesigned on 2026-08-09.** The first version met the schema and
+the constraints and looked like a spreadsheet; what shipped after the redesign is
+below. `src/app/review/[id]/` — `page.tsx`, `ReviewDeck.tsx`, `deckTheme.ts`,
+`ink.tsx`, `fonts.ts`.
 
 It deliberately **breaks the app's dark zinc palette**, and that's fine — this is
 a diegetic object, the thing the robot "made", not app chrome. Scratch-paper
@@ -431,6 +433,49 @@ texture in `public/`.
 
 One slide component per type in §5.2, each taking validated props. Nothing in the
 deck parses model output — validation happens once at the boundary.
+
+Four decisions from the redesign that are load-bearing rather than cosmetic:
+
+**A paper sheet on a black ground, not a light full-screen takeover.** The
+original filled the viewport with `#faf7f0`, which on a dark stream is a
+flash-bang. Confining the light to a floating sheet on near-black fixes that and
+has a second benefit: the chart palette was validated against the paper colour,
+and the paper colour is still exactly what the bars sit on.
+
+**Its own route, not a modal over the Arena.** This was asked for on
+presentation grounds — a modal on a modal is fiddly to drive on camera — but it
+also deleted two whole bug classes. The deck used to live inside the review
+modal's backdrop, whose `onClick` closes it, so every click to advance read as a
+click-outside and killed the segment on slide two; and Escape needed a
+capture-phase handler plus `stopPropagation` on one side and a `!presenting`
+guard on the other so that one keypress peeled exactly one layer. Neither
+mechanism exists now because neither problem does. It opens in a new tab, which
+leaves the Arena's in-memory fan-out untouched while you present.
+
+**A fixed 1920×1080 stage, CSS-scaled to fit.** The host works in a ~1500px
+window (webcam and chat take the rest of the screen) but streams at 1080p.
+Authoring responsively means tuning a layout at one size and broadcasting it at
+another. Authoring at exactly stream resolution makes the operator's window a
+true preview, and lets the charts be drawn at exact pixel coordinates — which is
+what makes the hand-drawn SVG exact rather than approximate.
+
+**The type scale encodes §2.1.** Sizes are assigned by *who is speaking*, not by
+taste: the largest tier is reserved for what the dashboard can prove (the
+challenge name, measured values), verbatim machine-checked quotes get the next,
+and the judge's own prose is capped below both and stamped in every slide header
+with whose read it is. Slide *titles* are the exception and take the display
+face whoever wrote them — a three-word chapter marker is navigation, not a
+claim, and the stamp sits directly above it. See §6.5.
+
+The paper texture is *generated*, not sourced: `scripts/make-paper-texture.mjs`
+writes `public/roundreview/paper.png` with no dependencies. The reason is that a
+stock paper JPEG makes the contrast question unanswerable — you cannot say what
+surface the text is actually on. A generated tile is built near-zero-mean, so
+the darkening and lightening halves cancel and the large-area surface stays where
+the palette was checked, and the script *prints its own measurement*: paper
+`#faf7f0` → effective `#f7f4ec`, body ink 15.8:1, series 1 at 4.01:1, series 2 at
+2.90:1. That last one is under the 3:1 bar, which is why every bar is
+direct-labelled and must stay that way.
 
 ### 6.3 What the live deck can do that a video cannot
 
@@ -472,6 +517,50 @@ Licensing: Remotion is not MIT and needs a company licence above a team-size
 threshold. Solo use is fine — noted so nobody is surprised later.
 
 ---
+
+### 6.5 The authority rule, made mechanical (2026-08-09)
+
+§2.1 says the judge is a contestant rather than an oracle. That is easy to write
+in a doc and easy to violate in a layout, and the first deck violated it on slide
+one: the judge's hook line was the `<h1>`, at 76px, which meant **a judging error
+would be rendered as the largest and most authoritative thing on the screen**.
+The host's objection is worth keeping in the doc verbatim because it generalises:
+
+> "When the master model made a mistake in how it judged the round, then that
+> mistake will be plastered in super bold font as the very headline, which is
+> very risky."
+
+So the rule is now enforced by the type scale rather than by remembering it.
+`deckTheme.ts` names its sizes by speaker — `factHero`, `factHeading`,
+`factValue` / `evidence` / `claimLead`, `claim` — so reaching for the wrong tier
+is a visible category error at the call site rather than a font-size choice.
+
+- **Fact** — only what the dashboard can prove. The title slide leads with the
+  *challenge name* at the deck's largest size; the judge's summary sits beneath
+  it, labelled and at body scale.
+- **Evidence** — verbatim entrant text, already machine-checked by
+  `verifyQuotes()`. Allowed to be large *because it is falsifiable on screen*,
+  not because the judge chose it.
+- **Claim** — the judge's prose, capped below the fact tier and always set in
+  the body face. Slide *titles* are deliberately outside this: a short chapter
+  marker takes the display face whoever wrote it, because it is navigation
+  rather than an assertion, and the stamp naming the judge sits directly above
+  it. What the rule governs is the paragraph underneath.
+- **Correction** — `operatorNote` outranks the judge by colour and framing (red
+  pen, hand-drawn box) rather than by size, which is how a correction should
+  read: authoritative without shouting.
+
+Every slide header carries a source stamp — "Measured · from the run records" in
+series-1 blue, or "<judge>'s read" in muted ink — so a viewer can tell a measured
+fact from a contestant's opinion without reading a word of the slide body. The
+same pass attributed the modal's `Observations` and `Errors found` headings,
+which were the most visually authoritative elements on that screen and were
+presenting one contestant's claims about another as the dashboard's own findings.
+
+The honest limit: on the `verdict` slide the judge's closing read is the only
+content, so it is necessarily that slide's largest element. The rule is held
+there by capping it below the fact tier and stamping it, not by pretending it
+can be subordinate to nothing.
 
 ## 7. The blind spot — measured, not theorised (updated 2026-08-08)
 
@@ -635,10 +724,17 @@ auto-review checkbox, cost estimate. *This is independently useful and should be
 run for several rounds before any Remotion work* — the judge prompt will need
 iteration, and iterating it is much cheaper without a render pipeline attached.
 
-**Phase 2 — the live deck. Built 2026-08-09** (`RoundReviewDeck.tsx`). In-app
-React slideshow: paper theme, one component per slide type, arrow-key paging
-(← / → / space, Esc to exit), full-bleed, sized for a 1080p stream rather than
-the operator's monitor. No new infrastructure, no spawn, no render step.
+**Phase 2 — the live deck. Built 2026-08-09, redesigned the same day**
+(`src/app/review/[id]/`). In-app React slideshow: paper theme, one component per
+slide type, arrow-key paging (← / → / space, Home / End, F for fullscreen), on
+its own route, sized for a 1080p stream rather than the operator's monitor. No
+new infrastructure, no spawn, no render step.
+
+The first version met the schema and the constraints and skipped the part that
+makes it worth putting on camera — it rendered as system-font text on a flat
+cream background with plain rectangular bars, and read as a spreadsheet. The
+redesign is §6.2; the record of what changed and why is
+`20260809_ROUND_REVIEW_DECK_REDESIGN_HANDOFF.md`.
 
 Two things learned in the build:
 
@@ -648,10 +744,12 @@ Two things learned in the build:
   Run rows regardless (§2.2). Only the narrative slides keep its ordering,
   which is the part it is qualified to decide.
 - **Charts follow the `dataviz` skill's validated palette.** Categorical slots 1
-  and 2 (`#2a78d6` / `#eb6834`) against the `#faf7f0` paper: CVD separation
-  ΔE 24.7, normal-vision ΔE 33.6. Orange lands at 2.99:1 contrast, just under
-  the 3:1 bar, which obligates visible labels — every bar is direct-labelled
-  with its value, so the tokens split never rests on colour alone.
+  and 2 (`#2a78d6` / `#eb6834`) against the paper: CVD separation ΔE 24.7,
+  normal-vision ΔE 33.6. Orange lands just under the 3:1 contrast bar, which
+  obligates visible labels — every bar is direct-labelled with its value, so the
+  tokens split never rests on colour alone. (The redesign's paper texture moved
+  the effective surface from `#faf7f0` to `#f7f4ec` and orange from 2.99:1 to
+  2.90:1 — still under the bar, so the rule is unchanged and the labels stay.)
 
 The jump-to-quote button (§6.3) and live coding pages on a slide are still to
 do; they are the reason the deck is in-app rather than rendered.

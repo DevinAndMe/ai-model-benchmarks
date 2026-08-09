@@ -1,0 +1,144 @@
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { prisma } from "@/lib/db";
+import { isAdminMode } from "@/lib/adminMode";
+import { safeParseJson, type DeckStat, type ReviewRankEntry, type ReviewSlide } from "@/lib/roundReview";
+import { ReviewDeck } from "./ReviewDeck";
+import { deckFontVars } from "./fonts";
+
+export const dynamic = "force-dynamic";
+
+// The Round Review deck, on its own route.
+//
+// It began life as a layer inside the Arena's review modal and moved here on
+// 2026-08-09. The move was asked for on presentation grounds — a light deck
+// thrown over the whole viewport is a flash-bang on a dark stream, and a modal
+// stacked on a modal is fiddly to drive on camera — but it also deleted two
+// bug classes outright, which is worth recording so nobody reintroduces them by
+// moving it back:
+//
+//   • The deck used to render inside the modal backdrop's `onClick={onClose}`,
+//     so every click to advance a slide read as a click-outside and closed the
+//     whole thing on slide two. Fixed once by making it a sibling; fixed
+//     permanently by it not being inside anything.
+//   • Escape had to be bound on the capture phase and call `stopPropagation`,
+//     with the modal beneath checking `!presenting`, so that one keypress peeled
+//     one layer. There are no layers now.
+//
+// Everything the deck shows comes from here rather than from the Arena's React
+// state, which is what makes the URL work on its own: openable in a second tab
+// (so the fan-out keeps streaming untouched in the first), bookmarkable for a
+// rewatch, and still correct weeks later in the edit.
+
+/** What the entrants were shown, in the word the host would say. */
+function inputNounFor(kinds: Set<string>): string {
+  if (kinds.has("video")) return "clip";
+  if (kinds.has("audio")) return "audio";
+  if (kinds.has("image")) return "image";
+  return "input";
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  const review = await prisma.sessionReview.findUnique({
+    where: { id },
+    select: { challenge: { select: { title: true } } },
+  });
+  // Named for the tab strip: on stream the deck lives in its own tab and
+  // "Round review" tells you nothing when three of them are open.
+  return { title: review ? `Round review — ${review.challenge.title}` : "Round review" };
+}
+
+export default async function ReviewDeckPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  // Same gate as the Arena: this spends nothing, but it is an operator surface
+  // and it shows private runs. Publishing a viewer-facing version later needs
+  // the §4 rule (every run in the session public) applied here first.
+  if (!isAdminMode()) notFound();
+
+  const { id } = await params;
+
+  const review = await prisma.sessionReview.findUnique({
+    where: { id },
+    include: { challenge: { select: { title: true, slug: true, benchmark: { select: { slug: true } } } } },
+  });
+
+  if (!review || review.status !== "completed") notFound();
+
+  // The measured numbers. Straight off the Run rows, exactly as in the Arena —
+  // the judge's output schema has no field for a duration, a token count or a
+  // cost, so there is nothing for it to hallucinate onto a slide (§2.2).
+  const runs = await prisma.run.findMany({
+    where: { arenaSessionId: review.arenaSessionId, status: "completed" },
+    orderBy: { createdAt: "asc" },
+    select: {
+      model: true,
+      durationMs: true,
+      totalCostUsd: true,
+      totalInputTokens: true,
+      totalOutputTokens: true,
+      finalScore: true,
+      artifacts: { select: { type: true, metadata: true } },
+    },
+  });
+
+  if (runs.length === 0) notFound();
+
+  // One row per model — a retry supersedes the original, matching how the Arena
+  // collapses columns on restore and how the review route picked its entrants.
+  const byModel = new Map<string, (typeof runs)[number]>();
+  for (const run of runs) byModel.set(run.model, run);
+  const latest = [...byModel.values()];
+
+  const stats: DeckStat[] = latest.map((run) => ({
+    model: run.model,
+    durationMs: run.durationMs,
+    costUsd: run.totalCostUsd,
+    inputTokens: run.totalInputTokens,
+    outputTokens: run.totalOutputTokens,
+    score: run.finalScore,
+  }));
+
+  // The same gate the modal uses: the ranking stays sealed until every finished
+  // column carries a score, so reading the judge's prediction cannot anchor the
+  // host's own call (§2.6).
+  const allScored = latest.length > 0 && latest.every((r) => r.finalScore != null);
+
+  // What the entrants were shown, for the evidence line on the title slide.
+  const inputKinds = new Set<string>();
+  for (const artifact of latest.flatMap((r) => r.artifacts)) {
+    let isInput = false;
+    try {
+      isInput = JSON.parse(artifact.metadata ?? "{}").role === "input";
+    } catch {
+      isInput = false;
+    }
+    if (isInput) inputKinds.add(artifact.type);
+  }
+
+  return (
+    <div className={deckFontVars}>
+      <ReviewDeck
+        slides={safeParseJson<ReviewSlide[]>(review.slides, [])}
+        ranking={safeParseJson<{ ranking?: ReviewRankEntry[] }>(review.sections, {}).ranking ?? []}
+        blindMap={safeParseJson<Record<string, string>>(review.blindMap, {})}
+        stats={stats}
+        hookLine={review.hookLine}
+        challengeTitle={review.challenge.title}
+        judgeModel={review.judgeModel}
+        evidenceMode={review.evidenceMode}
+        inputNoun={inputNounFor(inputKinds)}
+        operatorNote={review.operatorNote}
+        rankingLocked={!allScored}
+        arenaHref={`/benchmarks/${review.challenge.benchmark.slug}/challenges/${review.challenge.slug}/arena?session=${encodeURIComponent(review.arenaSessionId)}`}
+      />
+    </div>
+  );
+}

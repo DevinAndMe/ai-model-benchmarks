@@ -411,6 +411,43 @@ export type ReviewSlide = {
   points?: string[];
 };
 
+/**
+ * One entrant's measured numbers, straight off the Run row.
+ *
+ * Lives here rather than beside the deck because both the Arena (a client
+ * component) and the deck route (a server component) need the shape, and a
+ * server page importing a type out of a `"use client"` module drags the whole
+ * component into its graph for nothing.
+ *
+ * There is deliberately no path by which a judge can populate this: the review
+ * schema above has no duration, token or cost field, so every number on a slide
+ * has come off a Run row. See §2.2 of the design doc.
+ */
+export type DeckStat = {
+  model: string;
+  durationMs: number | null;
+  costUsd: number | null;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  score: number | null;
+};
+
+/**
+ * Parse a JSON column, falling back rather than throwing.
+ *
+ * Every one of these columns is model output that was validated on the way in,
+ * but a half-written row from an interrupted run must not take a screen down
+ * mid-segment — an empty deck is recoverable on camera and a stack trace is not.
+ */
+export function safeParseJson<T>(raw: string | null | undefined, fallback: T): T {
+  if (!raw) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
 export type ReviewHighlight = { entrant: string; quote: string; why: string };
 export type ReviewFaceplant = { entrant: string; what: string; quote: string };
 export type ReviewRankEntry = { entrant: string; note: string };

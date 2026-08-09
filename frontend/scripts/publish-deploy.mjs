@@ -98,6 +98,13 @@ const EXCLUDE_PATTERNS = [
   /^src\/app\/benchmarks\/\[slug\]\/challenges\/\[cSlug\]\/headtohead\//,
   /^src\/app\/models\/lineup\//,
   /^src\/app\/publish\//,
+  // The Round Review presentation deck. Admin-only at runtime like the rest of
+  // this group, and stripped for the same reason — but note it is the one here
+  // that has a real public future: a review already has a publishing rule
+  // (design doc §4 — publish only when the challenge and every run in the
+  // session are public). Making this route public means applying that rule
+  // inside the page and then removing this line, not just removing this line.
+  /^src\/app\/review\//,
   // Brand/icon authoring tooling: generator scripts, the master sources and
   // every rejected logo candidate. Already outside PUBLISH_PATHS, but stated
   // explicitly so it survives anyone widening the allowlist later — [account]

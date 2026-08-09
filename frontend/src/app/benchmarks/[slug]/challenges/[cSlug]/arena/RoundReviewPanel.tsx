@@ -15,8 +15,7 @@ import {
   PencilLine,
   Presentation,
 } from "lucide-react";
-import { unblindProse } from "@/lib/roundReview";
-import { RoundReviewDeck, type DeckStat, type Slide } from "./RoundReviewDeck";
+import { unblindProse, safeParseJson } from "@/lib/roundReview";
 
 // The Round Review panel — the Arena's own meta-evaluation surface.
 // Design: 20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md
@@ -78,15 +77,6 @@ export type SessionReview = {
 
 /** One row of the judge picker — all it needs is an id and something to read. */
 export type JudgeOption = { id: string; name: string };
-
-function safeParse<T>(raw: string | null, fallback: T): T {
-  if (!raw) return fallback;
-  try {
-    return JSON.parse(raw) as T;
-  } catch {
-    return fallback;
-  }
-}
 
 /** Short display name for a model id — the vendor prefix is noise in a chip. */
 function shortModel(id: string): string {
@@ -154,18 +144,11 @@ export function RoundReviewPanel({
   judgeModel: judgeModelInitial,
   judgeOptions,
   inputNoun,
-  stats,
 }: {
   challengeSlug: string;
   challengeTitle: string;
   arenaSessionId: string | null;
   doneCount: number;
-  /**
-   * Measured numbers per entrant, straight off the Run rows. The deck draws its
-   * bars from these and never from the judge — see §2.2 of the design doc, and
-   * RoundReviewDeck's own header.
-   */
-  stats: DeckStat[];
   /** Every finished column has a score — gates the ranking reveal. */
   allScored: boolean;
   /** A fan-out is in flight; nothing to review yet. */
@@ -416,7 +399,6 @@ export function RoundReviewPanel({
           challengeTitle={challengeTitle}
           allScored={allScored}
           inputNoun={inputNoun}
-          stats={stats}
           onReviewChange={setReview}
           onClose={() => setOpen(false)}
         />
@@ -564,7 +546,6 @@ function RoundReviewModal({
   challengeTitle,
   allScored,
   inputNoun,
-  stats,
   onReviewChange,
   onClose,
 }: {
@@ -572,23 +553,21 @@ function RoundReviewModal({
   challengeTitle: string;
   allScored: boolean;
   inputNoun: string;
-  stats: DeckStat[];
   onReviewChange: (next: SessionReview) => void;
   onClose: () => void;
 }) {
   const [revealed, setRevealed] = useState(false);
-  const [presenting, setPresenting] = useState(false);
 
   const sections = useMemo(
-    () => safeParse<Sections>(review.sections ?? null, {}),
+    () => safeParseJson<Sections>(review.sections, {}),
     [review.sections]
   );
   const blindMap = useMemo(
-    () => safeParse<Record<string, string>>(review.blindMap ?? null, {}),
+    () => safeParseJson<Record<string, string>>(review.blindMap, {}),
     [review.blindMap]
   );
   const checks = useMemo(
-    () => safeParse<QuoteCheck[]>(review.quoteChecks ?? null, []),
+    () => safeParseJson<QuoteCheck[]>(review.quoteChecks, []),
     [review.quoteChecks]
   );
   const badQuotes = checks.filter((c) => !c.found);
@@ -600,20 +579,22 @@ function RoundReviewModal({
   const prose = (text: string) => unblindProse(text, blindMap, shortModel);
 
   useEffect(() => {
+    // Plain and unguarded, which it could not be while the deck was a layer on
+    // top of this modal: Escape then had to peel exactly one layer, so the deck
+    // bound its own handler on the capture phase and called stopPropagation
+    // while this one checked `!presenting`. Both halves were needed and either
+    // one going missing dropped the host out of the segment. The deck lives on
+    // its own route now and there is nothing left to coordinate with.
     const onKey = (e: KeyboardEvent) => {
-      // The deck is a layer above this one and handles its own Escape; without
-      // this guard one keypress would close both and drop you out of the
-      // segment entirely.
-      if (e.key === "Escape" && !presenting) onClose();
+      if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, presenting]);
+  }, [onClose]);
 
   const entrantCount = Object.keys(blindMap).length;
 
   return (
-    <>
     <div
       className="fixed inset-0 z-50 flex flex-col bg-black/90 p-4 sm:p-8"
       onClick={onClose}
@@ -634,13 +615,24 @@ function RoundReviewModal({
           <div className="flex shrink-0 items-center gap-4">
             {/* The reason this feature exists in its phase-2 form: a scrolling
                 wall of text is unreadable on a 1080p stream. One slide, one
-                point, paged by hand. */}
-            <button
-              onClick={() => setPresenting(true)}
+                point, paged by hand.
+
+                A link to its own route, opened in a new tab, rather than a
+                layer over this modal. Three reasons, in order of how much they
+                cost to learn: this modal's backdrop closes on click, so a deck
+                nested in it read every "next" press as a click-outside; a light
+                deck filling the viewport is a flash-bang on a dark stream; and
+                a separate tab leaves the Arena's in-memory fan-out state
+                completely untouched while the host presents, which matters most
+                when a column is still streaming. */}
+            <a
+              href={`/review/${review.id}`}
+              target="_blank"
+              rel="noopener noreferrer"
               className="flex items-center gap-2 rounded-lg bg-violet-600 px-5 py-2.5 text-base font-medium text-white hover:bg-violet-500"
             >
               <Presentation className="h-5 w-5" /> Present
-            </button>
+            </a>
             <div className="hidden text-right sm:block">
               <div className="flex items-center gap-1.5 text-base font-medium text-violet-200">
                 <Gavel className="h-4 w-4" /> {shortModel(review.judgeModel)}
@@ -724,12 +716,20 @@ function RoundReviewModal({
 
           {/* Pointers and failures side by side on a wide screen — they are read
               together ("look here, and look at what went wrong"), and stacking
-              them pushes the second one off a 1080p frame. */}
+              them pushes the second one off a 1080p frame.
+
+              Both headings name the judge, and that is the §3.3 rule rather than
+              a caption preference. A red-bordered panel headed "Errors found",
+              carrying a model's name and a quote, is the most visually
+              authoritative element on this screen — and every word in it is one
+              contestant's claim about another. Unattributed it reads as the
+              dashboard's own finding, which is precisely the failure the
+              operatorNote box exists to clean up after. */}
           <div className="grid gap-8 xl:grid-cols-2">
             {sections.lookAtThis && sections.lookAtThis.length > 0 && (
               <div>
                 <h4 className="mb-3 text-sm font-semibold uppercase tracking-widest text-zinc-500">
-                  Observations
+                  Observations · reported by {shortModel(review.judgeModel)}
                 </h4>
                 <div className="space-y-4">
                   {sections.lookAtThis.map((h, i) => (
@@ -756,7 +756,7 @@ function RoundReviewModal({
             {sections.faceplants && sections.faceplants.length > 0 && (
               <div>
                 <h4 className="mb-3 text-sm font-semibold uppercase tracking-widest text-red-400/80">
-                  Errors found
+                  Errors found · reported by {shortModel(review.judgeModel)}
                 </h4>
                 <div className="space-y-4">
                   {sections.faceplants.map((f, i) => (
@@ -829,24 +829,5 @@ function RoundReviewModal({
         </div>
       </div>
     </div>
-
-      {/* A SIBLING of the backdrop, never a child. The backdrop closes the modal
-          on click, so a deck nested inside it took every "next" press as a
-          click-outside and closed the whole thing on slide two. */}
-      {presenting && (
-        <RoundReviewDeck
-          slides={safeParse<Slide[]>(review.slides ?? null, [])}
-          stats={stats}
-          ranking={sections.ranking ?? []}
-          blindMap={blindMap}
-          hookLine={review.hookLine}
-          challengeTitle={challengeTitle}
-          judgeModel={review.judgeModel}
-          operatorNote={review.operatorNote}
-          rankingLocked={!allScored}
-          onClose={() => setPresenting(false)}
-        />
-      )}
-    </>
   );
 }

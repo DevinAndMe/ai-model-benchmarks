@@ -1062,25 +1062,6 @@ export function ArenaView({
       .filter((r) => r.status === "done" && r.runId)
       .every((r) => r.score != null);
 
-  // The measured numbers behind the review deck's bar charts. These come from
-  // the Run rows and never from the judge — its output schema has no field for
-  // a duration, a token count or a cost, precisely so there is nothing for it
-  // to hallucinate onto a slide. See RoundReviewDeck and design doc §2.2.
-  const deckStats = useMemo(
-    () =>
-      Array.from(results.entries())
-        .filter(([, r]) => r.status === "done")
-        .map(([model, r]) => ({
-          model,
-          durationMs: r.durationMs ?? null,
-          costUsd: r.costUsd ?? null,
-          inputTokens: r.usage?.inputTokens ?? null,
-          outputTokens: r.usage?.outputTokens ?? null,
-          score: r.score ?? null,
-        })),
-    [results]
-  );
-
   // Worst-case cost of one fan-out: every model billed for the prompt (plus a
   // ballpark media overhead) and a full effMaxTokens completion. Real cost is
   // usually far lower — answers rarely hit the cap; this is a ceiling.
@@ -1658,7 +1639,6 @@ export function ArenaView({
               judgeModel={judgeModel}
               judgeOptions={judgeCatalog}
               inputNoun={inputNoun}
-              stats={deckStats}
             />
           )}
 

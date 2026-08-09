@@ -1,189 +1,169 @@
-# Round Review — deck redesign handoff
+# Round Review — deck redesign
 
 **Date:** 2026-08-09
-**Status:** phase 2 exists and works, but looks wrong. This document is the
-punch list for making it presentable on stream.
-**Parent doc:** `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` — read §2.8
-(neutral voice), §6.2 (the deck's intended look) and §6.3 (what the live deck
-can do that a video cannot) before starting.
+**Status:** **done.** The punch list below was worked through the same day. The
+deck is now its own route, on paper, in a drawn hand, and legible on stream.
+**Parent doc:** `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` — §6.2 records
+what shipped, §6.5 records the authority rule the redesign made mechanical.
+
+This file is kept as the record of *why* each thing changed, because most of the
+reasons are non-obvious and at least three of them are bugs that will come back
+if the reasoning is lost.
 
 ---
 
-## 1. Where this stands
+## 1. The three decisions taken before building
 
-The Round Review is built and running. Phase 1 (the judge) and phase 2 (the
-in-app deck) are both live. The judge's *content* is now in good shape — the
-neutral rewrite fixed both the tone and a real accuracy problem, and the
-regenerated `ad-teardown` round correctly credits the models that honestly
-reported hearing nothing while catching one that fabricated a soundtrack.
+The original handoff flagged these as "ask first". The host's answers:
 
-**The problem is entirely presentation.** The deck was built to the schema and
-the constraints, and skipped the part that makes it worth putting on camera.
-
-The operating context, which drives everything below: this is read off a
-**1080p Twitch/YouTube stream**, by an audience on a television across a room,
-while the host talks over it. It is not read on the operator's monitor.
-
----
-
-## 2. What was fixed on 2026-08-09 (don't redo these)
-
-| Fix | Where |
+| Question | Answer |
 |---|---|
-| Judge voice made neutral; no jokes, no wordplay, no dramatic framing | `src/lib/roundReview.ts` — `JUDGE_SYSTEM_PROMPT` |
-| Hook line no longer a giant bold quote; now labelled "<judge>'s summary" at body scale | `RoundReviewPanel.tsx` |
-| "Look at this" → **Observations**; "Faceplants" → **Errors found** | `RoundReviewPanel.tsx` |
-| Operator's correction box (`SessionReview.operatorNote`), renders above the judge's words and on every deck slide | schema, `api/reviews` PATCH, `RoundReviewPanel.tsx` |
-| **Deck closed when advancing to slide 2** — it was rendered inside the modal backdrop's `onClick={onClose}`, so every click read as click-outside. Now a sibling. | `RoundReviewPanel.tsx` |
+| Full-screen, windowed, or fixed stage? | **Its own page**, black ground, paper sheet floating on it. Reasons below. |
+| Remotion for the live deck? | **No** — keep it for phase 4, the edited recap. §6.1's reasoning is unchanged. |
+| How playful? | Note-paper and an explainer-video hand. **Playful visuals, neutral words** — see §4. |
+
+The host's own framing of the page decision, which drove everything else:
+
+> "Opening it full screen with a light background risks a flash bang effect. But
+> I'm also thinking that trying to make it a modal on top of the arena screen
+> over-complicates the UI. It makes it easy to accidentally close the slideshow
+> if I click outside of it. So I suggest maybe we make it its own page to
+> navigate to."
+
+> "I typically don't have the window open as 1920x1080 as I need some space on
+> the side for my webcam and the chat. So it's more a width of 1500 or 1600."
+
+Both instincts were right, and each one solved a second problem the host had not
+been asked about:
+
+- **"Its own page"** deleted two bug classes rather than one. Beyond the
+  click-outside close, it removed the Escape-layering mechanism entirely — the
+  deck no longer needs a capture-phase handler and `stopPropagation`, and the
+  modal no longer needs its `!presenting` guard. Constraints 3 and 4 of the old
+  punch list do not exist any more because the structures they protected do not.
+- **"~1500 wide, but streaming at 1080p"** is the argument for a fixed 1920×1080
+  stage scaled to fit. The operator's window becomes a true preview instead of a
+  different layout, and every chart can be drawn at exact pixel coordinates.
+- **"Black background with the note paper on top"** keeps the validated chart
+  surface intact. The palette was checked against the paper colour, and only the
+  surround changed.
 
 ---
 
-## 3. The punch list
+## 2. What shipped
 
-### 3.1 It is ugly, and that is the main complaint
-
-The deck currently renders as system-font text on a flat cream background with
-plain rectangular bars. It reads as a spreadsheet, not as something made for a
-broadcast. The parent doc (§6.2) specified a look and the build did not deliver
-it:
-
-> "Scratch-paper ground, a comic hand for display type, hand-drawn rules, a bit
-> of grain. Bundle the display font through `next/font` rather than a CDN, and
-> keep the paper texture in `public/`."
-
-What is wanted, in the host's words: **a subtle note-paper background image**
-and **a font that looks a bit hand-drawn**, so the deck stands out as its own
-object rather than as more dashboard.
-
-Concrete work:
-
-- **Paper texture.** A real background image in `public/roundreview/`, subtle —
-  visible grain and fibre, not a loud scrapbook. It must not reduce text
-  contrast; check the body ink against the busiest part of the texture.
-- **Display typeface.** Something with a drawn quality for headings and slide
-  titles. Load via `next/font/local` or `next/font/google` with **pinned weights
-  and subsets** — a bare load pulls every weight. Keep body copy in something
-  highly legible; the hand quality belongs on display type, not on paragraphs
-  read at distance.
-- **Hand-drawn rules and edges.** The dividers and the bar ends are currently
-  geometric. An inked rule (SVG path with slight irregularity) sells the whole
-  conceit cheaply.
-- **The charts need to feel designed.** Right now they are flat divs. Consider
-  drawn baselines, a slight texture inside the bars, and value labels set in the
-  display face.
-
-**Important tension to respect:** the *words* stay neutral and scientific
-(§2.8 of the parent doc — this was a hard-won reversal). The *design* is where
-the personality lives. Do not let a hand-drawn font drag jokey copy back in.
-
-### 3.2 Full-screen was not wanted
-
-`Present` currently takes over the entire viewport (`fixed inset-0`). The host
-disliked this. Likely reasons worth confirming before choosing a fix: it hides
-the arena underneath, it is awkward to capture as a scene in OBS, and there is
-no way to see the board and the deck together.
-
-Options, in rough order of promise:
-
-1. **A windowed deck** — large, fixed aspect ratio (16:9), centred, with the
-   arena still visible around it. Easiest to frame as an OBS window/crop source.
-2. **A fixed-size stage** — render at exactly 1920×1080 and scale to fit, so
-   what you see is exactly what the stream gets, with no reflow surprises
-   between the operator's monitor and the broadcast.
-3. Keep full-screen but add a toggle.
-
-**Ask the host which before building** — this changes the layout work
-substantially, and option 2 in particular changes how every slide is sized
-(fixed px on a 1920×1080 stage rather than responsive units).
-
-### 3.3 The overview screen should be more scientific
-
-Partly done (see §2), but worth a second pass with fresh eyes. The specific
-worry the host raised is worth quoting, because it generalises:
-
-> "When the master model made a mistake in how it judged the round, then that
-> mistake will be plastered in super bold font as the very headline, which is
-> very risky."
-
-That is the right instinct and it is the same argument as §2.1 of the parent
-doc: the judge is a contestant, not an oracle. **Nothing the judge says should
-ever be the most visually authoritative element on a screen.** The dashboard's
-own facts (measured numbers, the host's scores, the host's correction) may be;
-the judge's claims are always attributed and always subordinate. Audit the
-modal and the deck against that rule.
-
----
-
-## 4. Constraints that must not be broken
-
-These are load-bearing and easy to violate during a visual redesign.
-
-1. **Numbers come from the database, never from the judge.** The slide schema
-   has no field for a duration, token count or cost. `buildDeck()` in
-   `RoundReviewDeck.tsx` guarantees the `speed` / `spend` / `tokens` slides
-   exist exactly once and fills them from `DeckStat`, which comes off the Run
-   rows. Don't let a redesign start trusting judge-supplied figures.
-2. **Chart colour must be re-validated if it changes.** Current palette is the
-   `dataviz` skill's categorical slots 1 and 2 (`#2a78d6` / `#eb6834`) against
-   the `#faf7f0` paper: CVD ΔE 24.7, normal-vision ΔE 33.6, and orange at
-   2.99:1 contrast — under the 3:1 bar, which is *why* every bar carries a
-   direct value label. **If the paper texture changes the effective surface
-   colour, re-run `scripts/validate_palette.js` against the new surface.**
-3. **Escape peels one layer.** The deck binds its `keydown` on the capture
-   phase and calls `stopPropagation`; the modal beneath checks `!presenting`.
-   Both halves are needed — remove either and one keypress drops the host out
-   of the segment entirely.
-4. **The deck is a sibling of the modal backdrop, not a child.** See §2. This
-   bug will come straight back if the JSX is restructured carelessly.
-5. **The ranking stays sealed until every column is scored** (`rankingLocked`).
-6. **The operator's correction rides on every slide**, not just the first — a
-   viewer joining mid-segment must still see it.
-
----
-
-## 5. Files
-
-| File | Role |
+| | Where |
 |---|---|
-| `frontend/src/app/benchmarks/[slug]/challenges/[cSlug]/arena/RoundReviewDeck.tsx` | The deck. All of §3.1 and §3.2 lands here. |
-| `.../arena/RoundReviewPanel.tsx` | The sidebar rail + the full-screen modal (the "overview screen" of §3.3) + the operator note editor. |
-| `.../arena/ArenaView.tsx` | Owns `deckStats`, passed down as the bar-chart source. |
-| `frontend/src/lib/roundReview.ts` | Judge prompt, slide schema, validation, quote verification. |
-| `frontend/src/app/api/reviews/route.ts` | GET latest / POST run / PATCH operator note. |
-| `frontend/prisma/schema.prisma` | `SessionReview`, incl. `operatorNote`. |
+| Deck on its own route, opened in a new tab from **Present** | `src/app/review/[id]/` |
+| Generated paper texture, near-zero-mean, self-measuring | `scripts/make-paper-texture.mjs` → `public/roundreview/paper.png` |
+| Shantell Sans (display) + Nunito Sans (body), pinned subsets, no extra axes | `src/app/review/[id]/fonts.ts` |
+| Hand-drawn rules, underlines, boxes, circled numbers, marker bars | `src/app/review/[id]/ink.tsx` |
+| Type scale that encodes the authority rule | `src/app/review/[id]/deckTheme.ts` |
+| Fixed 1920×1080 stage, scaled to fit; stacked-sheet depth | `ReviewDeck.tsx` |
+| Judge attribution on the modal's Observations / Errors headings | `RoundReviewPanel.tsx` |
+| `/review/` added to the publish-deploy strip list | `scripts/publish-deploy.mjs` |
+| `RoundReviewDeck.tsx` deleted; the dead `deckStats` prop chain removed | Arena |
 
-Live example to work against:
-`/benchmarks/vision-perception/challenges/ad-teardown/arena?session=a16adeda-1691-4780-91a8-5dfafe4609f5`
-— six entrants, all scored, one review with a correction note attached, so every
-slide type including `podium` has real data.
-
----
-
-## 6. Suggested order
-
-1. Decide full-screen vs windowed vs fixed 1920×1080 stage (**ask first** — §3.2).
-2. Land the paper texture and the display font. This is most of the perceived
-   improvement.
-3. Redraw the charts in the new visual language, re-validating colour against
-   the new surface.
-4. Second pass on the overview screen for the §3.3 authority rule.
-5. Then the deferred phase-2 items from the parent doc: the jump-to-quote button
-   (§6.3) and live coding pages on a slide, which are the reason the deck is
-   in-app rather than a rendered video.
+**The deck now reads its own data.** It takes a review id and derives stats,
+`allScored`, the challenge and the evidence mode from the database, rather than
+receiving them as props from the Arena's React state. That is what makes the URL
+work on its own — a second tab, a bookmark for the edit, a link that is still
+correct weeks later.
 
 ---
 
-## 7. Open question worth settling early
+## 3. Things that cost a round to learn
 
-**Is Remotion back on the table for the live deck?** The host raised it again.
-The parent doc's §6.1 argued no *for live* — latency, a spawn, a render step,
-and a failure mode that ends in dead air — and yes *for post-production*, from
-the same JSON. That reasoning has not changed and the in-app deck is now built.
-Recommend keeping Remotion for phase 4 (the edited recap) and spending the
-effort on making the in-app deck beautiful, which is what §3.1 is for. But the
-host should make that call knowingly rather than by default.
+Recorded because each was found by looking at a rendered slide, not by reasoning:
 
-The house style for the Remotion side, when it happens, is `[local path]`
-— and its rules (never bare `spring()`, never Inter, always `<Texture />`, cut
-don't dissolve, TypeScript pinned to 5.x) are a good source of ideas for the
-in-app deck's look even if nothing is rendered.
+- **`getBoundingClientRect()` returns the border box.** Measuring the padded
+  container to fit the stage sized the sheet to include its own padding, so it
+  overflowed the window by exactly that much. The measured element must have no
+  padding of its own.
+- **Catmull-Rom through a rectangle's corners bulges.** The first hand-drawn box
+  was one smoothed loop through eight jittered points and grew a balloon on one
+  side and a dent on the other. Four separate edge strokes with a few pixels of
+  overshoot at each end is both more correct and closer to how the mark is made.
+- **Wobble has to scale with stroke length.** A fixed 1.5px amplitude is a clear
+  waver across a 60px rank circle and completely invisible across a 1700px rule —
+  the box came out looking like a plain rectangle. Amplitude, bow and segment
+  count are all derived from the length now.
+- **The value gutter is per chart.** `111.9s` is six glyphs and `12.4k / 5.2k` is
+  twelve; the reservation that fits the first clipped the second off the sheet.
+- **The podium is the one slide sized by the lineup.** At the sizes that suit a
+  three-model podium, six entrants overflowed and painted over the heading. It
+  steps down its scale past four entrants, and the slide body clips as a guard —
+  a centred flex child taller than its box grows in *both* directions, so an
+  over-long slide would otherwise scribble on the header and the host's
+  correction.
+- **Next's dev-tools badge parks in the bottom-left corner**, directly on top of
+  the deck's Arena link. "It disappears in production" is not a fix for an app
+  that only ever runs in dev on the host's machine.
+
+---
+
+## 4. The tension that must be respected
+
+The *words* stay neutral and scientific (§2.8 of the parent doc — a hard-won
+reversal). The *design* is where the personality lives. The host's own reasoning
+for why these do not conflict is worth keeping:
+
+> "I know it might sound like it's not fitting what I said in the earlier session
+> — that I want the master comparison of the model results to be scientific and
+> serious. But that comment was mostly about leaving out whimsical *language*. It
+> seems on YouTube and for the younger generation, it's perfectly fine to have a
+> slightly playful visual presentation even if it's serious data, and it helps to
+> get eyeballs versus some stuffy corporate look."
+
+This is exactly the split §2.8 already drew when it reversed the jokey copy: "the
+material is interesting because the findings are interesting... **note this
+applies to the words, not the design**". The typographic grammar keeps them
+apart — the drawn display face is the *deck's own voice* (headings, slide titles,
+measured values) and the body face carries *other people's words* (the judge's
+prose, entrants' verbatim quotes). A hand-drawn face on a judge's paragraph would
+make a contestant's claim look like the deck's own conclusion.
+
+---
+
+## 5. Constraints that must not be broken
+
+Updated. Two of the six are gone; the rest still hold.
+
+1. **Numbers come from the database, never from the judge.** `buildDeck()`
+   guarantees the `speed` / `spend` / `tokens` slides exist exactly once and
+   fills them from `DeckStat`, off the Run rows. The judge's schema has no number
+   field to hallucinate into and must not gain one.
+2. **Chart colour must be re-validated if the surface changes.** Re-run
+   `node scripts/make-paper-texture.mjs` — it prints the measurement. Current:
+   effective surface `#f7f4ec`, body ink 15.8:1, series 1 4.01:1, series 2
+   **2.90:1**. That last is under the 3:1 bar, which is *why* every bar carries a
+   direct value label. Never let the chart rest on colour alone.
+3. ~~Escape peels one layer.~~ **Gone.** No layers.
+4. ~~The deck is a sibling of the modal backdrop.~~ **Gone.** It is a route.
+5. **The ranking stays sealed until every column is scored** (`rankingLocked`),
+   now computed server-side from the runs.
+6. **The operator's correction rides on every slide**, on the paper and inside
+   the crop. The aside does the opposite and lives on the black chrome outside
+   the sheet — it is a line for the host to say, not for the audience to read.
+7. **New:** `/review/` is admin-only and stripped from the public deploy. Making
+   it public means applying the §4 publishing rule (challenge public *and* every
+   run in the session public) inside the page — not just deleting the strip line.
+
+---
+
+## 6. Still to do
+
+The deferred phase-2 items from the parent doc, unchanged and still the reason
+the deck is in-app rather than a rendered video:
+
+1. **The jump-to-quote button** (§6.3) — read the quote big, then dive into that
+   model's response scrolled to it.
+2. **Live coding pages on a slide** (§6.3) — four models' pages side by side,
+   actually running in the sandboxed iframes. A rendered video can only ever
+   show a screenshot of that.
+3. **Input media on a slide** (§11.5) — for clip and frame challenges the
+   audience probably needs to see what was asked.
+
+Remotion stays parked for phase 4, by decision rather than by default. Its house
+rules (`[local path]`) remain a good source of ideas for the in-app look:
+never bare `spring()`, never Inter, always `<Texture />`, cut don't dissolve.
