@@ -42,7 +42,7 @@ johanna-benchmarks/                  (private source repo)
 | `ABOUT_SCORING_AND_COMPARING_MODELS.md` | touching scoring, leaderboards, comparisons |
 | `frontend/src/app/.../arena/ARENA_FEATURE_DOCUMENTATION.md` | modifying the Arena (keep it updated!) |
 | `20260801_CHINESE_IMAGE_MODELS_AND_SCRIPT_BACKED_PROVIDERS.md` | script-backed (`script/…`) providers; why they exist and what's deliberate |
-| `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` | **planned, not built** — the Round Review: an LLM judge over a whole fan-out + a paged slideshow for streaming |
+| `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` | the Round Review: an LLM judge over a whole fan-out (**phase 1 built**) + a paged slideshow for streaming (phases 2–4 planned) |
 | `20260619_*.md` (car identification) | vision/car-ID challenge context |
 | `20260528_NEW_ANALYSIS_CLAUDE.md` | history/backlog context |
 | `RETRIEVE_ALL_OPENROUTER_MODELS.md`, `EXPANDING_TO_ALLOW_MORE_MANUAL_CHALLENGES.md`, `20260428_*` | historical; partially outdated |
@@ -150,6 +150,15 @@ OpenRouterModel  (standalone cached catalog; Run.model is a free string, NOT a F
   challenge *and every run in the session* are public (`filterSnapshot`, §7).
   Config lives on `Challenge.reviewModel` / `Challenge.autoReview` and
   `Benchmark.reviewModel`; neither review field bumps the challenge version.
+  The Arena's judge dropdown writes `Challenge.reviewModel` and is filtered by
+  `judgeCatalogQuery` — **not** `arenaCatalogQuery`: on an `image` challenge the
+  entrants are models that draw and the judge is a model that reads drawings.
+  Every benchmark carries a `reviewModel` default (Gemini for the two visual
+  suites, Opus for the text ones); `FALLBACK_JUDGE_MODEL` is the last resort
+  only. The judge is also told **what each entrant could perceive** —
+  `capabilityLine()` folds the `pnpm probe-audio` verdicts into the request, so
+  a model that is probed deaf is not marked down for honestly reporting it heard
+  nothing (and *is* caught when it describes a soundtrack it never received).
   Full design: `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md`.
 - **HeadToHeadVote** — one pairwise judgment: `challengeId`, `runAId`, `runBId`,
   `winner` (`"A" | "B" | "tie"`). Cast on the head-to-head page (§5), where two

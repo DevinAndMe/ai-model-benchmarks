@@ -10,12 +10,14 @@ import {
   type EvidenceMode,
   blindEntrants,
   buildJudgeUserMessage,
+  capabilityLine,
   extractJsonObject,
   resolveJudgeModel,
   validateReviewPayload,
   verifyQuotes,
   type ReviewEntrant,
 } from "@/lib/roundReview";
+import type { AudioVerdict } from "@/lib/models";
 
 // The Round Review — one judge model reads a whole Arena fan-out.
 // Design: 20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md
@@ -32,6 +34,14 @@ const JUDGE_MAX_TOKENS = 6000;
 
 /** Low but not zero: this is a judgement call, not a retrieval task. */
 const JUDGE_TEMPERATURE = 0.4;
+
+/**
+ * Coerce a stored probe verdict. Anything unrecognised becomes null — "never
+ * probed", which capabilityLine reports as untested rather than as a finding.
+ */
+function asAudioVerdict(raw: string | null): AudioVerdict {
+  return raw === "hears" || raw === "deaf" || raw === "unclear" ? raw : null;
+}
 
 export async function GET(req: NextRequest) {
   const arenaSessionId = req.nextUrl.searchParams.get("arenaSessionId");
@@ -93,8 +103,6 @@ export async function POST(req: NextRequest) {
       .filter((a) => a.turnId && a.type === "image" && a.url)
       .map((a) => a.url as string),
   }));
-
-  const { blinded, blindMap } = blindEntrants(entrants);
 
   const judge = resolveJudgeModel(
     judgeOverride?.trim() || challenge.reviewModel,
@@ -160,14 +168,68 @@ export async function POST(req: NextRequest) {
   const evidenceMode: EvidenceMode =
     needs.length === 0 ? "no-input" : judgeSeesInput ? "input-seen" : "input-withheld";
 
-  const inputDescription =
+  const inputKind: "video" | "audio" | "image" | null =
     inputMedia.videoUrls.length > 0
-      ? "a video clip"
+      ? "video"
       : inputMedia.audioUrls.length > 0
-        ? "an audio clip"
+        ? "audio"
         : inputMedia.imageUrls.length > 0
+          ? "image"
+          : null;
+
+  const inputDescription =
+    inputKind === "video"
+      ? "a video clip"
+      : inputKind === "audio"
+        ? "an audio clip"
+        : inputKind === "image"
           ? "a still image"
           : undefined;
+
+  // What each entrant could actually perceive of that input.
+  //
+  // Without this the judge assumes every entrant got the same evidence, and on
+  // the first live clip round it faceplanted the one model that honestly
+  // reported it heard no audio — while that model is *probed deaf*. The probe
+  // data has been sitting in the catalog since `pnpm probe-audio`; it just was
+  // not reaching the judge. See capabilityLine() for the full reasoning.
+  //
+  // A model missing from the catalog (manual row, script/… provider) simply
+  // gets no note, which reads as "nothing special about this entrant" — the
+  // safe direction: it restores the old behaviour for that one entrant rather
+  // than asserting a capability nobody verified.
+  const entrantRows = await prisma.openRouterModel.findMany({
+    where: { id: { in: entrants.map((e) => e.model) } },
+    select: {
+      id: true,
+      inputModalities: true,
+      audioInVideo: true,
+      audioStandalone: true,
+    },
+  });
+  const rowByModel = new Map(entrantRows.map((r) => [r.id, r]));
+
+  for (const entrant of entrants) {
+    const row = rowByModel.get(entrant.model);
+    if (!row) continue;
+    let modalities: string[] = [];
+    try {
+      modalities = JSON.parse(row.inputModalities ?? "[]") as string[];
+    } catch {
+      modalities = [];
+    }
+    entrant.capability =
+      capabilityLine(
+        {
+          audioInVideo: asAudioVerdict(row.audioInVideo),
+          audioStandalone: asAudioVerdict(row.audioStandalone),
+          inputModalities: modalities,
+        },
+        inputKind
+      ) ?? undefined;
+  }
+
+  const { blinded, blindMap } = blindEntrants(entrants);
 
   // Images the entrants themselves produced (image-gen challenges) — separate
   // from the input above, and gated only on the judge taking images at all.

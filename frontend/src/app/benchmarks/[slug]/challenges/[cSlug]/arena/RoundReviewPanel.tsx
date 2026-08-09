@@ -1,13 +1,31 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Sparkles, Loader2, AlertTriangle, Quote, Trophy, Lock, Eye, EyeOff } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Sparkles,
+  Loader2,
+  AlertTriangle,
+  Quote,
+  Trophy,
+  Lock,
+  Eye,
+  EyeOff,
+  X,
+  Gavel,
+} from "lucide-react";
 import { unblindProse } from "@/lib/roundReview";
 
 // The Round Review panel — the Arena's own meta-evaluation surface.
 // Design: 20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md
 //
-// Two rules this component enforces on screen, both from that doc:
+// The surface is split in two, and the split is the point. The sidebar keeps
+// only what you touch *before* a review exists — fire it, arm it, choose who
+// judges. Everything the judge said lives in a full-screen modal, because this
+// dashboard is read off a 1080p stream and an 11px paragraph in a 420px rail is
+// not something a viewer can read. Nothing here is sized for the operator's
+// monitor; it is sized for the television.
+//
+// Three rules this component enforces on screen, all from that doc:
 //
 //   • The ranking is hidden until every finished column carries a score. The
 //     pointers are navigation and land immediately; the ranking is a prediction
@@ -16,6 +34,10 @@ import { unblindProse } from "@/lib/roundReview";
 //     ABOUT_SCORING_AND_COMPARING_MODELS.md.
 //   • A quote the server couldn't find in the response it was attributed to is
 //     shown as a *finding*, not hidden. A judge that fabricates is news.
+//   • The judge named on screen is the model that actually judged, read off the
+//     review row — never the configured default. Those two were allowed to
+//     disagree once (the panel said Opus while Gemini had done the work) and it
+//     is the kind of caption that makes a whole channel look sloppy.
 
 type Highlight = { entrant: string; quote: string; why: string };
 type Faceplant = { entrant: string; what: string; quote: string };
@@ -49,6 +71,9 @@ export type SessionReview = {
   createdAt: string;
 };
 
+/** One row of the judge picker — all it needs is an id and something to read. */
+export type JudgeOption = { id: string; name: string };
+
 function safeParse<T>(raw: string | null, fallback: T): T {
   if (!raw) return fallback;
   try {
@@ -64,16 +89,69 @@ function shortModel(id: string): string {
   return slash === -1 ? id : id.slice(slash + 1);
 }
 
+/** Vendor half of a model id, title-cased enough to say out loud. */
+function vendorOf(id: string): string {
+  const slash = id.indexOf("/");
+  if (slash === -1) return "";
+  const raw = id.slice(0, slash).replace(/^~/, "");
+  const pretty: Record<string, string> = {
+    "openai": "OpenAI",
+    "anthropic": "Anthropic",
+    "google": "Google",
+    "meta": "Meta",
+    "z-ai": "Z.ai",
+    "bytedance-seed": "ByteDance",
+    "x-ai": "xAI",
+  };
+  return pretty[raw] ?? raw.charAt(0).toUpperCase() + raw.slice(1);
+}
+
+/** "Google gemini-3.6-flash" — the form a host reads off the screen. */
+function fullName(id: string): string {
+  const vendor = vendorOf(id);
+  return vendor ? `${vendor} ${shortModel(id)}` : shortModel(id);
+}
+
+/**
+ * The opening line of the modal: what this thing actually is.
+ *
+ * A viewer arriving mid-segment sees a ranking with no idea who produced it or
+ * what they were given, which makes it look like the dashboard's own verdict.
+ * It is not — it is one more model's opinion, and saying so in one sentence is
+ * the difference between a second data point and an apparent authority.
+ */
+function introSentence(
+  judge: string,
+  entrantCount: number,
+  evidenceMode: string,
+  inputNoun: string
+): string {
+  const who = fullName(judge);
+  const answers = `all ${entrantCount} answers`;
+
+  if (evidenceMode === "input-seen") {
+    return `In this round review, ${who} was shown the same ${inputNoun} the entrants were, plus the prompt they were given and ${answers}. It checked their claims against it and came up with its own ranking — with the model names hidden, so it only ever saw “Entrant A”, “Entrant B” and so on.`;
+  }
+  if (evidenceMode === "input-withheld") {
+    return `In this round review, ${who} read the prompt the entrants were given and ${answers} — but it could not be shown the ${inputNoun} itself, because it does not accept that kind of file. It ranked them on what the words alone can settle, with the model names hidden.`;
+  }
+  return `In this round review, ${who} read the prompt the entrants were given and ${answers}, evaluated them and came up with its own ranking — with the model names hidden, so it only ever saw “Entrant A”, “Entrant B” and so on.`;
+}
+
 export function RoundReviewPanel({
   challengeSlug,
+  challengeTitle,
   arenaSessionId,
   doneCount,
   allScored,
   running,
   autoReview: autoReviewInitial,
-  judgeModelHint,
+  judgeModel: judgeModelInitial,
+  judgeOptions,
+  inputNoun,
 }: {
   challengeSlug: string;
+  challengeTitle: string;
   arenaSessionId: string | null;
   doneCount: number;
   /** Every finished column has a score — gates the ranking reveal. */
@@ -81,14 +159,19 @@ export function RoundReviewPanel({
   /** A fan-out is in flight; nothing to review yet. */
   running: boolean;
   autoReview: boolean;
-  /** Resolved judge for this challenge, for display only. */
-  judgeModelHint: string;
+  /** Resolved judge for this challenge — who *will* judge if you fire now. */
+  judgeModel: string;
+  /** Models that can both accept this challenge's input and write a review. */
+  judgeOptions: JudgeOption[];
+  /** What the entrants were shown ("clip", "frame", …), for the intro line. */
+  inputNoun: string;
 }) {
   const [review, setReview] = useState<SessionReview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [autoReview, setAutoReview] = useState(autoReviewInitial);
-  const [revealed, setRevealed] = useState(false);
+  const [judgeModel, setJudgeModel] = useState(judgeModelInitial);
+  const [open, setOpen] = useState(false);
 
   // One auto-fire per fan-out. Keyed by session id so a retry that keeps the
   // same batch doesn't trigger a second paid call, but a fresh "Run on all"
@@ -112,7 +195,9 @@ export function RoundReviewPanel({
         return;
       }
       setReview(data);
-      setRevealed(false);
+      // Land straight in the big view — the review is the thing you came for,
+      // and on camera the extra click is dead air.
+      if (data?.status === "completed") setOpen(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Request failed");
     } finally {
@@ -149,31 +234,48 @@ export function RoundReviewPanel({
     void runReview();
   }, [autoReview, running, busy, arenaSessionId, doneCount, runReview]);
 
+  async function patchChallenge(patch: Record<string, unknown>) {
+    await fetch(`/api/challenges/${challengeSlug}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    });
+  }
+
   async function toggleAuto(next: boolean) {
     setAutoReview(next);
     try {
-      await fetch(`/api/challenges/${challengeSlug}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ autoReview: next }),
-      });
+      await patchChallenge({ autoReview: next });
     } catch {
       setAutoReview(!next); // put the box back if it didn't stick
     }
   }
 
-  const sections = safeParse<Sections>(review?.sections ?? null, {});
-  const blindMap = safeParse<Record<string, string>>(review?.blindMap ?? null, {});
-  const checks = safeParse<QuoteCheck[]>(review?.quoteChecks ?? null, []);
-  const badQuotes = checks.filter((c) => !c.found);
-
-  const nameFor = (entrant: string) =>
-    blindMap[entrant] ? shortModel(blindMap[entrant]) : `Entrant ${entrant}`;
-  // The judge writes blind, so its sentences say "Entrant B". Nobody watching
-  // knows what B is — the columns are labelled with model names.
-  const prose = (text: string) => unblindProse(text, blindMap, shortModel);
+  async function pickJudge(next: string) {
+    const previous = judgeModel;
+    setJudgeModel(next);
+    try {
+      await patchChallenge({ reviewModel: next });
+    } catch {
+      setJudgeModel(previous);
+    }
+  }
 
   const canReview = Boolean(arenaSessionId) && doneCount >= 2 && !running;
+  const completed = review?.status === "completed" ? review : null;
+
+  // Can the model that will judge next actually take this challenge's input?
+  // judgeOptions is already filtered to models that can, so absence is the
+  // answer — and this is the exact trap the feature shipped with: the fallback
+  // constant was a text-and-image judge on a video challenge, so every review
+  // fired from this button would have come back blind without saying why.
+  const judgeCanSeeInput =
+    judgeOptions.length === 0 || judgeOptions.some((o) => o.id === judgeModel);
+
+  // The judge that actually did the work vs. the one configured for the next
+  // run. Usually identical; when they differ the modal names the real one and
+  // this line explains the mismatch rather than letting the caption lie.
+  const judgeChanged = completed != null && completed.judgeModel !== judgeModel;
 
   return (
     <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 space-y-3">
@@ -181,22 +283,35 @@ export function RoundReviewPanel({
         <h2 className="text-sm font-semibold flex items-center gap-1.5">
           <Sparkles className="h-4 w-4 text-violet-400" /> Round review
         </h2>
-        {review?.status === "completed" && (
-          <span className="text-[11px] text-emerald-400/80">
-            ${review.costUsd.toFixed(4)}
-          </span>
+        {completed && (
+          <span className="text-[11px] text-emerald-400/80">${completed.costUsd.toFixed(4)}</span>
         )}
       </div>
+
+      {/* The headline control once a review exists. Big, obvious, and the only
+          place the judge's actual words are shown — see the modal below. */}
+      {completed && (
+        <button
+          onClick={() => setOpen(true)}
+          className="w-full inline-flex items-center justify-center gap-2 rounded-md border border-violet-400/50 bg-violet-500/20 px-4 py-3 text-sm font-semibold text-violet-100 hover:bg-violet-500/30 transition-colors"
+        >
+          <Sparkles className="h-4 w-4" /> View AI round review
+        </button>
+      )}
 
       <button
         onClick={runReview}
         disabled={!canReview || busy}
         title={
           canReview
-            ? `Send this round to ${judgeModelHint}`
+            ? `Send this round to ${judgeModel}`
             : "Needs at least two finished columns"
         }
-        className="w-full inline-flex items-center justify-center gap-2 rounded-md border border-violet-500/40 bg-violet-500/10 px-4 py-2 text-sm font-medium text-violet-200 hover:bg-violet-500/20 disabled:opacity-40 transition-colors"
+        className={`w-full inline-flex items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors disabled:opacity-40 ${
+          completed
+            ? "border-zinc-700 bg-zinc-800/60 text-zinc-300 hover:bg-zinc-800"
+            : "border-violet-500/40 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20"
+        }`}
       >
         {busy ? (
           <>
@@ -204,10 +319,43 @@ export function RoundReviewPanel({
           </>
         ) : (
           <>
-            <Sparkles className="h-4 w-4" /> {review ? "Review again" : "Review this round"}
+            <Sparkles className="h-4 w-4" /> {completed ? "Review again" : "Review this round"}
           </>
         )}
       </button>
+
+      {/* Judge selection. Writes Challenge.reviewModel, which is metadata and
+          deliberately does not bump the challenge version — it isn't the
+          opening prompt and it doesn't change what was asked (doc §3.1). */}
+      <div className="space-y-1">
+        <label className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-400">
+          <Gavel className="h-3.5 w-3.5" /> Judge
+        </label>
+        <select
+          value={judgeModel}
+          onChange={(e) => pickJudge(e.target.value)}
+          className="w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-200"
+        >
+          {/* The configured judge always appears, even when it can't take this
+              input — otherwise selecting it elsewhere would silently vanish
+              here and the box would misreport who is about to judge. */}
+          {!judgeOptions.some((o) => o.id === judgeModel) && (
+            <option value={judgeModel}>{shortModel(judgeModel)} — cannot see the input</option>
+          )}
+          {judgeOptions.map((o) => (
+            <option key={o.id} value={o.id}>
+              {shortModel(o.id)}
+            </option>
+          ))}
+        </select>
+        {!judgeCanSeeInput && (
+          <p className="flex items-start gap-1.5 text-[11px] text-amber-400/90">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-px" />
+            This judge can&apos;t open the {inputNoun}. It would rank on descriptions
+            alone — which rewards whichever entrant invented the most.
+          </p>
+        )}
+      </div>
 
       <label className="flex items-center gap-2 text-[11px] text-zinc-400 cursor-pointer">
         <input
@@ -219,9 +367,16 @@ export function RoundReviewPanel({
         Review automatically when a fan-out finishes
       </label>
       <p className="text-[11px] text-zinc-600 -mt-1">
-        Judge: <span className="text-zinc-500">{shortModel(judgeModelHint)}</span>. Off by
-        default — a judge reading every answer costs real tokens per round.
+        Off by default — a judge reading every answer costs real tokens per round.
       </p>
+
+      {judgeChanged && (
+        <p className="text-[11px] text-zinc-500">
+          The review below was made by{" "}
+          <span className="text-zinc-400">{shortModel(completed.judgeModel)}</span>. Re-run to
+          use {shortModel(judgeModel)}.
+        </p>
+      )}
 
       {error && (
         <p className="text-[11px] text-red-400 flex items-start gap-1.5">
@@ -235,16 +390,136 @@ export function RoundReviewPanel({
         </p>
       )}
 
-      {review?.status === "completed" && (
-        <div className="space-y-3 pt-1">
+      {/* A one-line taste of the verdict, so the rail still says whether there
+          is anything worth opening. Everything else is behind the button. */}
+      {completed?.hookLine && (
+        <p className="border-l-2 border-violet-500/40 pl-2 text-xs italic text-zinc-400 leading-snug">
+          “{completed.hookLine}”
+        </p>
+      )}
+
+      {open && completed && (
+        <RoundReviewModal
+          review={completed}
+          challengeTitle={challengeTitle}
+          allScored={allScored}
+          inputNoun={inputNoun}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </section>
+  );
+}
+
+// ─── The big view ───────────────────────────────────────────────────────────
+
+/**
+ * Full-screen, TV-legible round review.
+ *
+ * Everything here is sized for someone watching a 1080p stream on a television
+ * across a room, not for the operator's monitor: body copy at 18–20px, the hook
+ * line at display size, and generous gutters so a camera crop doesn't clip the
+ * text. If a value looks too large while you're building it, it is probably
+ * right.
+ */
+function RoundReviewModal({
+  review,
+  challengeTitle,
+  allScored,
+  inputNoun,
+  onClose,
+}: {
+  review: SessionReview;
+  challengeTitle: string;
+  allScored: boolean;
+  inputNoun: string;
+  onClose: () => void;
+}) {
+  const [revealed, setRevealed] = useState(false);
+
+  const sections = useMemo(
+    () => safeParse<Sections>(review.sections ?? null, {}),
+    [review.sections]
+  );
+  const blindMap = useMemo(
+    () => safeParse<Record<string, string>>(review.blindMap ?? null, {}),
+    [review.blindMap]
+  );
+  const checks = useMemo(
+    () => safeParse<QuoteCheck[]>(review.quoteChecks ?? null, []),
+    [review.quoteChecks]
+  );
+  const badQuotes = checks.filter((c) => !c.found);
+
+  const nameFor = (entrant: string) =>
+    blindMap[entrant] ? shortModel(blindMap[entrant]) : `Entrant ${entrant}`;
+  // The judge writes blind, so its sentences say "Entrant B". Nobody watching
+  // knows what B is — the columns are labelled with model names.
+  const prose = (text: string) => unblindProse(text, blindMap, shortModel);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const entrantCount = Object.keys(blindMap).length;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex flex-col bg-black/90 p-4 sm:p-8"
+      onClick={onClose}
+    >
+      <div
+        className="mx-auto flex h-full w-full max-w-[1600px] flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-zinc-800 bg-zinc-900/60 px-8 py-5">
+          <div className="flex min-w-0 items-center gap-3">
+            <Sparkles className="h-7 w-7 shrink-0 text-violet-400" />
+            <div className="min-w-0">
+              <h2 className="text-2xl font-semibold text-zinc-100">Round review</h2>
+              <p className="truncate text-sm text-zinc-500">{challengeTitle}</p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-4">
+            <div className="hidden text-right sm:block">
+              <div className="flex items-center gap-1.5 text-base font-medium text-violet-200">
+                <Gavel className="h-4 w-4" /> {shortModel(review.judgeModel)}
+              </div>
+              <div className="text-sm text-emerald-400/80">${review.costUsd.toFixed(4)}</div>
+            </div>
+            <button
+              onClick={onClose}
+              title="Close (Esc)"
+              className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+            >
+              <X className="h-6 w-6" />
+            </button>
+          </div>
+        </div>
+
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto px-8 py-8 sm:px-12">
+          {/* What this is. Deliberately the first thing on screen — see
+              introSentence(). */}
+          <p className="mb-8 rounded-lg border border-zinc-800 bg-zinc-900/40 px-6 py-4 text-lg leading-relaxed text-zinc-400">
+            {introSentence(review.judgeModel, entrantCount, review.evidenceMode, inputNoun)}
+          </p>
+
           {review.hookLine && (
-            <p className="text-sm font-semibold text-zinc-100 leading-snug">
+            <h3 className="mb-6 text-3xl font-bold leading-tight text-zinc-50 sm:text-4xl">
               “{review.hookLine}”
-            </p>
+            </h3>
           )}
 
           {sections.howItWent && (
-            <p className="text-xs text-zinc-300 leading-relaxed">{prose(sections.howItWent)}</p>
+            <p className="mb-6 max-w-5xl text-xl leading-relaxed text-zinc-200">
+              {prose(sections.howItWent)}
+            </p>
           )}
 
           {/* How much this ranking is worth. A judge that never saw the clip
@@ -252,95 +527,117 @@ export function RoundReviewPanel({
               is precisely what a perception challenge measures — so it says so
               here rather than leaving the ranking to look authoritative. */}
           {review.evidenceMode === "input-withheld" && (
-            <p className="flex items-start gap-1.5 rounded border border-amber-900/40 bg-amber-950/20 p-2 text-[11px] text-amber-300/90">
-              <EyeOff className="h-3.5 w-3.5 shrink-0 mt-px" />
+            <p className="mb-6 flex items-start gap-3 rounded-lg border border-amber-900/50 bg-amber-950/25 px-5 py-4 text-lg leading-relaxed text-amber-200/90">
+              <EyeOff className="mt-1 h-6 w-6 shrink-0" />
               <span>
-                The judge never saw the input — {shortModel(review.judgeModel)} can&apos;t
-                take it. It was told to rank only on what the text settles, and it cannot
-                tell a real observation from an invented one. Pick a judge that accepts
-                this input to fix that.
+                The judge never saw the {inputNoun} — {shortModel(review.judgeModel)} can&apos;t
+                take it. It was told to rank only on what the text settles, and it cannot tell a
+                real observation from an invented one. Pick a judge that accepts this input to
+                fix that.
               </span>
             </p>
           )}
           {review.evidenceMode === "input-seen" && (
-            <p className="flex items-start gap-1.5 text-[11px] text-emerald-400/80">
-              <Eye className="h-3.5 w-3.5 shrink-0 mt-px" />
-              The judge was shown the same input the models were, so it could check their
+            <p className="mb-6 flex items-start gap-3 text-lg text-emerald-400/90">
+              <Eye className="mt-0.5 h-6 w-6 shrink-0" />
+              The judge was shown the same {inputNoun} the models were, so it could check their
               claims against it.
             </p>
           )}
 
           {sections.blindSpot && (
-            <p className="text-[11px] text-amber-400/80 leading-relaxed">
-              Couldn&apos;t judge: {prose(sections.blindSpot)}
+            <p className="mb-8 max-w-5xl text-lg leading-relaxed text-amber-400/80">
+              <span className="font-medium">Couldn&apos;t judge:</span>{" "}
+              {prose(sections.blindSpot)}
             </p>
           )}
 
-          {/* Pointers — navigation, so they land immediately. */}
-          {sections.lookAtThis && sections.lookAtThis.length > 0 && (
-            <div className="space-y-2">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-                Look at this
-              </h3>
-              {sections.lookAtThis.map((h, i) => (
-                <div key={i} className="rounded border border-zinc-800 bg-zinc-950/60 p-2">
-                  <div className="text-[11px] font-medium text-blue-300">{nameFor(h.entrant)}</div>
-                  <p className="mt-1 flex gap-1.5 text-xs text-zinc-300 italic">
-                    <Quote className="h-3 w-3 shrink-0 mt-0.5 text-zinc-600" />
-                    <span className="line-clamp-4">{h.quote}</span>
-                  </p>
-                  <p className="mt-1 text-[11px] text-zinc-500">{prose(h.why)}</p>
+          {/* Pointers and failures side by side on a wide screen — they are read
+              together ("look here, and look at what went wrong"), and stacking
+              them pushes the second one off a 1080p frame. */}
+          <div className="grid gap-8 xl:grid-cols-2">
+            {sections.lookAtThis && sections.lookAtThis.length > 0 && (
+              <div>
+                <h4 className="mb-3 text-sm font-semibold uppercase tracking-widest text-zinc-500">
+                  Look at this
+                </h4>
+                <div className="space-y-4">
+                  {sections.lookAtThis.map((h, i) => (
+                    <div
+                      key={i}
+                      className="rounded-lg border border-zinc-800 bg-zinc-900/40 p-5"
+                    >
+                      <div className="text-base font-semibold text-blue-300">
+                        {nameFor(h.entrant)}
+                      </div>
+                      <p className="mt-2 flex gap-3 text-lg italic leading-relaxed text-zinc-100">
+                        <Quote className="mt-1.5 h-5 w-5 shrink-0 text-zinc-600" />
+                        <span>{h.quote}</span>
+                      </p>
+                      <p className="mt-2 text-base leading-relaxed text-zinc-400">
+                        {prose(h.why)}
+                      </p>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          )}
+              </div>
+            )}
 
-          {sections.faceplants && sections.faceplants.length > 0 && (
-            <div className="space-y-2">
-              <h3 className="text-[11px] font-semibold uppercase tracking-wide text-red-400/80">
-                Faceplants
-              </h3>
-              {sections.faceplants.map((f, i) => (
-                <div key={i} className="rounded border border-red-900/40 bg-red-950/20 p-2">
-                  <div className="text-[11px] font-medium text-red-300">{nameFor(f.entrant)}</div>
-                  <p className="mt-0.5 text-xs text-zinc-300">{prose(f.what)}</p>
-                  {f.quote && (
-                    <p className="mt-1 text-[11px] text-zinc-500 italic line-clamp-3">
-                      “{f.quote}”
-                    </p>
-                  )}
+            {sections.faceplants && sections.faceplants.length > 0 && (
+              <div>
+                <h4 className="mb-3 text-sm font-semibold uppercase tracking-widest text-red-400/80">
+                  Faceplants
+                </h4>
+                <div className="space-y-4">
+                  {sections.faceplants.map((f, i) => (
+                    <div key={i} className="rounded-lg border border-red-900/50 bg-red-950/25 p-5">
+                      <div className="text-base font-semibold text-red-300">
+                        {nameFor(f.entrant)}
+                      </div>
+                      <p className="mt-2 text-lg leading-relaxed text-zinc-100">
+                        {prose(f.what)}
+                      </p>
+                      {f.quote && (
+                        <p className="mt-2 text-base italic leading-relaxed text-zinc-400">
+                          “{f.quote}”
+                        </p>
+                      )}
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          )}
+              </div>
+            )}
+          </div>
 
           {/* The ranking. Gated: reading a prediction before you've committed to
               your own score is exactly the anchoring the design forbids. */}
-          <div className="rounded border border-zinc-800 bg-zinc-950/60 p-2">
-            <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-zinc-500">
-              <Trophy className="h-3.5 w-3.5" /> The judge&apos;s ranking
-            </h3>
+          <div className="mt-8 rounded-lg border border-zinc-800 bg-zinc-900/40 p-6">
+            <h4 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-widest text-zinc-500">
+              <Trophy className="h-5 w-5" /> The judge&apos;s ranking
+            </h4>
             {!allScored ? (
-              <p className="mt-1.5 flex items-start gap-1.5 text-[11px] text-zinc-500">
-                <Lock className="h-3.5 w-3.5 shrink-0 mt-px" />
-                Score every finished column first — then this unlocks. Reading it
-                now would anchor your own call.
+              <p className="mt-4 flex items-start gap-3 text-lg leading-relaxed text-zinc-400">
+                <Lock className="mt-1 h-5 w-5 shrink-0" />
+                Score every finished column first — then this unlocks. Reading it now would
+                anchor your own call.
               </p>
             ) : !revealed ? (
               <button
                 onClick={() => setRevealed(true)}
-                className="mt-1.5 w-full rounded border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-[11px] font-medium text-zinc-200 hover:bg-zinc-700"
+                className="mt-4 w-full rounded-lg border border-zinc-700 bg-zinc-800 px-6 py-4 text-lg font-medium text-zinc-100 hover:bg-zinc-700"
               >
                 Reveal — you&apos;ve scored, let&apos;s see if it agrees
               </button>
             ) : (
-              <ol className="mt-1.5 space-y-1">
+              <ol className="mt-4 space-y-3">
                 {(sections.ranking ?? []).map((r, i) => (
-                  <li key={i} className="flex gap-2 text-xs">
-                    <span className="text-zinc-600 tabular-nums">{i + 1}.</span>
+                  <li key={i} className="flex gap-4 text-lg leading-relaxed">
+                    <span className="w-8 shrink-0 text-right font-semibold tabular-nums text-zinc-600">
+                      {i + 1}.
+                    </span>
                     <span className="min-w-0">
-                      <span className="font-medium text-zinc-200">{nameFor(r.entrant)}</span>
-                      {r.note && <span className="text-zinc-500"> — {prose(r.note)}</span>}
+                      <span className="font-semibold text-zinc-50">{nameFor(r.entrant)}</span>
+                      {r.note && <span className="text-zinc-400"> — {prose(r.note)}</span>}
                     </span>
                   </li>
                 ))}
@@ -351,15 +648,16 @@ export function RoundReviewPanel({
           {/* A fabricating judge is a finding, and a funny one. Surfaced rather
               than quietly swallowed by the server-side quote check. */}
           {badQuotes.length > 0 && (
-            <p className="text-[11px] text-amber-400/90 flex items-start gap-1.5">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-px" />
+            <p className="mt-6 flex items-start gap-3 text-lg leading-relaxed text-amber-400/90">
+              <AlertTriangle className="mt-1 h-5 w-5 shrink-0" />
               {badQuotes.length} quote{badQuotes.length === 1 ? "" : "s"} couldn&apos;t be found
               in the answer {badQuotes.length === 1 ? "it was" : "they were"} attributed to, and
-              {badQuotes.length === 1 ? " was" : " were"} dropped.
+              {badQuotes.length === 1 ? " was" : " were"} dropped. The judge made
+              {badQuotes.length === 1 ? " it" : " them"} up.
             </p>
           )}
         </div>
-      )}
-    </section>
+      </div>
+    </div>
   );
 }

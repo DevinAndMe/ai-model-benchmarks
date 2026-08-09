@@ -272,7 +272,7 @@ panel warns, with the token count spelled out.
 ### Layout
 Two-column grid `lg:grid-cols-[420px_1fr]`:
 - **Left (controls):** `1 · Frame source` / `1 · Image` / `1 · Clip` (per input mode) → `2 · Models` (chips + inline filter + Browse/Preset/Clear; wrapped in `Zoomable` so the lineup and on-camera model picking can be enlarged for viewers) → `3 · Run` (max tokens, temperature, Run, Retry failed, "open in compare") → `Publish` (only once something has finished: `n/N public`, Publish all / All private, and the private-challenge warning — §8i). Numbering shifts down by one in `none` mode.
-- **Right (output):** the `<Zoomable>` "exact input every model receives" panel (Frame or Clip player | locked Prompt), then the result columns grid (`repeat(min(N,3), 1fr)`).
+- **Right (output):** the `<Zoomable>` "exact input every model receives" panel (Frame or Clip player | locked Prompt), then the result columns grid (container-queried, 1 → 2 → 3 columns; see below).
 
 ### Component tree (all defined in `ArenaView.tsx`)
 - `ArenaView` (default export)
@@ -445,8 +445,20 @@ upstream 400.
 - **Modal dismissal idiom:** backdrop `onClick={onClose}`; inner box
   `onClick={(e) => e.stopPropagation()}`; a `keydown` Esc listener in
   `useEffect`. Reuse this for new modals.
-- **`ResultColumn` grid** caps at 3 columns (`repeat(min(N,3),1fr)`); more than 3
-  models wrap to new rows.
+- **`ResultColumn` grid** is a **container query**, not a viewport one: the
+  wrapper carries `@container` and the grid steps `grid-cols-1` →
+  `@3xl:grid-cols-2` → `@6xl:grid-cols-3`, capped at the result count. Viewport
+  breakpoints are wrong here — the 420px config rail exists above `lg` and
+  vanishes below it, so the same window width gives the results wildly different
+  space. The old `repeat(min(N,3),1fr)` was unconditional and rendered three
+  ~200px slivers on a narrow window. More models than columns wrap to new rows.
+- **`ResultColumn` answers never scroll.** The body is capped at `max-h-[22rem]`
+  with `overflow-hidden`; when the content exceeds it (measured with a
+  `ResizeObserver` against `scrollHeight`, +8px slack) the text is faded out with
+  a `mask-image` and a **More** button appears that opens `LargeResultModal`.
+  Short answers get neither, so a one-line verdict shows whole. Rationale: six
+  nested scrollbars inside a page that also scrolls is unreadable on a 1080p
+  stream, and a 6px scroll thumb tells a viewer nothing about how much is left.
 - **`eslint-disable-next-line @next/next/no-img-element`** precedes every raw
   `<img>` — these are blob/S3 URLs, not statically-optimizable assets, so plain
   `<img>` is intentional. Keep the disable comment when adding images.

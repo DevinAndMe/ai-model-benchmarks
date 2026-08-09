@@ -374,6 +374,34 @@ export function arenaCatalogQuery(challengeType: string, clipKind?: ClipKind | n
   }
 }
 
+// Catalog filter for the *judge* picker — deliberately not arenaCatalogQuery.
+//
+// An entrant and a judge need opposite things on a generative challenge. The
+// entrant list for an `image` challenge is `outputModality=image` (models that
+// can draw); the judge for that same challenge must *read* the drawings, so it
+// needs `inputModality=image&outputModality=text`. Reusing the entrant query
+// there would offer a list of image generators as judges, none of which can
+// return a word of review.
+//
+// Everywhere else the two happen to agree, but they agree for different
+// reasons, and one query serving both is how they would quietly drift apart.
+export function judgeCatalogQuery(challengeType: string, clipKind?: ClipKind | null): string {
+  switch (normalizeChallengeType(challengeType)) {
+    case "vision-image":
+    case "vision-frame":
+    case "image":
+      return "inputModality=image&outputModality=text";
+    case "vision-clip":
+      return clipKind === "audio"
+        ? "inputModality=audio&outputModality=text"
+        : "inputModality=video&outputModality=text";
+    case "tts":
+      return "inputModality=audio&outputModality=text";
+    default:
+      return "outputModality=text";
+  }
+}
+
 // ─── Picker filtering (inline list + Browse modal) ──────────────────────────
 //
 // The API already returns rankCatalog order (newest generation per active

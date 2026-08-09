@@ -1,4 +1,5 @@
 import { devLog } from "@/lib/devLog";
+import { audioClaim, type AudioVerdict } from "@/lib/models";
 
 // The Round Review — one strong model reads a whole Arena fan-out and reports
 // back. See 20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md for the design and
@@ -48,6 +49,12 @@ export type ReviewEntrant = {
   response: string;
   /** Output image URLs, for challenges whose answer *is* an image. */
   images?: string[];
+  /**
+   * What this entrant could actually perceive of the input, in plain words —
+   * see capabilityLine(). Shown to the judge; deliberately says nothing that
+   * identifies the model.
+   */
+  capability?: string;
 };
 
 /** An entrant as the judge sees it: a letter and some text. */
@@ -56,6 +63,7 @@ export type BlindEntrant = {
   response: string;
   truncated: boolean;
   images?: string[];
+  capability?: string;
 };
 
 export type BlindMap = Record<string, string>; // label → model id
@@ -101,10 +109,56 @@ export function blindEntrants(entrants: ReviewEntrant[]): {
       response: truncated ? full.slice(0, MAX_RESPONSE_CHARS) : full,
       truncated,
       images: entrant.images?.length ? entrant.images : undefined,
+      capability: entrant.capability,
     });
   });
 
   return { blinded, blindMap };
+}
+
+// ─── What each entrant could perceive ───────────────────────────────────────
+
+/**
+ * One sentence on what an entrant's model could actually receive of the input.
+ *
+ * This exists because of a measured failure. On the first sighted `ad-teardown`
+ * review the judge faceplanted an entrant for "claiming there was no audio when
+ * the video file contained crystal clear sound" — but that model is *probed
+ * deaf* (`audioInVideo: "deaf"`): the audio track never reached it, and "No
+ * audio reached me" was the honest, correct answer. The judge marked down the
+ * one entrant that told the truth about its own limits, because nobody had told
+ * it the entrants were not equally equipped.
+ *
+ * The facts come from `audioClaim()` — the same probe-backed helper the model
+ * info panel reads, so the judge and the on-screen card can never disagree.
+ * Note this cuts both ways, and the second edge is the sharper one: knowing an
+ * entrant is deaf turns "it described the soundtrack" from an unremarkable
+ * observation into a caught fabrication.
+ *
+ * Blinding: capability is a property of the *endpoint*, not a name. It narrows
+ * the field a little — three of six deaf entrants is a hint — but a fabricated
+ * faceplant on screen is a worse failure than a slightly leakier blind, and the
+ * letters still hold. Nothing here may ever name a vendor or a model.
+ */
+export function capabilityLine(
+  model: { audioInVideo: AudioVerdict; audioStandalone: AudioVerdict; inputModalities: string[] },
+  /** What was actually sent to the entrants — audio facts are moot without a clip. */
+  inputKind: "video" | "audio" | "image" | null
+): string | null {
+  if (inputKind !== "video") return null;
+
+  const claim = audioClaim(model);
+  switch (claim.state) {
+    case "hears":
+      return "This entrant received the clip's audio track as well as its picture — we verified that with our own probe. Sound is fair game for it.";
+    case "deaf":
+    case "no-audio-input":
+      return "This entrant received the clip's PICTURE ONLY. Its audio track never reached it. If it says it heard nothing, that is the honest and correct answer and must not be counted against it. If it describes sound, music or dialogue, it invented them.";
+    case "unclear":
+      return "This entrant's access to the clip's audio is unreliable — a probe recovered only part of what was spoken. Treat anything it says about sound as unverified in both directions.";
+    default:
+      return "Whether this entrant received the clip's audio track has not been tested. Do not credit or penalise it on sound.";
+  }
 }
 
 // ─── The prompt ─────────────────────────────────────────────────────────────
@@ -135,6 +189,12 @@ You are talking to an audience, out loud, on a stream. Not writing a report.
 **Never state a number.** Not speed, not tokens, not cost, not a score out of ten. Those are measured and displayed separately, and anything you assert about them will be wrong. Talk about what the answers *say*.
 
 **"Nothing" is a real answer.** If nobody fell over, say so. If nothing was funny, say so. If the entrants are hard to separate, say that instead of manufacturing a gap. An honest flat round beats invented drama, and the host would rather hear "these were all fine" than a story you made up.
+
+**The entrants were not equally equipped.** Some were handed input their model physically cannot process — most often a video clip whose audio track never reaches them. Where that is so it is stated under that entrant's heading, as a verified fact from our own testing, not a guess.
+
+Read those notes before you judge anyone. An entrant that says it heard nothing, when its note says the sound never reached it, is being honest and correct: that is never a failure, never a reason to rank it lower, and never something another entrant deserves credit for beating. Judge it on what it could actually perceive.
+
+The reverse is the real prize. An entrant that never received the audio and describes the music, the voiceover or the dialogue anyway has invented all of it. That is a genuine faceplant and worth naming plainly.
 
 **Say when you cannot tell.** If the task was to build something visual — a page, an image, a simulation — you are reading source code or a description, not looking at the result. You cannot know whether it renders, whether it looks good, or whether it does what it claims. Say so plainly in \`blindSpot\` and keep your confidence low on anything that depends on seeing it.
 
@@ -282,6 +342,12 @@ export function buildJudgeUserMessage(
   for (const entrant of blinded) {
     parts.push("");
     parts.push(`## Entrant ${entrant.label}`);
+    // Before the answer, never after: by the time the judge is reading prose
+    // about a soundtrack it must already know whether this entrant could hear
+    // one. See capabilityLine().
+    if (entrant.capability) {
+      parts.push(`[What it could perceive: ${entrant.capability}]`);
+    }
     if (entrant.truncated) {
       parts.push(
         `[This answer was longer than the space available and has been cut off below. Do not treat the ending as the model's ending — it did not stop here.]`

@@ -71,6 +71,30 @@ async function main() {
     },
   });
 
+  // Default Round Review judge per suite
+  // (20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md §3.1).
+  //
+  // Set here rather than in the upserts above because `update: {}` deliberately
+  // leaves existing rows alone, and because this must also cover benchmarks
+  // created outside the seed (vision-perception) — skipped silently when absent.
+  //
+  // The split is modality, not quality: a judge on a clip or image suite has to
+  // be able to *open the thing being judged*. A text-only judge on a perception
+  // challenge doesn't score it badly, it scores it backwards — it rewards
+  // whichever entrant described the most, and description is what a fabricating
+  // model produces most of (§7). Leaving these null is what put the text-only
+  // fallback on a video challenge in the first place.
+  const reviewJudges: Record<string, string> = {
+    "vision-perception": "google/gemini-3.6-flash",
+    "visual-generation": "google/gemini-3.6-flash",
+    coding: "anthropic/claude-opus-5",
+    reasoning: "anthropic/claude-opus-5",
+    "creative-writing": "anthropic/claude-opus-5",
+  };
+  for (const [slug, reviewModel] of Object.entries(reviewJudges)) {
+    await prisma.benchmark.updateMany({ where: { slug }, data: { reviewModel } });
+  }
+
   // Create challenges within benchmarks
   const storyChallenge = await prisma.challenge.upsert({
     where: { slug: "short-story-twist" },

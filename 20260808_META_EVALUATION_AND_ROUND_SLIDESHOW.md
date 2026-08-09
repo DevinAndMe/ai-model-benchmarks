@@ -1,7 +1,7 @@
 # The Round Review — meta-evaluation + a slideshow the sidekick "made"
 
 **Date:** 2026-08-08
-**Status:** planned. Nothing built yet.
+**Status:** phase 1 built and run live. Phases 2–4 planned.
 **Companion docs:** `ABOUT_SCORING_AND_COMPARING_MODELS.md` (why the judge must
 stay out of `finalScore`), `frontend/src/app/.../arena/ARENA_FEATURE_DOCUMENTATION.md`
 (the fan-out this hangs off), `[local path]` (house style for
@@ -172,9 +172,31 @@ statement, and per-challenge exists for the exceptions.
 **Modality matters and should be validated.** On an `image` challenge the
 outputs *are* images, and a multimodal judge can actually see them — which is
 the real reason a Google model is the right judge there and a text-only model
-isn't. The picker for this field should filter through the existing
-`arenaCatalogQuery` / `presetBucketFor` machinery and warn when the selected
-judge can't accept what the challenge produces.
+isn't.
+
+**Built, after the config path turned out to be dead.** The first version
+shipped with the resolution order above and *no UI writing either field*, so
+every `reviewModel` in the database was `null` and `resolveJudgeModel` always
+returned `FALLBACK_JUDGE_MODEL` — `anthropic/claude-opus-5`, a text-and-image
+model, on a video challenge. Every review fired from the Arena button would
+have come back `input-withheld`, i.e. the inverted case §7 is about, while the
+panel cheerfully displayed the Opus name over a review Gemini had actually
+produced via a hand-rolled `judgeModel` override. Two failures, one root cause:
+a config path nothing could reach.
+
+So: a judge dropdown in the Arena panel, filtered by **`judgeCatalogQuery`** —
+deliberately *not* `arenaCatalogQuery`, because an entrant and a judge want
+opposite things on a generative challenge (the entrants for an `image` challenge
+are models that draw; its judge must read drawings). It warns when the selected
+judge can't open the input. Every benchmark now carries a seeded default —
+Gemini for `vision-perception` and `visual-generation`, Opus for `coding`,
+`reasoning` and `creative-writing` — so the fallback constant is genuinely a
+last resort rather than the only value in play.
+
+And the panel names the judge from **`SessionReview.judgeModel`**, the model
+that actually did the work, never from the resolved config. Those two were
+allowed to disagree once and it is the kind of caption that makes a channel look
+sloppy.
 
 Changing `reviewModel` is metadata: **it must not bump the challenge version.**
 It isn't the opening prompt and it doesn't change what was asked.
@@ -433,6 +455,46 @@ pointed at what text alone can settle: format compliance, self-contradiction,
 whether it committed where the prompt demanded commitment, whether it obeyed the
 prompt's stated rules.
 
+### 7.1 The second blind spot: the judge assumed the entrants were equal
+
+Found on the same screenshot that made §7's case, and it is the mirror image of
+it. §7 is about what the *judge* could not perceive. This is about what the
+judge did not know the *entrants* could not perceive.
+
+The sighted `gemini-3.6-flash` review faceplanted an entrant like this:
+
+> **qwen3.7-flash** — Claimed there was no audio when the video file contained
+> crystal clear sound and dialogue.
+
+`qwen/qwen3.7-flash` is **probed deaf** (`audioInVideo: "deaf"`). The audio
+track never reached it. "No audio reached me" was the correct answer, and the
+clip challenges in `challenge-defs/` explicitly ask for exactly that sentence.
+The judge marked down the one entrant that told the truth about its own limits —
+and it had no way not to, because nobody told it the entrants were not equally
+equipped. Three of those six were probed deaf; two of the three even carry a
+`curatorSummary` that says so in plain English.
+
+The data had existed for four hours (`0abad94`, `pnpm probe-audio`). It simply
+was not in the request.
+
+**What is built now:** `capabilityLine()` renders one sentence per entrant from
+`audioClaim()` — the same probe-backed helper the model info panel reads, so the
+judge and the on-screen card can never disagree — and `buildJudgeUserMessage`
+puts it *above* that entrant's answer, so the judge knows before it reads a word
+of prose about a soundtrack. The system prompt then spends three paragraphs on
+what to do with it.
+
+Note the second edge, which is sharper than the first: knowing an entrant is
+deaf turns "it described the music" from an unremarkable observation into a
+**caught fabrication**. The fix does not just stop a false negative, it creates
+a true positive that was previously invisible.
+
+**On blinding.** This narrows the field — three deaf entrants out of six is a
+hint. It is worth it: a fabricated faceplant on screen is a worse failure than a
+slightly leakier blind, and the letters still hold. The hard rule is that a
+capability line may state what an *endpoint* can receive and must never name a
+vendor, a model or a family.
+
 **The remaining case is code.** A text judge reads source; it cannot see the
 rendered page.
 
@@ -466,15 +528,29 @@ output most confidently. Two mitigations:
 
 ## 8. UI surfaces
 
-**Arena** (primary):
+**Arena** (primary). The surface is split in two, and the split is the point —
+the sidebar holds only what you touch *before* a review exists; everything the
+judge said lives in a full-screen modal.
+
+Sidebar rail:
 
 - a "Review this round" button, enabled once every column has settled
-- an "auto-review" checkbox next to it, with the cost estimate beside it
-- a status strip while it runs, so it's visibly working rather than apparently hung
-- the sections rendered through the existing `VerdictPanes` idiom — the judge's
-  fixed `##` headings mean `splitVerdictSections` picks them up with no new UI
-- the slideshow, paged with ← / →, full-bleed, TV-legible
+- a **judge dropdown** (§3.1) and an "auto-review" checkbox
+- the hook line, one line, italic — enough to say whether it's worth opening
+- a **"View AI round review"** button once one exists
+
+The modal:
+
+- opens automatically when a review lands (on camera the extra click is dead air)
+- leads with **one sentence saying what this is**: who judged, what they were
+  shown, that the names were hidden, that the ranking is theirs and not the
+  dashboard's. A viewer arriving mid-segment otherwise reads it as our verdict.
+- body copy at 18–20px, hook line at display size, pointers and faceplants side
+  by side on a wide screen. Sized for a television across a room, not for the
+  operator's monitor — the first version put all of this at 11px in a 420px rail,
+  which no viewer could read.
 - the ranking collapsed behind a reveal until every run is scored
+- later: the slideshow, paged with ← / →, full-bleed (phase 2)
 
 **Challenge page**: past reviews for that challenge, so a rewatch or an edit can
 find them.

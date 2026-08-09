@@ -41,7 +41,7 @@ import {
 } from "lucide-react";
 import { ModelBadge } from "@/components/ModelBadge";
 import { Markdown } from "@/components/Markdown";
-import { RoundReviewPanel } from "./RoundReviewPanel";
+import { RoundReviewPanel, type JudgeOption } from "./RoundReviewPanel";
 import { Zoomable } from "@/components/Zoomable";
 import { uploadFileViaMultipart } from "@/lib/uploadMultipart";
 import { ScoreBadge } from "@/components/ScoreBadge";
@@ -59,6 +59,7 @@ import {
   arenaCatalogQuery,
   arenaInputMode,
   applyPickerFilter,
+  judgeCatalogQuery,
   friendlyError,
   formatModelAge,
   isScriptModelId,
@@ -140,10 +141,15 @@ export function ArenaView({
   versionLabel: string;
   /** Challenge.autoReview at load — the round-review panel can flip it. */
   autoReview: boolean;
-  /** Resolved judge for this challenge. Display only; the route re-resolves. */
+  /** Resolved judge for this challenge — who judges if you fire now. */
   judgeModel: string;
   initialSession?: RestoredSession | null;
 }) {
+  // The judge catalog is loaded separately from the entrant catalog and must
+  // stay that way — see judgeCatalogQuery. On an image challenge the entrants
+  // are models that *draw* and the judge is a model that *reads drawings*, so
+  // one list cannot serve both.
+  const [judgeCatalog, setJudgeCatalog] = useState<JudgeOption[]>([]);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -355,6 +361,19 @@ export function ArenaView({
         /* picker still works by typing ids; preset is preselected */
       });
   }, [catalogQuery]);
+
+  // Models that can both take this challenge's input and write back a review.
+  // An empty list (fetch failed, or nothing qualifies) makes the panel fall
+  // back to showing the configured judge alone rather than claiming it's wrong.
+  const judgeQuery = judgeCatalogQuery(challengeType, clipKind);
+  useEffect(() => {
+    fetch(`/api/admin/models?${judgeQuery}&limit=1000`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((data: Array<{ id: string; name: string }>) =>
+        setJudgeCatalog(data.map((m) => ({ id: m.id, name: m.name })))
+      )
+      .catch(() => setJudgeCatalog([]));
+  }, [judgeQuery]);
 
   // Load the user-saved preset for this bucket (if any). On failure the built-in
   // fallback stays in place — the button still works, it just restores defaults.
@@ -1611,12 +1630,15 @@ export function ArenaView({
           {doneRunIds.length > 0 && (
             <RoundReviewPanel
               challengeSlug={challengeSlug}
+              challengeTitle={challengeTitle}
               arenaSessionId={sessionIdRef.current}
               doneCount={doneRunIds.length}
               allScored={allScored}
               running={running}
               autoReview={autoReview}
-              judgeModelHint={judgeModel}
+              judgeModel={judgeModel}
+              judgeOptions={judgeCatalog}
+              inputNoun={inputNoun}
             />
           )}
 
@@ -1781,29 +1803,41 @@ export function ArenaView({
               )}
             </div>
           ) : (
-            <div
-              className="grid gap-4"
-              style={{
-                gridTemplateColumns: `repeat(${Math.min(resultIds.length, 3)}, minmax(0, 1fr))`,
-              }}
-            >
-              {resultIds.map((id) => (
-                <ResultColumn
-                  key={id}
-                  model={id}
-                  result={results.get(id)!}
-                  isFocus={id === focusModel}
-                  onToggleFocus={() => setFocusModel((prev) => (prev === id ? null : id))}
-                  runHref={
-                    results.get(id)!.runId
-                      ? `/benchmarks/${benchmarkSlug}/runs/${results.get(id)!.runId}`
-                      : undefined
-                  }
-                  onExpand={() => setLargeResult(id)}
-                  onOpenImage={setLightboxUrl}
-                  onSetVisibility={(v) => setRunsVisibility([id], v)}
-                />
-              ))}
+            // Column count follows the *container's* width, not the viewport's.
+            // A viewport breakpoint lies here: the 420px config rail is present
+            // above `lg` and gone below it, so the same 1100px window gives the
+            // results either ~640px or the lot. Hard-coding three columns meant
+            // three 200px slivers on a narrow window — which is what this looked
+            // like on stream. Capped at the result count so two models never
+            // render as two-thirds of a row.
+            <div className="@container">
+              <div
+                className={`grid gap-4 ${
+                  resultIds.length >= 3
+                    ? "grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3"
+                    : resultIds.length === 2
+                      ? "grid-cols-1 @3xl:grid-cols-2"
+                      : "grid-cols-1"
+                }`}
+              >
+                {resultIds.map((id) => (
+                  <ResultColumn
+                    key={id}
+                    model={id}
+                    result={results.get(id)!}
+                    isFocus={id === focusModel}
+                    onToggleFocus={() => setFocusModel((prev) => (prev === id ? null : id))}
+                    runHref={
+                      results.get(id)!.runId
+                        ? `/benchmarks/${benchmarkSlug}/runs/${results.get(id)!.runId}`
+                        : undefined
+                    }
+                    onExpand={() => setLargeResult(id)}
+                    onOpenImage={setLightboxUrl}
+                    onSetVisibility={(v) => setRunsVisibility([id], v)}
+                  />
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -2284,6 +2318,34 @@ function ResultColumn({
   // Memoized because every column re-renders whenever any other column patches
   // (they share one `results` Map), and this parses the whole answer.
   const textSections = useMemo(() => splitVerdictSections(result.text ?? ""), [result.text]);
+
+  // Long answers are cut off at ANSWER_CLAMP with a "More" that opens the large
+  // view, rather than given their own scrollbar.
+  //
+  // The scrollbar was the actual problem on stream: six columns of it, inside a
+  // page that also scrolls, means nothing on screen tells you how much answer
+  // is left, and a viewer watching a compressed video feed cannot see a 6px
+  // thumb anyway. A hard cut with a fade says "there is more" in a way that
+  // reads at broadcast resolution — and the more is one click away in a view
+  // built to be read out loud. Short answers are never clamped, so a one-line
+  // verdict still shows whole with no furniture around it.
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+  const [clipped, setClipped] = useState(false);
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    // +8px of slack: sub-pixel line heights make scrollHeight exceed
+    // clientHeight by a hair on answers that actually fit, which would put a
+    // "More" button under a paragraph with nothing behind it.
+    const measure = () => setClipped(el.scrollHeight > el.clientHeight + 8);
+    measure();
+    // Re-measure on width changes — the column is now responsive, so the same
+    // answer wraps to a different number of lines at different container sizes.
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [result.text, result.status, textSections]);
+
   return (
     <div
       className={`rounded-lg border bg-zinc-900/50 overflow-hidden flex flex-col ${
@@ -2446,21 +2508,42 @@ function ResultColumn({
               </div>
             ))}
             {result.text && (
-              <button
-                onClick={onExpand}
-                title="Click to view large"
-                className="block w-full cursor-zoom-in text-left text-sm text-zinc-200 max-h-[32rem] overflow-y-auto"
-              >
-                {/* A prompt that asked for headed sections ("## Visuals" /
-                    "## Audio") renders as labelled panes, so the same heading
-                    lines up across columns and can be compared at a glance.
-                    Everything else renders exactly as before. */}
-                {textSections ? (
-                  <VerdictPanes sections={textSections} size="sm" />
-                ) : (
-                  <Markdown>{result.text}</Markdown>
+              <div>
+                <div
+                  ref={bodyRef}
+                  onClick={onExpand}
+                  title="Click to view large"
+                  // `overflow-hidden`, never `overflow-y-auto` — the whole
+                  // point is that this box does not scroll. The cap stays on
+                  // whether or not it bites, because it is what `clipped`
+                  // measures against. The mask fades the text itself rather
+                  // than laying a gradient over it, so it works regardless of
+                  // what colour the card is sitting on.
+                  className={`w-full max-h-[22rem] cursor-zoom-in overflow-hidden text-left text-[15px] leading-relaxed text-zinc-200 ${
+                    clipped
+                      ? "[mask-image:linear-gradient(to_bottom,black_calc(100%-3.5rem),transparent)]"
+                      : ""
+                  }`}
+                >
+                  {/* A prompt that asked for headed sections ("## Visuals" /
+                      "## Audio") renders as labelled panes, so the same heading
+                      lines up across columns and can be compared at a glance.
+                      Everything else renders exactly as before. */}
+                  {textSections ? (
+                    <VerdictPanes sections={textSections} size="sm" />
+                  ) : (
+                    <Markdown>{result.text}</Markdown>
+                  )}
+                </div>
+                {clipped && (
+                  <button
+                    onClick={onExpand}
+                    className="mt-1 flex w-full items-center justify-center gap-1.5 rounded border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:border-zinc-700 hover:bg-zinc-800 hover:text-zinc-100"
+                  >
+                    More <Maximize2 className="h-3.5 w-3.5" />
+                  </button>
                 )}
-              </button>
+              </div>
             )}
           </div>
         )}
@@ -2513,7 +2596,7 @@ function VerdictPanes({
           >
             <div
               className={`mb-1.5 flex items-center gap-1.5 font-semibold uppercase tracking-wide text-blue-300/90 ${
-                large ? "text-sm" : "text-[10px]"
+                large ? "text-sm" : "text-[11px]"
               }`}
             >
               {Icon && <Icon className={large ? "h-4 w-4" : "h-3 w-3"} />}
