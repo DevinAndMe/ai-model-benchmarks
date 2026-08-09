@@ -63,6 +63,8 @@ been asked about:
 | Judge attribution on the modal's Observations / Errors headings | `RoundReviewPanel.tsx` |
 | `/review/` added to the publish-deploy strip list | `scripts/publish-deploy.mjs` |
 | `RoundReviewDeck.tsx` deleted; the dead `deckStats` prop chain removed | Arena |
+| Second slide: the line-up — company, full tag, blurb, curator note | `ReviewDeck.tsx`, `deckTheme.ts` |
+| Host's note moved to the title slide and retitled from "correction" | deck + modal |
 
 **The deck now reads its own data.** It takes a review id and derives stats,
 `allScored`, the challenge and the evidence mode from the database, rather than
@@ -142,9 +144,12 @@ Updated. Two of the six are gone; the rest still hold.
 4. ~~The deck is a sibling of the modal backdrop.~~ **Gone.** It is a route.
 5. **The ranking stays sealed until every column is scored** (`rankingLocked`),
    now computed server-side from the runs.
-6. **The operator's correction rides on every slide**, on the paper and inside
-   the crop. The aside does the opposite and lives on the black chrome outside
-   the sheet — it is a line for the host to say, not for the audience to read.
+6. **The host's note is on the title slide, on the paper and inside the crop** —
+   revised the same day from "on every slide", which was excessive; see §2.9 of
+   the parent doc for the reasoning and the cost accepted. It is titled a *note*
+   rather than a *correction* because it is not always one. The aside does the
+   opposite and lives on the black chrome outside the sheet — it is a line for
+   the host to say, not for the audience to read.
 7. **New:** `/review/` is admin-only and stripped from the public deploy. Making
    it public means applying the §4 publishing rule (challenge public *and* every
    run in the session public) inside the page — not just deleting the strip line.

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { isAdminMode } from "@/lib/adminMode";
 import { safeParseJson, type DeckStat, type ReviewRankEntry, type ReviewSlide } from "@/lib/roundReview";
+import { companyOf, type LineupEntry } from "./deckTheme";
 import { ReviewDeck } from "./ReviewDeck";
 import { deckFontVars } from "./fonts";
 
@@ -111,6 +112,28 @@ export default async function ReviewDeckPage({
   // host's own call (§2.6).
   const allScored = latest.length > 0 && latest.every((r) => r.finalScore != null);
 
+  // Who the entrants are, for the line-up slide. Read in the Arena's column
+  // order, which is the order the audience met them in.
+  //
+  // A model absent from the catalog (a manual row, a script/… provider) still
+  // gets a card with its company inferred from the id and no blurb — losing one
+  // description is fine, silently dropping an entrant from the line-up is not.
+  const catalog = await prisma.openRouterModel.findMany({
+    where: { id: { in: stats.map((s) => s.model) } },
+    select: { id: true, name: true, description: true, curatorSummary: true },
+  });
+  const catalogById = new Map(catalog.map((m) => [m.id, m]));
+
+  const lineup: LineupEntry[] = stats.map((s) => {
+    const row = catalogById.get(s.model);
+    return {
+      model: s.model,
+      company: companyOf(s.model, row?.name),
+      description: row?.description ?? "",
+      curatorSummary: row?.curatorSummary?.trim() || null,
+    };
+  });
+
   // What the entrants were shown, for the evidence line on the title slide.
   const inputKinds = new Set<string>();
   for (const artifact of latest.flatMap((r) => r.artifacts)) {
@@ -130,6 +153,7 @@ export default async function ReviewDeckPage({
         ranking={safeParseJson<{ ranking?: ReviewRankEntry[] }>(review.sections, {}).ranking ?? []}
         blindMap={safeParseJson<Record<string, string>>(review.blindMap, {})}
         stats={stats}
+        lineup={lineup}
         hookLine={review.hookLine}
         challengeTitle={review.challenge.title}
         judgeModel={review.judgeModel}

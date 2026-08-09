@@ -419,11 +419,11 @@ export function RoundReviewPanel({
  * right.
  */
 /**
- * The operator's correction box.
+ * The host's note.
  *
  * Sits above the judge's own words, which is the whole design: a viewer must
- * meet the correction before the claim it corrects, and a note underneath a
- * wrong ranking is a footnote nobody reads on a stream.
+ * meet a correction before the claim it corrects, and a note underneath a wrong
+ * ranking is a footnote nobody reads on a stream.
  *
  * It exists because the judge is wrong on screen sometimes and this publishes.
  * The first live ad-teardown round reported that an entrant "invented an
@@ -431,6 +431,12 @@ export function RoundReviewPanel({
  * the line as voiceover and misplaced it on screen, which is the same finding
  * under a materially harsher description. Without this box the only options
  * were to delete the review or let it stand.
+ *
+ * Called a *note* rather than a *correction* throughout the UI, though
+ * correcting the judge is what it is mostly for: it is equally the place for an
+ * aside or a piece of context the judge had no way to know, and a box labelled
+ * "correction" quietly discourages using it for those. The column is
+ * `operatorNote`, which was already named for the broader job.
  */
 function OperatorNote({
   review,
@@ -473,11 +479,12 @@ function OperatorNote({
     return (
       <div className="mb-8 rounded-lg border-2 border-sky-700/60 bg-sky-950/30 px-6 py-5">
         <div className="mb-3 flex items-center gap-2 text-base font-semibold text-sky-300">
-          <PencilLine className="h-5 w-5" /> Your correction
+          <PencilLine className="h-5 w-5" /> Your note
         </div>
         <p className="mb-3 text-sm text-zinc-400">
           Where the judge got it wrong — a bad ranking, a misread quote, a fault that
-          isn&apos;t the model&apos;s. This publishes with the review and is shown above it.
+          isn&apos;t the model&apos;s — or any context it had no way to know. This publishes
+          with the review, shows above it here, and appears on the deck&apos;s title slide.
         </p>
         <textarea
           autoFocus
@@ -494,7 +501,7 @@ function OperatorNote({
             disabled={saving}
             className="rounded-md bg-sky-700 px-4 py-2 text-base font-medium text-white hover:bg-sky-600 disabled:opacity-50"
           >
-            {saving ? "Saving…" : "Save correction"}
+            {saving ? "Saving…" : "Save note"}
           </button>
           <button
             onClick={() => {
@@ -518,7 +525,7 @@ function OperatorNote({
         className="mb-8 flex w-full items-center gap-3 rounded-lg border border-dashed border-zinc-700 px-6 py-4 text-left text-base text-zinc-500 hover:border-sky-700 hover:text-sky-300"
       >
         <PencilLine className="h-5 w-5 shrink-0" />
-        Add a correction — say where the judge got this wrong. Publishes with the review.
+        Add a note — correct the judge, or add context it could not have. Publishes with the review.
       </button>
     );
   }
@@ -527,7 +534,7 @@ function OperatorNote({
     <div className="mb-8 rounded-lg border-2 border-sky-700/60 bg-sky-950/30 px-6 py-5">
       <div className="mb-2 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2 text-base font-semibold text-sky-300">
-          <PencilLine className="h-5 w-5" /> Correction from the host
+          <PencilLine className="h-5 w-5" /> Note from the human host
         </div>
         <button
           onClick={() => setEditing(true)}

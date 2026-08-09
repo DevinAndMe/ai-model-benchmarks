@@ -110,3 +110,56 @@ export function shortModel(id: string): string {
   const slash = id.indexOf("/");
   return slash === -1 ? id : id.slice(slash + 1);
 }
+
+/**
+ * One entrant as introduced on the line-up slide.
+ *
+ * This slide exists because the audience does not know what "seed-2.0-lite" or
+ * "muse-spark-1.1" is, or who makes them. Every other slide labels entrants by
+ * their short name, which is only meaningful once somebody has said that one is
+ * ByteDance's and one is Meta's.
+ *
+ * `description` is OpenRouter's own blurb and is usually **truncated
+ * mid-sentence** — its feed caps at ~200 chars for most models and the
+ * /endpoints route returns the same short text, so there is no fuller copy to
+ * fetch. `curatorSummary` is ours, written to be read out loud, and renders
+ * beneath the official text attributed as ours rather than replacing it. That
+ * split is the convention the OpenRouterModel schema already sets out; the
+ * deck follows it rather than inventing a second one.
+ */
+export type LineupEntry = {
+  model: string;
+  /** "Google", "ByteDance Seed" — who made it. The point of the slide. */
+  company: string;
+  description: string;
+  curatorSummary: string | null;
+};
+
+/**
+ * The company behind a model id.
+ *
+ * Prefers OpenRouter's own `name` ("Google: Gemini 3.6 Flash"), which carries
+ * the vendor as a prefix and is how that vendor chooses to be styled — "Z.ai",
+ * "ByteDance Seed". Falls back to prettifying the id's vendor segment for
+ * manual rows and script/… providers that never appear in the catalog.
+ */
+export function companyOf(id: string, catalogName?: string | null): string {
+  const colon = catalogName?.indexOf(":") ?? -1;
+  if (catalogName && colon > 0) return catalogName.slice(0, colon).trim();
+
+  const slash = id.indexOf("/");
+  if (slash === -1) return "";
+  const raw = id.slice(0, slash).replace(/^~/, "");
+  const pretty: Record<string, string> = {
+    openai: "OpenAI",
+    anthropic: "Anthropic",
+    google: "Google",
+    meta: "Meta",
+    "z-ai": "Z.ai",
+    "bytedance-seed": "ByteDance Seed",
+    "x-ai": "xAI",
+    qwen: "Qwen",
+    xiaomi: "Xiaomi",
+  };
+  return pretty[raw] ?? raw.charAt(0).toUpperCase() + raw.slice(1);
+}

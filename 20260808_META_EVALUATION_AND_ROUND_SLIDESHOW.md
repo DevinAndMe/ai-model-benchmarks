@@ -190,10 +190,26 @@ Before this there were exactly two remedies: delete the review, or let the error
 stand. Both are worse than a correction.
 
 So `SessionReview.operatorNote` — the one field on the row no model ever writes.
-It renders **above** the judge's own words in the modal and rides along on every
-slide in the deck, both deliberately: a viewer must meet the correction before
-the claim it corrects, and a stream audience joining mid-segment would miss a
-note that only appeared on slide one.
+It renders **above** the judge's own words in the modal, deliberately: a viewer
+must meet the correction before the claim it corrects, and a note underneath a
+wrong ranking is a footnote nobody reads on a stream.
+
+**In the deck it sits on the title slide only, and is called a note rather than
+a correction (2026-08-09).** It originally rode on every slide, on the reasoning
+that a stream audience joining mid-segment would miss one that appeared only on
+slide one. In practice that was excessive — the same three boxed lines under
+every chart, eating the space the charts needed — and the argument was weaker
+than it looked: the field is not always a correction. Often it is an aside, or
+context the judge had no way to have, and a box labelled "correction" quietly
+discourages using it for those. The label is now "Note from the human host"
+across both surfaces; the column name never needed changing.
+
+The accepted cost is that a late joiner may not see it. That is a real cost,
+taken knowingly: the host paces the segment and can say the note aloud, which
+was always the better channel for it anyway. Note also that the ordering rule
+above is not violated by the title slide — a slide is read whole, not scrolled,
+so "before" is a property of the deck's sequence rather than of one screen's
+vertical order.
 
 It publishes under exactly the same rule as the review it corrects (§4), which
 needs no new filter logic — `operatorNote` is a column on a row the
@@ -363,6 +379,13 @@ Fixed slide types (the model picks and orders from these; it cannot invent one):
 - `podium` — the ranking *(withheld until scored)*
 - `verdict` — the two-sentence close
 
+Two further slide types exist in the deck and are **deliberately absent from
+`SLIDE_TYPES`**, so the judge can neither request them nor be blamed for what
+they say — `buildDeck()` inserts both:
+
+- `lineup` — who is in this round and who makes them, from the model catalog
+- `tokens` — the prompt-in / answer-out split, from the Run rows
+
 Because it's a closed union, an unknown `type` is a validation failure with a
 clean fallback, not a broken render.
 
@@ -466,6 +489,22 @@ and the judge's own prose is capped below both and stamped in every slide header
 with whose read it is. Slide *titles* are the exception and take the display
 face whoever wrote them — a three-word chapter marker is navigation, not a
 claim, and the stamp sits directly above it. See §6.5.
+
+**The second slide introduces the entrants (2026-08-09).** `lineup` — company,
+full OpenRouter tag, and a blurb per model — sits between the title and the
+first chart, because the audience cannot read a chart of "seed-2.0-lite" against
+"muse-spark-1.1" until somebody has said who made each one. A viewer who does
+not follow the model landscape has no idea one is ByteDance's and one is Meta's,
+and without that the numbers are facts about nothing.
+
+It draws on the curator layer the `OpenRouterModel` schema already sets up:
+OpenRouter's own `description` is shown as-is — usually truncated mid-sentence,
+because its feed caps at ~200 chars for most models and there is no fuller copy
+to fetch — and `curatorSummary`, which exists precisely to be "read out on
+stream", renders beneath it attributed as ours. On a clip round those curator
+lines are the ones that explain why an entrant honestly reported hearing
+nothing, so they earn their place on the slide rather than only in the judge's
+prompt (§7.1).
 
 The paper texture is *generated*, not sourced: `scripts/make-paper-texture.mjs`
 writes `public/roundreview/paper.png` with no dependencies. The reason is that a

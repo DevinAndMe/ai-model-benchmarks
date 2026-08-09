@@ -11,7 +11,18 @@ import {
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, ArrowLeft } from "lucide-react";
 import { unblindProse, type DeckStat, type ReviewRankEntry, type ReviewSlide } from "@/lib/roundReview";
-import { CHART, COLORS, CONTENT_W, PAD_X, PAD_Y, STAGE_H, STAGE_W, TYPE, shortModel } from "./deckTheme";
+import {
+  CHART,
+  COLORS,
+  CONTENT_W,
+  PAD_X,
+  PAD_Y,
+  STAGE_H,
+  STAGE_W,
+  TYPE,
+  shortModel,
+  type LineupEntry,
+} from "./deckTheme";
 import { InkBar, InkBox, InkCircleNum, InkRule, InkUnderline, InkVRule } from "./ink";
 
 // The Round Review deck. Design: 20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md
@@ -412,8 +423,16 @@ function TokenBars({ stats }: { stats: DeckStat[] }) {
 
 // ─── Deck assembly ──────────────────────────────────────────────────────────
 
-/** A slide plus the app's own additions. `tokens` is not a judge-emitted type. */
-type DeckSlide = Omit<ReviewSlide, "type"> & { type: ReviewSlide["type"] | "tokens" };
+/**
+ * A slide plus the app's own additions.
+ *
+ * `lineup` and `tokens` are not judge-emitted types — they are absent from
+ * SLIDE_TYPES on purpose, so the judge can neither request them nor be blamed
+ * for what they say. buildDeck() inserts both.
+ */
+type DeckSlide = Omit<ReviewSlide, "type"> & {
+  type: ReviewSlide["type"] | "tokens" | "lineup";
+};
 
 /**
  * Normalise the judge's slides into what actually gets shown.
@@ -431,13 +450,17 @@ function buildDeck(judgeSlides: ReviewSlide[]): DeckSlide[] {
   const title = narrative.find((s) => s.type === "title");
   const rest = narrative.filter((s) => s !== title);
 
-  const stats: DeckSlide[] = [
+  const ours: DeckSlide[] = [
+    // Second slide, before any number: the audience cannot read a chart of
+    // "seed-2.0-lite" against "muse-spark-1.1" until somebody has said who made
+    // each one. Introductions first, then measurements.
+    { type: "lineup", aside: "", heading: "Who is in this round" },
     { type: "speed", aside: "", heading: "How long each answer took" },
     { type: "spend", aside: "", heading: "What each answer cost" },
     { type: "tokens", aside: "", heading: "Tokens in and out" },
   ];
 
-  return [...(title ? [title] : []), ...stats, ...rest];
+  return [...(title ? [title] : []), ...ours, ...rest];
 }
 
 /**
@@ -454,14 +477,27 @@ const FALLBACK_HEADING: Record<string, string> = {
   podium: "The judge's ranking",
 };
 
-/** Who is speaking on this slide — drives the stamp, and the type tier. */
-function sourceOf(type: string): "measured" | "judge" {
-  return type === "speed" || type === "spend" || type === "tokens" ? "measured" : "judge";
+/**
+ * Who is speaking on this slide, and what the header stamp says.
+ *
+ * This is the §3.3 authority rule made visible: a viewer can tell the
+ * dashboard's own material from one contestant's opinion of another without
+ * reading a word of the slide body. Everything the app supplies gets the
+ * series-1 blue and names its source; everything the judge wrote is attributed
+ * to the judge by name.
+ */
+function stampFor(type: string, judgeName: string): { text: string; ours: boolean } {
+  if (type === "speed" || type === "spend" || type === "tokens") {
+    return { text: "Measured · from the run records", ours: true };
+  }
+  if (type === "lineup") return { text: "From the model catalog", ours: true };
+  return { text: `${judgeName}'s read`, ours: false };
 }
 
 export function ReviewDeck({
   slides: judgeSlides,
   stats,
+  lineup,
   ranking,
   blindMap,
   hookLine,
@@ -475,6 +511,7 @@ export function ReviewDeck({
 }: {
   slides: ReviewSlide[];
   stats: DeckStat[];
+  lineup: LineupEntry[];
   ranking: ReviewRankEntry[];
   blindMap: Record<string, string>;
   hookLine: string | null;
@@ -633,7 +670,139 @@ export function ReviewDeck({
             Judged by {judgeName}, with the model names hidden.
             {evidence ? ` ${evidence}.` : ""}
           </p>
+
+          {/* The host's note, on the title slide only.
+              It used to ride on every slide, on the reasoning that a viewer
+              joining mid-segment must meet a correction before the claim it
+              corrects (§2.9). In practice that was excessive — the same three
+              lines under every chart — and the note is not always a correction
+              anyway; often it is just an aside, which is why it is titled as a
+              note rather than as one. The trade accepted here is that a late
+              joiner may miss it; the host paces the segment and can say it. */}
+          {operatorNote && (
+            <div style={{ marginTop: 26 }}>
+              <Boxed seed="hostnote" color={COLORS.correction} fill={COLORS.correctionWash}>
+                <div style={{ padding: "22px 30px" }}>
+                  <div style={{ marginBottom: 8 }}>
+                    <Label color={COLORS.correction}>Note from the human host</Label>
+                  </div>
+                  <p
+                    style={{
+                      fontFamily: "var(--deck-body)",
+                      fontSize: TYPE.claimSmall,
+                      lineHeight: 1.34,
+                      color: COLORS.ink,
+                      margin: 0,
+                    }}
+                  >
+                    {operatorNote}
+                  </p>
+                </div>
+              </Boxed>
+            </div>
+          )}
         </div>
+      </div>
+    );
+  }
+
+  /**
+   * Who is in this round, and who made them.
+   *
+   * The audience meets these entrants as short names on a chart axis. Without
+   * this slide, "seed-2.0-lite ran in 60s" is a fact about nothing — a viewer
+   * who does not follow the model landscape has no idea it is ByteDance's, or
+   * that muse-spark is Meta's. Company first for that reason, then the full
+   * OpenRouter tag so the claim is checkable, then the blurb.
+   */
+  function lineupSlide() {
+    // Two columns up to six entrants, three beyond — a nine-model fan-out is a
+    // legitimate round and must not spill off the sheet.
+    const columns = lineup.length > 6 ? 3 : 2;
+    return (
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: `repeat(${columns}, 1fr)`,
+          columnGap: 48,
+          rowGap: 26,
+        }}
+      >
+        {lineup.map((entry) => (
+          <div key={entry.model}>
+            <Label color={COLORS.series1}>{entry.company || "Unlisted"}</Label>
+            <div
+              style={{
+                fontFamily: "var(--deck-display)",
+                fontWeight: 700,
+                fontSize: 30,
+                lineHeight: 1.15,
+                color: COLORS.ink,
+                marginTop: 4,
+              }}
+            >
+              {shortModel(entry.model)}
+            </div>
+            <div
+              style={{
+                fontFamily: "var(--deck-body)",
+                fontSize: 18,
+                color: COLORS.inkFaint,
+                marginTop: 2,
+              }}
+            >
+              {entry.model}
+            </div>
+            {entry.description && (
+              <p
+                style={{
+                  fontFamily: "var(--deck-body)",
+                  fontSize: 20,
+                  lineHeight: 1.34,
+                  color: COLORS.inkSoft,
+                  margin: "10px 0 0",
+                  // OpenRouter's blurb is usually already cut off mid-sentence;
+                  // clamping keeps a long one from pushing the grid off the
+                  // sheet rather than pretending the text is complete.
+                  display: "-webkit-box",
+                  WebkitLineClamp: 3,
+                  WebkitBoxOrient: "vertical",
+                  overflow: "hidden",
+                }}
+              >
+                {entry.description}
+              </p>
+            )}
+            {/* Ours, and attributed as ours — the convention the catalog schema
+                sets out. On a clip round these lines are the ones that explain
+                why an entrant honestly reported hearing nothing. */}
+            {entry.curatorSummary && (
+              <p
+                style={{
+                  fontFamily: "var(--deck-body)",
+                  fontSize: 20,
+                  fontWeight: 600,
+                  lineHeight: 1.3,
+                  color: COLORS.ink,
+                  margin: "8px 0 0",
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: 15,
+                    fontWeight: 700,
+                    letterSpacing: "0.14em",
+                    textTransform: "uppercase",
+                    color: COLORS.inkFaint,
+                  }}
+                >
+                  Our note{" "}
+                </span>
+                {entry.curatorSummary}
+              </p>
+            )}
+          </div>
+        ))}
       </div>
     );
   }
@@ -642,6 +811,9 @@ export function ReviewDeck({
     switch (slide.type) {
       case "title":
         return titleSlide();
+
+      case "lineup":
+        return lineupSlide();
 
       case "speed":
         return (
@@ -952,7 +1124,7 @@ export function ReviewDeck({
     }
   }
 
-  const source = sourceOf(slide.type);
+  const stamp = stampFor(slide.type, judgeName);
   const isTitle = slide.type === "title";
   const heading = slide.heading || FALLBACK_HEADING[slide.type];
 
@@ -1052,10 +1224,8 @@ export function ReviewDeck({
                       {/* The stamp that makes §3.3 legible at a glance: a
                           viewer can tell a measured fact from a contestant's
                           opinion without reading a word of the slide. */}
-                      <Label color={source === "measured" ? COLORS.series1 : COLORS.inkFaint}>
-                        {source === "measured"
-                          ? "Measured · from the run records"
-                          : `${judgeName}'s read`}
+                      <Label color={stamp.ours ? COLORS.series1 : COLORS.inkFaint}>
+                        {stamp.text}
                       </Label>
                     </div>
                     <div style={{ margin: "16px 0 0", flexShrink: 0 }}>
@@ -1081,17 +1251,16 @@ export function ReviewDeck({
                       flexShrink: 0,
                     }}
                   >
-                    {source === "measured" ? heading : prose(heading)}
+                    {stamp.ours ? heading : prose(heading)}
                   </h2>
                 )}
 
                 {/* `overflow: hidden` is a guard, not a layout tool. A centred
                     flex child taller than its box grows in *both* directions,
-                    so an over-long slide silently paints over the header and
-                    the host's correction rather than simply running past the
-                    bottom edge. Clipping keeps a bad slide merely cropped —
-                    recoverable on camera — instead of scribbling on the two
-                    elements that must always be legible. */}
+                    so an over-long slide silently paints over the header rather
+                    than simply running past the bottom edge. Clipping keeps a
+                    bad slide merely cropped — recoverable on camera — instead
+                    of scribbling on the elements that must stay legible. */}
                 <div
                   style={{
                     flex: 1,
@@ -1106,34 +1275,10 @@ export function ReviewDeck({
                   {body()}
                 </div>
 
-                {/* The host's correction rides on the paper, on every slide.
-                    Inside the crop on purpose: a viewer joining mid-segment
-                    must meet the correction before the claim it corrects, and a
-                    note that appeared only on slide one would be missed by most
-                    of the audience. Red pen, boxed by hand — it outranks the
-                    judge by framing rather than by size. */}
-                {operatorNote && (
-                  <div style={{ flexShrink: 0, marginTop: 28 }}>
-                    <Boxed seed="correction" color={COLORS.correction} fill={COLORS.correctionWash}>
-                      <div style={{ padding: "22px 30px" }}>
-                        <div style={{ marginBottom: 8 }}>
-                          <Label color={COLORS.correction}>Correction from the host</Label>
-                        </div>
-                        <p
-                          style={{
-                            fontFamily: "var(--deck-body)",
-                            fontSize: TYPE.claimSmall,
-                            lineHeight: 1.34,
-                            color: COLORS.ink,
-                            margin: 0,
-                          }}
-                        >
-                          {operatorNote}
-                        </p>
-                      </div>
-                    </Boxed>
-                  </div>
-                )}
+                {/* The host's note lives on the title slide only — see the
+                    comment in titleSlide(). It was on every slide until
+                    2026-08-09; three repeated lines under every chart cost more
+                    than the late-joiner case they bought. */}
               </div>
             </div>
           </div>
