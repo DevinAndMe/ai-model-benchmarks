@@ -356,12 +356,31 @@ model SessionReview {
   // response it was attributed to is a finding, not a slide.
   quoteChecks String?
 
+  // The human's right of reply, and the only field here a model never writes.
+  //
+  // The judge is a contestant, not an oracle, and it gets things wrong on
+  // screen: on the first live ad-teardown round it reported that an entrant
+  // "invented an on-screen disclaimer that never appeared" when the entrant had
+  // in fact heard the line as voiceover and misplaced it on screen — the right
+  // finding under a materially harsher description. That review publishes to
+  // the public site, so without somewhere to say "the judge is wrong here, and
+  // this is why" the only remedies are to delete the review or to let the error
+  // stand. Both are worse than a correction.
+  //
+  // Rendered above the judge's own words, deliberately: a viewer must reach the
+  // correction before the claim it corrects. Published under exactly the same
+  // rule as the rest of the review.
+  operatorNote String?
+
   inputTokens  Int    @default(0)
   outputTokens Int    @default(0)
   costUsd      Float  @default(0)
   rawResponse  String?
 
   createdAt DateTime @default(now())
+  // @default is required as well as @updatedAt: without it the migration adds a
+  // NOT NULL column to a table that already has review rows and fails.
+  updatedAt DateTime @default(now()) @updatedAt
 
   @@index([arenaSessionId])
   @@index([challengeId])

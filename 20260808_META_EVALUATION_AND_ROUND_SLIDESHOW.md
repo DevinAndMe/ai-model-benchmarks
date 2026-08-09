@@ -1,7 +1,7 @@
 # The Round Review — meta-evaluation + a slideshow the sidekick "made"
 
-**Date:** 2026-08-08
-**Status:** phase 1 built and run live. Phases 2–4 planned.
+**Date:** 2026-08-08 (phase 2 and the tone reversal: 2026-08-09)
+**Status:** phases 1 and 2 built and run live. Phases 3–4 planned.
 **Companion docs:** `ABOUT_SCORING_AND_COMPARING_MODELS.md` (why the judge must
 stay out of `finalScore`), `frontend/src/app/.../arena/ARENA_FEATURE_DOCUMENTATION.md`
 (the fan-out this hangs off), `[local path]` (house style for
@@ -152,6 +152,57 @@ manual "Review this round" button that is always available. Before firing, show
 the same worst-case estimate the Run button already shows — it's the one call in
 the Arena that isn't a Run and it should not be the one call whose cost is
 invisible.
+
+### 2.8 The judge's voice is neutral — reversing §2.3 and §5.2 (2026-08-09)
+
+The original draft asked for "the surprising, the revealing, the funny", and
+gave every slide an `aside` for a robot sidekick to deliver, "dry, fond,
+occasionally rude". **That was wrong and is now reversed.** The first live deck
+opened with:
+
+> "A rogue Chipotle burrito and ghost audio split this roast wide open."
+
+Two problems, and the second is the serious one.
+
+It is unusable on screen. But it is *also* unusable on the rest of the suite:
+the same format has to carry `reasoning`, `coding` and anything else this
+channel runs, and a headline written for laughs on an ad teardown reads as
+unserious on a medical or legal prompt — which then makes the honest findings
+look unserious too.
+
+**The whimsy cost accuracy.** Asked to entertain, the judge reached for the
+punchy accusation over the precise one. It reported that an entrant "invented an
+on-screen disclaimer text box that never actually appeared" when the entrant had
+correctly identified the line as voiceover in its Audio section and then
+misplaced that real copy on screen. Same underlying finding, materially harsher
+description — and the harsher one is the one that gets read aloud. Rewritten
+neutrally, the same judge on the same round returned "Attributed spoken
+voiceover copy to on-screen disclaimer text", which is what actually happened.
+
+The material is interesting because the findings are interesting. It does not
+need help. **Note this applies to the words, not the design** — §6.2's paper
+stock, scale and charts are how the deck earns attention now.
+
+### 2.9 The host gets the last word — `operatorNote` (2026-08-09)
+
+The judge is wrong on screen sometimes, and reviews publish to the public site.
+Before this there were exactly two remedies: delete the review, or let the error
+stand. Both are worse than a correction.
+
+So `SessionReview.operatorNote` — the one field on the row no model ever writes.
+It renders **above** the judge's own words in the modal and rides along on every
+slide in the deck, both deliberately: a viewer must meet the correction before
+the claim it corrects, and a stream audience joining mid-segment would miss a
+note that only appeared on slide one.
+
+It publishes under exactly the same rule as the review it corrects (§4), which
+needs no new filter logic — `operatorNote` is a column on a row the
+`SessionReview` rule already governs.
+
+This is also the honest shape of the feature. §2.1 says the judge is a
+contestant rather than an oracle; a contestant whose claims cannot be contested
+on the same screen is being treated as an oracle in practice, whatever the
+design doc says.
 
 ---
 
@@ -584,10 +635,26 @@ auto-review checkbox, cost estimate. *This is independently useful and should be
 run for several rounds before any Remotion work* — the judge prompt will need
 iteration, and iterating it is much cheaper without a render pipeline attached.
 
-**Phase 2 — the live deck.** In-app React slideshow: theme, one component per
-slide type, arrow-key paging, the jump-to-quote button. No new infrastructure, no
-spawn, no render step. If the judge prompt from phase 1 is solid this is mostly
-styling work.
+**Phase 2 — the live deck. Built 2026-08-09** (`RoundReviewDeck.tsx`). In-app
+React slideshow: paper theme, one component per slide type, arrow-key paging
+(← / → / space, Esc to exit), full-bleed, sized for a 1080p stream rather than
+the operator's monitor. No new infrastructure, no spawn, no render step.
+
+Two things learned in the build:
+
+- **The stat slides are ours, not the judge's.** `buildDeck()` guarantees
+  `speed`, `spend` and `tokens` exist exactly once, in that order, after the
+  title — the judge may omit or duplicate them, and the numbers come off the
+  Run rows regardless (§2.2). Only the narrative slides keep its ordering,
+  which is the part it is qualified to decide.
+- **Charts follow the `dataviz` skill's validated palette.** Categorical slots 1
+  and 2 (`#2a78d6` / `#eb6834`) against the `#faf7f0` paper: CVD separation
+  ΔE 24.7, normal-vision ΔE 33.6. Orange lands at 2.99:1 contrast, just under
+  the 3:1 bar, which obligates visible labels — every bar is direct-labelled
+  with its value, so the tokens split never rests on colour alone.
+
+The jump-to-quote button (§6.3) and live coding pages on a slide are still to
+do; they are the reason the deck is in-app rather than rendered.
 
 **Phase 3 — sight.** Live pages on a slide for the coding suite (§6.3); send
 output images to multimodal judges on image challenges; screenshot rendered pages

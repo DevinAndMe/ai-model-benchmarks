@@ -12,8 +12,11 @@ import {
   EyeOff,
   X,
   Gavel,
+  PencilLine,
+  Presentation,
 } from "lucide-react";
 import { unblindProse } from "@/lib/roundReview";
+import { RoundReviewDeck, type DeckStat, type Slide } from "./RoundReviewDeck";
 
 // The Round Review panel — the Arena's own meta-evaluation surface.
 // Design: 20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md
@@ -64,6 +67,8 @@ export type SessionReview = {
   slides: string | null;
   blindMap: string | null;
   quoteChecks: string | null;
+  /** The human's correction. The one field here no model writes. */
+  operatorNote: string | null;
   inputTokens: number;
   outputTokens: number;
   costUsd: number;
@@ -149,11 +154,18 @@ export function RoundReviewPanel({
   judgeModel: judgeModelInitial,
   judgeOptions,
   inputNoun,
+  stats,
 }: {
   challengeSlug: string;
   challengeTitle: string;
   arenaSessionId: string | null;
   doneCount: number;
+  /**
+   * Measured numbers per entrant, straight off the Run rows. The deck draws its
+   * bars from these and never from the judge — see §2.2 of the design doc, and
+   * RoundReviewDeck's own header.
+   */
+  stats: DeckStat[];
   /** Every finished column has a score — gates the ranking reveal. */
   allScored: boolean;
   /** A fan-out is in flight; nothing to review yet. */
@@ -404,6 +416,8 @@ export function RoundReviewPanel({
           challengeTitle={challengeTitle}
           allScored={allScored}
           inputNoun={inputNoun}
+          stats={stats}
+          onReviewChange={setReview}
           onClose={() => setOpen(false)}
         />
       )}
@@ -422,20 +436,148 @@ export function RoundReviewPanel({
  * text. If a value looks too large while you're building it, it is probably
  * right.
  */
+/**
+ * The operator's correction box.
+ *
+ * Sits above the judge's own words, which is the whole design: a viewer must
+ * meet the correction before the claim it corrects, and a note underneath a
+ * wrong ranking is a footnote nobody reads on a stream.
+ *
+ * It exists because the judge is wrong on screen sometimes and this publishes.
+ * The first live ad-teardown round reported that an entrant "invented an
+ * on-screen disclaimer that never appeared" — the entrant had actually heard
+ * the line as voiceover and misplaced it on screen, which is the same finding
+ * under a materially harsher description. Without this box the only options
+ * were to delete the review or let it stand.
+ */
+function OperatorNote({
+  review,
+  onReviewChange,
+}: {
+  review: SessionReview;
+  onReviewChange: (next: SessionReview) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(review.operatorNote ?? "");
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  const note = review.operatorNote?.trim();
+
+  async function save() {
+    setSaving(true);
+    setFailed(null);
+    try {
+      const res = await fetch("/api/reviews", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: review.id, operatorNote: draft }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFailed(data.error ?? `HTTP ${res.status}`);
+        return;
+      }
+      onReviewChange(data);
+      setEditing(false);
+    } catch (e) {
+      setFailed(e instanceof Error ? e.message : "Could not save");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (editing) {
+    return (
+      <div className="mb-8 rounded-lg border-2 border-sky-700/60 bg-sky-950/30 px-6 py-5">
+        <div className="mb-3 flex items-center gap-2 text-base font-semibold text-sky-300">
+          <PencilLine className="h-5 w-5" /> Your correction
+        </div>
+        <p className="mb-3 text-sm text-zinc-400">
+          Where the judge got it wrong — a bad ranking, a misread quote, a fault that
+          isn&apos;t the model&apos;s. This publishes with the review and is shown above it.
+        </p>
+        <textarea
+          autoFocus
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          rows={5}
+          placeholder="The judge marked Entrant C down for saying it heard no audio, but that model cannot receive audio at all — that was the correct answer."
+          className="w-full rounded-md border border-zinc-700 bg-zinc-950 px-4 py-3 text-lg leading-relaxed text-zinc-100 outline-none focus:border-sky-600"
+        />
+        {failed && <p className="mt-2 text-sm text-red-400">{failed}</p>}
+        <div className="mt-3 flex items-center gap-3">
+          <button
+            onClick={save}
+            disabled={saving}
+            className="rounded-md bg-sky-700 px-4 py-2 text-base font-medium text-white hover:bg-sky-600 disabled:opacity-50"
+          >
+            {saving ? "Saving…" : "Save correction"}
+          </button>
+          <button
+            onClick={() => {
+              setDraft(review.operatorNote ?? "");
+              setEditing(false);
+              setFailed(null);
+            }}
+            className="rounded-md px-3 py-2 text-base text-zinc-400 hover:text-zinc-100"
+          >
+            Cancel
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!note) {
+    return (
+      <button
+        onClick={() => setEditing(true)}
+        className="mb-8 flex w-full items-center gap-3 rounded-lg border border-dashed border-zinc-700 px-6 py-4 text-left text-base text-zinc-500 hover:border-sky-700 hover:text-sky-300"
+      >
+        <PencilLine className="h-5 w-5 shrink-0" />
+        Add a correction — say where the judge got this wrong. Publishes with the review.
+      </button>
+    );
+  }
+
+  return (
+    <div className="mb-8 rounded-lg border-2 border-sky-700/60 bg-sky-950/30 px-6 py-5">
+      <div className="mb-2 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2 text-base font-semibold text-sky-300">
+          <PencilLine className="h-5 w-5" /> Correction from the host
+        </div>
+        <button
+          onClick={() => setEditing(true)}
+          className="text-sm text-zinc-400 underline-offset-2 hover:text-sky-300 hover:underline"
+        >
+          Edit
+        </button>
+      </div>
+      <p className="whitespace-pre-wrap text-xl leading-relaxed text-sky-50">{note}</p>
+    </div>
+  );
+}
+
 function RoundReviewModal({
   review,
   challengeTitle,
   allScored,
   inputNoun,
+  stats,
+  onReviewChange,
   onClose,
 }: {
   review: SessionReview;
   challengeTitle: string;
   allScored: boolean;
   inputNoun: string;
+  stats: DeckStat[];
+  onReviewChange: (next: SessionReview) => void;
   onClose: () => void;
 }) {
   const [revealed, setRevealed] = useState(false);
+  const [presenting, setPresenting] = useState(false);
 
   const sections = useMemo(
     () => safeParse<Sections>(review.sections ?? null, {}),
@@ -459,11 +601,14 @@ function RoundReviewModal({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      // The deck is a layer above this one and handles its own Escape; without
+      // this guard one keypress would close both and drop you out of the
+      // segment entirely.
+      if (e.key === "Escape" && !presenting) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, presenting]);
 
   const entrantCount = Object.keys(blindMap).length;
 
@@ -486,6 +631,15 @@ function RoundReviewModal({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-4">
+            {/* The reason this feature exists in its phase-2 form: a scrolling
+                wall of text is unreadable on a 1080p stream. One slide, one
+                point, paged by hand. */}
+            <button
+              onClick={() => setPresenting(true)}
+              className="flex items-center gap-2 rounded-lg bg-violet-600 px-5 py-2.5 text-base font-medium text-white hover:bg-violet-500"
+            >
+              <Presentation className="h-5 w-5" /> Present
+            </button>
             <div className="hidden text-right sm:block">
               <div className="flex items-center gap-1.5 text-base font-medium text-violet-200">
                 <Gavel className="h-4 w-4" /> {shortModel(review.judgeModel)}
@@ -509,6 +663,9 @@ function RoundReviewModal({
           <p className="mb-8 rounded-lg border border-zinc-800 bg-zinc-900/40 px-6 py-4 text-lg leading-relaxed text-zinc-400">
             {introSentence(review.judgeModel, entrantCount, review.evidenceMode, inputNoun)}
           </p>
+
+          {/* Above the judge's words on purpose — see OperatorNote(). */}
+          <OperatorNote review={review} onReviewChange={onReviewChange} />
 
           {review.hookLine && (
             <h3 className="mb-6 text-3xl font-bold leading-tight text-zinc-50 sm:text-4xl">
@@ -645,7 +802,7 @@ function RoundReviewModal({
             )}
           </div>
 
-          {/* A fabricating judge is a finding, and a funny one. Surfaced rather
+          {/* A fabricating judge is a finding in its own right. Surfaced rather
               than quietly swallowed by the server-side quote check. */}
           {badQuotes.length > 0 && (
             <p className="mt-6 flex items-start gap-3 text-lg leading-relaxed text-amber-400/90">
@@ -658,6 +815,21 @@ function RoundReviewModal({
           )}
         </div>
       </div>
+
+      {presenting && (
+        <RoundReviewDeck
+          slides={safeParse<Slide[]>(review.slides ?? null, [])}
+          stats={stats}
+          ranking={sections.ranking ?? []}
+          blindMap={blindMap}
+          hookLine={review.hookLine}
+          challengeTitle={challengeTitle}
+          judgeModel={review.judgeModel}
+          operatorNote={review.operatorNote}
+          rankingLocked={!allScored}
+          onClose={() => setPresenting(false)}
+        />
+      )}
     </div>
   );
 }

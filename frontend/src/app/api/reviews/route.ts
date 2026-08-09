@@ -22,8 +22,9 @@ import type { AudioVerdict } from "@/lib/models";
 // The Round Review — one judge model reads a whole Arena fan-out.
 // Design: 20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md
 //
-// GET  /api/reviews?arenaSessionId=…  → the latest review for that fan-out
-// POST /api/reviews                   → run a new one
+// GET   /api/reviews?arenaSessionId=…  → the latest review for that fan-out
+// POST  /api/reviews                   → run a new one
+// PATCH /api/reviews                   → save the operator's correction note
 //
 // Nothing here writes to Run.finalScore. That is the whole point of the
 // feature's design and it must stay true: the judge's ranking is a prediction to
@@ -53,6 +54,49 @@ export async function GET(req: NextRequest) {
   });
 
   return NextResponse.json(review ?? null);
+}
+
+/**
+ * Save the operator's correction note.
+ *
+ * The one field on a review a model never writes. The judge publishes to the
+ * public site and it does get things wrong there — so the alternative to a
+ * correction is deleting the review or letting the error stand, and both are
+ * worse. Separate from POST because a correction must never imply re-running
+ * the judge: the note usually exists *because* of what this particular review
+ * said, and regenerating would throw away the thing being corrected.
+ */
+export async function PATCH(req: NextRequest) {
+  const denied = adminGate();
+  if (denied) return denied;
+
+  const body = await readJson(req);
+  if (!body) return badRequest("Request body must be a JSON object");
+
+  const { id, operatorNote } = body as { id?: string; operatorNote?: string };
+  if (!id) return badRequest("id is required");
+  if (operatorNote !== undefined && typeof operatorNote !== "string") {
+    return badRequest("operatorNote must be a string");
+  }
+
+  const existing = await prisma.sessionReview.findUnique({ where: { id } });
+  if (!existing) return badRequest("No such review");
+
+  // Empty string clears the note rather than storing a blank one, so the UI's
+  // "is there a correction?" test stays a simple null check.
+  const note = (operatorNote ?? "").trim();
+
+  const updated = await prisma.sessionReview.update({
+    where: { id },
+    data: { operatorNote: note || null },
+  });
+
+  devLog.info("reviews", note ? "operator note saved" : "operator note cleared", {
+    review: id,
+    chars: note.length,
+  });
+
+  return NextResponse.json(updated);
 }
 
 export async function POST(req: NextRequest) {
