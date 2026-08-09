@@ -7,6 +7,21 @@ import { FlaskConical, Play, GitCompareArrows } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
+/** One cell of the ratings matrix: the best run a model had on a challenge. */
+type Cell = {
+  runId: string;
+  score: number;
+  label: string | null;
+  /** How many scored runs that model has on that challenge, best included. */
+  runCount: number;
+};
+
+function cellTitle(model: string, challenge: string, cell: Cell) {
+  const label = cell.label ? ` ${cell.label}` : "";
+  const of = cell.runCount > 1 ? `, best of ${cell.runCount} runs` : "";
+  return `${model} — ${challenge}: ${Math.round(cell.score)}${label}${of}. Open this run.`;
+}
+
 export default async function BenchmarkPage({
   params,
 }: {
@@ -20,7 +35,9 @@ export default async function BenchmarkPage({
         include: {
           runs: {
             where: { status: "completed", finalScore: { not: null } },
-            select: { model: true, finalScore: true, scoreLabel: true },
+            // `id` is what makes a cell clickable — every score in the matrix
+            // links back to the run it came from.
+            select: { id: true, model: true, finalScore: true, scoreLabel: true },
           },
           _count: { select: { runs: true } },
         },
@@ -34,19 +51,24 @@ export default async function BenchmarkPage({
   // Build the model ratings matrix
   // Collect all models and their scores per challenge
   const allModels = new Set<string>();
-  const scoreMatrix: Record<string, Record<string, { score: number; label: string | null }>> = {};
+  const scoreMatrix: Record<string, Record<string, Cell>> = {};
 
   for (const challenge of benchmark.challenges) {
     for (const run of challenge.runs) {
       allModels.add(run.model);
       if (!scoreMatrix[run.model]) scoreMatrix[run.model] = {};
-      // Keep the best score per model per challenge
+      // Keep the best score per model per challenge — the cell links to that
+      // run, and counts the rest so the tooltip can say "best of N".
       const existing = scoreMatrix[run.model][challenge.id];
       if (!existing || (run.finalScore ?? 0) > existing.score) {
         scoreMatrix[run.model][challenge.id] = {
+          runId: run.id,
           score: run.finalScore ?? 0,
           label: run.scoreLabel,
+          runCount: (existing?.runCount ?? 0) + 1,
         };
+      } else {
+        existing.runCount += 1;
       }
     }
   }
@@ -156,11 +178,24 @@ export default async function BenchmarkPage({
                       </div>
                     </td>
                     {row.scores.map((s, j) => (
-                      <td key={j} className="py-3 px-3 text-center">
+                      <td key={j} className="p-0 text-center">
                         {s ? (
-                          <ScoreBadge score={s.score} label={s.label} size="sm" />
+                          // The whole cell is the hit area, not just the badge:
+                          // a score is only interesting next to the run that
+                          // produced it, so make that one click away.
+                          <Link
+                            href={`/benchmarks/${slug}/runs/${s.runId}`}
+                            title={cellTitle(
+                              row.model,
+                              benchmark.challenges[j].title,
+                              s
+                            )}
+                            className="flex items-center justify-center py-3 px-3 rounded transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                          >
+                            <ScoreBadge score={s.score} label={s.label} size="sm" />
+                          </Link>
                         ) : (
-                          <span className="text-zinc-700">--</span>
+                          <span className="block py-3 px-3 text-zinc-700">--</span>
                         )}
                       </td>
                     ))}
