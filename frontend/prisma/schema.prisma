@@ -333,6 +333,18 @@ model SessionReview {
   status       String  @default("pending") // pending | running | completed | failed
   errorMessage String?
 
+  // Did the judge see what the entrants saw?
+  //   "no-input"        — prompt-only challenge; nothing to miss.
+  //   "input-seen"      — the frame/clip/still was forwarded; the judge can
+  //                       check a described moment against the media.
+  //   "input-withheld"  — the challenge had input media the judge's modalities
+  //                       can't accept. It was told so and forbidden from
+  //                       ranking on unverifiable perceptual claims.
+  // Recorded because it decides how much a ranking is worth: a withheld review
+  // of a vision challenge cannot tell a careful observer from a confident
+  // fabricator, which is the exact thing those challenges measure.
+  evidenceMode String @default("no-input")
+
   hookLine    String? // one sentence: chapter title / thumbnail text
   sections    String? // JSON: the spoken-shaped commentary (howItWent, lookAtThis, …)
   slides      String? // JSON: validated slide data for the deck

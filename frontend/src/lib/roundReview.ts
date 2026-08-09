@@ -126,7 +126,7 @@ You are talking to an audience, out loud, on a stream. Not writing a report.
 - Short sentences. Say each one in a single breath.
 - No markdown, no tables, no bullets inside your text, no headings.
 - No preamble. Never "I've reviewed the responses and..." — just start.
-- Entrants are called by their letter: "B", "D". You do not know which model is which and must not guess or speculate about it.
+- Refer to an entrant as "Entrant B", never as a bare "B". Always both words. You do not know which model is which and must not guess or speculate about it.
 
 ## The rules that matter
 
@@ -188,14 +188,64 @@ Allowed slide types, and the fields each takes beyond \`aside\`:
 
 Use \`speed\` and \`spend\` once each, \`podium\` once, and put \`verdict\` last. Any other type is invalid and the whole reply will be rejected.`;
 
+export type EvidenceMode = "no-input" | "input-seen" | "input-withheld";
+
 export type ReviewRequestContext = {
   challengeTitle: string;
   challengeType: string;
   /** The prompt the runs actually used — from the ChallengeVersion, not the live challenge. */
   openingPrompt: string;
-  /** Human-readable note about attached input media, if any. */
-  inputNote?: string;
+  /** What the entrants were shown, in plain words ("a video clip", "a still image"). */
+  inputDescription?: string;
+  evidenceMode: EvidenceMode;
 };
+
+/**
+ * The evidence preamble — the most important paragraph in the whole request.
+ *
+ * A judge that cannot see the media the entrants were shown is not merely
+ * limited, it is *inverted* on a perception challenge: the entrant who
+ * described the most detail reads as the most observant, when it may simply
+ * have invented the most detail. Ranking on that basis rewards confident
+ * fabrication and marks down the honest — the precise opposite of what the
+ * vision challenges in challenge-defs/ are built to measure.
+ *
+ * So when the input is withheld the judge is explicitly stripped of the right
+ * to rank on perceptual claims, and pointed at what text alone can settle. When
+ * it is attached, it is pointed the other way: at checking claims against the
+ * media, which is the most valuable thing it can do.
+ */
+function evidencePreamble(ctx: ReviewRequestContext): string {
+  const what = ctx.inputDescription ?? "some media";
+
+  if (ctx.evidenceMode === "input-seen") {
+    return [
+      `# You have been shown what they were shown`,
+      ``,
+      `They were given ${what} as part of this task, and it is attached to this message. You are looking at the same evidence they were.`,
+      ``,
+      `So check their claims against it. A described moment, timestamp, colour or line of dialogue that is not actually there is a fabrication, and catching one is the most valuable thing you can do in this review. Equally, an entrant that noticed something real and small deserves the credit — you can confirm it.`,
+    ].join("\n");
+  }
+
+  if (ctx.evidenceMode === "input-withheld") {
+    return [
+      `# You have NOT been shown what they were shown`,
+      ``,
+      `They were given ${what} as part of this task. You have not been, and you cannot see or hear any of it.`,
+      ``,
+      `This limits what you are allowed to do, and the limit is strict.`,
+      ``,
+      `Any claim about what is in that media — a moment, a timestamp, a colour, a gesture, a line of dialogue, a cut — is something you cannot verify. **Do not treat such a claim as a merit.** Do not praise an entrant for noticing a detail, and do not mark an entrant down for failing to mention a detail another entrant described. The one that listed the most detail may simply have invented the most, and from where you are sitting the two look identical.`,
+      ``,
+      `Rank on what the text alone can settle: whether an answer followed the required format, whether it contradicts itself, whether it commits where the task demanded commitment or hedges instead, whether its argument holds together, whether it did the task it was given or drifted into a different one, and whether it respected the explicit rules in the prompt above.`,
+      ``,
+      `Say plainly in \`blindSpot\` that you could not see ${what}, and that your ranking therefore cannot separate careful observation from confident invention.`,
+    ].join("\n");
+  }
+
+  return "";
+}
 
 /**
  * Assemble the judge's user message.
@@ -212,9 +262,16 @@ export function buildJudgeUserMessage(
 ): string {
   const parts: string[] = [];
 
+  // Evidence rules first, before the judge has read a single answer — by the
+  // time it reaches entrant A it must already know what it may rank on.
+  const preamble = evidencePreamble(ctx);
+  if (preamble) {
+    parts.push(preamble);
+    parts.push("");
+  }
+
   parts.push(`# The task they were given`);
   parts.push(`Challenge: ${ctx.challengeTitle} (type: ${ctx.challengeType})`);
-  if (ctx.inputNote) parts.push(ctx.inputNote);
   parts.push("");
   parts.push("The prompt, in full:");
   parts.push("");
@@ -469,4 +526,28 @@ export function verifyQuotes(
 /** Resolve a judge's letter to the model it stood for. */
 export function unblind(label: string, blindMap: BlindMap): string | null {
   return blindMap[label] ?? null;
+}
+
+/**
+ * Swap "Entrant B" for the model it stood for, in free prose.
+ *
+ * The judge writes its summary blind, so `howItWent` comes back saying things
+ * like "Entrant B stood out" — meaningless to anyone watching, who sees model
+ * names on the columns. Structured fields carry the letter separately and are
+ * mapped by the UI; this is for the sentences.
+ *
+ * Matches only the two-word form, which is why the prompt insists on it: a bare
+ * "B" is safe to replace but a bare "A" is usually the article, and there is no
+ * way to tell from a regex.
+ */
+export function unblindProse(
+  text: string,
+  blindMap: BlindMap,
+  display: (model: string) => string = (m) => m
+): string {
+  if (!text) return text;
+  return text.replace(/\bEntrant ([A-Z]{1,2})\b/g, (whole, label: string) => {
+    const model = blindMap[label];
+    return model ? display(model) : whole;
+  });
 }

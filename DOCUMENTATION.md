@@ -138,7 +138,12 @@ OpenRouterModel  (standalone cached catalog; Run.model is a free string, NOT a F
 - **SessionReview** — one LLM meta-evaluation of one Arena fan-out, keyed by
   `arenaSessionId`. Holds the judge's commentary (`sections`), slide data
   (`slides`), the A–E→model `blindMap`, per-quote verification (`quoteChecks`)
-  and its own token/cost record. Re-running inserts a new row; the UI shows the
+  and its own token/cost record. `evidenceMode` (`no-input` | `input-seen` |
+  `input-withheld`) records whether the judge was shown the frame/clip the
+  entrants got — it is forwarded when the judge's modalities allow. This is not
+  cosmetic: a judge that cannot see the input **ranks confident fabrication
+  first**, measured directly (see §7 of the design doc), so a withheld review
+  says so on screen and the judge is barred from ranking on perceptual claims. Re-running inserts a new row; the UI shows the
   latest. **Deliberately not a `Run`** (a Run would land in leaderboards) and it
   never writes back to `Run.finalScore` — the ranking is a prediction to be
   compared against the human score, not a source for it. Publishes only when the

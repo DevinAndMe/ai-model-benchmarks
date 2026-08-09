@@ -400,9 +400,41 @@ threshold. Solo use is fine — noted so nobody is surprised later.
 
 ---
 
-## 7. The blind spot, stated plainly
+## 7. The blind spot — measured, not theorised (updated 2026-08-08)
 
-**A text judge reads source. It cannot see the rendered page.**
+The original draft of this section called a blind judge "limited". That was too
+soft, and the first live comparison proved it. **On a perception challenge a
+judge that cannot see the input is not limited, it is inverted**: it rewards
+whichever entrant described the most detail, and description is exactly what a
+fabricating model produces most of.
+
+The same six-model `ad-teardown` fan-out, reviewed twice:
+
+| | Blind judge (`gpt-5.6-terra`) | Sighted judge (`gemini-3.6-flash`) |
+|---|---|---|
+| `mimo-v2.5` | **ranked 1st** — "cleanest focus on the lotion" | **ranked 4th**, faceplanted — "hallucinated visual disclaimer text on screen when it was only spoken in the audio VO" |
+
+The blind judge put the hallucinator first. It had no way not to. The sighted one
+also began *crediting verified* observations — a real background prop, a real
+trailing cut — which the blind judge could only ever take on faith.
+
+This is the same failure the vision challenges in `challenge-defs/` exist to
+catch, so a blind review of one of them measures the opposite of what the
+challenge measures. Hence `evidenceMode`, and hence the rule that the ranking
+carries a visible caveat whenever the input was withheld.
+
+**What is built now:** the route collects the fan-out's input artifacts
+(deduped — every run carries its own row for the same shared clip), checks them
+against the judge's cached input modalities, and forwards them when it can.
+`evidenceMode` records which of the three cases applied, the prompt changes
+accordingly, and the Arena panel states it on screen. When the input is withheld
+the judge is explicitly stripped of the right to rank on perceptual claims and
+pointed at what text alone can settle: format compliance, self-contradiction,
+whether it committed where the prompt demanded commitment, whether it obeyed the
+prompt's stated rules.
+
+**The remaining case is code.** A text judge reads source; it cannot see the
+rendered page.
 
 For the coding suite this matters a lot. It cannot tell you whether the slinky's
 bottom stayed put, whether the safe opens on 4-8-1, whether the 1998 page holds
@@ -410,13 +442,19 @@ together, or what the fps counter actually reads. Its commentary will be about
 code quality while the real result sits rendering next to it — which is exactly
 the way to look confidently wrong on camera.
 
-Two mitigations:
+For the coding suite it cannot tell you whether the slinky's bottom stayed put,
+whether the safe opens on 4-8-1, or what the fps counter reads — and by the
+argument above, it will quietly favour whichever answer *describes* its own
+output most confidently. Two mitigations:
 
 1. **Now:** the prompt requires it to say so — *"I'm reading source, not
    output"* — on any challenge whose deliverable is visual.
-2. **Later:** screenshot the rendered pages and send them to a multimodal judge.
-   You now have the pages rendering in sandboxed iframes (as of `7a90b0b`), so
-   this is a headless-browser step away.
+2. **Later (phase 3):** screenshot the rendered pages and send them to a
+   multimodal judge. You now have the pages rendering in sandboxed iframes (as
+   of `7a90b0b`), so this is a headless-browser step away. Note this is the
+   *same* fix as the media forwarding above, applied to output rather than
+   input, and it deserves the same priority — the evidence says an unsighted
+   ranking on a visual task is worse than no ranking.
 
    One idea worth testing rather than assuming: a Remotion composition that
    embeds the model's HTML in an iframe would give a screenshot pipeline out of

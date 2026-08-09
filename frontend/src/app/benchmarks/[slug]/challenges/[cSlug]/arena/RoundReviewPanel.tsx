@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Sparkles, Loader2, AlertTriangle, Quote, Trophy, Lock } from "lucide-react";
+import { Sparkles, Loader2, AlertTriangle, Quote, Trophy, Lock, Eye, EyeOff } from "lucide-react";
+import { unblindProse } from "@/lib/roundReview";
 
 // The Round Review panel — the Arena's own meta-evaluation surface.
 // Design: 20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md
@@ -35,6 +36,7 @@ export type SessionReview = {
   status: string;
   judgeModel: string;
   errorMessage: string | null;
+  evidenceMode: string;
   hookLine: string | null;
   sections: string | null;
   slides: string | null;
@@ -167,6 +169,9 @@ export function RoundReviewPanel({
 
   const nameFor = (entrant: string) =>
     blindMap[entrant] ? shortModel(blindMap[entrant]) : `Entrant ${entrant}`;
+  // The judge writes blind, so its sentences say "Entrant B". Nobody watching
+  // knows what B is — the columns are labelled with model names.
+  const prose = (text: string) => unblindProse(text, blindMap, shortModel);
 
   const canReview = Boolean(arenaSessionId) && doneCount >= 2 && !running;
 
@@ -239,12 +244,35 @@ export function RoundReviewPanel({
           )}
 
           {sections.howItWent && (
-            <p className="text-xs text-zinc-300 leading-relaxed">{sections.howItWent}</p>
+            <p className="text-xs text-zinc-300 leading-relaxed">{prose(sections.howItWent)}</p>
+          )}
+
+          {/* How much this ranking is worth. A judge that never saw the clip
+              cannot tell a careful observer from a confident fabricator — which
+              is precisely what a perception challenge measures — so it says so
+              here rather than leaving the ranking to look authoritative. */}
+          {review.evidenceMode === "input-withheld" && (
+            <p className="flex items-start gap-1.5 rounded border border-amber-900/40 bg-amber-950/20 p-2 text-[11px] text-amber-300/90">
+              <EyeOff className="h-3.5 w-3.5 shrink-0 mt-px" />
+              <span>
+                The judge never saw the input — {shortModel(review.judgeModel)} can&apos;t
+                take it. It was told to rank only on what the text settles, and it cannot
+                tell a real observation from an invented one. Pick a judge that accepts
+                this input to fix that.
+              </span>
+            </p>
+          )}
+          {review.evidenceMode === "input-seen" && (
+            <p className="flex items-start gap-1.5 text-[11px] text-emerald-400/80">
+              <Eye className="h-3.5 w-3.5 shrink-0 mt-px" />
+              The judge was shown the same input the models were, so it could check their
+              claims against it.
+            </p>
           )}
 
           {sections.blindSpot && (
             <p className="text-[11px] text-amber-400/80 leading-relaxed">
-              Couldn&apos;t judge: {sections.blindSpot}
+              Couldn&apos;t judge: {prose(sections.blindSpot)}
             </p>
           )}
 
@@ -261,7 +289,7 @@ export function RoundReviewPanel({
                     <Quote className="h-3 w-3 shrink-0 mt-0.5 text-zinc-600" />
                     <span className="line-clamp-4">{h.quote}</span>
                   </p>
-                  <p className="mt-1 text-[11px] text-zinc-500">{h.why}</p>
+                  <p className="mt-1 text-[11px] text-zinc-500">{prose(h.why)}</p>
                 </div>
               ))}
             </div>
@@ -275,7 +303,7 @@ export function RoundReviewPanel({
               {sections.faceplants.map((f, i) => (
                 <div key={i} className="rounded border border-red-900/40 bg-red-950/20 p-2">
                   <div className="text-[11px] font-medium text-red-300">{nameFor(f.entrant)}</div>
-                  <p className="mt-0.5 text-xs text-zinc-300">{f.what}</p>
+                  <p className="mt-0.5 text-xs text-zinc-300">{prose(f.what)}</p>
                   {f.quote && (
                     <p className="mt-1 text-[11px] text-zinc-500 italic line-clamp-3">
                       “{f.quote}”
@@ -312,7 +340,7 @@ export function RoundReviewPanel({
                     <span className="text-zinc-600 tabular-nums">{i + 1}.</span>
                     <span className="min-w-0">
                       <span className="font-medium text-zinc-200">{nameFor(r.entrant)}</span>
-                      {r.note && <span className="text-zinc-500"> — {r.note}</span>}
+                      {r.note && <span className="text-zinc-500"> — {prose(r.note)}</span>}
                     </span>
                   </li>
                 ))}

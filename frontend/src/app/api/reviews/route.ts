@@ -4,8 +4,10 @@ import { adminGate } from "@/lib/adminGuard";
 import { readJson, badRequest } from "@/lib/apiErrors";
 import { devLog } from "@/lib/devLog";
 import { runModel, summarizeRunModelError } from "@/lib/openrouter";
+import { resolveInputMedia, type RunInputMedia } from "@/lib/runExecution";
 import {
   JUDGE_SYSTEM_PROMPT,
+  type EvidenceMode,
   blindEntrants,
   buildJudgeUserMessage,
   extractJsonObject,
@@ -105,39 +107,71 @@ export async function POST(req: NextRequest) {
   const openingPrompt =
     runs[0].challengeVersion?.openingPrompt ?? challenge.openingPrompt ?? "";
 
-  const inputArtifact = latest
-    .flatMap((r) => r.artifacts)
-    .find((a) => {
-      try {
-        return JSON.parse(a.metadata ?? "{}").role === "input";
-      } catch {
-        return false;
-      }
-    });
-  const inputNote = inputArtifact
-    ? `They were also shown a ${inputArtifact.type} as input, which you have not been given.`
-    : undefined;
+  // What the entrants were shown. Every run in a fan-out carries its own
+  // Artifact row for the *same* shared frame/clip (see ARENA_FEATURE_DOCUMENTATION
+  // §8j), so dedupe by URL or a six-model round would forward six copies of one
+  // video and bill for all of them.
+  const inputMedia: RunInputMedia = { imageUrls: [], videoUrls: [], audioUrls: [] };
+  const seenUrls = new Set<string>();
+  for (const a of latest.flatMap((r) => r.artifacts)) {
+    if (!a.url || seenUrls.has(a.url)) continue;
+    let isInput = false;
+    try {
+      isInput = JSON.parse(a.metadata ?? "{}").role === "input";
+    } catch {
+      isInput = false;
+    }
+    if (!isInput) continue;
+    seenUrls.add(a.url);
+    if (a.type === "image") inputMedia.imageUrls.push(a.url);
+    else if (a.type === "video") inputMedia.videoUrls.push(a.url);
+    else if (a.type === "audio") inputMedia.audioUrls.push(a.url);
+  }
 
-  // Can this judge actually see pictures? On an image-generation challenge the
-  // outputs *are* the answer, and a text-only judge reviewing them is worthless.
-  // Read it off the cached catalog rather than assuming: an unknown model (a
-  // manual row, a script/… provider) is treated as text-only, which is the safe
-  // direction to be wrong in — the prompt then says so and the judge is told not
-  // to comment on what it cannot see.
+  const needs: string[] = [];
+  if (inputMedia.imageUrls.length) needs.push("image");
+  if (inputMedia.videoUrls.length) needs.push("video");
+  if (inputMedia.audioUrls.length) needs.push("audio");
+
+  // What this judge can actually receive. Read off the cached catalog rather
+  // than assumed: an unknown model (a manual row, a script/… provider) comes
+  // back text-only, which is the safe direction to be wrong in — the judge is
+  // then told it cannot see, rather than being handed media it will choke on.
+  //
+  // Must be resolved before anything below reads it. It previously sat after
+  // judgeSeesInput and the only use was inside an arrow function, so TypeScript
+  // couldn't see the temporal dead zone and it failed at runtime instead.
   const judgeRow = await prisma.openRouterModel.findUnique({
     where: { id: judge },
     select: { inputModalities: true },
   });
-  let judgeSeesImages = false;
+  let judgeModalities: string[] = [];
   try {
-    judgeSeesImages = (
-      JSON.parse(judgeRow?.inputModalities ?? "[]") as string[]
-    ).includes("image");
+    judgeModalities = JSON.parse(judgeRow?.inputModalities ?? "[]") as string[];
   } catch {
-    judgeSeesImages = false;
+    judgeModalities = [];
   }
 
-  const outputImages = judgeSeesImages
+  // Can this judge take what the entrants were given? If not, the input is
+  // withheld and the judge is told so in the strongest terms the prompt has —
+  // a blind judge on a perception challenge ranks confident fabrication first,
+  // which is the opposite of what that challenge measures.
+  const judgeSeesInput = needs.length > 0 && needs.every((m) => judgeModalities.includes(m));
+  const evidenceMode: EvidenceMode =
+    needs.length === 0 ? "no-input" : judgeSeesInput ? "input-seen" : "input-withheld";
+
+  const inputDescription =
+    inputMedia.videoUrls.length > 0
+      ? "a video clip"
+      : inputMedia.audioUrls.length > 0
+        ? "an audio clip"
+        : inputMedia.imageUrls.length > 0
+          ? "a still image"
+          : undefined;
+
+  // Images the entrants themselves produced (image-gen challenges) — separate
+  // from the input above, and gated only on the judge taking images at all.
+  const outputImages = judgeModalities.includes("image")
     ? blinded.flatMap((b) => b.images ?? []).map((url) => ({ source: url, mimeType: null }))
     : [];
 
@@ -148,6 +182,7 @@ export async function POST(req: NextRequest) {
       judgeModel: judge,
       status: "running",
       blindMap: JSON.stringify(blindMap),
+      evidenceMode,
     },
   });
 
@@ -156,7 +191,8 @@ export async function POST(req: NextRequest) {
       challengeTitle: challenge.title,
       challengeType: challenge.type,
       openingPrompt,
-      inputNote,
+      inputDescription,
+      evidenceMode,
     },
     blinded,
     outputImages.length > 0
@@ -168,16 +204,28 @@ export async function POST(req: NextRequest) {
   });
 
   try {
+    // Forward the entrants' own input when the judge can actually take it, so
+    // it is checking claims against the media rather than guessing which
+    // description sounds most observant. resolveInputMedia is the same helper
+    // the run routes use — audio has no URL form on OpenRouter and has to be
+    // fetched back off S3 and inlined, which it handles.
+    const forwarded = judgeSeesInput
+      ? await resolveInputMedia(inputMedia)
+      : { inputImages: [], inputVideos: [], inputAudio: [] };
+
     const result = await runModel({
       model: judge,
       systemPrompt: JUDGE_SYSTEM_PROMPT,
       prompt: userMessage,
       maxTokens: JUDGE_MAX_TOKENS,
       temperature: JUDGE_TEMPERATURE,
-      // Only ever non-empty when the catalog says this judge takes images. The
-      // clip/frame *input* is never forwarded — the judge reads the prompt and
-      // the answers, so it needs no video support of its own.
-      ...(outputImages.length ? { inputImages: outputImages } : {}),
+      // Entrants' input media (when the judge can see it) plus any images the
+      // entrants themselves produced (when it takes images at all).
+      ...(forwarded.inputImages.length || outputImages.length
+        ? { inputImages: [...forwarded.inputImages, ...outputImages] }
+        : {}),
+      ...(forwarded.inputVideos.length ? { inputVideos: forwarded.inputVideos } : {}),
+      ...(forwarded.inputAudio.length ? { inputAudio: forwarded.inputAudio } : {}),
     });
 
     const parsed = validateReviewPayload(extractJsonObject(result.response));
