@@ -613,6 +613,7 @@ function RoundReviewModal({
   const entrantCount = Object.keys(blindMap).length;
 
   return (
+    <>
     <div
       className="fixed inset-0 z-50 flex flex-col bg-black/90 p-4 sm:p-8"
       onClick={onClose}
@@ -667,10 +668,22 @@ function RoundReviewModal({
           {/* Above the judge's words on purpose — see OperatorNote(). */}
           <OperatorNote review={review} onReviewChange={onReviewChange} />
 
+          {/* Deliberately NOT a headline.
+              This is the judge's one-line summary, and the judge is a
+              contestant whose claims are sometimes wrong. Set at display size
+              in quotes it read as the dashboard's own verdict — which meant a
+              judging error was the largest and most authoritative thing on the
+              screen. Labelled, attributed and set at body scale, it reads as
+              what it is: one model's summary, offered for checking. */}
           {review.hookLine && (
-            <h3 className="mb-6 text-3xl font-bold leading-tight text-zinc-50 sm:text-4xl">
-              “{review.hookLine}”
-            </h3>
+            <div className="mb-6 border-l-2 border-zinc-700 pl-5">
+              <p className="mb-1 text-xs uppercase tracking-[0.15em] text-zinc-500">
+                {shortModel(review.judgeModel)}&apos;s summary
+              </p>
+              <h3 className="text-xl font-medium leading-snug text-zinc-100 sm:text-2xl">
+                {review.hookLine}
+              </h3>
+            </div>
           )}
 
           {sections.howItWent && (
@@ -716,7 +729,7 @@ function RoundReviewModal({
             {sections.lookAtThis && sections.lookAtThis.length > 0 && (
               <div>
                 <h4 className="mb-3 text-sm font-semibold uppercase tracking-widest text-zinc-500">
-                  Look at this
+                  Observations
                 </h4>
                 <div className="space-y-4">
                   {sections.lookAtThis.map((h, i) => (
@@ -743,7 +756,7 @@ function RoundReviewModal({
             {sections.faceplants && sections.faceplants.length > 0 && (
               <div>
                 <h4 className="mb-3 text-sm font-semibold uppercase tracking-widest text-red-400/80">
-                  Faceplants
+                  Errors found
                 </h4>
                 <div className="space-y-4">
                   {sections.faceplants.map((f, i) => (
@@ -815,7 +828,11 @@ function RoundReviewModal({
           )}
         </div>
       </div>
+    </div>
 
+      {/* A SIBLING of the backdrop, never a child. The backdrop closes the modal
+          on click, so a deck nested inside it took every "next" press as a
+          click-outside and closed the whole thing on slide two. */}
       {presenting && (
         <RoundReviewDeck
           slides={safeParse<Slide[]>(review.slides ?? null, [])}
@@ -830,6 +847,6 @@ function RoundReviewModal({
           onClose={() => setPresenting(false)}
         />
       )}
-    </div>
+    </>
   );
 }
