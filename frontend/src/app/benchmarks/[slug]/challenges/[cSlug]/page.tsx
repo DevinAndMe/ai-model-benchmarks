@@ -9,6 +9,7 @@ import { AdminOnly } from "@/components/AdminOnly";
 import { Markdown } from "@/components/Markdown";
 import { Zoomable } from "@/components/Zoomable";
 import { RunChallengeButton } from "./RunChallengeButton";
+import { HideFromRatingsToggle } from "./HideFromRatingsToggle";
 import { VersionHistoryButton } from "@/components/VersionHistoryModal";
 import { challengeTypeLabel, challengeTypeHint } from "@/lib/types";
 import Link from "next/link";
@@ -74,7 +75,15 @@ export default async function ChallengeDetailPage({
               {challenge.scoringMethod === "subjective" ? "Subjective" : "Numeric"} scoring
             </span>
           </div>
-          <h1 className="text-3xl font-bold">{challenge.title}</h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-bold">{challenge.title}</h1>
+            <AdminOnly>
+              <HideFromRatingsToggle
+                slug={challenge.slug}
+                hidden={challenge.hideFromRatings}
+              />
+            </AdminOnly>
+          </div>
           <div className="flex items-center gap-1.5 mt-1.5 text-sm text-zinc-400">
             <span>
               Current version: <span className="font-mono text-zinc-200">{challenge.majorVersion}.{challenge.minorVersion}</span>

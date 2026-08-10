@@ -1,26 +1,10 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { ModelBadge } from "@/components/ModelBadge";
-import { ScoreBadge } from "@/components/ScoreBadge";
 import { FlaskConical, Play, GitCompareArrows } from "lucide-react";
+import { RatingsMatrix, type Cell, type MatrixRow } from "./RatingsMatrix";
 
 export const dynamic = "force-dynamic";
-
-/** One cell of the ratings matrix: the best run a model had on a challenge. */
-type Cell = {
-  runId: string;
-  score: number;
-  label: string | null;
-  /** How many scored runs that model has on that challenge, best included. */
-  runCount: number;
-};
-
-function cellTitle(model: string, challenge: string, cell: Cell) {
-  const label = cell.label ? ` ${cell.label}` : "";
-  const of = cell.runCount > 1 ? `, best of ${cell.runCount} runs` : "";
-  return `${model} — ${challenge}: ${Math.round(cell.score)}${label}${of}. Open this run.`;
-}
 
 export default async function BenchmarkPage({
   params,
@@ -41,7 +25,9 @@ export default async function BenchmarkPage({
           },
           _count: { select: { runs: true } },
         },
-        orderBy: { title: "asc" },
+        // Newest first: the grid leads with the challenges most recently added,
+        // because those are the ones a round was just recorded for.
+        orderBy: { createdAt: "desc" },
       },
     },
   });
@@ -73,18 +59,17 @@ export default async function BenchmarkPage({
     }
   }
 
-  // Compute average per model and sort
-  const modelRows = Array.from(allModels).map((model) => {
-    const scores = benchmark.challenges.map((c) => scoreMatrix[model]?.[c.id] ?? null);
-    const validScores = scores.filter((s) => s !== null);
-    const avg =
-      validScores.length > 0
-        ? validScores.reduce((sum, s) => sum + s.score, 0) / validScores.length
-        : 0;
-    return { model, scores, avg };
-  });
+  // Which challenges earn a column. `runs` is already filtered to completed +
+  // scored, so a non-empty list means there is something to show; an unrun or
+  // unscored challenge would only contribute a column of dashes.
+  const matrixChallenges = benchmark.challenges
+    .filter((c) => !c.hideFromRatings && c.runs.length > 0)
+    .map((c) => ({ id: c.id, slug: c.slug, title: c.title }));
 
-  modelRows.sort((a, b) => b.avg - a.avg);
+  const matrixRows: MatrixRow[] = Array.from(allModels).map((model) => ({
+    model,
+    cells: scoreMatrix[model] ?? {},
+  }));
 
   const totalRuns = benchmark.challenges.reduce((sum, c) => sum + c._count.runs, 0);
 
@@ -124,91 +109,11 @@ export default async function BenchmarkPage({
         </div>
       </div>
 
-      {/* Model Ratings Table */}
-      <section>
-        <h2 className="text-xl font-semibold mb-4">Model Ratings</h2>
-
-        {modelRows.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-zinc-700 p-12 text-center">
-            <p className="text-zinc-500 mb-3">
-              No models have been scored yet.
-            </p>
-            <Link
-              href={`/benchmarks/${slug}/challenges`}
-              className="inline-flex items-center rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-500 transition-colors"
-            >
-              View Challenges
-            </Link>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-zinc-800 text-left text-zinc-400">
-                  <th className="pb-3 pr-4 font-medium sticky left-0 bg-zinc-950 z-10">
-                    Model
-                  </th>
-                  {benchmark.challenges.map((c) => (
-                    <th key={c.id} className="pb-3 px-3 font-medium text-center min-w-[100px]">
-                      <Link
-                        href={`/benchmarks/${slug}/challenges/${c.slug}`}
-                        className="hover:text-zinc-200 transition-colors"
-                      >
-                        {c.title}
-                      </Link>
-                    </th>
-                  ))}
-                  <th className="pb-3 pl-3 font-medium text-center border-l border-zinc-700 min-w-[80px]">
-                    Average
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {modelRows.map((row, i) => (
-                  <tr
-                    key={row.model}
-                    className="border-b border-zinc-800/50 hover:bg-zinc-900/50 transition-colors"
-                  >
-                    <td className="py-3 pr-4 sticky left-0 bg-zinc-950 z-10">
-                      <div className="flex items-center gap-2">
-                        <span className="text-zinc-600 font-bold w-5 text-right text-xs">
-                          {i + 1}
-                        </span>
-                        <ModelBadge model={row.model} />
-                      </div>
-                    </td>
-                    {row.scores.map((s, j) => (
-                      <td key={j} className="p-0 text-center">
-                        {s ? (
-                          // The whole cell is the hit area, not just the badge:
-                          // a score is only interesting next to the run that
-                          // produced it, so make that one click away.
-                          <Link
-                            href={`/benchmarks/${slug}/runs/${s.runId}`}
-                            title={cellTitle(
-                              row.model,
-                              benchmark.challenges[j].title,
-                              s
-                            )}
-                            className="flex items-center justify-center py-3 px-3 rounded transition-colors hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                          >
-                            <ScoreBadge score={s.score} label={s.label} size="sm" />
-                          </Link>
-                        ) : (
-                          <span className="block py-3 px-3 text-zinc-700">--</span>
-                        )}
-                      </td>
-                    ))}
-                    <td className="py-3 pl-3 text-center border-l border-zinc-700">
-                      <ScoreBadge score={Math.round(row.avg * 10) / 10} size="sm" />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+      <RatingsMatrix
+        benchmarkSlug={slug}
+        challenges={matrixChallenges}
+        rows={matrixRows}
+      />
     </div>
   );
 }

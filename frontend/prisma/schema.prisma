@@ -77,6 +77,17 @@ model Challenge {
   // Run.visibility; hiding a whole challenge is the exception.
   visibility String @default("public") // "public" | "private"
 
+  // Suppress this challenge's column in the benchmark page's ratings matrix.
+  //
+  // Deliberately NOT visibility: the challenge, its runs and its scores stay
+  // fully public and reachable everywhere else. This only says "don't spend a
+  // column on it", because the matrix is the one screen whose cost grows with
+  // the size of the suite — a benchmark with thirty challenges is thirty
+  // columns of mostly-empty grid, and the columns worth comparing across are
+  // a minority of them. A probe built for one recording still belongs in the
+  // benchmark; it does not belong in the standing comparison.
+  hideFromRatings Boolean @default(false)
+
   // Multi-turn / refinement config.
   // Scoring is the scorer's single holistic judgment of the run — there is no
   // automatic per-turn penalty (the turn count is surfaced in the UI as context

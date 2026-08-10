@@ -151,6 +151,11 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         // not bump the version (20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md).
         ...(body.reviewModel !== undefined ? { reviewModel: body.reviewModel } : {}),
         ...(body.autoReview !== undefined ? { autoReview: Boolean(body.autoReview) } : {}),
+        // Matrix curation — presentation only, so it doesn't bump the version
+        // either. See the field comment in schema.prisma.
+        ...(body.hideFromRatings !== undefined
+          ? { hideFromRatings: Boolean(body.hideFromRatings) }
+          : {}),
         ...(tagCreates !== null
           ? { tags: { deleteMany: {}, create: tagCreates } }
           : {}),
