@@ -18,6 +18,8 @@
     "db:seed-script-models": "tsx scripts/seed-script-models.ts",
     "probe-audio": "tsx scripts/probe-audio.ts",
     "probe-audio:make-clip": "node scripts/make-audio-probe-clip.mjs",
+    "check-fifty-titles": "tsx scripts/check-fifty-titles.ts",
+    "create-benchmark": "tsx scripts/create-benchmark.ts",
     "create-challenges": "tsx scripts/create-challenges.ts",
     "publish-deploy": "node scripts/publish-deploy.mjs",
     "list-recent-models": "pnpm exec tsx scripts/_recent-models.ts"

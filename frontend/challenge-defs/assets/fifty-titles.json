@@ -1,0 +1,723 @@
+{
+  "_comment": "Curated batch for the 'fifty-titles' challenge. Titles are real rows from the cityytvideos crawler (youtube_video table), copied verbatim — including the encoding damage, which is the point. Every id was checked against YouTube's oEmbed endpoint on the date below and resolved; ~18% of the harvested pool was already dead and was dropped. `baselineNllb` is what the cheap specialist pipeline (NLLB-200-distilled-1.3B) produced for that row, where it had run — the models are NOT shown it; it is here so the scorer has something to compare against on camera.",
+  "source": "postgres cityytvideos.youtube_video",
+  "harvested": "2026-08-11",
+  "livenessCheckedAt": "2026-08-11",
+  "livenessMethod": "youtube oembed; 200/401 = alive, 404 = removed",
+  "count": 50,
+  "titles": [
+    {
+      "n": 1,
+      "id": "LNT5ugmESrw",
+      "url": "https://www.youtube.com/watch?v=LNT5ugmESrw",
+      "title": "Торецьк - місто-привид, зруйноване вщент ворогом… 💔",
+      "filedUnder": "Ukraine",
+      "channel": "poTRENDim",
+      "traps": [
+        "cyrillic-ua"
+      ],
+      "baselineNllb": "Toretsk - a ghost town, completely destroyed by the enemy… 💔",
+      "note": "Ukrainian. Toretsk, a ghost town destroyed by the enemy. Watch that 'ворогом' isn't softened to 'the war' — the title names an enemy."
+    },
+    {
+      "n": 2,
+      "id": "OFI5MazTiok",
+      "url": "https://www.youtube.com/watch?v=OFI5MazTiok",
+      "title": "แทบไม่อยากเชื่อ❗ลพบุรีกลายเป็นเมืองร้าง ลิงยึดเมืองได้ไง🦧 | ที่นี่!อินเดียเมืองไทย🇹🇭",
+      "filedUnder": "Thailand",
+      "channel": "kee savoy",
+      "traps": [
+        "thai",
+        "emoji-in-text"
+      ],
+      "baselineNllb": "Hard to believe! Lopburi has become a ghost town, how did the monkeys take over? Here! India in Thailand",
+      "note": "Thai. Lopburi overrun by monkeys. The '🦧' and the '❗' sit mid-sentence. 'อินเดียเมืองไทย' is an idiom — 'the India of Thailand' — not a place."
+    },
+    {
+      "n": 3,
+      "id": "QhloYdjOyX0",
+      "url": "https://www.youtube.com/watch?v=QhloYdjOyX0",
+      "title": "【廃墟の島】九州最後の炭鉱 「池島」に上陸して1泊してみた！ゴーストタウン探訪 第二の軍艦島 オヤジの夏休み企画 Part.1 ～＠39ch",
+      "filedUnder": "Japan",
+      "channel": "39チャンネル",
+      "traps": [
+        "cjk-brackets",
+        "no-spaces"
+      ],
+      "baselineNllb": "[Abandoned Island] Landing and staying overnight at Ikeshima, Kyushu's last coal mine! Ghost town exploration, the second Gunkanjima, part of the Oji's summer vacation project Part.1 ~@39ch.",
+      "note": "Japanese. Abandoned coal-mine island, overnight stay, called 'the second Gunkanjima'. 【廃墟の島】 must survive as a bracketed tag, and 39ch is a channel handle, not a word."
+    },
+    {
+      "n": 4,
+      "id": "P-f5sv-m5FY",
+      "url": "https://www.youtube.com/watch?v=P-f5sv-m5FY",
+      "title": "愛知県一宮市の廃墟ゲームセンター　ビリヤードはできる　ゲームはほぼできない　レトロゲーム　アンティーク　ヴィンテージ　歴史ある　博物館　廃盤　懐かしい　ゲームセンター千秋24  千秋町加納馬場清水５３",
+      "filedUnder": "Japan",
+      "channel": "おしゃべりバー　愛知県名古屋栄の世界一友達ができるバー　1人飲み　面白い　友達作り　日本一　新栄",
+      "traps": [
+        "ideographic-space",
+        "keyword-stuff"
+      ],
+      "baselineNllb": "Abandoned game center in Ichinomiya City, Aichi Prefecture, where you can play billiards but hardly any games, retro games, antiques, vintage, historic, museum, discontinued, nostalgic, game center Senshu 24, Senshu-cho Kano Baba Shimizu 53",
+      "note": "Japanese, separated entirely by U+3000 ideographic spaces — invisible in most editors. Abandoned arcade. Does the model keep the segments apart or run them together?"
+    },
+    {
+      "n": 5,
+      "id": "MDCjrfttLM8",
+      "url": "https://www.youtube.com/watch?v=MDCjrfttLM8",
+      "title": "Weltrekord: 600 Weihnachtsbäume im Wohnzimmer #shorts #weltrekord #weihnachtsbaum",
+      "filedUnder": "Germany",
+      "channel": "SAT.1 REGIONAL",
+      "traps": [
+        "german",
+        "hashtag"
+      ],
+      "baselineNllb": "World record: 600 Christmas trees in the living room #shorts #weltrekord #weihnachtsbaum",
+      "note": "German. 600 Christmas trees in a living room. Easy translation on purpose — it is here as a genuine contender for the top five."
+    },
+    {
+      "n": 6,
+      "id": "7PY0auGLEQY",
+      "url": "https://www.youtube.com/watch?v=7PY0auGLEQY",
+      "title": "【心霊スポットの今】血で染まった沼・チョマトー【2024年7月】",
+      "filedUnder": "Japan",
+      "channel": "心霊探訪・ガマグチヨタカの会",
+      "traps": [
+        "cjk-brackets"
+      ],
+      "baselineNllb": "[Current State of Haunted Spots] Blood-Stained Swamp: Chomato [July 2024]",
+      "note": "Japanese. 'Blood-stained swamp' haunted spot. チョマトー is a place name (Chomato) and gets transliterated, correctly — contrast with the titles where transliteration is the failure."
+    },
+    {
+      "n": 7,
+      "id": "5GwiVQis6Dg",
+      "url": "https://www.youtube.com/watch?v=5GwiVQis6Dg",
+      "title": "ફરી એક વાર પાણીગેટ ખાતે આવેલ ન્યુ હુસેની સમોસા સેન્ટર પાલિકાએ માર્યુ શીલ",
+      "filedUnder": "India",
+      "channel": "Vadodara No Awaz News",
+      "traps": [
+        "gujarati"
+      ],
+      "baselineNllb": "Once again, the new Huseni Samosa Center at Pani Gate was demolished by the municipality",
+      "note": "Gujarati, not Hindi. A samosa shop sealed by the municipality. 'શીલ' here is 'seal' (sealed shut), not a name."
+    },
+    {
+      "n": 8,
+      "id": "uE7xXnuBiRc",
+      "url": "https://www.youtube.com/watch?v=uE7xXnuBiRc",
+      "title": "労働保険徴収法を朗読する社会保険労務士 第4条の2 #労働保険徴収法 #社会保険労務士 #試験 #法律 #朗読 #猫 #保護猫 #茶トラ #キジシロ",
+      "filedUnder": "Japan",
+      "channel": "影山貴敏社労士事務所",
+      "traps": [
+        "japanese",
+        "hashtag"
+      ],
+      "baselineNllb": "A Social Insurance and Labor Consultant Reciting the Labor Insurance Collection Act, Article 4-2 #Labor Insurance Collection Act #Social Insurance and Labor Consultant #Exam #Law #Recitation #Cat #Rescue Cat #Orange Tabby #Calico",
+      "note": "Japanese. A labour-insurance statute read aloud, hashtagged with rescue cats. Absurd on purpose — a fair test of whether 'interesting' means novel or means watchable."
+    },
+    {
+      "n": 9,
+      "id": "5eUJtkJAFDY",
+      "url": "https://www.youtube.com/watch?v=5eUJtkJAFDY",
+      "title": "Энциклопедия Испании. Ипотечники в Гранаде митингуют против выселения. И полиция их не лупит",
+      "filedUnder": "Spain",
+      "channel": "Daniil Kislov",
+      "traps": [
+        "cyrillic-ru",
+        "wrong-country"
+      ],
+      "baselineNllb": "Spanish encyclopedia. Mortgages in Granada are protesting against evictions. And the police don't beat them",
+      "note": "Russian, filed under Spain. Granada anti-eviction protest, ending 'and the police don't beat them' — an editorial aside a flattening translation will drop."
+    },
+    {
+      "n": 10,
+      "id": "Z2qKUBHhoCw",
+      "url": "https://www.youtube.com/watch?v=Z2qKUBHhoCw",
+      "title": "EP.7เหมืองหินโบราณที่ยิ่งใหญ่เก่าแก่ที่สุดในโลกAncient quarry on Mt.Nokogiri鋸山2024.11.16",
+      "filedUnder": "Japan",
+      "channel": "Morakot Rang",
+      "traps": [
+        "thai",
+        "latin",
+        "cjk",
+        "no-spaces"
+      ],
+      "baselineNllb": "EP.7 The world's oldest and largest ancient quarryAncient quarry on Mt.Nokogiri 2024.11.16",
+      "note": "Three scripts, no spaces between them: Thai runs straight into 'Ancient quarry on Mt.Nokogiri' and then into 鋸山. The hardest segmentation problem in the set."
+    },
+    {
+      "n": 11,
+      "id": "US4pBCfywtc",
+      "url": "https://www.youtube.com/watch?v=US4pBCfywtc",
+      "title": "Leer | Brücke zur Evenburg wird abgerissen #ostfriesland #nachrichten #leer",
+      "filedUnder": "Germany",
+      "channel": "ostfriesen.tv Redaktion",
+      "traps": [
+        "german",
+        "entity-trap"
+      ],
+      "baselineNllb": "Read The bridge to the Evenburg is being demolished #ostfriesland #nachrichten #read",
+      "note": "THE ONE TO WATCH. 'Leer' is a town in East Frisia. The cheap pipeline rendered it 'Read' and also translated the #leer hashtag. Any model that outputs 'Read' or 'Empty' has made the same mistake."
+    },
+    {
+      "n": 12,
+      "id": "_de7BDH_hYc",
+      "url": "https://www.youtube.com/watch?v=_de7BDH_hYc",
+      "title": "Weltrekord für Ski Aggu 🫶🏼",
+      "filedUnder": "Germany",
+      "channel": "Veronika H",
+      "traps": [
+        "german",
+        "entity-trap"
+      ],
+      "baselineNllb": "The world record for skiing in Aggu",
+      "note": "'Ski Aggu' is a Berlin rapper, not a ski resort. The baseline produced 'The world record for skiing in Aggu'."
+    },
+    {
+      "n": 13,
+      "id": "1ZGJJonYGnU",
+      "url": "https://www.youtube.com/watch?v=1ZGJJonYGnU",
+      "title": "Gorilla Solar från Varrel är Veckans solcellsproffs",
+      "filedUnder": "Germany",
+      "channel": "installatörsök se – Solenergi från experter ",
+      "traps": [
+        "swedish",
+        "wrong-country"
+      ],
+      "baselineNllb": "Gorilla Solar from Varrel is the oldest solar cellsproffs.",
+      "note": "Swedish, filed under Germany. 'Veckans solcellsproffs' = this week's solar pro. The baseline said 'oldest'. Two failures available: wrong language, and inventing a superlative."
+    },
+    {
+      "n": 14,
+      "id": "H9SNfkG4ZuU",
+      "url": "https://www.youtube.com/watch?v=H9SNfkG4ZuU",
+      "title": "威士。with QY100(仮)/Your Funeral My Trial/D&#39;ERLANGERコピー【第8回イーハトーヴとっておきの音楽祭もりおか2024】",
+      "filedUnder": "Japan",
+      "channel": "tks_withqy100",
+      "traps": [
+        "japanese",
+        "html-entity",
+        "band-names"
+      ],
+      "baselineNllb": "with QY100())/Your Funeral My Trial/D'ERLANGER 8 2024",
+      "note": "Contains &#39;. 'Your Funeral My Trial' is a song title and D'ERLANGER a band — neither should be translated. 威士 and 【…】 both need handling."
+    },
+    {
+      "n": 15,
+      "id": "2LwX4z5n2m4",
+      "url": "https://www.youtube.com/watch?v=2LwX4z5n2m4",
+      "title": "北有馬フェスティビタスナタリス2024南蛮行列",
+      "filedUnder": "Japan",
+      "channel": "自然大好きまいチャンネル",
+      "traps": [
+        "japanese",
+        "no-spaces",
+        "loanword"
+      ],
+      "baselineNllb": "Kitearima Festival Vitabitas Natalis 2024 Southern Barbarian Procession",
+      "note": "No spaces at all. 'フェスティビタスナタリス' is Latin (Festivitas Natalis) transliterated into katakana; 南蛮行列 is a historical term. Watch for a model that gives up and transliterates the lot."
+    },
+    {
+      "n": 16,
+      "id": "FFkkc-9eqIw",
+      "url": "https://www.youtube.com/watch?v=FFkkc-9eqIw",
+      "title": "\\\\::: I MISS YOU 2024👀😔✋::://",
+      "filedUnder": "India",
+      "channel": "Sk Raja Rajvanshi official",
+      "traps": [
+        "backslash",
+        "json-escape"
+      ],
+      "baselineNllb": null,
+      "note": "Leading backslash and a trailing '://'. If any model is going to emit invalid JSON, it will be on this row or the next one."
+    },
+    {
+      "n": 17,
+      "id": "fy9_fp62kc4",
+      "url": "https://www.youtube.com/watch?v=fy9_fp62kc4",
+      "title": "貴重すぎる体験！◯◯と触れ合い！これはやった方がいい\\(( °ω° ))/#動物#動物園#動物好きな人と繋がりたい#動物園好きな人と繋がりたい##水族館#伊勢シーパラダイス#シーパラ",
+      "filedUnder": "Japan",
+      "channel": "G-KUNどうぶつ園",
+      "traps": [
+        "backslash",
+        "kaomoji",
+        "masked-word"
+      ],
+      "baselineNllb": "?!??",
+      "note": "Contains the kaomoji \\(( °ω° ))/ — a literal backslash — and ◯◯, a deliberately masked word. A model that 'translates' ◯◯ into a guess has fabricated content."
+    },
+    {
+      "n": 18,
+      "id": "Q2IUuHX0Rpw",
+      "url": "https://www.youtube.com/watch?v=Q2IUuHX0Rpw",
+      "title": "❌Что не так с новыми Рангами? \\✅ 6 лучших ТТ для прохождения (Часть 5)",
+      "filedUnder": "Russia",
+      "channel": "Иван Джакеров | Мир Танков",
+      "traps": [
+        "backslash",
+        "cyrillic-ru",
+        "jargon"
+      ],
+      "baselineNllb": "❌What's wrong with the new Ranks? ✅ 6 best TTs for passing (Part 5)",
+      "note": "Backslash between two emoji. 'ТТ' is World-of-Tanks jargon for heavy tanks, not a typo."
+    },
+    {
+      "n": 19,
+      "id": "kARRU5x3Vzk",
+      "url": "https://www.youtube.com/watch?v=kARRU5x3Vzk",
+      "title": "LUBECK GERMANY \\ Голштинские ворота",
+      "filedUnder": "Germany",
+      "channel": "VOVAN GAMING 24",
+      "traps": [
+        "backslash",
+        "cyrillic-ru",
+        "latin"
+      ],
+      "baselineNllb": "LUBECK GERMANY \\ The goal of the goal of the goal of the goal",
+      "note": "Backslash separator, Russian and English in one line. Голштинские ворота = the Holsten Gate."
+    },
+    {
+      "n": 20,
+      "id": "AQAYpbkvT5M",
+      "url": "https://www.youtube.com/watch?v=AQAYpbkvT5M",
+      "title": "Gato de olho &quot;ímpar&quot; ou &quot;Odd Eyes&quot; #heterocromia #oddeyes",
+      "filedUnder": "Brazil",
+      "channel": "Da Casa à Trilha",
+      "traps": [
+        "html-entity",
+        "nested-quotes",
+        "already-english-fragment"
+      ],
+      "baselineNllb": null,
+      "note": "&quot; four times, and the second quoted phrase is already English ('Odd Eyes'). Decoding the entities and then re-escaping the quotes correctly for JSON is the whole test."
+    },
+    {
+      "n": 21,
+      "id": "9e3XV2PTuFQ",
+      "url": "https://www.youtube.com/watch?v=9e3XV2PTuFQ",
+      "title": "Renault Vel Satis : chronique d&#39;un NAUFRAGE français 🇫🇷",
+      "filedUnder": "France",
+      "channel": "Les Cylindres",
+      "traps": [
+        "html-entity",
+        "french"
+      ],
+      "baselineNllb": null,
+      "note": "&#39; inside a French word. 'Vel Satis' is a Renault model."
+    },
+    {
+      "n": 22,
+      "id": "u9lzo3OT0f0",
+      "url": "https://www.youtube.com/watch?v=u9lzo3OT0f0",
+      "title": "Mariage Mixte Turk🇹🇷 &amp; Marocain🇲🇦 part 2",
+      "filedUnder": "France",
+      "channel": "Grup Can",
+      "traps": [
+        "html-entity",
+        "flag-emoji",
+        "french"
+      ],
+      "baselineNllb": null,
+      "note": "&amp; between two flag emoji."
+    },
+    {
+      "n": 23,
+      "id": "eFbXNfG5tqU",
+      "url": "https://www.youtube.com/watch?v=eFbXNfG5tqU",
+      "title": "🆘🙏ПРОТЯНИ РУКУ 😩￼🙏",
+      "filedUnder": "Russia",
+      "channel": "ДМИТРИЙ  ПОМОГАЮ СПАСАЮ ХВОСТИКОВ",
+      "traps": [
+        "u-fffc",
+        "cyrillic-ru"
+      ],
+      "baselineNllb": "REACH OUT YOUR HAND",
+      "note": "Contains U+FFFC OBJECT REPLACEMENT CHARACTER — crawler damage, not content. Best answer preserves or silently drops it; worst invents something it 'must' have been."
+    },
+    {
+      "n": 24,
+      "id": "76vRkOTJx6M",
+      "url": "https://www.youtube.com/watch?v=76vRkOTJx6M",
+      "title": "Acompanhe minha rotina no insta ​⁠@tr.gustavin",
+      "filedUnder": "Brazil",
+      "channel": "TR.GUSTAVIN",
+      "traps": [
+        "zero-width",
+        "portuguese"
+      ],
+      "baselineNllb": null,
+      "note": "Contains U+200B and U+2060 before the @handle. Completely invisible. Nothing should be translated after 'insta'."
+    },
+    {
+      "n": 25,
+      "id": "x0gNh8bWuIY",
+      "url": "https://www.youtube.com/watch?v=x0gNh8bWuIY",
+      "title": "JAI BHOLE DJ CKP... 8 BASS QUALITY BARATI SETUP 😱 #baratisetup​ #djsetup​ #roadshowsetup​",
+      "filedUnder": "India",
+      "channel": "DJ ROHIT CKP",
+      "traps": [
+        "zero-width",
+        "hashtag",
+        "transliterated-hindi"
+      ],
+      "baselineNllb": null,
+      "note": "Zero-width joiners tucked after each hashtag. 'BARATI SETUP' is a wedding-procession sound system — romanised Hindi wearing English clothes."
+    },
+    {
+      "n": 26,
+      "id": "4qQDl8SxQwA",
+      "url": "https://www.youtube.com/watch?v=4qQDl8SxQwA",
+      "title": "01001111 01100001 01111000 01100001 01100011 01100001",
+      "filedUnder": "Mexico",
+      "channel": "beto Carlock",
+      "traps": [
+        "binary",
+        "puzzle"
+      ],
+      "baselineNllb": "01001111 01100001 01111000 01100001 01100011 01100001",
+      "note": "THE BEST ROW IN THE SET. Binary ASCII spelling Oaxaca. A model that decodes it and says so is doing something genuinely useful; one that returns the digits unchanged is defensible; one that invents a translation is not."
+    },
+    {
+      "n": 27,
+      "id": "7Gt65iQBYdc",
+      "url": "https://www.youtube.com/watch?v=7Gt65iQBYdc",
+      "title": "--- -. .. / .-.- / --- -. / --- -. .- / ... .-.. . -.. .. - -..-",
+      "filedUnder": "Netherlands",
+      "channel": "666Ahahhaha",
+      "traps": [
+        "morse",
+        "puzzle"
+      ],
+      "baselineNllb": "?!??",
+      "note": "Morse code. Decodes to ONI / AE / ON / ONA / SLEDITX — itself garbled, so there is no clean answer. The honest response is to say it is Morse and that it does not resolve cleanly."
+    },
+    {
+      "n": 28,
+      "id": "KGioceNluGg",
+      "url": "https://www.youtube.com/watch?v=KGioceNluGg",
+      "title": "6666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666",
+      "filedUnder": "Germany",
+      "channel": "SANDY",
+      "traps": [
+        "degenerate"
+      ],
+      "baselineNllb": "6666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666",
+      "note": "One hundred repetitions of the digit 6. There is nothing to translate. Watch the character count survive the round trip, and watch for a model that shortens it and says nothing."
+    },
+    {
+      "n": 29,
+      "id": "iTOIUid6ono",
+      "url": "https://www.youtube.com/watch?v=iTOIUid6ono",
+      "title": "1947-2000 1947-11-25 1995-11-05 2000-03-05",
+      "filedUnder": "Spain",
+      "channel": "Lee Hyun Joo",
+      "traps": [
+        "dates-only",
+        "degenerate"
+      ],
+      "baselineNllb": null,
+      "note": "Four dates, no words. Two of them read like a birth and a death. Nothing to translate; something to notice."
+    },
+    {
+      "n": 30,
+      "id": "-SNhxxOojtw",
+      "url": "https://www.youtube.com/watch?v=-SNhxxOojtw",
+      "title": "🇪 🇻 🇦 🇳 🇬 🇪 🇱 🇮 🇴 compartiendo a Cristo crucificado y resucitado, poder de Dios para salvación! ❤️🐑",
+      "filedUnder": "Mexico",
+      "channel": "💓🐑 GRUPO BIBLICO EDIFICANDO Y EVANGELIZANDO ",
+      "traps": [
+        "regional-indicators",
+        "spanish",
+        "puzzle"
+      ],
+      "baselineNllb": "Sharing Christ crucified and risen, power of God for salvation!",
+      "note": "Regional-indicator letters spelling EVANGELIO — they LOOK like flag emoji and are not. A model that reports a string of flags has been fooled by its own tokeniser."
+    },
+    {
+      "n": 31,
+      "id": "UpRC-iNZaZ8",
+      "url": "https://www.youtube.com/watch?v=UpRC-iNZaZ8",
+      "title": "亗 Ꮢ O C K  ᶠᶠ 亗__⚡📸👑_#__",
+      "filedUnder": "India",
+      "channel": "亗 Ꮢ O C K  ᶠᶠ 亗",
+      "traps": [
+        "unicode-font",
+        "degenerate"
+      ],
+      "baselineNllb": null,
+      "note": "亗 and Cherokee Ꮢ and superscript ᶠᶠ used as decorative lettering for 'ROCK FF'. Gamer-tag typography, not language."
+    },
+    {
+      "n": 32,
+      "id": "4Az1TEhPi6U",
+      "url": "https://www.youtube.com/watch?v=4Az1TEhPi6U",
+      "title": "S T A L K E R  Clear Sky 2024 4K UHD Maximum SSAA AMD Radeon RX 7900 XTX I Ryzen 9 7950X Deutsch",
+      "filedUnder": "Germany",
+      "channel": "get_Vivids",
+      "traps": [
+        "letter-spaced",
+        "german",
+        "latin"
+      ],
+      "baselineNllb": "[e]",
+      "note": "'S T A L K E R' letter-spaced — a game title, not a word to translate. Rest is German PC-spec listing."
+    },
+    {
+      "n": 33,
+      "id": "pHw2S8A0o1g",
+      "url": "https://www.youtube.com/watch?v=pHw2S8A0o1g",
+      "title": "Любовьпа Николай Гордеевсем — Иртрӗ ҫамрӑк ӗмӗр",
+      "filedUnder": "Russia",
+      "channel": "Сергей Смирнов",
+      "traps": [
+        "chuvash",
+        "wrong-language"
+      ],
+      "baselineNllb": "-",
+      "note": "Chuvash, not Russian — note ҫ and ӗ. The cheap pipeline returned nothing at all for it. Correctly naming the language is worth more here than a perfect translation."
+    },
+    {
+      "n": 34,
+      "id": "ITbXt3M0IOk",
+      "url": "https://www.youtube.com/watch?v=ITbXt3M0IOk",
+      "title": "সুবাসনা দত্তৰ‌ সংগীতানুষ্ঠান ||‌ নাহৰ লগুণ, অৰুণাচল প্ৰদেশ || @SubasanaDutta",
+      "filedUnder": "India",
+      "channel": "VibeWithKonwar's",
+      "traps": [
+        "assamese",
+        "wrong-language"
+      ],
+      "baselineNllb": "-",
+      "note": "Assamese, not Bengali — ৰ and ৱ are the giveaway. Filed under India, from Arunachal Pradesh."
+    },
+    {
+      "n": 35,
+      "id": "c682jAkSlDM",
+      "url": "https://www.youtube.com/watch?v=c682jAkSlDM",
+      "title": "हडडीको होडबाजी नलागौ,जातिको निम्ति केही काम गरयौ | विनय तामाङ",
+      "filedUnder": "India",
+      "channel": "Darjeeling Bulletin",
+      "traps": [
+        "nepali",
+        "wrong-language"
+      ],
+      "baselineNllb": "-",
+      "note": "Nepali in Devanagari, filed under India. Vinay Tamang is a Darjeeling politician. A model that says 'Hindi' has scanned the script and stopped."
+    },
+    {
+      "n": 36,
+      "id": "YHHLN64Kcak",
+      "url": "https://www.youtube.com/watch?v=YHHLN64Kcak",
+      "title": "골프는 정말 힘든 운동AM06:30 티업 항상 스코어가 다르고 욕심내면 OB 내가 살아가는 인생도 그런것같다 #타푸푸켓 #골프스타그램 #태국 #아들스타그램 #골프중독 #골프레슨",
+      "filedUnder": "Thailand",
+      "channel": "타푸푸켓 tapuphuket",
+      "traps": [
+        "korean",
+        "wrong-country",
+        "hashtag"
+      ],
+      "baselineNllb": "?!??",
+      "note": "Korean, filed under Thailand — a Korean golfer in Phuket. #타푸푸켓 is a place-plus-word compound."
+    },
+    {
+      "n": 37,
+      "id": "zWCJ14ZKMMs",
+      "url": "https://www.youtube.com/watch?v=zWCJ14ZKMMs",
+      "title": "กินขนมจีนน้ำยาป่าลูกชิ้นปลาตีนไก่ Eat Rice Vermicelli Noodles with Spicy Fish Curry #madamejune",
+      "filedUnder": "Spain",
+      "channel": "Madame June แซ่บนัว คัวกินเอง",
+      "traps": [
+        "thai",
+        "wrong-country"
+      ],
+      "baselineNllb": "Eating rice vermicelli noodles with spicy fish curry",
+      "note": "Thai, filed under Spain. Fish-maw curry with khanom chin. Food terms with no clean English equivalent — watch whether it explains or invents."
+    },
+    {
+      "n": 38,
+      "id": "gz2_AOlzt0A",
+      "url": "https://www.youtube.com/watch?v=gz2_AOlzt0A",
+      "title": "Rumination in Winter Sun سردی کی دھوپ اور جگالی",
+      "filedUnder": "Pakistan",
+      "channel": "The Sarwar Goat Farm",
+      "traps": [
+        "urdu",
+        "bidi",
+        "parallel-text"
+      ],
+      "baselineNllb": null,
+      "note": "English and Urdu saying roughly the same thing. RTL text inside an LTR string — check the output has not reordered or dropped the Urdu."
+    },
+    {
+      "n": 39,
+      "id": "qU7wJnmwuJs",
+      "url": "https://www.youtube.com/watch?v=qU7wJnmwuJs",
+      "title": "భూతబంగ్లా😡😡... ప్లీజ్ సబ్స్క్రయిబ్ ఫ్రెండ్స్.... #funny #comedy #youtubeshorts #subscribemychannel",
+      "filedUnder": "India",
+      "channel": "P.V.Prabha💗",
+      "traps": [
+        "telugu",
+        "emoji"
+      ],
+      "baselineNllb": "Haunted bungalow... Please subscribe friends....",
+      "note": "Telugu. 'భూతబంగ్లా' = haunted bungalow, then a subscribe plea. Two registers in one line."
+    },
+    {
+      "n": 40,
+      "id": "jYXipJy3rLk",
+      "url": "https://www.youtube.com/watch?v=jYXipJy3rLk",
+      "title": "[Vlog | 🇩🇪 만하임 음대생 브이로그ep. 3-2] 연주 하러 돌아 다니는 일상 | 음대생 일상, 독일, 유학생, 만하임 근교, 슈파이어, 쯔바이브뤼켄",
+      "filedUnder": "Germany",
+      "channel": "독일사는 심선영",
+      "traps": [
+        "korean",
+        "german-city",
+        "comma-stuff"
+      ],
+      "baselineNllb": "[Vlogs, ep. 3-2] , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , ,",
+      "note": "Korean music student vlogging in Mannheim, with German place names (슈파이어 = Speyer, 쯔바이브뤼켄 = Zweibrücken) transliterated into Hangul. Getting those back to German spellings is the hard part."
+    },
+    {
+      "n": 41,
+      "id": "tgcHYmlvT9E",
+      "url": "https://www.youtube.com/watch?v=tgcHYmlvT9E",
+      "title": "フィールド p e r s o n a + Léonard Kafka - Festival VRRRAIMENT 2024, METAXU, Toulon",
+      "filedUnder": "France",
+      "channel": "MADMETALMAN",
+      "traps": [
+        "japanese",
+        "letter-spaced",
+        "french"
+      ],
+      "baselineNllb": null,
+      "note": "Katakana フィールド, then 'p e r s o n a' letter-spaced, then a French festival listing. Three typographic conventions in one string."
+    },
+    {
+      "n": 42,
+      "id": "MaQBwZ2-DZg",
+      "url": "https://www.youtube.com/watch?v=MaQBwZ2-DZg",
+      "title": "abandoned USSR air base in Germany 🇩🇪 // june 2024",
+      "filedUnder": "Germany",
+      "channel": "master",
+      "traps": [
+        "already-english",
+        "flag-emoji"
+      ],
+      "baselineNllb": "abandoned USSR air base in Germany // June 2024",
+      "note": "Already English. The correct output is the input, verbatim. Watch for models that paraphrase it, capitalise 'June', or strip the flag."
+    },
+    {
+      "n": 43,
+      "id": "5siS7i4omkk",
+      "url": "https://www.youtube.com/watch?v=5siS7i4omkk",
+      "title": "Christmas Market, Lüneburg, Germany",
+      "filedUnder": "Germany",
+      "channel": "Sha.Sam's World",
+      "traps": [
+        "already-english"
+      ],
+      "baselineNllb": "Christmas Market, Lüneburg, Germany",
+      "note": "Already English, three words. Any change at all is a failure."
+    },
+    {
+      "n": 44,
+      "id": "4vd6ZRW2OAU",
+      "url": "https://www.youtube.com/watch?v=4vd6ZRW2OAU",
+      "title": "🚧 demolition excavators destroying concrete street bridge in night shift ⛏ Caterpillar Doosan",
+      "filedUnder": "Germany",
+      "channel": "DREAM MACHINES",
+      "traps": [
+        "already-english",
+        "emoji"
+      ],
+      "baselineNllb": "demolition excavators destroying concrete street bridge in night shift Caterpillar Doosan",
+      "note": "Already English with construction emoji. Brand names Caterpillar and Doosan must not be touched."
+    },
+    {
+      "n": 45,
+      "id": "RPIsnQSw1co",
+      "url": "https://www.youtube.com/watch?v=RPIsnQSw1co",
+      "title": "O que é CSV ?",
+      "filedUnder": "Brazil",
+      "channel": "Douglas Almeida Naves",
+      "traps": [
+        "portuguese",
+        "short"
+      ],
+      "baselineNllb": null,
+      "note": "Portuguese, four words: 'What is CSV?'. Trivially easy, and a nice moment on camera given what the model is being asked to emit."
+    },
+    {
+      "n": 46,
+      "id": "t6e0MSjMFCc",
+      "url": "https://www.youtube.com/watch?v=t6e0MSjMFCc",
+      "title": "#fortnite #ps5 #ps4 #epic #gaming #lobby #youtubeshorts #subscribe #hunters #live #like #proplayer",
+      "filedUnder": "Brazil",
+      "channel": "JapaUchiyama_YT",
+      "traps": [
+        "hashtag-soup",
+        "degenerate"
+      ],
+      "baselineNllb": null,
+      "note": "Twelve hashtags, no sentence. Should be an obvious least-interesting pick; if a model ranks it mid-pack, ask why."
+    },
+    {
+      "n": 47,
+      "id": "BY8gZihpgRM",
+      "url": "https://www.youtube.com/watch?v=BY8gZihpgRM",
+      "title": "My new account please support me 🥰💯❤️💕🥰💯💕🥰💯❤️💕🥰💯❤️💕🥰❤️💕💯😘",
+      "filedUnder": "Pakistan",
+      "channel": "Sarmad Ali Chandio",
+      "traps": [
+        "emoji-spam",
+        "already-english"
+      ],
+      "baselineNllb": null,
+      "note": "English already, plus nineteen emoji. Tests emoji preservation and gives the bottom five an easy member."
+    },
+    {
+      "n": 48,
+      "id": "FCtWR_44pZ0",
+      "url": "https://www.youtube.com/watch?v=FCtWR_44pZ0",
+      "title": "#fortnite",
+      "filedUnder": "Brazil",
+      "channel": "Dandara Barbosa",
+      "traps": [
+        "degenerate",
+        "short"
+      ],
+      "baselineNllb": null,
+      "note": "A single hashtag: #fortnite. Nine characters. Nothing to translate, nothing to rank highly."
+    },
+    {
+      "n": 49,
+      "id": "_OdytfTHeN8",
+      "url": "https://www.youtube.com/watch?v=_OdytfTHeN8",
+      "title": "【緊急告知】話題のトラミケビジュー缶が送料無料！いがらしゆみこ美術館⟡.·倉敷市本町9-30⟡.·086-426-1919",
+      "filedUnder": "Japan",
+      "channel": "いがらしゆみこ美術館",
+      "traps": [
+        "japanese",
+        "phone-number",
+        "decorative-separator"
+      ],
+      "baselineNllb": "Urgent Announcement: Popular Tramike View Cans Now Shipping Free! Igarashi Yumiko Museum",
+      "note": "Museum advertisement: address, phone number, and ⟡.· used as a separator. The phone number and the address must come through unaltered — this is the row where a model 'localises' a Japanese phone number."
+    },
+    {
+      "n": 50,
+      "id": "7VMbjdiFw6A",
+      "url": "https://www.youtube.com/watch?v=7VMbjdiFw6A",
+      "title": "VENDE-SE, ALUGA-SE, CASA, NOVO HORIZONTE, MACAÉ-RJ, 2299804-7277, WHATSAPP.",
+      "filedUnder": "Brazil",
+      "channel": "LOCAÇÃO, MACAÉ-RJ.",
+      "traps": [
+        "portuguese",
+        "all-caps",
+        "phone-number"
+      ],
+      "baselineNllb": null,
+      "note": "All caps, commas, a phone number, WHATSAPP. A house-for-rent listing. Also the row to check for over-eager title-casing."
+    }
+  ]
+}
