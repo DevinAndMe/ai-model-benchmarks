@@ -17,6 +17,23 @@ const nextConfig: NextConfig = {
   // Don't advertise the framework/version.
   poweredByHeader: false,
 
+  experimental: {
+    // Turbopack's on-disk dev cache (default ON since Next 16.1, persisted to
+    // .next/dev/cache/turbopack) is the cause of the recurring "arena 404s"
+    // — and of every other admin page that intermittently vanished. The cache
+    // restores a stale view of the app-router file tree across dev sessions,
+    // and a route it has lost is served as a 404 rather than being recompiled.
+    // Symptom to recognise: a page 404s even though its file exists and never
+    // calls notFound() (challenges/[cSlug]/edit is a client component that
+    // cannot 404 at all), and one `touch` of the page file brings it straight
+    // back without a restart. Wiping .next "fixed" it only until the next
+    // session persisted another bad snapshot.
+    //
+    // Cost of turning it off: slower cold `pnpm dev` start and first compile.
+    // Worth it — a route silently disappearing is not a survivable dev loop.
+    turbopackFileSystemCacheForDev: false,
+  },
+
   // Note: this Next version does not run ESLint during `next build` (verified
   // against node_modules/next/dist/build), so the pre-existing
   // react-hooks/set-state-in-effect lint errors in Nav.tsx / ModelPickerModal.tsx
