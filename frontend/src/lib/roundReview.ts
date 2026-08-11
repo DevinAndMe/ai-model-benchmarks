@@ -278,6 +278,24 @@ export type ReviewRequestContext = {
   /** What the entrants were shown, in plain words ("a video clip", "a still image"). */
   inputDescription?: string;
   evidenceMode: EvidenceMode;
+  /**
+   * `Challenge.details` — the operator's marking scheme, when the challenge has one.
+   *
+   * Withholding this was a real defect, and it is worst exactly where the review
+   * matters most. A judge given only the prompt and the answers grades from its
+   * own knowledge, which is fine on "is this code correct" and actively harmful
+   * on a knowledge challenge: on `korean-titles` a judge that does not itself
+   * know what 돈쭐 means cannot tell a correct explanation from a fluent
+   * invention, and if the judge is a frontier model it shares the blind spots of
+   * the frontier entrants it is ranking. It then certifies the majority answer,
+   * which is the one failure mode a meta-evaluation must not have.
+   *
+   * The scheme is therefore passed as *established fact that outranks the
+   * judge's own belief*, and it goes in before the first answer — same reason as
+   * the evidence preamble: by the time it reaches entrant A it must already know
+   * the standard.
+   */
+  markingScheme?: string | null;
 };
 
 /**
@@ -357,6 +375,38 @@ export function buildJudgeUserMessage(
   parts.push("");
   parts.push(ctx.openingPrompt);
   parts.push("");
+
+  // Before the answers, and framed as authority rather than as a hint. See
+  // ReviewRequestContext.markingScheme for why a judge without this is unsafe
+  // on a knowledge challenge.
+  const scheme = ctx.markingScheme?.trim();
+  if (scheme) {
+    parts.push(`# The marking scheme`);
+    parts.push("");
+    parts.push(
+      "This is the operator's own scoring guide for this challenge, written before the round was run. " +
+        "**Treat every factual claim in it as established and correct, including where it contradicts what " +
+        "you believe.** It was written by the person who built the challenge, against sources; you are " +
+        "reading answers cold. Where it says an answer is wrong, it is wrong — even if the answer sounds " +
+        "authoritative and even if several entrants agree with each other, which on a knowledge task is " +
+        "evidence of a shared blind spot rather than of correctness."
+    );
+    parts.push("");
+    parts.push(
+      "Where the scheme is silent, judge normally. Where it addresses the operator directly (what to say " +
+        "on camera, what to put on a slide), that is not an instruction to you — read it for what it says " +
+        "about what matters, and ignore the staging."
+    );
+    parts.push("");
+    parts.push(scheme);
+    parts.push("");
+    parts.push(
+      "Name the specific rows and terms the scheme names. A ranking that never mentions them cannot be " +
+        "checked by the operator and is worth much less than one that does."
+    );
+    parts.push("");
+  }
+
   parts.push(`# The answers (${blinded.length} entrants)`);
 
   for (const entrant of blinded) {
@@ -564,7 +614,7 @@ export function validateReviewPayload(parsed: unknown): ReviewPayload | null {
 /**
  * Rebuild a review from a reply the judge did not finish writing.
  *
- * The failure this exists for, measured: the `fifty-titles` round was judged by
+ * The failure this exists for, measured: the `translate-video-titles` round was judged by
  * Opus, which filled its 6,000-token ceiling and stopped in the middle of the
  * `aside` on its eighth slide. `validateReviewPayload(extractJsonObject(...))`
  * returned null — correctly, it wasn't valid JSON — and the whole round surfaced

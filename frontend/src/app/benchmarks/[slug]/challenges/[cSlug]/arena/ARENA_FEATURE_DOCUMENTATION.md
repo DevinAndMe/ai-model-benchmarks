@@ -1304,7 +1304,7 @@ rendered a literal **"0"** above the text. Now wrapped in `Boolean()`.
 
 ## 8q. Recent changes (2026-08-11) — the round that produced no answers
 
-Everything in this section comes out of one live fan-out: `fifty-titles`, nine
+Everything in this section comes out of one live fan-out: `translate-video-titles`, nine
 models, fifty rows of JSON asked for at the app's 8,000-token default. Five
 columns landed. **Two of them showed "(no text returned)". One stopped mid-JSON.
 The Round Review then failed with "The judge's reply was not valid review JSON."**

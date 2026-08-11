@@ -15,7 +15,7 @@ they are spent **first**. A model that needs 4,000 tokens to think and 6,000 to
 answer, given 8,000, does not give you a short answer — it gives you **nothing**,
 with `finish_reason: "length"` and an empty `content`.
 
-That is not a hypothetical. `fifty-titles` v1.0 asked nine models for fifty rows
+That is not a hypothetical. `translate-video-titles` v1.0 asked nine models for fifty rows
 of JSON at the 8,000-token default:
 
 | Entrant | What happened |
@@ -34,8 +34,8 @@ four to five for a reasoning model's thinking, then round up generously.
 
 | Budget | The shape of answer it covers |
 |---|---|
-| 8,000 (default) | a verdict, a paragraph, a short structured reply |
-| 16,000 | a long essay, a code file, a page of HTML |
+| 8,000 | a verdict, a paragraph, a short structured reply |
+| 16,000 (default) | a long essay, a code file, a page of HTML |
 | 32,000 | a structured batch — tens of rows of JSON |
 | 48,000 | a big batch *plus* a reasoning model's thinking |
 
@@ -45,7 +45,9 @@ A ceiling hit too early costs the whole round and looks like a model failing.
 
 **Also set `reviewMaxTokens`** if the answers are long. The Round Review judge
 reads every answer in the round and writes a deck; its own thinking is billed
-against that ceiling too. Default is 16,000, and `fifty-titles` needed more.
+against that ceiling too. Default is 32,000, and it is the one ceiling worth
+setting recklessly high: the judge reads every answer in the round, so a truncated
+deck is discovered only after you have paid for all of that input again.
 
 **Sanity check before recording:** run the challenge on **one** cheap model, look
 at the column's token pills, and confirm nothing says `⚠ cut off`. If the
@@ -53,7 +55,7 @@ at the column's token pills, and confirm nothing says `⚠ cut off`. If the
 
 ## 2. One challenge, one job
 
-`fifty-titles` v1.0 asked for fifty translations **and** a ranked top five **and**
+`translate-video-titles` v1.0 asked for fifty translations **and** a ranked top five **and**
 a ranked bottom five. Three jobs, one score, and the score could not say which
 one the model was good at — plus every extra job is more output tokens fighting
 for the same ceiling as §1. The ranking half became `worth-a-click`, its own
@@ -68,7 +70,7 @@ and forbid the fence explicitly — models fence JSON anyway, and the arena's JS
 view strips one, but *prose* around the JSON is a real failure and must be visible
 as one.
 
-Then write the mechanical checker. `scripts/check-fifty-titles.ts` is the pattern:
+Then write the mechanical checker. `scripts/check-video-titles.ts` is the pattern:
 it decides the envelope (does it parse, are all the rows there, are the ids
 intact) and refuses to decide the interesting parts. Three verdicts —
 `ok` / `MISS` / `read` — with `read` a first-class answer meaning *a human decides

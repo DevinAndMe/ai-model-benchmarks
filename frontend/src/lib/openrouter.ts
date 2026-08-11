@@ -78,8 +78,8 @@ export type RunModelResult = {
    * Reasoning tokens are spent from the same `max_tokens` budget as the answer,
    * and they are spent first. A reasoning model given too small a ceiling for the
    * task therefore returns `finish_reason: "length"` with `content: ""` — it
-   * never got to the answer. On the first live `fifty-titles` round two entrants
-   * came back exactly like that, and because only `content` was read the Arena
+   * never got to the answer. On the first live `translate-video-titles` round
+   * two entrants came back exactly like that, and because only `content` was read the Arena
    * showed "(no text returned)" for both: a harness limit, displayed as two
    * models producing nothing.
    *
@@ -524,8 +524,16 @@ export const MAX_OUTPUT_TOKENS_CEILING = 64000;
  * on the challenge. Exported so every fallback in the app reads the same number
  * instead of repeating the literal, which is how three routes came to say 8000 in
  * three places while the Arena said it in a fourth.
+ *
+ * 8,000 → 16,000: at 8,000 this number was one bad round away from being wrong
+ * on any challenge nobody had tuned. A reasoning model can spend 4,000–8,000
+ * tokens thinking before it writes a word, so the old default left a *paragraph*
+ * of room for the answer in the worst case — and the failure mode is not a short
+ * answer, it is an empty one that reads on camera as the model failing. The
+ * per-challenge budget is still the right lever for a batch job; this is the
+ * floor under the challenges that never set one.
  */
-export const DEFAULT_MAX_OUTPUT_TOKENS = 8000;
+export const DEFAULT_MAX_OUTPUT_TOKENS = 16000;
 
 function clampMaxTokens(requested: number | undefined): number {
   const n =

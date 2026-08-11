@@ -207,7 +207,7 @@ export type RunResult = {
    * The model's thinking, when the provider exposed it. Shown ONLY when there is
    * no answer text — a reasoning model that spent its whole ceiling thinking has
    * something real to show, and labelling that as "(no text returned)" (which is
-   * what this column did on the first fifty-titles round) reports a harness limit
+   * what this column did on the first translate-video-titles round) reports a harness limit
    * as a model failure. Never rendered as the answer, and never scored as one.
    */
   reasoningText?: string;

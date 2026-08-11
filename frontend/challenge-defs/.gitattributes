@@ -5,7 +5,7 @@
 # hand every prompt CRLF endings, the diff would fire on a file nobody edited,
 # and the run history would gain a version bump that means nothing.
 #
-# fifty-titles.md raises the stakes: it carries deliberate encoding damage
+# translate-video-titles.md raises the stakes: it carries deliberate encoding damage
 # (U+FFFC, zero-width joiners, ideographic spaces, literal backslashes) that the
 # challenge exists to test models against. Anything that rewrites those bytes
 # quietly destroys the experiment.

@@ -35,7 +35,7 @@ import type { AudioVerdict } from "@/lib/models";
  * Default ceiling for a judge's reply — the deck plus commentary, never a full
  * rewrite of the answers. `Challenge.reviewMaxTokens` overrides it per challenge.
  *
- * Raised from 6,000 after a measured failure: on `fifty-titles` (nine entrants,
+ * Raised from 6,000 after a measured failure: on `translate-video-titles` (nine entrants,
  * fifty rows each) Opus filled 6,000 tokens and stopped in the middle of its
  * eighth slide, and the round came back as "The judge's reply was not valid
  * review JSON" with a nearly complete deck sitting unread in the response body.
@@ -43,8 +43,15 @@ import type { AudioVerdict } from "@/lib/models";
  * billed against this same number, so the floor has to clear thinking *plus* a
  * nine-slide deck. Two things now stand between that and a lost round: this
  * number, and the salvage below.
+ *
+ * Raised again to 32,000, deliberately far past what a deck needs. The judge is
+ * the one call in the app with no cheap retry: it reads every answer in the round,
+ * so re-running it costs the whole round's input again, and a truncated deck is
+ * discovered *after* paying for it. An unused ceiling is free — billing is per
+ * token produced — so the only thing a generous number costs is a scarier
+ * worst-case estimate, and there is no worst-case estimate on a review.
  */
-const JUDGE_MAX_TOKENS = 16000;
+const JUDGE_MAX_TOKENS = 32000;
 
 /** Low but not zero: this is a judgement call, not a retrieval task. */
 const JUDGE_TEMPERATURE = 0.4;
@@ -312,6 +319,10 @@ export async function POST(req: NextRequest) {
       openingPrompt,
       inputDescription,
       evidenceMode,
+      // The scoring guide the operator wrote for this challenge. On a knowledge
+      // challenge this is the difference between a judge that can check the
+      // answers and one that can only agree with the majority of them.
+      markingScheme: challenge.details,
     },
     blinded,
     outputImages.length > 0

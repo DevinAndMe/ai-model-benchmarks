@@ -101,9 +101,9 @@ model Challenge {
   // until a batch job proved the default was a silent scoring error rather than
   // a knob nobody had turned.
   //
-  // The measured failure: `fifty-titles` asks for fifty rows of JSON, and on its
-  // first live round the 8,000-token default was not enough for a reasoning
-  // model to think AND answer. Reasoning tokens are billed against the same
+  // The measured failure: `translate-video-titles` v1.0 asked for fifty rows of
+  // JSON, and on its first live round the 8,000-token default was not enough for
+  // a reasoning model to think AND answer. Reasoning tokens are billed against the same
   // ceiling as the answer and they are spent FIRST, so two entrants returned an
   // empty `content` with the whole budget burned on hidden reasoning, and a
   // third stopped mid-JSON. On screen that looked like three models failing at

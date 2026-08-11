@@ -18,9 +18,9 @@ import { BUDGET_GUIDE, DEFAULT_MAX_TOKENS, MAX_TOKENS_CEILING, MIN_MAX_TOKENS } 
  *      It looks like a model failing at the task, which is the wrong finding
  *      recorded against the wrong party.
  *
- * All three come from a real round: `fifty-titles` asked nine models for fifty
- * rows of JSON at the 8,000-token default, and two of them spent the whole
- * allowance thinking and returned nothing at all.
+ * All three come from a real round: `translate-video-titles` v1.0 asked nine
+ * models for fifty rows of JSON at the 8,000-token default, and two of them
+ * spent the whole allowance thinking and returned nothing at all.
  */
 export function TokenBudgetFields({
   defaultMaxTokens,

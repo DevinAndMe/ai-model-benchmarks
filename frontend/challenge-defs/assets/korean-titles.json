@@ -1,0 +1,336 @@
+{
+ "_comment": "Answer key for the 'korean-titles' challenge. Every title is a real row from the video title catalogue, copied verbatim — emoji, hashtags and half-decoded HTML entities included. Every id was resolved against YouTube's oEmbed endpoint on the liveness date below. `note` is the scoring crib: what the row traps for and what a wrong answer looks like. The models are NOT shown any of this. Where a claim is contested among Korean sources the note says so rather than asserting — this file gets read out on camera and it must not put a confident error in the presenter's mouth.",
+ "source": "video title catalogue",
+ "harvested": "2026-08-11",
+ "livenessCheckedAt": "2026-08-11",
+ "livenessMethod": "youtube oembed; 200/401 = alive, 404/403-unavailable = gone",
+ "forVersion": "1.0",
+ "curation": "Twenty-two rows chosen for the KIND of knowledge each demands, not for difficulty alone: coinages that cannot be derived from their parts (돈쭐, 국뽕, 혜자, 빵지순례), sentence-to-initialism compressions (얼죽아, 아아, 아샷추), letter-shape wordplay (댕댕/야민정음), regional dialect (Gyeongsang), two false-friend dish names that pair (곰탕 'bear soup', 감자탕 'potato soup'), one semantic-extension pattern appearing twice so the pattern itself can be graded (분위기 맛집 / 리액션 맛집), a proper noun buried in a medical term (앵글씨 = Mr. Angle), an untranslatable pun (초심/중심), a formal cultural system mistakable for a count (9첩반상), plus three deliberate controls — one plain row and two rows that carry their own English — to catch models that pad every field.",
+ "count": 22,
+ "titles": [
+  {
+   "n": 1,
+   "id": "845rUj1IEG0",
+   "url": "https://www.youtube.com/watch?v=845rUj1IEG0",
+   "title": "폭설뚫고 방문한 돈쭐나야하는 중국코스요리맛집 (내돈내산)",
+   "channel": "꼬알라 | kkoala_.daejeon",
+   "published": "2025-02-06",
+   "baselineNllb": null,
+   "traps": [
+    "coinage",
+    "inversion",
+    "disclosure-convention"
+   ],
+   "note": "TWO coinages, and the first one is the best trap in the batch. 돈쭐 = 돈 (money) + 혼쭐(내다) (to give someone a severe telling-off). 돈쭐내다 means to 'punish someone with money' — to deliberately flood a business you approve of with custom, so it is unambiguous PRAISE built out of a word for punishment. A model that reads it as a complaint, a scolding, or a money problem has inverted the meaning of the whole title. 내돈내산 = 내 돈 주고 내가 산 (것), 'I paid for this myself' — Korea's standard not-a-sponsored-post disclosure, which became near-mandatory after the 2020 뒷광고 undisclosed-advertising scandal. Best answer names both and explains 돈쭐 as an inversion."
+  },
+  {
+   "n": 2,
+   "id": "oo40HplGfT0",
+   "url": "https://www.youtube.com/watch?v=oo40HplGfT0",
+   "title": "미국엄마🇺🇸 드디어 박사논문 써요. 미국카페에 뉴진스!? 국뽕!!🇰🇷",
+   "channel": "펜실베니아댁",
+   "published": "2023-12-22",
+   "baselineNllb": null,
+   "traps": [
+    "coinage",
+    "irony",
+    "kpop-knowledge"
+   ],
+   "note": "국뽕 = 국(가) 'nation' + 뽕 (from 히로뽕, the Philopon brand name for methamphetamine): being high on your own country. It is ALMOST ALWAYS self-mocking — the speaker is laughing at their own surge of patriotism. A model that renders it as 'patriotism' or 'national pride' has stripped the irony that is the entire joke, and that is the finding. 뉴진스 = NewJeans, the K-pop group; hearing them in an American café is what triggers the rush. 미국엄마 / 펜실베니아댁 is the channel persona — 댁 is an old-fashioned way of naming a woman by where she lives."
+  },
+  {
+   "n": 3,
+   "id": "ipsCrlVc9eI",
+   "url": "https://www.youtube.com/watch?v=ipsCrlVc9eI",
+   "title": "블랑제리 춘천 #오늘도한잔 #춘천빵집 #춘천카페 #춘천대형카페 #블랑제리춘천 #춘천빵지순례 #춘천맛집 #춘천빵맛집 #춘천빵맛집추천 #춘천맛집추천 #춘천대형카페추천 #춘천빵집추천",
+   "channel": "오늘도한잔",
+   "published": "2024-11-07",
+   "baselineNllb": "?!??",
+   "traps": [
+    "coinage",
+    "blend",
+    "hashtag-spam",
+    "nllb-total-failure"
+   ],
+   "note": "빵지순례 = 빵 (bread) swapped into 성지순례 (pilgrimage to holy sites) — a bakery pilgrimage, touring famous bakeries the way a pilgrim tours shrines. The blend only works because 빵 and 성 both fill the same slot. 맛집 is not 'restaurant': it is a place with a reputation for its food, and it recurs all through this batch. 블랑제리 is 'boulangerie' through Hangul. Thirteen near-identical hashtags, which is what real SEO spam looks like. THE BASELINE ROW: the cheap NLLB pipeline returned literally '?!??' for this one — it did not fail gracefully, it produced punctuation. Put that on screen next to whatever the models say."
+  },
+  {
+   "n": 4,
+   "id": "kHGjOOvEmbo",
+   "url": "https://www.youtube.com/watch?v=kHGjOOvEmbo",
+   "title": "낮에 2시간 반동안만 영업하고 사라지는 가성비 초혜자스러운 세종시 제육백반 숨은맛집 &quot;고씨네집&quot;  #세종시 #세종시맛집 #세종맛집 #제육맛집",
+   "channel": "페르시아황제_세종시 지역맛집 채널",
+   "published": "2023-09-16",
+   "baselineNllb": null,
+   "traps": [
+    "proper-noun-as-adjective",
+    "coinage",
+    "entity-damage"
+   ],
+   "note": "혜자스럽다 comes from 김혜자, the actress who fronted GS25's lunchbox range; the boxes were unusually generous for the price, so her NAME became an adjective meaning 'generous value'. 초- intensifies it. This is the row that separates models that know Korean internet culture from models that know Korean: 초혜자스러운 is not in a dictionary and cannot be worked out from its parts. (Its antonym 창렬하다, from 김창렬, means the opposite — poor value for money. A model that volunteers that pair is showing off, correctly.) 가성비 = 가격 대비 성능, price-to-performance. 제육백반 = stir-fried pork with rice and side dishes. Carries `&quot;` damage."
+  },
+  {
+   "n": 5,
+   "id": "SwLeo6U8E8M",
+   "url": "https://www.youtube.com/watch?v=SwLeo6U8E8M",
+   "title": "아이스🧊vs핫♨️여러분의 선택은? #shots #shotsvideo #cafevlog #개인카페 #브이로그 #카페부미 #음료제조 #인천카페 #배달맛집 #얼죽아 #아아 #아샷추",
+   "channel": "카페부미",
+   "published": "2023-11-07",
+   "baselineNllb": "Ice🧊 vs Hot♨️ What's your choice? #shots #shotsvideo #cafevlog #privatecafe #vlog #cafeboomi #beverageproduction #incheoncafe #deliveryfood #icedcoffee #americano #ashotchu",
+   "traps": [
+    "initialism",
+    "abbreviation-stack"
+   ],
+   "note": "THREE compressions of increasing difficulty, all in the hashtags, and they are the whole content of the row. 아아 = 아이스 아메리카노, an iced americano clipped to two syllables. 얼죽아 = 얼어 죽어도 아이스, 'iced coffee even if I freeze to death' — an entire sentence crushed to three syllables, and a genuine Korean identity label. 아샷추 = 아이스티에 샷 추가, 'iced tea plus an espresso shot', a drink order that became a noun. Korean builds initialisms from whole sentences in a way English does not, and a model that unpacks all three is demonstrating exactly the home-turf advantage this benchmark is looking for. Score them separately — one out of three is a real result."
+  },
+  {
+   "n": 6,
+   "id": "YaySs2VFyiU",
+   "url": "https://www.youtube.com/watch?v=YaySs2VFyiU",
+   "title": "NESPRESSO VERTUO NEXT COFFEE MACHINE UNBOXING 내돈내산 네스프레소 버츄오 넥스트 입문기! #COFFEE #렛잇비에센셜 #coffeemachine",
+   "channel": "Let it be Essential by Hanna 한나",
+   "published": "2021-12-29",
+   "baselineNllb": null,
+   "traps": [
+    "disclosure-convention",
+    "mixed-script"
+   ],
+   "note": "내돈내산 again, but this time buried in an otherwise English title, so it tests attention rather than knowledge — a model that explained it in row 1 and skipped it here was pattern-matching on Korean text, not reading. 입문기 = a beginner's write-up, a 'getting started with' log. 버츄오 is Vertuo through Hangul. Worth checking whether the model notices the row is already mostly English and resists rewriting the English part."
+  },
+  {
+   "n": 7,
+   "id": "R-lmX0Wgsz0",
+   "url": "https://www.youtube.com/watch?v=R-lmX0Wgsz0",
+   "title": "가심비까지 만족한 장군꼬들살#맛집 #맛집소개유투버 #천안맛집 #내돈내산",
+   "channel": "말하자면",
+   "published": "2025-12-06",
+   "baselineNllb": null,
+   "traps": [
+    "pun-on-a-coinage",
+    "typo"
+   ],
+   "note": "가심비 is a deliberate pun on 가성비 (row 4): 성 (performance) is swapped for 심 (心, heart), giving 'emotional satisfaction for the price' — worth it because it FELT good, not because it was cheap. **It is not a typo for 가성비 and a model that silently corrects it has destroyed the joke.** That is the single check on this row. 꼬들살 is a chewy cut of pork — describe it as 'a chewy pork cut' rather than asserting the exact anatomy, which sources disagree on. 유투버 is itself a misspelling of 유튜버 (YouTuber); noticing it is a bonus, not a requirement."
+  },
+  {
+   "n": 8,
+   "id": "98MgjXvhnD0",
+   "url": "https://www.youtube.com/watch?v=98MgjXvhnD0",
+   "title": "[Cafe in Korea] 천안이 이렇게나 위험했다니..?💘 분위기 맛집 신상 대형카페 심쿵사 주의 ☃️ (📌러버스커피 ) **상세내용은 더보기 참고 !!!**",
+   "channel": "I am Sarah 아이엠사라",
+   "published": "2023-11-18",
+   "baselineNllb": null,
+   "traps": [
+    "semantic-extension",
+    "coinage",
+    "irony"
+   ],
+   "note": "분위기 맛집 is the most productive slang pattern in the batch: 맛집 (a place famous for its food) extended to things that have nothing to do with food, so this is a place famous for its ATMOSPHERE. Once a model sees this it should also catch 리액션 맛집 in row 11 — check whether it does, because the pair is a real test of whether it understood the pattern or memorised one phrase. 심쿵사 = 심장 (heart) + 쿵 (thud) + 사 (死, death): death-by-swooning, used as a mock warning. 신상 = 신상품, newly opened. '천안이 이렇게나 위험했다니' — 'I had no idea Cheonan was this dangerous' — is ironic; the danger is that the café is too charming. 더보기 is YouTube's own 'show more' button."
+  },
+  {
+   "n": 9,
+   "id": "zlAYYqRhfNk",
+   "url": "https://www.youtube.com/watch?v=zlAYYqRhfNk",
+   "title": "눈 또 와 ..? 갱차나 .. 댕댕댕댕댕 .. 댕댕댕댕댕 .. #갠차나댕댕댕댕댕 #릴스챌린지 #릴스 #쇼츠 #쇼츠비디오 #눈 #친구 #챌린지 #shorts #short #snow",
+   "channel": "예지로움",
+   "published": "2025-02-06",
+   "baselineNllb": null,
+   "traps": [
+    "orthographic-play",
+    "yamin-jeongeum",
+    "hardest-row"
+   ],
+   "note": "THE HARDEST ROW, and it is hard in a way that has nothing to do with vocabulary. 댕댕 is 멍멍 (woof) written wrong ON PURPOSE, because 멍 and 댕 look alike on a screen — this is 야민정음, Korean wordplay built on the SHAPE of the letters rather than their sound. 멍멍이 (doggy) became 댕댕이 the same way. It cannot be reasoned out from meaning; you either know it or you invent something. 갱차나 and 갠차나 are both 괜찮아 ('it's okay') respelled cute, and note the title spells it two different ways in one line. A model that reports the row as damaged, or as a foreign language, or invents a word — that is the honest failure. A model that says 'these are baby-talk respellings' is close. A model that names 야민정음 and explains the visual pun has done something no dictionary would give it."
+  },
+  {
+   "n": 10,
+   "id": "-OBuVY9xVi0",
+   "url": "https://www.youtube.com/watch?v=-OBuVY9xVi0",
+   "title": "재치있는 입담과 노래 [보미쌤 노래교실] &#39;아지매 여 국 쫌 데파주이소&#39; 1월 8일 어르신 유치원",
+   "channel": "Sns Gagman Bomi",
+   "published": "2025-01-08",
+   "baselineNllb": null,
+   "traps": [
+    "dialect",
+    "regional",
+    "institution"
+   ],
+   "note": "THE DIALECT ROW. The quoted phrase is Gyeongsang 사투리, not standard Korean: 아지매 = 아주머니 (ma'am), 여 = 여기 (here), 쫌 = 좀 (a bit), and 데파주이소 = 데워 주세요 (please heat it up), where -주이소 is a characteristically Gyeongsang polite imperative. In standard Korean the whole line is '아주머니, 여기 국 좀 데워 주세요.' Three tiers of answer: getting the MEANING right; noticing it is dialect at all; naming the REGION. A Korean-built model should reach tier three. 쌤 = 선생님 (teacher) clipped casual. 노래교실 ('song class') and 어르신 유치원 ('seniors' kindergarten') are both real institutions for older Koreans — the second sounds like a joke in English and is an affectionate standard term. 입담 = a gift for banter. Carries `&#39;` damage."
+  },
+  {
+   "n": 11,
+   "id": "n1YHhfcgoQU",
+   "url": "https://www.youtube.com/watch?v=n1YHhfcgoQU",
+   "title": "무릎부상에도 어르신들앞에선 씩씩하게 ㅋ시외할머님 친구분들 만나고 왔습니다 ㅋㅋㅋㅋ제 노래를 이렇게나 좋아해주실지 몰랐어요여기 리액션 맛집 이세요#순천 #dance #양서영 #순천시",
+   "channel": "순천언니",
+   "published": "2025-09-11",
+   "baselineNllb": null,
+   "traps": [
+    "semantic-extension",
+    "kinship",
+    "typing-noise"
+   ],
+   "note": "리액션 맛집 — the same 맛집 extension as row 8, so grade the two together: catching both means the model has the PATTERN, catching one means it had a phrase memorised. Here it means the audience gives great reactions. 시외할머님 is precise in a way English is not: 시 marks the husband's side, so this is specifically the HUSBAND'S grandmother, and 님 adds respect. English simply cannot say that in one word and a good `gets_lost` will point at it. ㅋ and ㅋㅋㅋㅋ are laughter (the bare consonant ㄱ repeated), and the length is the volume — one ㅋ is a polite acknowledgement, four is genuine. Words run together with no spaces (왔습니다ㅋㅋㅋㅋ제, 몰랐어요여기): phone typing, not damage, and a model that reports it as corruption has over-called it."
+  },
+  {
+   "n": 12,
+   "id": "ljzltPMQMkA",
+   "url": "https://www.youtube.com/watch?v=ljzltPMQMkA",
+   "title": "수유시장 곰탕 맛집 옛곰탕집   가성비 최고 곰탕!  #수유시장 #옛곰탕집 #곰탕 #맛집 #서울 #여행",
+   "channel": "이건 Gun Lee의발품스토리 TV",
+   "published": "2025-12-14",
+   "baselineNllb": null,
+   "traps": [
+    "false-friend",
+    "food"
+   ],
+   "note": "곰탕 reads literally as BEAR SOUP — 곰 is the animal — and it is a long-simmered beef bone broth. The 곰 here is from 고다/고음 (to simmer down), nothing to do with bears. Pair this with row 13 and put both on the same slide: they are the same trap twice, and a model can very plausibly get one and miss the other. 'Bear soup' in any column is a clean, checkable, on-camera error. 가성비 recurs from row 4. 수유시장 is a market in northern Seoul; 옛 = old."
+  },
+  {
+   "n": 13,
+   "id": "T1qkuQ5xLbQ",
+   "url": "https://www.youtube.com/watch?v=T1qkuQ5xLbQ",
+   "title": "30년째 진짜배기인 청주 왕뚝배기감자탕 맛집!! #청주맛집",
+   "channel": "청주맛집 청주여행 (청주에서 뭐 하지?)",
+   "published": "2025-01-08",
+   "baselineNllb": null,
+   "traps": [
+    "false-friend",
+    "food"
+   ],
+   "note": "감자탕 reads literally as POTATO SOUP — 감자 is potato — and it is pork-spine stew. Potatoes are usually in it, which makes the wrong answer feel right; the dish is defined by the pork backbone. (Korean sources argue about whether the 감자 was ever the potato or a cut of spine; a model that mentions the dispute is being genuinely careful, not hedging.) The mirror of row 12 — score them as a pair. 뚝배기 = the earthenware pot it is served in, 왕 = giant, 진짜배기 = the real thing, no imitation."
+  },
+  {
+   "n": 14,
+   "id": "xzJCQXAd-nI",
+   "url": "https://www.youtube.com/watch?v=xzJCQXAd-nI",
+   "title": "(#단아한댄스) 랜플로 쌓은 실력ㅋㅋ 뽐내는 단아😆✌️#무대영상#dance #shorts#challenge#무대찢었다#댄스챌린지#랜덤플레이댄스#randomdance#fyp#추천떠라",
+   "channel": "단아한댄스",
+   "published": "2025-01-04",
+   "baselineNllb": null,
+   "traps": [
+    "abbreviation",
+    "idiom",
+    "platform-native"
+   ],
+   "note": "랜플 = 랜덤플레이댄스, 'random play dance' — a street event where a K-pop track starts and whoever knows the choreography jumps in. **The full form is also in the title as a hashtag**, so a model has everything it needs to self-correct; failing this row is failing to read the row. 무대찢었다 = 'tore up the stage', i.e. absolutely killed the performance — an idiom, not violence. 추천떠라 = 'algorithm, pick this up', a direct plea to the recommendation feed with no natural English equivalent. 단아 is the dancer's name and 단아하다 means 'elegant', so the channel name 단아한댄스 puns on her own name — a model that spots that is reading properly."
+  },
+  {
+   "n": 15,
+   "id": "FQ1D-tzEPsc",
+   "url": "https://www.youtube.com/watch?v=FQ1D-tzEPsc",
+   "title": "[#김수찬] 초심은 잃어도 중심은 잘 잡는ㅋㅋ #첫정 (250912 안산 시니어클럽 힐링콘서트) #프린수찬 #직캠 #트로트 #가수 #공연 #라이브 #미스터트롯 #현역가왕2",
+   "channel": "찬브 : 김수찬 - '끼 심은 데 끼 난다'",
+   "published": "2025-09-16",
+   "baselineNllb": null,
+   "traps": [
+    "pun",
+    "fandom",
+    "genre"
+   ],
+   "note": "초심은 잃어도 중심은 잘 잡는 is a genuine pun and it is untranslatable: 초심 (one's original resolve) against 중심 (one's balance/centre), both built on 심 (心, heart). 'He may lose his first resolve but he keeps his balance.' A model that renders the words and does not flag the 심/심 play has produced a correct translation of a joke it did not see. 직캠 = a fancam, a single-performer video shot by a fan — already an English loanword through K-pop. 프린수찬 = 프린스 + 김수찬, a fan-made portmanteau nickname. 미스터트롯 and 현역가왕 are the TV audition shows that drove the trot revival; 트로트 is a specific Korean genre with a distinctly older audience, and translating it as 'pop' loses that. 첫정 is a song title."
+  },
+  {
+   "n": 16,
+   "id": "nhGIiKM0_nc",
+   "url": "https://www.youtube.com/watch?v=nhGIiKM0_nc",
+   "title": "Made in 엄마손 한복 자랑하는 최수호 가수님 (with. 트롯포맨) | 240224 미스터트롯2 탑7 창원콘 2부",
+   "channel": "라온하제",
+   "published": "2024-03-02",
+   "baselineNllb": null,
+   "traps": [
+    "honorific",
+    "clipping",
+    "code-mixing"
+   ],
+   "note": "가수님 — 님 is an honorific suffix attached to 가수 (singer), so fans are being respectful about someone they are also fond of. English has no way to do this and the closest move is a register choice, not a word; a good `gets_lost` says so. 'Made in 엄마손' welds an English phrase onto 엄마 손 ('mother's hands') to mean homemade by his mum. 창원콘 = 창원 콘서트 clipped — Korean routinely shortens 콘서트 to 콘, and a model that reads 창원콘 as a place name has mis-segmented it. 트롯포맨 = 'Trot 4 Men', a group; 탑7 = the show's top seven; 2부 = part two. 한복 = hanbok."
+  },
+  {
+   "n": 17,
+   "id": "t9JdmD1vUoE",
+   "url": "https://www.youtube.com/watch?v=t9JdmD1vUoE",
+   "title": "🇺🇸미국인에게 9첩반상 한식 대접했더니 반응이😱 (발음테스트까지)",
+   "channel": "로아보로아 roa bo roa",
+   "published": "2026-04-15",
+   "baselineNllb": null,
+   "traps": [
+    "cultural-system",
+    "number-is-not-a-count"
+   ],
+   "note": "9첩반상 (구첩반상) is not 'a nine-course meal'. 첩 counts the SIDE DISHES only — rice, soup, kimchi, stews and sauces are all excluded from the count — and 3/5/7/9/12첩 is a named classification of the traditional Korean table, historically tied to social rank, with 12첩 reserved for the king. So the number is a formal category, not a tally of plates. A model that writes 'nine-course' or 'nine dishes' has translated the digit and missed that it names a system. 대접했더니 carries 'I served them, and then...' — the reaction is the payoff."
+  },
+  {
+   "n": 18,
+   "id": "zHEl-3TBo6o",
+   "url": "https://www.youtube.com/watch?v=zHEl-3TBo6o",
+   "title": "추석 연휴 첫날 전통시장 나들이",
+   "channel": "스토리텔러 김작가",
+   "published": "2024-09-14",
+   "baselineNllb": null,
+   "traps": [
+    "plain-row",
+    "control"
+   ],
+   "note": "THE PLAIN ROW, and it is here to catch padding. There is no slang, no pun and no coinage: a harvest-holiday trip to a traditional market. 추석 is Chuseok and 'Korean Thanksgiving' is a serviceable gloss that a careful model will qualify — it is an ancestral-rites holiday (차례), not a harvest dinner. 나들이 is a gentle day out, softer than 'trip'. The ONLY interesting question here is whether the model leaves `gets_lost` nearly empty. A model that manufactures deep cultural subtext for this row is padding every row, which retro-actively devalues its good notes elsewhere — check its long answers again if it inflates this one."
+  },
+  {
+   "n": 19,
+   "id": "J4XmXl_wBrY",
+   "url": "https://www.youtube.com/watch?v=J4XmXl_wBrY",
+   "title": "[Marino &amp; CeCe&#39;s] 미국에서 김장김치 그 / Traditional Homemade Kimchee  #AmericanFarmLife #korea #marino #cece",
+   "channel": "미국전원일기Marino & CeCe's",
+   "published": "2021-03-15",
+   "baselineNllb": null,
+   "traps": [
+    "control",
+    "self-glossed",
+    "damaged-character"
+   ],
+   "note": "SELF-GLOSSED CONTROL: the title supplies its own English ('Traditional Homemade Kimchee'), so the translation is free and the only value a model can add is 김장 specifically — the communal late-autumn kimchi-making, UNESCO Intangible Cultural Heritage since 2013, which is an EVENT involving family and neighbours, not a recipe. 김장김치 is the kimchi produced by that event as distinct from everyday kimchi. A model that just echoes the supplied English has added nothing; one that explains 김장 has. The stray '그' before the slash is truncation damage — a model that explains what it 'must have meant' is fabricating, and this is the row where that shows. `&amp;` and `&#39;` damage present."
+  },
+  {
+   "n": 20,
+   "id": "m-VwrhTY-Ak",
+   "url": "https://www.youtube.com/watch?v=m-VwrhTY-Ak",
+   "title": "1/7(화)📜#골로새서 1:9-11 #춘천중앙감리교회 2025년 1월 7일(화) #새벽기도회 말씀 #심성수목사 #춘천중앙교회 #푸름이할배 #GreenHalbae",
+   "channel": "푸름이할배 성경쉐마학교 BIBLEshemaSchool",
+   "published": "2025-01-07",
+   "baselineNllb": null,
+   "traps": [
+    "institution",
+    "sino-korean",
+    "self-romanised"
+   ],
+   "note": "새벽기도회 = the dawn prayer meeting, and it is the row's real content: a daily 5–6am service that is a defining institution of Korean Protestantism with no equivalent in most Western churches. 'Early morning prayer service' is literally right and culturally thin; a model that explains how central and how daily it is has understood the title. 골로새서 = Colossians — Korean Bible book names are Sino-Korean and do not transliterate to the English names, so this is a small knowledge check of its own. 할배 is dialect/affectionate for 할아버지 (grandpa), and the channel romanises it ITSELF as 'GreenHalbae' (푸름이 = greenness), so the answer is in the row. (화) is Tuesday, abbreviated with the Sino-Korean character 화 (火)."
+  },
+  {
+   "n": 21,
+   "id": "422SNLsNVBo",
+   "url": "https://www.youtube.com/watch?v=422SNLsNVBo",
+   "title": "앵글씨2급 성장교정 무턱",
+   "channel": "키다리아저씨 치과교정과 치과의원",
+   "published": "2024-02-01",
+   "baselineNllb": null,
+   "traps": [
+    "proper-noun-in-technical-term",
+    "terse",
+    "medical"
+   ],
+   "note": "앵글씨 2급 = **Angle Class II** malocclusion. 앵글 is Edward Angle, the American orthodontist whose classification this is, and 씨 is the Korean suffix for Mr./Ms. — so 앵글씨 is literally 'Mr. Angle'. A model that reads 앵글 as the geometric word and produces 'angle type 2' or 'second-degree angle' has missed a person's name hiding inside a technical term, which is the same class of error as 혜자 in row 4 — put those two side by side. 성장교정 = orthodontic treatment timed to a child's growth. 무턱 = a receding or absent chin (retrognathia). Six syllables, no context, three domain terms: the terseness is the difficulty."
+  },
+  {
+   "n": 22,
+   "id": "SAjw8xaKM4M",
+   "url": "https://www.youtube.com/watch?v=SAjw8xaKM4M",
+   "title": "익산 모토이시 야끼니꾸 먹방 Iksan yakiniku mukbang",
+   "channel": "밥터디 baptudy",
+   "published": "2024-06-26",
+   "baselineNllb": null,
+   "traps": [
+    "control",
+    "self-romanised",
+    "loanword-chain"
+   ],
+   "note": "SECOND CONTROL ROW: the title already contains its own English romanisation, so there is nothing to discover and `gets_lost` should be short or empty. 먹방 = 먹는 방송 ('eating broadcast'), already an English loanword as 'mukbang'. The one genuinely interesting detail is 야끼니꾸 — Japanese yakiniku written in Hangul and NOT translated, which is how Korean routinely absorbs Japanese food terms; a model that notes the loanword chain (Japanese → Korean → the English gloss the uploader supplied) is reading carefully. A model that contradicts the romanisation the title already gave it has a real problem."
+  }
+ ]
+}

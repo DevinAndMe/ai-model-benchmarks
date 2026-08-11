@@ -8,15 +8,15 @@
 // Background — why a per-challenge budget exists at all: reasoning tokens come
 // out of the same `max_tokens` allowance as the answer, and they are spent first.
 // The app default was 8,000 for every challenge, which is fine for a page of
-// prose and quietly fatal for a batch job: on `fifty-titles`' first live round
-// two reasoning models used the whole ceiling thinking and returned an empty
-// answer, and a third stopped mid-JSON. Set the number from the task.
+// prose and quietly fatal for a batch job: on `translate-video-titles`' first
+// live round two reasoning models used the whole ceiling thinking and returned
+// an empty answer, and a third stopped mid-JSON. Set the number from the task.
 
 /** Hard ceiling, mirroring MAX_OUTPUT_TOKENS_CEILING in lib/openrouter.ts. */
 export const MAX_TOKENS_CEILING = 64_000;
 
 /** The app-wide default, mirroring DEFAULT_MAX_OUTPUT_TOKENS in lib/openrouter.ts. */
-export const DEFAULT_MAX_TOKENS = 8_000;
+export const DEFAULT_MAX_TOKENS = 16_000;
 
 /** Below this a budget is a typo, not a setting. */
 export const MIN_MAX_TOKENS = 256;

@@ -2679,7 +2679,7 @@ function ResultColumn({
 
 // ─── JSON answers ───────────────────────────────────────────────────────────
 //
-// A challenge whose output contract is JSON (fifty-titles and everything like it)
+// A challenge whose output contract is JSON (translate-video-titles and everything like it)
 // comes back as one enormous line. Read off a stream that is unusable: you cannot
 // count rows, you cannot see the shape, and "is row 26 there?" takes a text
 // editor. So an answer that *is* JSON is pretty-printed by default, with the
@@ -2835,7 +2835,7 @@ function JsonBlock({
  * What to say about a completed run that returned no answer text.
  *
  * The old answer was "(no text returned)" for every cause, which on the first
- * fifty-titles round labelled two reasoning models as having said nothing when
+ * translate-video-titles round labelled two reasoning models as having said nothing when
  * both had used their entire 8,000-token ceiling thinking — a number this app
  * chose. The distinction is the whole point: one of these is a model failing, and
  * three of them are the harness needing a bigger budget.

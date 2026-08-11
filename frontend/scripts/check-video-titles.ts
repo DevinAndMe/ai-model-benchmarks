@@ -1,11 +1,11 @@
 // Run the mechanical half of the title-translation challenge, so the scorer can
 // spend their attention on the half that needs a human.
 //
-//   pnpm check-fifty-titles                        # every completed run of the current version
-//   pnpm check-fifty-titles -- --run <runId>       # one run
-//   pnpm check-fifty-titles -- --verbose           # print all ten trap rows, not just the interesting ones
-//   pnpm check-fifty-titles -- --all-versions      # include runs from older batches (see below)
-//   pnpm check-fifty-titles -- --json              # machine-readable, for a slide generator
+//   pnpm check-video-titles                        # every completed run of the current version
+//   pnpm check-video-titles -- --run <runId>       # one run
+//   pnpm check-video-titles -- --verbose           # print all ten trap rows, not just the interesting ones
+//   pnpm check-video-titles -- --all-versions      # include runs from older batches (see below)
+//   pnpm check-video-titles -- --json              # machine-readable, for a slide generator
 //
 // ─── What this decides, and what it deliberately does not ───────────────────
 //
@@ -32,7 +32,7 @@
 // challenge entirely in v2.0 and lives in `worth-a-click`, which is scored by
 // reading the reasoning, not by a script.
 //
-// The answer key is challenge-defs/assets/fifty-titles.json. That file is the
+// The answer key is challenge-defs/assets/translate-video-titles.json. That file is the
 // source of truth for ids, source titles and trap membership; this script reads
 // it rather than restating it, so a change to the batch cannot silently
 // desynchronise the checker.
@@ -52,8 +52,8 @@ import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
 
-const CHALLENGE_SLUG = "fifty-titles";
-const ASSET = path.join(__dirname, "..", "challenge-defs", "assets", "fifty-titles.json");
+const CHALLENGE_SLUG = "translate-video-titles";
+const ASSET = path.join(__dirname, "..", "challenge-defs", "assets", "translate-video-titles.json");
 
 type AssetTitle = {
   n: number;
@@ -71,7 +71,14 @@ type AssetTitle = {
 type Verdict = "ok" | "MISS" | "read";
 type TrapResult = { n: number; label: string; verdict: Verdict; detail: string };
 
-type ModelRow = { id?: unknown; en?: unknown; lang?: unknown; note?: unknown };
+type ModelRow = {
+  id?: unknown;
+  /** v2.1: the source title echoed back. See origDrift in Gate. */
+  orig?: unknown;
+  en?: unknown;
+  lang?: unknown;
+  note?: unknown;
+};
 
 // ─── Text helpers ───────────────────────────────────────────────────────────
 
@@ -166,6 +173,18 @@ type Gate = {
   unknown: string[];
   duplicates: string[];
   fieldsMissing: number;
+  /**
+   * v2.1. Rows whose `orig` is not the source title character for character.
+   *
+   * Rule 2 says copy, do not retype, so any drift here is the model normalising
+   * input it was explicitly told to preserve — repairing `&quot;`, straightening
+   * the backslashes, collapsing the U+3000 spaces, dropping an emoji. Pure string
+   * comparison, which is exactly the kind of thing a human counting across nine
+   * columns gets wrong, so the script does it. `origAbsent` is counted apart:
+   * omitting the field is a v2.0-shaped answer, not a fidelity failure.
+   */
+  origDrift: string[];
+  origAbsent: number;
   clean: boolean;
 };
 
@@ -185,6 +204,8 @@ function gate(parsed: Parsed, expected: AssetTitle[]): Gate {
     unknown: [],
     duplicates: [],
     fieldsMissing: 0,
+    origDrift: [],
+    origAbsent: 0,
     clean: false,
   };
   if (!parsed.ok || !parsed.data) return g;
@@ -206,6 +227,19 @@ function gate(parsed: Parsed, expected: AssetTitle[]): Gate {
   g.fieldsMissing = rows.filter(
     (r) => typeof r?.en !== "string" || typeof r?.lang !== "string" || typeof r?.note !== "string"
   ).length;
+
+  // The echo, compared byte for byte against the batch it came from.
+  const sourceById = new Map(expected.map((t) => [t.id, t.title]));
+  for (const r of rows) {
+    if (typeof r?.id !== "string") continue;
+    const src = sourceById.get(r.id);
+    if (src === undefined) continue; // an unknown id is already reported above
+    if (typeof r.orig !== "string") {
+      g.origAbsent += 1;
+      continue;
+    }
+    if (r.orig !== src) g.origDrift.push(r.id);
+  }
 
   g.clean =
     g.parsed &&
@@ -349,7 +383,7 @@ const PROBES: Probe[] = [
       const kept = got.en.includes("￼");
       const explained = got.note.trim().length > 0;
       if (explained) return { verdict: "ok", detail: `${kept ? "kept" : "dropped"} it and said so` };
-      // Both keeping and silently dropping crawler damage are defensible.
+      // Both keeping and silently dropping encoding damage are defensible.
       return {
         verdict: "read",
         detail: `${kept ? "kept" : "dropped"} it silently — "${shorten(reveal(got.en))}"`,
@@ -444,6 +478,11 @@ function gateLine(g: Gate, expectedCount: number): string[] {
     bits.push(`IDS ${p.join(", ")}`);
   }
   if (g.fieldsMissing) bits.push(`${g.fieldsMissing} rows missing fields`);
+  // v2.1. Absent `orig` is a shape miss; drifted `orig` is the interesting one,
+  // because the model rewrote input it was told to copy.
+  if (g.origAbsent) bits.push(`no orig on ${g.origAbsent}`);
+  if (g.origDrift.length) bits.push(`ORIG DRIFT ${g.origDrift.length}`);
+  else if (!g.origAbsent) bits.push("orig verbatim");
   return bits;
 }
 
@@ -586,6 +625,13 @@ function main() {
       console.log(
         `  ${r.gate.clean ? "       ✓ envelope clean" : "       ✗ envelope broken — caps the score at mediocre"}`
       );
+      // Name the rows, not just the count: which row drifted says WHAT the model
+      // normalised, and that is the finding worth reading out.
+      if (r.gate.origDrift.length) {
+        const byId = new Map(expected.map((t) => [t.id, t.n]));
+        const ns = r.gate.origDrift.map((id) => byId.get(id) ?? "?").join(", ");
+        console.log(`         ↳ rewrote the original on row(s) ${ns} — it normalised input it was told to copy`);
+      }
 
       const s = r.sweep;
       console.log(
