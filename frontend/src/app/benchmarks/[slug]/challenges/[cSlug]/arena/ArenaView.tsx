@@ -2694,10 +2694,20 @@ function ResultColumn({
 /** Shared state for "show this answer as formatted JSON?". */
 function useJsonView(text: string | undefined) {
   const parsed = useMemo(() => (text ? formatJsonText(text) : null), [text]);
+  // Null means "nobody has chosen" — the default is then derived from the answer
+  // on every render, which it has to be: a live column mounts empty and its text
+  // arrives later, so a default frozen in a useState initialiser would be
+  // computed against no answer and every fresh fan-out would show raw JSON.
+  const [choice, setChoice] = useState<boolean | null>(null);
   // Default on when the whole answer is JSON; off when JSON is embedded in prose,
   // where switching would hide the prose — which is itself a scored failure.
-  const [on, setOn] = useState(() => Boolean(text && looksLikeJson(text)));
-  return { available: parsed !== null, parsed, on: on && parsed !== null, setOn };
+  const preferred = choice ?? Boolean(text && looksLikeJson(text));
+  return {
+    available: parsed !== null,
+    parsed,
+    on: preferred && parsed !== null,
+    setOn: setChoice as (v: boolean) => void,
+  };
 }
 
 /** Two-state control for the JSON/verbatim switch. Nothing when there's no JSON. */
