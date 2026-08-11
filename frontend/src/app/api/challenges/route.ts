@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { adminGate } from "@/lib/adminGuard";
 import { readJson, badRequest, isUniqueViolation } from "@/lib/apiErrors";
 import { slugify, uniqueSlug } from "@/lib/slug";
+import { parseTokenBudget } from "@/lib/tokenBudget";
 
 // GET /api/challenges — list all challenges
 export async function GET(req: NextRequest) {
@@ -103,6 +104,14 @@ export async function POST(req: NextRequest) {
   const defaultMaxTurns =
     chainMode === "single" ? 1 : chainMode === "chat" ? 5 : 50;
 
+  // Per-challenge token budgets. Null (or absent) means "use the app default";
+  // a challenge that asks for a big structured answer should say so here rather
+  // than discover the 8,000-token default mid-recording. See lib/tokenBudget.ts.
+  const answerBudget = parseTokenBudget(body.defaultMaxTokens);
+  if ("error" in answerBudget) return badRequest(`defaultMaxTokens ${answerBudget.error}`);
+  const reviewBudget = parseTokenBudget(body.reviewMaxTokens);
+  if ("error" in reviewBudget) return badRequest(`reviewMaxTokens ${reviewBudget.error}`);
+
   const tagCreates = body.tags?.length
     ? await Promise.all(
         body.tags.map(async (tagName: string) => {
@@ -132,6 +141,8 @@ export async function POST(req: NextRequest) {
         scoringMethod: body.scoringMethod ?? "numeric",
         maxScore: body.maxScore ?? 100,
         maxTurns: body.maxTurns ?? defaultMaxTurns,
+        defaultMaxTokens: answerBudget.value,
+        reviewMaxTokens: reviewBudget.value,
         // Initial 1.0 snapshot. Manual-only challenges still get a row so
         // there's a stable handle for "the prompt as authored", even if empty.
         versions: {

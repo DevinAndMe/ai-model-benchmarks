@@ -14,6 +14,8 @@ import {
   Gavel,
   PencilLine,
   Presentation,
+  FileText,
+  Scissors,
 } from "lucide-react";
 import { unblindProse, safeParseJson } from "@/lib/roundReview";
 
@@ -66,6 +68,13 @@ export type SessionReview = {
   slides: string | null;
   blindMap: string | null;
   quoteChecks: string | null;
+  /**
+   * Set when the judge's reply was cut off and the app rebuilt it (see
+   * salvageReviewPayload). A recovered review renders like any other, so this is
+   * the only warning that the deck may be missing its ending — it must never be
+   * hidden behind a click.
+   */
+  recoveryNote: string | null;
   /** The human's correction. The one field here no model writes. */
   operatorNote: string | null;
   inputTokens: number;
@@ -385,6 +394,23 @@ export function RoundReviewPanel({
         </p>
       )}
 
+      {/* The judge's words, verbatim, whenever we have them and couldn't build a
+          deck out of them. A failed review is still a paid-for model reply about
+          this round, and it used to be unreachable from anywhere in the UI — the
+          only way to read it was a SQL query, mid-recording. Now it is one click,
+          and it is usually readable enough to present from directly. */}
+      {review?.status === "failed" && review.rawResponse && (
+        <RawReplyButton review={review} />
+      )}
+
+      {/* A rebuilt review says so before it is opened. */}
+      {completed?.recoveryNote && (
+        <p className="flex items-start gap-1.5 rounded border border-amber-700/40 bg-amber-950/20 px-2 py-1.5 text-[11px] leading-snug text-amber-300/90">
+          <Scissors className="mt-px h-3.5 w-3.5 shrink-0" /> Rebuilt from a cut-off
+          reply — the deck may be missing its ending.
+        </p>
+      )}
+
       {/* A one-line taste of the verdict, so the rail still says whether there
           is anything worth opening. Everything else is behind the button. */}
       {completed?.hookLine && (
@@ -404,6 +430,111 @@ export function RoundReviewPanel({
         />
       )}
     </section>
+  );
+}
+
+// ─── The judge's reply, verbatim ────────────────────────────────────────────
+
+/**
+ * Rail button + modal for reading exactly what the judge sent.
+ *
+ * Phase one of "don't lose a segment to a formatting failure". When a reply can't
+ * be turned into a deck, the words are still there and are still worth reading
+ * aloud — and until this existed the only way to see them was to open the
+ * database. It is offered on a rebuilt review too: "what exactly got cut off" is
+ * a fair question to answer on camera.
+ *
+ * Rendered as-is in a monospace block rather than pretty-printed. This is the
+ * evidence: if the judge wrapped its JSON in prose or fenced it against
+ * instructions, that must be visible here, not tidied away.
+ */
+function RawReplyButton({
+  review,
+  label = "Show the judge's raw reply",
+}: {
+  review: SessionReview;
+  label?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const raw = review.rawResponse ?? "";
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(raw);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* clipboard blocked — the text is on screen and selectable anyway */
+    }
+  }
+
+  return (
+    <>
+      <button
+        onClick={() => setOpen(true)}
+        className="w-full inline-flex items-center justify-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-800/60 px-3 py-1.5 text-[11px] font-medium text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100"
+      >
+        <FileText className="h-3.5 w-3.5" /> {label}
+      </button>
+
+      {open && (
+        <div
+          className="fixed inset-0 z-[60] flex flex-col bg-black/90 p-4 sm:p-8"
+          onClick={() => setOpen(false)}
+        >
+          <div
+            className="mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex shrink-0 items-center justify-between gap-4 border-b border-zinc-800 bg-zinc-900/60 px-6 py-4">
+              <div className="min-w-0">
+                <h3 className="text-lg font-semibold text-zinc-100">
+                  {shortModel(review.judgeModel)} — reply as sent
+                </h3>
+                <p className="text-xs text-zinc-500">
+                  {raw.length.toLocaleString()} characters ·{" "}
+                  {review.outputTokens.toLocaleString()} output tokens · $
+                  {review.costUsd.toFixed(4)}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  onClick={copy}
+                  className="rounded-md border border-zinc-700 px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100"
+                >
+                  {copied ? "Copied" : "Copy"}
+                </button>
+                <button
+                  onClick={() => setOpen(false)}
+                  title="Close (Esc)"
+                  className="rounded-md p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+            {review.errorMessage && (
+              <p className="shrink-0 border-b border-amber-900/40 bg-amber-950/20 px-6 py-3 text-sm leading-relaxed text-amber-300/90">
+                {review.errorMessage}
+              </p>
+            )}
+            <pre className="min-h-0 flex-1 overflow-auto whitespace-pre-wrap break-words px-6 py-5 font-mono text-[13px] leading-relaxed text-zinc-200">
+              {raw || "(the judge returned nothing at all)"}
+            </pre>
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -664,6 +795,24 @@ function RoundReviewModal({
             {introSentence(review.judgeModel, entrantCount, review.evidenceMode, inputNoun)}
           </p>
 
+          {/* A rebuilt review announces itself before anything it says is read.
+              The deck it feeds is presented full-screen and paged by hand, so a
+              host who doesn't know the ending is missing will page into a
+              half-written slide on camera. Sits above the judge's words for the
+              same reason the operator note does. */}
+          {review.recoveryNote && (
+            <div className="mb-8 rounded-lg border-2 border-amber-700/60 bg-amber-950/25 px-6 py-5">
+              <div className="mb-2 flex items-center gap-2 text-base font-semibold text-amber-300">
+                <Scissors className="h-5 w-5" /> This review was rebuilt from an
+                unfinished reply
+              </div>
+              <p className="text-lg leading-relaxed text-amber-100/90">{review.recoveryNote}</p>
+              <div className="mt-4 max-w-xs">
+                <RawReplyButton review={review} label="Read the reply as sent" />
+              </div>
+            </div>
+          )}
+
           {/* Above the judge's words on purpose — see OperatorNote(). */}
           <OperatorNote review={review} onReviewChange={onReviewChange} />
 
@@ -832,6 +981,16 @@ function RoundReviewModal({
               {badQuotes.length === 1 ? " was" : " were"} dropped. The judge made
               {badQuotes.length === 1 ? " it" : " them"} up.
             </p>
+          )}
+
+          {/* Available on a clean review too, deliberately small: everything above
+              is this reply after validation, quote-checking and un-blinding, and
+              "what did it actually send?" should always be answerable without
+              leaving the screen. */}
+          {review.rawResponse && (
+            <div className="mt-8 max-w-xs">
+              <RawReplyButton review={review} label="Reply as sent" />
+            </div>
           )}
         </div>
       </div>

@@ -4,6 +4,7 @@ import { isAdminMode } from "@/lib/adminMode";
 import { ArenaView, type RestoredSession, type RunResult } from "./ArenaView";
 import { mediaFromTurnArtifacts } from "./arenaShared";
 import { resolveJudgeModel } from "@/lib/roundReview";
+import { reasoningFromRaw, usageFromRaw } from "@/lib/openrouter";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,9 @@ export default async function ArenaPage({
       openingPrompt: true,
       majorVersion: true,
       minorVersion: true,
+      // How much room this challenge's task needs. Seeds the arena's Max tokens
+      // field — see the prop comment on ArenaView.
+      defaultMaxTokens: true,
       // Round Review config. reviewModel falls back to the benchmark's, then to
       // FALLBACK_JUDGE_MODEL — resolved here only so the panel can *name* the
       // judge; the route resolves it again authoritatively at call time.
@@ -58,7 +62,20 @@ export default async function ArenaPage({
         turns: {
           where: { turnNumber: 1 },
           take: 1,
-          select: { response: true, inputTokens: true, outputTokens: true },
+          // rawResponse carries the reasoning text and the nested token details
+          // that Turn has no columns for — see usageFromRaw / reasoningFromRaw.
+          // It is the full completion payload, so this is the one query where
+          // selecting it is worth the bytes: a restored fan-out is at most a
+          // dozen rows, and without it a restored column has to lie about what
+          // the model did (it used to report zero reasoning tokens for every run
+          // and show "(no text stored)" for a run whose whole budget went on
+          // thinking).
+          select: {
+            response: true,
+            inputTokens: true,
+            outputTokens: true,
+            rawResponse: true,
+          },
         },
         artifacts: true,
       },
@@ -101,6 +118,11 @@ export default async function ArenaPage({
           // the moment it was added to `runOne`.
           const media = mediaFromTurnArtifacts(r.artifacts.filter((a) => a.turnId));
           const storedText = turn?.response ?? "";
+          // Recovered from the stored completion payload, so a restored column can
+          // say the same true things a live one does about a run that returned no
+          // answer text. The live path gets these off the API response.
+          const storedUsage = usageFromRaw(turn?.rawResponse);
+          const storedReasoning = reasoningFromRaw(turn?.rawResponse);
           const result: RunResult =
             r.status === "completed"
               ? {
@@ -108,27 +130,29 @@ export default async function ArenaPage({
                   images: media.images,
                   audio: media.audio,
                   pages: media.pages,
-                  // Don't claim text is missing on an image/TTS run that
-                  // answered with media.
-                  text:
-                    storedText || media.images.length || media.audio.length || media.pages.length
-                      ? storedText
-                      : "(no text stored)",
+                  // Verbatim, including empty — the arena column decides what to
+                  // say about an empty answer (emptyAnswerNote), and it needs the
+                  // reasoning and finish reason below to say something true.
+                  text: storedText,
+                  reasoningText: storedReasoning,
                   durationMs: r.durationMs,
                   costUsd: r.totalCostUsd,
                   provider: r.providerName,
                   resolved: r.resolvedModel,
                   openrouterId: r.openrouterId,
                   finishReason: r.finishReason,
-                  // Reasoning/cached counts aren't persisted per turn, so a
-                  // restored column shows the plain in/out/total breakdown.
+                  // Turn has no reasoning/cached columns, but the payload it
+                  // stored does — so read them back rather than reporting zero.
+                  // Falls back to the Turn's own counts for rows whose raw
+                  // payload predates usage capture or failed to parse.
                   usage: turn
                     ? {
-                        inputTokens: turn.inputTokens,
-                        outputTokens: turn.outputTokens,
-                        reasoningTokens: 0,
-                        cachedInputTokens: 0,
-                        totalTokens: turn.inputTokens + turn.outputTokens,
+                        inputTokens: storedUsage.inputTokens || turn.inputTokens,
+                        outputTokens: storedUsage.outputTokens || turn.outputTokens,
+                        reasoningTokens: storedUsage.reasoningTokens,
+                        cachedInputTokens: storedUsage.cachedInputTokens,
+                        totalTokens:
+                          storedUsage.totalTokens || turn.inputTokens + turn.outputTokens,
                       }
                     : undefined,
                   runId: r.id,
@@ -167,6 +191,7 @@ export default async function ArenaPage({
       versionLabel={`${challenge.majorVersion}.${challenge.minorVersion}`}
       autoReview={challenge.autoReview}
       judgeModel={resolveJudgeModel(challenge.reviewModel, challenge.benchmark.reviewModel)}
+      defaultMaxTokens={challenge.defaultMaxTokens}
       initialSession={initialSession}
     />
   );

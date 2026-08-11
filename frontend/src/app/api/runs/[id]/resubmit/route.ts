@@ -4,6 +4,7 @@ import {
   runModel,
   resolveModalities,
   summarizeRunModelError,
+  DEFAULT_MAX_OUTPUT_TOKENS,
   type ChatMessage,
   type RunModelResult,
 } from "@/lib/openrouter";
@@ -112,7 +113,9 @@ export async function POST(req: NextRequest, { params }: Params) {
             model: run.model,
             prompt: openingPrompt,
             temperature: temperature ?? 0.7,
-            maxTokens: maxTokens ?? 8000, // match POST /api/runs' default
+            // Same fallback chain as POST /api/runs: caller → challenge → app.
+            maxTokens:
+              maxTokens ?? run.challenge.defaultMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
             modalities,
           });
 

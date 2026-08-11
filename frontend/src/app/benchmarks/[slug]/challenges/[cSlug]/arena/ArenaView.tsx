@@ -38,9 +38,14 @@ import {
   Lock,
   VolumeX,
   NotebookPen,
+  Braces,
+  Brain,
+  Scissors,
 } from "lucide-react";
 import { ModelBadge } from "@/components/ModelBadge";
 import { Markdown } from "@/components/Markdown";
+import { DEFAULT_MAX_TOKENS, MAX_TOKENS_CEILING, MIN_MAX_TOKENS } from "@/lib/tokenBudget";
+import { formatJsonText, looksLikeJson } from "@/lib/jsonSalvage";
 import { RoundReviewPanel, type JudgeOption } from "./RoundReviewPanel";
 import { Zoomable } from "@/components/Zoomable";
 import { uploadFileViaMultipart } from "@/lib/uploadMultipart";
@@ -126,6 +131,7 @@ export function ArenaView({
   versionLabel,
   autoReview,
   judgeModel,
+  defaultMaxTokens,
   initialSession = null,
 }: {
   benchmarkSlug: string;
@@ -143,6 +149,14 @@ export function ArenaView({
   autoReview: boolean;
   /** Resolved judge for this challenge — who judges if you fire now. */
   judgeModel: string;
+  /**
+   * Challenge.defaultMaxTokens — how much room this challenge's task needs, or
+   * null to use the app default. Seeds the Max tokens field, and wins over a
+   * stored setup whenever the challenge's number has since changed (see the
+   * setup-restore effect). A challenge that asks for fifty rows of JSON must not
+   * be run at 8,000 tokens because that is what the box happened to remember.
+   */
+  defaultMaxTokens: number | null;
   initialSession?: RestoredSession | null;
 }) {
   // The judge catalog is loaded separately from the entrant catalog and must
@@ -260,7 +274,10 @@ export function ArenaView({
     if (focusModel && !selected.has(focusModel)) setFocusModel(null);
   }, [selected, focusModel]);
 
-  const [maxTokens, setMaxTokens] = useState(8000);
+  // The answer budget for this fan-out. Starts from the challenge's own number
+  // (DEFAULT_MAX_TOKENS when it has none) and is editable per session.
+  const challengeBudget = defaultMaxTokens ?? DEFAULT_MAX_TOKENS;
+  const [maxTokens, setMaxTokens] = useState(challengeBudget);
   const [temperature, setTemperature] = useState(0.3);
 
   const [results, setResults] = useState<Map<string, RunResult>>(
@@ -426,6 +443,8 @@ export function ArenaView({
           selected?: string[];
           bucket?: string;
           maxTokens?: number;
+          /** The challenge budget in force when this setup was saved. */
+          maxTokensDefault?: number;
           temperature?: number;
           fps?: number;
           focusModel?: string | null;
@@ -451,7 +470,15 @@ export function ArenaView({
         ) {
           setSelected(new Set(saved.selected.filter((s) => typeof s === "string")));
         }
-        if (typeof saved.maxTokens === "number") setMaxTokens(saved.maxTokens);
+        // A remembered budget is a session preference; the challenge's own number
+        // is a statement about the task. So the stored value is honoured only
+        // while the challenge still says what it said when it was stored — raising
+        // Challenge.defaultMaxTokens (the fix for a truncated round) must reach
+        // the operator's next run rather than losing to localStorage, which is
+        // exactly the trap that would make that fix look like it did nothing.
+        if (typeof saved.maxTokens === "number" && saved.maxTokensDefault === challengeBudget) {
+          setMaxTokens(saved.maxTokens);
+        }
         if (typeof saved.temperature === "number") setTemperature(saved.temperature);
         if (typeof saved.fps === "number") setFps(saved.fps);
         // The lineup-invariant effect clears this if the model isn't selected
@@ -476,6 +503,9 @@ export function ArenaView({
           // wasn't picked for (see the restore effect above).
           bucket: presetBucket,
           maxTokens,
+          // Stamped so the restore above can tell "the operator chose 12k" from
+          // "12k was the challenge default back then".
+          maxTokensDefault: challengeBudget,
           temperature,
           fps,
           focusModel,
@@ -485,7 +515,17 @@ export function ArenaView({
     } catch {
       /* storage full/blocked — non-fatal */
     }
-  }, [setupKey, selected, presetBucket, maxTokens, temperature, fps, focusModel, bigRating]);
+  }, [
+    setupKey,
+    selected,
+    presetBucket,
+    maxTokens,
+    challengeBudget,
+    temperature,
+    fps,
+    focusModel,
+    bigRating,
+  ]);
 
   // ─── Frame capture ───────────────────────────────────────────────────────
 
@@ -857,7 +897,9 @@ export function ArenaView({
   // Guard against cleared/garbage number inputs (Number("") === 0) at send
   // time rather than fighting the controlled inputs while the user types.
   const effMaxTokens =
-    Number.isFinite(maxTokens) && maxTokens >= 256 ? Math.min(maxTokens, 64000) : 8000;
+    Number.isFinite(maxTokens) && maxTokens >= MIN_MAX_TOKENS
+      ? Math.min(maxTokens, MAX_TOKENS_CEILING)
+      : challengeBudget;
   const effTemperature =
     Number.isFinite(temperature) && temperature >= 0 ? Math.min(temperature, 2) : 0.3;
 
@@ -911,12 +953,13 @@ export function ArenaView({
         images: media.images,
         audio: media.audio,
         pages: media.pages,
-        // Only call out missing text when there's no media either — otherwise a
-        // pure-image model would be labelled as having returned nothing.
-        text:
-          text || media.images.length || media.audio.length || media.pages.length
-            ? text
-            : "(no text returned)",
+        // Verbatim, including empty. The column decides what to *say* about an
+        // empty answer, and it now has the facts to say something true (the
+        // reasoning, the finish reason, the ceiling) rather than the flat
+        // "(no text returned)" that used to stand in for all three.
+        text,
+        reasoningText: typeof data.latestReasoning === "string" ? data.latestReasoning : "",
+        maxTokensUsed: typeof data.maxTokensUsed === "number" ? data.maxTokensUsed : undefined,
         durationMs: data.durationMs,
         costUsd: data.totalCostUsd,
         provider: data.providerName,
@@ -1537,8 +1580,8 @@ export function ArenaView({
                 <input
                   type="number"
                   value={maxTokens}
-                  min={256}
-                  max={64000}
+                  min={MIN_MAX_TOKENS}
+                  max={MAX_TOKENS_CEILING}
                   step={1000}
                   onChange={(e) => setMaxTokens(Number(e.target.value))}
                   className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-sm text-zinc-100"
@@ -1557,6 +1600,49 @@ export function ArenaView({
                 />
               </label>
             </div>
+            {/* Where the budget came from, and how to change it for good.
+                Reasoning tokens come out of this same allowance and are spent
+                first, so a number that is merely "big enough for the answer" is
+                not big enough — a truncated column is the most common way this
+                screen produces a result that looks like a model failure and
+                isn't. Editing the challenge is the durable fix; the field above
+                is for this session. */}
+            <p className="text-[11px] leading-snug text-zinc-500">
+              {defaultMaxTokens != null ? (
+                <>
+                  This challenge asks for{" "}
+                  <span className="text-zinc-300">{defaultMaxTokens.toLocaleString()}</span>.
+                </>
+              ) : (
+                <>
+                  No budget set on this challenge — using the{" "}
+                  <span className="text-zinc-300">{DEFAULT_MAX_TOKENS.toLocaleString()}</span>{" "}
+                  default.
+                </>
+              )}{" "}
+              {effMaxTokens !== challengeBudget && (
+                <>
+                  Running at{" "}
+                  <span className="text-amber-300">{effMaxTokens.toLocaleString()}</span> for
+                  this session.{" "}
+                  <button
+                    type="button"
+                    onClick={() => setMaxTokens(challengeBudget)}
+                    className="text-blue-400 underline-offset-2 hover:underline"
+                  >
+                    reset
+                  </button>
+                  {". "}
+                </>
+              )}
+              <Link
+                href={`/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}/edit`}
+                className="text-blue-400 hover:text-blue-300"
+              >
+                Set it on the challenge
+              </Link>{" "}
+              if answers get cut off — thinking is billed against this ceiling too.
+            </p>
             <button
               onClick={runAll}
               disabled={running}
@@ -2318,6 +2404,8 @@ function ResultColumn({
   // Memoized because every column re-renders whenever any other column patches
   // (they share one `results` Map), and this parses the whole answer.
   const textSections = useMemo(() => splitVerdictSections(result.text ?? ""), [result.text]);
+  const json = useJsonView(result.text);
+  const empty = result.status === "done" ? emptyAnswerNote(result) : null;
 
   // Long answers are cut off at ANSWER_CLAMP with a "More" that opens the large
   // view, rather than given their own scrollbar.
@@ -2344,7 +2432,9 @@ function ResultColumn({
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [result.text, result.status, textSections]);
+    // json.on is a dependency because switching to formatted JSON changes the
+    // rendered height by a lot — a one-line answer becomes fifty.
+  }, [result.text, result.status, textSections, json.on]);
 
   return (
     <div
@@ -2378,6 +2468,9 @@ function ResultColumn({
             )}
             {result.status === "done" && <CheckCircle2 className="h-4 w-4 text-emerald-500" />}
             {result.status === "error" && <AlertTriangle className="h-4 w-4 text-red-500" />}
+            {/* Only when the answer is JSON — a formatting control on a prose
+                answer would be furniture on every other challenge. */}
+            <JsonToggle view={json} />
             {/* Publish toggle. A single icon button beside "expand" — unlike
                 rating (six labels + a note field, which is why that stayed in
                 the large view), this is one glanceable bit of state, and the
@@ -2410,8 +2503,20 @@ function ResultColumn({
                 <span className="text-emerald-400/90">${result.costUsd.toFixed(4)}</span>
               )}
               {result.provider && <span>via {result.provider}</span>}
+              {/* Names the ceiling it hit, because the fix is a number: without
+                  it "truncated" leaves the operator guessing which of the places
+                  that set the budget was in force. */}
               {result.finishReason === "length" && (
-                <span className="text-amber-400">⚠ truncated</span>
+                <span
+                  className="text-amber-400"
+                  title={
+                    result.maxTokensUsed
+                      ? `Stopped at the ${result.maxTokensUsed.toLocaleString()}-token ceiling — raise Max tokens (or the challenge's budget) and run again`
+                      : "Stopped at the output ceiling — raise Max tokens and run again"
+                  }
+                >
+                  ⚠ cut off{result.maxTokensUsed ? ` at ${result.maxTokensUsed.toLocaleString()}` : ""}
+                </span>
               )}
               {runHref && (
                 <Link
@@ -2507,6 +2612,23 @@ function ResultColumn({
                 />
               </div>
             ))}
+            {/* No answer text: say which of the four possible reasons it was,
+                and show the thinking if any survived. This replaced a flat
+                "(no text returned)" that made a budget we set look like three
+                models producing nothing. */}
+            {empty && (
+              <div className="space-y-2">
+                <div className="rounded border border-amber-900/50 bg-amber-950/20 p-2">
+                  <p className="text-[11px] font-medium leading-snug text-amber-300">
+                    {empty.headline}
+                  </p>
+                  <p className="mt-1 text-[10px] leading-snug text-amber-400/70">{empty.detail}</p>
+                </div>
+                {result.reasoningText && (
+                  <ReasoningFallback text={result.reasoningText} size="sm" />
+                )}
+              </div>
+            )}
             {result.text && (
               <div>
                 <div
@@ -2528,8 +2650,11 @@ function ResultColumn({
                   {/* A prompt that asked for headed sections ("## Visuals" /
                       "## Audio") renders as labelled panes, so the same heading
                       lines up across columns and can be compared at a glance.
-                      Everything else renders exactly as before. */}
-                  {textSections ? (
+                      JSON gets the formatter. Everything else renders as before,
+                      and all three are clamped by the same box — see `clipped`. */}
+                  {json.on ? (
+                    <JsonBlock view={json} size="sm" />
+                  ) : textSections ? (
                     <VerdictPanes sections={textSections} size="sm" />
                   ) : (
                     <Markdown>{result.text}</Markdown>
@@ -2548,6 +2673,230 @@ function ResultColumn({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+// ─── JSON answers ───────────────────────────────────────────────────────────
+//
+// A challenge whose output contract is JSON (fifty-titles and everything like it)
+// comes back as one enormous line. Read off a stream that is unusable: you cannot
+// count rows, you cannot see the shape, and "is row 26 there?" takes a text
+// editor. So an answer that *is* JSON is pretty-printed by default, with the
+// verbatim text one click away — because the verbatim form is the evidence, and on
+// these challenges the envelope is scored (a fence, or a line of prose before the
+// brace, is a failure of the instruction).
+//
+// The repair path matters as much as the formatting: a truncated answer still
+// parses after bracket-closing, so a column cut off at row 43 can still be read,
+// row-counted and scored. It says so when that happened — see jsonSalvage.
+
+/** Shared state for "show this answer as formatted JSON?". */
+function useJsonView(text: string | undefined) {
+  const parsed = useMemo(() => (text ? formatJsonText(text) : null), [text]);
+  // Default on when the whole answer is JSON; off when JSON is embedded in prose,
+  // where switching would hide the prose — which is itself a scored failure.
+  const [on, setOn] = useState(() => Boolean(text && looksLikeJson(text)));
+  return { available: parsed !== null, parsed, on: on && parsed !== null, setOn };
+}
+
+/** Two-state control for the JSON/verbatim switch. Nothing when there's no JSON. */
+function JsonToggle({
+  view,
+  size = "sm",
+}: {
+  view: ReturnType<typeof useJsonView>;
+  size?: "sm" | "md";
+}) {
+  if (!view.available) return null;
+  const small = size === "sm";
+  return (
+    <button
+      type="button"
+      onClick={() => view.setOn(!view.on)}
+      title={view.on ? "Show the answer exactly as returned" : "Pretty-print the JSON"}
+      className={`inline-flex shrink-0 items-center gap-1 rounded border font-mono transition-colors ${
+        small ? "px-1.5 py-0.5 text-[10px]" : "px-2 py-1 text-xs"
+      } ${
+        view.on
+          ? "border-blue-500/40 bg-blue-500/10 text-blue-300"
+          : "border-zinc-700 bg-zinc-800 text-zinc-400 hover:text-zinc-200"
+      }`}
+    >
+      <Braces className={small ? "h-3 w-3" : "h-3.5 w-3.5"} />
+      {view.on ? "JSON" : "raw"}
+    </button>
+  );
+}
+
+// Minimal JSON syntax colouring. Hand-rolled on purpose: a highlighter dependency
+// for one view is not worth the bundle, and the whole grammar here is four token
+// classes. Operates on JSON.stringify output, so it never meets a malformed token.
+function highlightJson(formatted: string) {
+  const parts: React.ReactNode[] = [];
+  const pattern = /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g;
+  let last = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+  while ((match = pattern.exec(formatted)) !== null) {
+    if (match.index > last) parts.push(formatted.slice(last, match.index));
+    const [whole, str, colon, literal, num] = match;
+    if (str && colon) {
+      parts.push(
+        <span key={key++} className="text-sky-300">
+          {str}
+        </span>,
+        <span key={key++} className="text-zinc-500">
+          {colon}
+        </span>
+      );
+    } else if (str) {
+      parts.push(
+        <span key={key++} className="text-emerald-300">
+          {str}
+        </span>
+      );
+    } else if (literal) {
+      parts.push(
+        <span key={key++} className="text-violet-300">
+          {literal}
+        </span>
+      );
+    } else if (num) {
+      parts.push(
+        <span key={key++} className="text-amber-300">
+          {num}
+        </span>
+      );
+    } else {
+      parts.push(whole);
+    }
+    last = match.index + whole.length;
+  }
+  if (last < formatted.length) parts.push(formatted.slice(last));
+  return parts;
+}
+
+function JsonBlock({
+  view,
+  size,
+}: {
+  view: ReturnType<typeof useJsonView>;
+  size: "sm" | "lg";
+}) {
+  const parsed = view.parsed;
+  if (!parsed) return null;
+  const large = size === "lg";
+  return (
+    <div className="space-y-1.5">
+      {/* Both of these are findings, not footnotes. "Rebuilt" means the model ran
+          out of room mid-answer; "prose after the JSON" means it broke the output
+          contract. Either one changes how the column should be scored. */}
+      {parsed.repaired && (
+        <p className={`flex items-start gap-1.5 text-amber-400/90 ${large ? "text-sm" : "text-[10px]"}`}>
+          <Scissors className={large ? "mt-0.5 h-4 w-4 shrink-0" : "mt-px h-3 w-3 shrink-0"} />
+          Cut off mid-answer — shown rebuilt, with the last{" "}
+          {parsed.droppedChars.toLocaleString()} unfinished characters dropped.
+        </p>
+      )}
+      {!parsed.repaired && parsed.trailingChars > 0 && (
+        <p className={`flex items-start gap-1.5 text-amber-400/90 ${large ? "text-sm" : "text-[10px]"}`}>
+          <AlertTriangle className={large ? "mt-0.5 h-4 w-4 shrink-0" : "mt-px h-3 w-3 shrink-0"} />
+          {parsed.trailingChars.toLocaleString()} characters of prose after the JSON — see
+          &ldquo;raw&rdquo;.
+        </p>
+      )}
+      <pre
+        className={`overflow-x-auto whitespace-pre rounded border border-zinc-800 bg-zinc-950/60 font-mono text-zinc-300 ${
+          large ? "p-4 text-[13px] leading-relaxed" : "p-2 text-[11px] leading-snug"
+        }`}
+      >
+        {highlightJson(parsed.formatted)}
+      </pre>
+    </div>
+  );
+}
+
+/**
+ * What to say about a completed run that returned no answer text.
+ *
+ * The old answer was "(no text returned)" for every cause, which on the first
+ * fifty-titles round labelled two reasoning models as having said nothing when
+ * both had used their entire 8,000-token ceiling thinking — a number this app
+ * chose. The distinction is the whole point: one of these is a model failing, and
+ * three of them are the harness needing a bigger budget.
+ */
+function emptyAnswerNote(result: RunResult): { headline: string; detail: string } | null {
+  const hasMedia = Boolean(
+    result.images?.length || result.audio?.length || result.pages?.length
+  );
+  if (result.text?.trim() || hasMedia) return null;
+
+  const ceiling = result.maxTokensUsed;
+  const spent = result.usage?.outputTokens ?? 0;
+  const reasoned = result.usage?.reasoningTokens ?? 0;
+  const budget = ceiling ? `${ceiling.toLocaleString()}-token` : "whole";
+
+  if (result.finishReason === "length") {
+    return {
+      headline: `Ran out of room before it answered — the ${budget} ceiling went on thinking.`,
+      detail: reasoned
+        ? `${reasoned.toLocaleString()} reasoning tokens, no answer. Raise Max tokens and run this column again; nothing here is the model's verdict.`
+        : `${spent.toLocaleString()} output tokens, none of them answer text. Raise Max tokens and run this column again.`,
+    };
+  }
+  if (reasoned > 0) {
+    return {
+      headline: "Thought, then returned an empty answer.",
+      detail: `${reasoned.toLocaleString()} reasoning tokens and no text, with finish reason "${result.finishReason ?? "unknown"}" — a provider fault rather than a budget one. Worth a retry.`,
+    };
+  }
+  return {
+    headline: "Returned nothing at all.",
+    detail: `No text, no media, ${spent.toLocaleString()} output tokens, finish reason "${result.finishReason ?? "unknown"}".`,
+  };
+}
+
+/**
+ * The thinking, when there is no answer to show.
+ *
+ * Collapsed by default and labelled twice, because it is not the answer: it is
+ * what the model was doing when the budget ran out. On camera it is genuinely
+ * useful — you can see whether it understood the task at all — but scoring it as
+ * output would be scoring something the model never chose to say.
+ */
+function ReasoningFallback({ text, size }: { text: string; size: "sm" | "lg" }) {
+  const [open, setOpen] = useState(false);
+  const large = size === "lg";
+  return (
+    <div className="rounded border border-violet-900/50 bg-violet-950/20 p-2">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className={`flex w-full items-center gap-1.5 text-left font-medium text-violet-300 ${
+          large ? "text-sm" : "text-[11px]"
+        }`}
+      >
+        <Brain className={large ? "h-4 w-4 shrink-0" : "h-3.5 w-3.5 shrink-0"} />
+        Its thinking survived — {text.length.toLocaleString()} characters
+        <ChevronDown
+          className={`ml-auto h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+      {open && (
+        <>
+          <p className={`mt-1.5 text-violet-400/70 ${large ? "text-sm" : "text-[10px]"}`}>
+            Reasoning, not the answer. Do not score it.
+          </p>
+          <div
+            className={`mt-1.5 max-h-96 overflow-y-auto whitespace-pre-wrap font-mono text-zinc-400 ${
+              large ? "text-[13px] leading-relaxed" : "text-[10px] leading-snug"
+            }`}
+          >
+            {text}
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -2662,6 +3011,8 @@ function LargeResultModal({
   const [infoOpen, setInfoOpen] = useState(false);
   // Same opportunistic split as the column, at TV size (see VerdictPanes).
   const textSections = useMemo(() => splitVerdictSections(result.text ?? ""), [result.text]);
+  const json = useJsonView(result.text);
+  const empty = result.status === "done" ? emptyAnswerNote(result) : null;
   // One rating state for both surfaces (bottom bar + rating sidebar).
   const rating = useRatingControls({ result, scoringMethod, onScore });
 
@@ -2753,6 +3104,9 @@ function LargeResultModal({
               )}
               {result.provider && <span>via {result.provider}</span>}
             </div>
+            {/* Beside the metrics rather than off in a corner: on a JSON challenge
+                this is the control you reach for immediately, every column. */}
+            <JsonToggle view={json} size="md" />
           </div>
           <button
             onClick={onClose}
@@ -2882,10 +3236,25 @@ function LargeResultModal({
               ))}
             </div>
           )}
+          {/* No answer, at reading size: which of the four reasons, and the
+              thinking if it survived. See emptyAnswerNote. */}
+          {empty && (
+            <div className="min-w-0 space-y-4 px-6 py-6">
+              <div className="rounded-lg border border-amber-900/50 bg-amber-950/25 px-5 py-4">
+                <p className="text-xl font-medium leading-snug text-amber-200">{empty.headline}</p>
+                <p className="mt-2 text-base leading-relaxed text-amber-300/80">{empty.detail}</p>
+              </div>
+              {result.reasoningText && (
+                <ReasoningFallback text={result.reasoningText} size="lg" />
+              )}
+            </div>
+          )}
           {/* Large, high-contrast text so it's legible from across the room. */}
           {result.text && (
             <div className="min-w-0 flex-1 px-6 py-6 text-lg leading-relaxed text-zinc-100 [&_h3]:text-2xl [&_h2]:text-2xl [&_strong]:text-white">
-              {textSections ? (
+              {json.on ? (
+                <JsonBlock view={json} size="lg" />
+              ) : textSections ? (
                 <VerdictPanes sections={textSections} size="lg" />
               ) : (
                 <Markdown>{result.text}</Markdown>

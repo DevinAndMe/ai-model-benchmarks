@@ -5,6 +5,7 @@ import {
   runModelStream,
   resolveModalities,
   summarizeRunModelError,
+  DEFAULT_MAX_OUTPUT_TOKENS,
 } from "@/lib/openrouter";
 import { isScriptModel, runScriptModel } from "@/lib/scriptModels";
 import {
@@ -145,7 +146,8 @@ export async function POST(req: NextRequest) {
             model,
             prompt: openingPrompt,
             temperature: temperature ?? 0.7,
-            maxTokens: maxTokens ?? 8000,
+            // Same fallback chain as POST /api/runs: caller → challenge → app.
+            maxTokens: maxTokens ?? challenge.defaultMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
             ...attached,
           };
           result =
@@ -177,6 +179,9 @@ export async function POST(req: NextRequest) {
             cachedInputTokens: result.cachedInputTokens,
             totalTokens: result.totalTokens,
           },
+          // Shown only when no answer arrived — see RunModelResult.reasoningText.
+          latestReasoning: result.reasoningText,
+          maxTokensUsed: maxTokens ?? challenge.defaultMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
         });
       } catch (error) {
         devLog.error("runs.stream", `run ${run.id} failed`, error, { model });

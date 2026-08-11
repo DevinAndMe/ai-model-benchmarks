@@ -25,6 +25,7 @@ import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
 import { slugify, uniqueSlug } from "../src/lib/slug";
+import { MAX_TOKENS_CEILING, MIN_MAX_TOKENS } from "../src/lib/tokenBudget";
 
 // ─── Definition file shape ──────────────────────────────────────────────────
 //
@@ -54,10 +55,25 @@ type ChallengeDef = {
   scoringMethod?: string;
   maxScore?: number;
   maxTurns?: number;
+  /**
+   * Output ceiling per answer, and for the Round Review judge's reply. Null/absent
+   * means the app default (8,000), which is wrong for anything that asks for a big
+   * structured answer — reasoning tokens come out of the same allowance and are
+   * spent first. See challenge-defs/AUTHORING_CHALLENGES.md.
+   */
+  defaultMaxTokens?: number | null;
+  reviewMaxTokens?: number | null;
   visibility?: string;
   tags?: string[];
   /** Required by --update when the prompt text has actually changed. */
   changeNote?: string;
+  /**
+   * Which counter a changed prompt bumps under --update. Minor by default (a
+   * refinement); "major" for a reworked task — a different batch, a dropped
+   * requirement — where old runs are no longer answering the same question and
+   * should not be averaged in with the new ones.
+   */
+  versionBump?: "major" | "minor";
 };
 
 type DefsFile = {
@@ -94,6 +110,16 @@ function validate(def: ChallengeDef, index: number): void {
   }
   if (def.visibility && !VISIBILITIES.includes(def.visibility)) {
     fail(`${where}: visibility must be ${VISIBILITIES.join("|")}`);
+  }
+  if (def.versionBump && !["major", "minor"].includes(def.versionBump)) {
+    fail(`${where}: versionBump must be major|minor`);
+  }
+  for (const field of ["defaultMaxTokens", "reviewMaxTokens"] as const) {
+    const value = def[field];
+    if (value === undefined || value === null) continue;
+    if (!Number.isInteger(value) || value < MIN_MAX_TOKENS || value > MAX_TOKENS_CEILING) {
+      fail(`${where}: ${field} must be an integer ${MIN_MAX_TOKENS}–${MAX_TOKENS_CEILING}`);
+    }
   }
 }
 
@@ -160,6 +186,8 @@ async function createOne(prisma: Prisma, def: ChallengeDef, benchmarkId: string)
       scoringMethod: def.scoringMethod ?? "numeric",
       maxScore: def.maxScore ?? 100,
       maxTurns: def.maxTurns ?? defaultMaxTurns,
+      defaultMaxTokens: def.defaultMaxTokens ?? null,
+      reviewMaxTokens: def.reviewMaxTokens ?? null,
       visibility: def.visibility ?? "public",
       versions: {
         create: {
@@ -175,9 +203,15 @@ async function createOne(prisma: Prisma, def: ChallengeDef, benchmarkId: string)
 }
 
 // --update path. Mirrors PATCH /api/challenges/:slug: metadata overwrites in
-// place, but a changed openingPrompt bumps the minor version and writes a
-// snapshot, and refuses to proceed without a changeNote. A run's prompt must
-// always be recoverable from its version row.
+// place, but a changed openingPrompt bumps the version and writes a snapshot, and
+// refuses to proceed without a changeNote. A run's prompt must always be
+// recoverable from its version row.
+//
+// `versionBump: "major"` exists because a defs file is where a *reworked* task
+// gets written, and until it did, the only bump this script could make was minor.
+// A prompt that goes from fifty rows to twenty-five is not a refinement of the old
+// one — averaging v1 and v2 results would compare answers to two different
+// questions — and the version numbers are what stop that happening.
 async function updateOne(prisma: Prisma, def: ChallengeDef, slug: string) {
   const existing = await prisma.challenge.findUnique({
     where: { slug },
@@ -191,7 +225,9 @@ async function updateOne(prisma: Prisma, def: ChallengeDef, slug: string) {
     fail(`${slug}: prompt changed — add a "changeNote" to this entry before --update`);
   }
 
-  const nextMinor = promptChanged ? existing.minorVersion + 1 : existing.minorVersion;
+  const major = def.versionBump === "major";
+  const nextMajor = promptChanged && major ? existing.majorVersion + 1 : existing.majorVersion;
+  const nextMinor = promptChanged ? (major ? 0 : existing.minorVersion + 1) : existing.minorVersion;
   const tags = def.tags?.length ? await tagConnections(prisma, def.tags) : null;
 
   await prisma.$transaction(async (tx) => {
@@ -199,7 +235,7 @@ async function updateOne(prisma: Prisma, def: ChallengeDef, slug: string) {
       await tx.challengeVersion.create({
         data: {
           challengeId: existing.id,
-          majorVersion: existing.majorVersion,
+          majorVersion: nextMajor,
           minorVersion: nextMinor,
           openingPrompt: def.openingPrompt ?? "",
           changeNote: def.changeNote!.trim(),
@@ -219,16 +255,24 @@ async function updateOne(prisma: Prisma, def: ChallengeDef, slug: string) {
         ...(def.scoringMethod !== undefined ? { scoringMethod: def.scoringMethod } : {}),
         ...(def.maxScore !== undefined ? { maxScore: def.maxScore } : {}),
         ...(def.maxTurns !== undefined ? { maxTurns: def.maxTurns } : {}),
+        ...(def.defaultMaxTokens !== undefined
+          ? { defaultMaxTokens: def.defaultMaxTokens }
+          : {}),
+        ...(def.reviewMaxTokens !== undefined ? { reviewMaxTokens: def.reviewMaxTokens } : {}),
         ...(def.visibility !== undefined ? { visibility: def.visibility } : {}),
         ...(promptChanged
-          ? { openingPrompt: def.openingPrompt, minorVersion: nextMinor }
+          ? {
+              openingPrompt: def.openingPrompt,
+              majorVersion: nextMajor,
+              minorVersion: nextMinor,
+            }
           : {}),
         ...(tags ? { tags: { deleteMany: {}, create: tags } } : {}),
       },
     });
   });
 
-  return { promptChanged, version: `${existing.majorVersion}.${nextMinor}` };
+  return { promptChanged, version: `${nextMajor}.${nextMinor}` };
 }
 
 async function main() {

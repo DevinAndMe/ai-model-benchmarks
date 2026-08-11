@@ -13,6 +13,7 @@ import {
   capabilityLine,
   extractJsonObject,
   resolveJudgeModel,
+  salvageReviewPayload,
   validateReviewPayload,
   verifyQuotes,
   type ReviewEntrant,
@@ -30,8 +31,20 @@ import type { AudioVerdict } from "@/lib/models";
 // feature's design and it must stay true: the judge's ranking is a prediction to
 // be compared against the human score, not a source for it.
 
-/** Generous ceiling — the deck plus commentary, never a full rewrite of the answers. */
-const JUDGE_MAX_TOKENS = 6000;
+/**
+ * Default ceiling for a judge's reply — the deck plus commentary, never a full
+ * rewrite of the answers. `Challenge.reviewMaxTokens` overrides it per challenge.
+ *
+ * Raised from 6,000 after a measured failure: on `fifty-titles` (nine entrants,
+ * fifty rows each) Opus filled 6,000 tokens and stopped in the middle of its
+ * eighth slide, and the round came back as "The judge's reply was not valid
+ * review JSON" with a nearly complete deck sitting unread in the response body.
+ * A judge is a reasoning model reading every answer in the round; its thinking is
+ * billed against this same number, so the floor has to clear thinking *plus* a
+ * nine-slide deck. Two things now stand between that and a lost round: this
+ * number, and the salvage below.
+ */
+const JUDGE_MAX_TOKENS = 16000;
 
 /** Low but not zero: this is a judgement call, not a retrieval task. */
 const JUDGE_TEMPERATURE = 0.4;
@@ -323,7 +336,9 @@ export async function POST(req: NextRequest) {
       model: judge,
       systemPrompt: JUDGE_SYSTEM_PROMPT,
       prompt: userMessage,
-      maxTokens: JUDGE_MAX_TOKENS,
+      // The challenge's own review budget when it states one — a round of fifty-row
+      // JSON answers needs a bigger reply than a round of one-line verdicts.
+      maxTokens: challenge.reviewMaxTokens ?? JUDGE_MAX_TOKENS,
       temperature: JUDGE_TEMPERATURE,
       // Entrants' input media (when the judge can see it) plus any images the
       // entrants themselves produced (when it takes images at all).
@@ -334,20 +349,37 @@ export async function POST(req: NextRequest) {
       ...(forwarded.inputAudio.length ? { inputAudio: forwarded.inputAudio } : {}),
     });
 
-    const parsed = validateReviewPayload(extractJsonObject(result.response));
+    // Strict first. If the reply is merely unfinished — the common failure, and
+    // the one that used to cost a whole segment — rebuild it and carry a note
+    // saying so. A reply in the *wrong shape* still fails, because that is a
+    // different finding and not something bracket-closing can fix.
+    let parsed = validateReviewPayload(extractJsonObject(result.response));
+    let recoveryNote: string | null = null;
+    if (!parsed) {
+      const salvaged = salvageReviewPayload(result.response, result.finishReason);
+      if (salvaged) {
+        parsed = salvaged.payload;
+        recoveryNote = salvaged.note;
+      }
+    }
 
     if (!parsed) {
       // The call succeeded and was paid for; only the shape is wrong. Keep the
-      // raw text so the reply is still readable on stream and the prompt can be
-      // fixed against a real example.
+      // raw text so the reply is still readable on stream (the panel offers it
+      // verbatim) and the prompt can be fixed against a real example.
       devLog.warn("reviews", "judge reply did not validate — keeping raw text", {
         session: arenaSessionId,
+        finishReason: result.finishReason,
+        chars: result.response.length,
       });
       const failed = await prisma.sessionReview.update({
         where: { id: review.id },
         data: {
           status: "failed",
-          errorMessage: "The judge's reply was not valid review JSON.",
+          errorMessage:
+            result.finishReason === "length"
+              ? `The judge ran out of room (${result.outputTokens.toLocaleString()} tokens) and what arrived could not be rebuilt into a review. Raise this challenge's review budget and try again — the raw reply is below.`
+              : "The judge's reply was not valid review JSON.",
           rawResponse: result.response,
           inputTokens: result.inputTokens,
           outputTokens: result.outputTokens,
@@ -369,6 +401,8 @@ export async function POST(req: NextRequest) {
         sections: JSON.stringify(sections),
         slides: JSON.stringify(slides),
         quoteChecks: JSON.stringify(checks),
+        // Null on a clean review, so "was this rebuilt?" stays a simple null check.
+        recoveryNote,
         rawResponse: result.response,
         inputTokens: result.inputTokens,
         outputTokens: result.outputTokens,

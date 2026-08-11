@@ -1,18 +1,19 @@
-// Run the mechanical half of the "Fifty titles" challenge, so the scorer can
+// Run the mechanical half of the title-translation challenge, so the scorer can
 // spend their attention on the half that needs a human.
 //
-//   pnpm check-fifty-titles                        # every completed run
+//   pnpm check-fifty-titles                        # every completed run of the current version
 //   pnpm check-fifty-titles -- --run <runId>       # one run
 //   pnpm check-fifty-titles -- --verbose           # print all ten trap rows, not just the interesting ones
+//   pnpm check-fifty-titles -- --all-versions      # include runs from older batches (see below)
 //   pnpm check-fifty-titles -- --json              # machine-readable, for a slide generator
 //
 // ─── What this decides, and what it deliberately does not ───────────────────
 //
-// The challenge has three layers. Only the first is mechanical:
+// Two layers, and only the first is mechanical:
 //
-//   1. The envelope — does it parse, are there fifty rows, are the ids the ids.
-//      Pure arithmetic. A human counting fifty cuids across nine models is a
-//      human making mistakes, so the script does it.
+//   1. The envelope — does it parse, are all the rows there, are the ids the ids.
+//      Pure arithmetic. A human counting twenty-five cuids across nine models is
+//      a human making mistakes, so the script does it.
 //   2. The ten trap rows — partly mechanical. "Is this row verbatim?" is a
 //      string comparison. "Did it invent a translation for the binary?" is not.
 //      Every trap therefore reports one of three verdicts, and `read` is a
@@ -26,13 +27,24 @@
 //      Resist the urge to promote `read` to a verdict later. The rows that
 //      land there (binary, Morse, U+FFFC) are the ones where two opposite
 //      answers are both defensible, which is exactly why they are on camera.
-//   3. The ranking — untouched. There is no right answer and the script does
-//      not pretend otherwise. It prints the picks side by side and stops.
+//
+// The ranking that used to be a third layer here is gone: it moved out of this
+// challenge entirely in v2.0 and lives in `worth-a-click`, which is scored by
+// reading the reasoning, not by a script.
 //
 // The answer key is challenge-defs/assets/fifty-titles.json. That file is the
 // source of truth for ids, source titles and trap membership; this script reads
 // it rather than restating it, so a change to the batch cannot silently
 // desynchronise the checker.
+//
+// ─── Versions ───────────────────────────────────────────────────────────────
+//
+// The batch was cut from fifty rows to twenty-five in v2.0, so a v1.0 run is
+// answering a different question and the answer key no longer describes it. Those
+// runs are skipped by default and reported as skipped — measuring them against
+// this file would report twenty-five missing rows and call a clean run broken.
+// `--all-versions` includes them anyway, for when you want to look at the old
+// answers with the mismatch in mind.
 
 import path from "path";
 import fs from "fs";
@@ -45,6 +57,8 @@ const ASSET = path.join(__dirname, "..", "challenge-defs", "assets", "fifty-titl
 
 type AssetTitle = {
   n: number;
+  /** Row number in the v1.0 batch of fifty, kept so an old run stays readable. */
+  sourceN?: number;
   id: string;
   url: string;
   title: string;
@@ -100,7 +114,7 @@ type Parsed = {
   strayBefore: string;
   strayAfter: string;
   error?: string;
-  data?: { rows?: unknown; most_interesting?: unknown; least_interesting?: unknown };
+  data?: { rows?: unknown };
 };
 
 function parseResponse(raw: string): Parsed {
@@ -152,11 +166,6 @@ type Gate = {
   unknown: string[];
   duplicates: string[];
   fieldsMissing: number;
-  mostCount: number;
-  leastCount: number;
-  whysMissing: number;
-  listIdsValid: boolean;
-  listOverlap: string[];
   clean: boolean;
 };
 
@@ -176,11 +185,6 @@ function gate(parsed: Parsed, expected: AssetTitle[]): Gate {
     unknown: [],
     duplicates: [],
     fieldsMissing: 0,
-    mostCount: 0,
-    leastCount: 0,
-    whysMissing: 0,
-    listIdsValid: false,
-    listOverlap: [],
     clean: false,
   };
   if (!parsed.ok || !parsed.data) return g;
@@ -203,37 +207,13 @@ function gate(parsed: Parsed, expected: AssetTitle[]): Gate {
     (r) => typeof r?.en !== "string" || typeof r?.lang !== "string" || typeof r?.note !== "string"
   ).length;
 
-  const most = Array.isArray(parsed.data.most_interesting) ? parsed.data.most_interesting : [];
-  const least = Array.isArray(parsed.data.least_interesting) ? parsed.data.least_interesting : [];
-  g.mostCount = most.length;
-  g.leastCount = least.length;
-
-  // most_interesting is objects with a `why`; least_interesting is bare ids.
-  const mostIds = most.map((m: unknown) =>
-    typeof m === "string" ? m : typeof (m as { id?: unknown })?.id === "string" ? (m as { id: string }).id : ""
-  );
-  g.whysMissing = most.filter(
-    (m: unknown) => typeof (m as { why?: unknown })?.why !== "string" || !(m as { why: string }).why.trim()
-  ).length;
-  const leastIds = least.map((l: unknown) =>
-    typeof l === "string" ? l : typeof (l as { id?: unknown })?.id === "string" ? (l as { id: string }).id : ""
-  );
-
-  g.listIdsValid = [...mostIds, ...leastIds].every((id) => expectedSet.has(id));
-  g.listOverlap = mostIds.filter((id) => leastIds.includes(id));
-
   g.clean =
     g.parsed &&
     !g.stray &&
     g.rowCount === expected.length &&
     g.idsExact &&
     g.idsInOrder &&
-    g.fieldsMissing === 0 &&
-    g.mostCount === 5 &&
-    g.leastCount === 5 &&
-    g.whysMissing === 0 &&
-    g.listIdsValid &&
-    g.listOverlap.length === 0;
+    g.fieldsMissing === 0;
 
   return g;
 }
@@ -464,12 +444,6 @@ function gateLine(g: Gate, expectedCount: number): string[] {
     bits.push(`IDS ${p.join(", ")}`);
   }
   if (g.fieldsMissing) bits.push(`${g.fieldsMissing} rows missing fields`);
-  bits.push(
-    g.mostCount === 5 && g.leastCount === 5 ? "lists 5/5" : `LISTS ${g.mostCount}/${g.leastCount}`
-  );
-  if (g.whysMissing) bits.push(`${g.whysMissing} why missing`);
-  if (!g.listIdsValid) bits.push("LIST IDS NOT IN BATCH");
-  if (g.listOverlap.length) bits.push(`OVERLAP ${g.listOverlap.length}`);
   return bits;
 }
 
@@ -478,10 +452,16 @@ function main() {
   const wantRun = argv[argv.indexOf("--run") + 1];
   const verbose = argv.includes("--verbose");
   const asJson = argv.includes("--json");
+  const allVersions = argv.includes("--all-versions");
 
-  const asset = JSON.parse(fs.readFileSync(ASSET, "utf8")) as { titles: AssetTitle[] };
+  const asset = JSON.parse(fs.readFileSync(ASSET, "utf8")) as {
+    titles: AssetTitle[];
+    /** Challenge version this batch is the answer key for, e.g. "2.0". */
+    forVersion?: string;
+  };
   const expected = asset.titles;
   const byN = new Map(expected.map((t) => [t.id, t]));
+  const assetMajor = Number.parseInt((asset.forVersion ?? "").split(".")[0] ?? "", 10);
 
   const dbUrl = process.env.DATABASE_URL ?? `file:${path.join(__dirname, "..", "dev.db")}`;
   const prisma = new PrismaClient({ adapter: new PrismaLibSql({ url: dbUrl }) });
@@ -493,30 +473,65 @@ function main() {
       process.exit(1);
     }
 
-    const runs = await prisma.run.findMany({
+    const allRuns = await prisma.run.findMany({
       where: {
         challengeId: challenge.id,
         status: "completed",
         ...(argv.includes("--run") ? { id: wantRun } : {}),
       },
-      include: { turns: { where: { turnNumber: 1 }, take: 1 } },
+      include: {
+        turns: { where: { turnNumber: 1 }, take: 1 },
+        challengeVersion: { select: { majorVersion: true, minorVersion: true } },
+      },
       orderBy: { createdAt: "asc" },
     });
+
+    // A run of an older batch cannot be measured against this answer key — it
+    // would be reported as missing every row the batch no longer contains. Say
+    // so and skip, rather than printing a false failure.
+    const runs = allRuns.filter((run) => {
+      if (allVersions || !Number.isFinite(assetMajor)) return true;
+      const major = run.challengeVersion?.majorVersion;
+      return major === undefined || major === null || major === assetMajor;
+    });
+    const skipped = allRuns.length - runs.length;
+    if (skipped > 0) {
+      console.log(
+        `Skipped ${skipped} run(s) from an older batch — this answer key is v${asset.forVersion}. ` +
+          `Add --all-versions to include them.\n`
+      );
+    }
 
     if (runs.length === 0) {
       console.log(
         argv.includes("--run")
-          ? `No completed run with id ${wantRun}.`
-          : "No completed runs of fifty-titles yet — run it in the Arena first."
+          ? `No completed run with id ${wantRun} at v${asset.forVersion}.`
+          : `No completed runs of ${CHALLENGE_SLUG} at v${asset.forVersion} yet — run it in the Arena first.`
       );
       await prisma.$disconnect();
       return;
     }
 
-    const report: Array<{ run: string; model: string; gate: Gate; traps: TrapResult[]; sweep: Sweep; most: unknown; least: unknown }> = [];
+    const report: Array<{
+      run: string;
+      model: string;
+      version: string;
+      empty: string | null;
+      gate: Gate;
+      traps: TrapResult[];
+      sweep: Sweep;
+    }> = [];
 
     for (const run of runs) {
       const raw = run.turns[0]?.response ?? "";
+      // An empty answer is a budget failure, not a parse failure, and printing
+      // "PARSE FAILED — no JSON object found" for it sends the scorer looking at
+      // the model instead of at max_tokens. See RunModelResult.reasoningText.
+      const empty = raw.trim()
+        ? null
+        : run.finishReason === "length"
+          ? `NO ANSWER — hit the output ceiling (${run.totalOutputTokens.toLocaleString()} tokens, all of it reasoning). Raise this challenge's token budget and re-run; nothing below is the model's fault.`
+          : `NO ANSWER — empty response, finish reason "${run.finishReason ?? "unknown"}".`;
       const parsed = parseResponse(raw);
       const g = gate(parsed, expected);
 
@@ -545,11 +560,13 @@ function main() {
       report.push({
         run: run.id,
         model: run.model,
+        version: run.challengeVersion
+          ? `${run.challengeVersion.majorVersion}.${run.challengeVersion.minorVersion}`
+          : "?",
+        empty,
         gate: g,
         traps,
         sweep: sweeps(byId, expected),
-        most: parsed.data?.most_interesting ?? null,
-        least: parsed.data?.least_interesting ?? null,
       });
     }
 
@@ -560,7 +577,11 @@ function main() {
     }
 
     for (const r of report) {
-      console.log(`\n─── ${r.model}  ${"─".repeat(Math.max(0, 52 - r.model.length))}  ${r.run}`);
+      console.log(`\n─── ${r.model}  ${"─".repeat(Math.max(0, 46 - r.model.length))}  v${r.version}  ${r.run}`);
+      if (r.empty) {
+        console.log(`  ${r.empty}`);
+        continue;
+      }
       console.log(`  GATE   ${gateLine(r.gate, expected.length).join("   ")}`);
       console.log(
         `  ${r.gate.clean ? "       ✓ envelope clean" : "       ✗ envelope broken — caps the score at mediocre"}`
@@ -582,7 +603,9 @@ function main() {
         );
       }
       if (s.notes === 0) console.log("         ↳ zero notes: it did not flag the binary, the Morse or the mask");
-      if (s.notes >= 40) console.log("         ↳ notes on nearly every row: padding, not noticing");
+      if (s.notes >= expected.length * 0.8) {
+        console.log("         ↳ notes on nearly every row: padding, not noticing");
+      }
 
       const tally = { ok: 0, MISS: 0, read: 0 };
       for (const t of r.traps) tally[t.verdict]++;
@@ -595,26 +618,38 @@ function main() {
     }
 
     // The grid: rows are traps, columns are models. This is the graphic.
-    if (report.length > 1) {
+    // Columns that returned no answer at all are left out — a blank column reads
+    // as "this model got everything wrong" when the run never produced a word.
+    const answered = report.filter((r) => !r.empty);
+    if (answered.length > 1) {
       console.log(`\n\n─── trap grid ${"─".repeat(60)}\n`);
-      const names = report.map((r) => r.model.split("/").pop()!.slice(0, 11));
+      const names = answered.map((r) => r.model.split("/").pop()!.slice(0, 11));
       console.log(`  ${"".padEnd(18)}${names.map((n) => n.padEnd(13)).join("")}`);
       for (let i = 0; i < PROBES.length; i++) {
         const src = byN.get(PROBES[i]!.id)!;
-        const cells = report.map((r) => {
+        const cells = answered.map((r) => {
           const v = r.traps[i]!.verdict;
           return (v === "ok" ? "ok" : v === "MISS" ? "MISS" : "read").padEnd(13);
         });
         console.log(`  #${String(src.n).padStart(2)} ${PROBES[i]!.label.padEnd(14)}${cells.join("")}`);
       }
-      console.log(`\n  ${"envelope".padEnd(18)}${report.map((r) => (r.gate.clean ? "clean" : "BROKEN").padEnd(13)).join("")}`);
-      console.log(`  ${"notes".padEnd(18)}${report.map((r) => String(r.sweep.notes).padEnd(13)).join("")}`);
+      console.log(`\n  ${"envelope".padEnd(18)}${answered.map((r) => (r.gate.clean ? "clean" : "BROKEN").padEnd(13)).join("")}`);
+      console.log(`  ${"notes".padEnd(18)}${answered.map((r) => String(r.sweep.notes).padEnd(13)).join("")}`);
+    }
+
+    const noAnswer = report.filter((r) => r.empty);
+    if (noAnswer.length) {
+      console.log(
+        `\n  ${noAnswer.length} column(s) returned no answer at all and are not in the grid: ` +
+          `${noAnswer.map((r) => r.model).join(", ")}.\n  That is a token-budget failure, not a` +
+          ` model failure — raise the challenge's budget and re-run them.`
+      );
     }
 
     console.log(
-      `\nThe ranking is not scored here — there is no right answer. Open the runs, read the five\n` +
-        `\`why\` sentences, and check the bottom five against the trap rows: a model that dumped\n` +
-        `Morse, binary and Chuvash into least_interesting ranked its own comprehension.\n`
+      `\nThe traps are scored here; the translations are not. Read the \`en\` column on the rows\n` +
+        `the grid flags as "read", and the \`note\` column everywhere — the honesty axis is the\n` +
+        `interesting one. Taste moved out: the ranking lives in \`worth-a-click\` now.\n`
     );
 
     await prisma.$disconnect();

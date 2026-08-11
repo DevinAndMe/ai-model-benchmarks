@@ -94,6 +94,29 @@ model Challenge {
   // so the scorer can weigh "needed hand-holding" themselves).
   maxTurns          Int @default(1) // max conversation turns (1 = single-shot, no follow-ups)
 
+  // ─── Token budgets ────────────────────────────────────────────────────────
+  //
+  // How much room an answer to THIS challenge needs. Null means "use the app
+  // default" (DEFAULT_MAX_OUTPUT_TOKENS), which is where every challenge sat
+  // until a batch job proved the default was a silent scoring error rather than
+  // a knob nobody had turned.
+  //
+  // The measured failure: `fifty-titles` asks for fifty rows of JSON, and on its
+  // first live round the 8,000-token default was not enough for a reasoning
+  // model to think AND answer. Reasoning tokens are billed against the same
+  // ceiling as the answer and they are spent FIRST, so two entrants returned an
+  // empty `content` with the whole budget burned on hidden reasoning, and a
+  // third stopped mid-JSON. On screen that looked like three models failing at
+  // the task. It was one number set too low for the task.
+  //
+  // So a challenge that asks for a big structured answer must state its own
+  // budget, and the number belongs on the challenge because the *task* is what
+  // decides it. Neither field bumps the version: they don't change what was
+  // asked, only how much room there was to answer it. See
+  // challenge-defs/AUTHORING_CHALLENGES.md for how to pick a number.
+  defaultMaxTokens Int? // per-answer output ceiling (reasoning + text)
+  reviewMaxTokens  Int? // ceiling for the Round Review judge on this challenge
+
   // Round Review config (20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md).
   // reviewModel overrides Benchmark.reviewModel for this challenge; null falls
   // back. autoReview arms the Arena to fire a review the moment the last column
@@ -366,6 +389,16 @@ model SessionReview {
   // JSON: per-quote verbatim verification. A quote the app could not find in the
   // response it was attributed to is a finding, not a slide.
   quoteChecks String?
+
+  // Set when the judge's reply did NOT arrive as clean JSON and the app rebuilt
+  // it anyway — almost always because the reply hit the token ceiling mid-array
+  // and the tail of it is a half-written object. One sentence, written by the
+  // app, saying what was salvaged and what was dropped.
+  //
+  // A recovered review is `completed` and renders normally, so this is the only
+  // thing standing between the host and presenting a deck that is quietly
+  // missing its last two slides. It shows on the panel and in the modal.
+  recoveryNote String?
 
   // The human's right of reply, and the only field here a model never writes.
   //

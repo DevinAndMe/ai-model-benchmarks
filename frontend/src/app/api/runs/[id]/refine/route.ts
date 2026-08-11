@@ -4,6 +4,7 @@ import {
   runModel,
   resolveModalities,
   summarizeRunModelError,
+  DEFAULT_MAX_OUTPUT_TOKENS,
   type ChatMessage,
 } from "@/lib/openrouter";
 import { storeGeneratedImage } from "@/lib/s3";
@@ -107,7 +108,9 @@ export async function POST(req: NextRequest, { params }: Params) {
       model: run.model,
       messages: messagesToSend,
       temperature: temperature ?? 0.7,
-      maxTokens: maxTokens ?? 8000, // match POST /api/runs' default
+      // Same fallback chain as POST /api/runs: caller → challenge → app default.
+      maxTokens:
+        maxTokens ?? run.challenge.defaultMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
       modalities,
     });
 

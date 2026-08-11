@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { runModel, resolveModalities, summarizeRunModelError } from "@/lib/openrouter";
+import {
+  runModel,
+  resolveModalities,
+  summarizeRunModelError,
+  DEFAULT_MAX_OUTPUT_TOKENS,
+} from "@/lib/openrouter";
 import { isScriptModel, runScriptModel } from "@/lib/scriptModels";
 import {
   persistFirstTurn,
@@ -185,7 +190,10 @@ export async function POST(req: NextRequest) {
         model,
         prompt: openingPrompt,
         temperature: temperature ?? 0.7,
-        maxTokens: maxTokens ?? 8000,
+        // The challenge's own budget when the caller doesn't name one: the task
+        // is what decides how much room an answer needs, and a batch job that
+        // needs 32k must not silently get 8k because a script forgot to ask.
+        maxTokens: maxTokens ?? challenge.defaultMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
         modalities,
         ...(await resolveInputMedia(inputMedia)),
       });
@@ -226,6 +234,13 @@ export async function POST(req: NextRequest) {
           cachedInputTokens: result.cachedInputTokens,
           totalTokens: result.totalTokens,
         },
+        // The model's thinking, when there is any. The Arena shows it only when
+        // there is no answer to show — a run that spent its whole ceiling on
+        // reasoning has something to display, and "(no text returned)" was a lie.
+        latestReasoning: result.reasoningText,
+        // What the answer was actually given room for, so a truncated column can
+        // name the number the operator needs to raise.
+        maxTokensUsed: maxTokens ?? challenge.defaultMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
       },
       { status: 201 }
     );

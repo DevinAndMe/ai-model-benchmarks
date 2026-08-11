@@ -339,6 +339,9 @@ export async function runScriptModel(
       // Image-only models return no prose. The arena renders the images; leaving
       // this empty keeps the stored turn honest rather than inventing a caption.
       response: "",
+      // These are diffusion CLIs, not reasoning models — there is no thinking to
+      // report, and an empty string says exactly that.
+      reasoningText: "",
       images,
       // These providers report no token usage at all — zeros, not guesses.
       inputTokens: 0,

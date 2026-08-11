@@ -1300,6 +1300,126 @@ on any restored session.
 those are always arrays, so a text-only answer evaluated `0 && …` and React
 rendered a literal **"0"** above the text. Now wrapped in `Boolean()`.
 
+---
+
+## 8q. Recent changes (2026-08-11) — the round that produced no answers
+
+Everything in this section comes out of one live fan-out: `fifty-titles`, nine
+models, fifty rows of JSON asked for at the app's 8,000-token default. Five
+columns landed. **Two of them showed "(no text returned)". One stopped mid-JSON.
+The Round Review then failed with "The judge's reply was not valid review JSON."**
+
+None of that was the models. Reasoning tokens are billed against the same
+`max_tokens` allowance as the answer and are spent *first*, so a reasoning model
+given too small a ceiling returns `finish_reason: "length"` with `content: ""` —
+it never reached the answer. Qwen burned 8,002 tokens and wrote 26,183 characters
+of reasoning the app already had in hand and threw away. Muse Spark did the same.
+Gemini stopped at row 4 of 50. The judge filled 6,000 tokens and stopped
+mid-`aside` on its eighth slide.
+
+So: one number was wrong, and three separate surfaces reported it as a model
+failure. All four are fixed, and the fix is in four places because the *lie* was
+in four places.
+
+### 1. The budget belongs to the challenge
+
+`Challenge.defaultMaxTokens` and `Challenge.reviewMaxTokens` (both nullable,
+neither bumps the version — they don't change what was asked). Fallback chain
+everywhere: **caller → challenge → `DEFAULT_MAX_OUTPUT_TOKENS`**, in
+`POST /api/runs`, `/api/runs/stream`, `/refine`, `/resubmit`, and the reviews
+route. `lib/tokenBudget.ts` restates the bounds without importing prisma, because
+`ArenaView` is a client component and `lib/openrouter.ts` is not importable from
+one.
+
+In the arena: `defaultMaxTokens` arrives as a prop and seeds `maxTokens`. The
+saved setup blob now also stamps `maxTokensDefault` — the challenge budget in
+force when it was written — and the stored `maxTokens` is honoured **only while
+that stamp still matches**. Without this, raising the challenge's budget (the fix
+for a truncated round) would lose to localStorage and look like it did nothing.
+A line under the field says where the number came from, offers a reset, and links
+to the challenge editor.
+
+Authoring guidance lives in `challenge-defs/AUTHORING_CHALLENGES.md`, which opens
+with this failure because it is the one that costs a recording.
+
+### 2. "(no text returned)" is now four different sentences
+
+`RunModelResult.reasoningText` captures `message.reasoning` (string form) or the
+text/summary parts of `reasoning_details[]` — `extractReasoning()` in
+`lib/openrouter.ts`; the streaming path accumulates `delta.reasoning` and writes
+it into the synthesized `rawResponse` in the same shape, so `reasoningFromRaw()`
+reads a streamed turn and a blocking one identically. **Reasoning is never passed
+to `onDelta`** — thinking must not scroll into the answer column as though the
+model had said it.
+
+`runOne` stores `text` verbatim (including empty) plus `reasoningText` and
+`maxTokensUsed`. `emptyAnswerNote(result)` then decides what a completed-but-empty
+column *says*, and the four cases are the point:
+
+| Case | What the column now says |
+|---|---|
+| `finish_reason: "length"` | "Ran out of room before it answered — the 8,000-token ceiling went on thinking", plus the reasoning-token count and "raise Max tokens" |
+| reasoning but a normal finish | "Thought, then returned an empty answer" — a provider fault, worth a retry |
+| nothing at all | "Returned nothing at all", with the finish reason quoted |
+| media, no text | nothing — an image model answering with an image is not missing anything |
+
+`ReasoningFallback` renders the thinking, collapsed, labelled twice ("Reasoning,
+not the answer. Do not score it."). It is shown **only when there is no answer**:
+it is not what the model chose to say, and scoring it would be scoring the wrong
+artefact. The truncation chip in the column header names the ceiling it hit
+(`⚠ cut off at 8,000`) because the fix is a number and the operator needs it.
+
+Restored sessions get all of this too: `page.tsx` selects `turn.rawResponse` and
+runs `usageFromRaw` + `reasoningFromRaw` over it. That also retires a real
+inaccuracy — a restored column used to report **zero** reasoning and cached tokens
+for every run, with a comment claiming they weren't persisted. They were, inside
+the stored completion payload.
+
+### 3. JSON answers are formatted (`lib/jsonSalvage.ts`)
+
+A challenge whose output contract is JSON came back as one 9,000-character line.
+Unreadable on a stream, and unscoreable: you cannot count rows in it.
+
+`useJsonView(text)` + `JsonToggle` + `JsonBlock` in `ArenaView`, in both the
+column and the large view. It is **on by default when the whole answer is JSON**
+(`looksLikeJson`) and off when JSON is wrapped in prose — because on these
+challenges the prose *is* a scored failure and hiding it would hide the finding.
+`highlightJson()` is a hand-rolled four-token colouriser over `JSON.stringify`
+output; a highlighter dependency for one view isn't worth the bundle.
+
+The salvage half matters more than the formatting. `scanJsonDocument()` walks the
+document tracking string/escape state and a bracket stack, and on a reply that
+simply *stops* it cuts back to the last complete value and closes what was open —
+so a column truncated at row 43 is still readable, countable and scoreable. It
+refuses malformed input (a mismatched bracket is not a cut) and it never invents
+a value: a dangling `"key":` is dropped with its key. Every repair is reported
+(`repaired`, `droppedChars`) and the UI states it, because "this model got cut
+off" is the finding, not a footnote. `trailingChars` surfaces prose after the
+JSON for the same reason.
+
+### 4. A cut-off judge no longer loses the round
+
+`salvageReviewPayload()` (`lib/roundReview.ts`) runs only after a strict parse
+fails, feeds the repaired object through the *same* `validateReviewPayload`, drops
+a final slide whose `aside` never arrived (it would render as a blank half-slide
+the host pages into on camera), and returns a note. The route stores it in
+`SessionReview.recoveryNote` and the review completes normally.
+
+A recovered review **announces itself twice**: an amber line in the rail, and a
+banner above the judge's own words in the modal. `JUDGE_MAX_TOKENS` went 6,000 →
+16,000, and `Challenge.reviewMaxTokens` overrides it per challenge.
+
+`RawReplyButton` puts the judge's reply, verbatim and copyable, behind one click —
+on a failed review, on a recovered one, and (small, at the bottom) on a clean one.
+Before this, a review that failed validation had its `rawResponse` sitting in the
+database with no route to it anywhere in the UI: the only way to read what a
+paid-for judge had said was a SQL query, mid-recording. It is rendered as-is, not
+pretty-printed: this is the evidence.
+
+---
+
+## 9. Ideas not yet built
+
 - Per-column "regenerate this one" (single-model re-run) alongside "Retry failed".
 - Keyboard nav between result columns / models in the large view.
 - Show the input frame's original vs. downscaled dimensions somewhere (recording

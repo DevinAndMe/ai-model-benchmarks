@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { MediaPicker, toArtifact, type MediaItem } from "@/components/MediaPicker";
+import { TokenBudgetFields } from "@/components/TokenBudgetFields";
 import { isAdminMode } from "@/lib/adminMode";
 import { CHALLENGE_TYPES, challengeTypeLabel, challengeTypeHint } from "@/lib/types";
 
@@ -83,6 +84,9 @@ export default function NewChallengePage() {
       scoringMethod: form.get("scoringMethod"),
       maxScore: Number(form.get("maxScore")) || 100,
       maxTurns: submittedMaxTurns,
+      // Blank means "use the app default"; the route treats "" as null.
+      defaultMaxTokens: (form.get("defaultMaxTokens") as string) || null,
+      reviewMaxTokens: (form.get("reviewMaxTokens") as string) || null,
       benchmarkId,
       tags,
       artifacts: media.map(toArtifact),
@@ -235,6 +239,8 @@ export default function NewChallengePage() {
             />
           )}
         </div>
+
+        <TokenBudgetFields />
 
         <Field label="Tags" name="tags" placeholder="Comma-separated: creative, writing, gpt" />
 

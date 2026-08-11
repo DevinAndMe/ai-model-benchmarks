@@ -1,5 +1,6 @@
 import { devLog } from "@/lib/devLog";
 import { audioClaim, type AudioVerdict } from "@/lib/models";
+import { parseJsonLoose } from "@/lib/jsonSalvage";
 
 // The Round Review — one strong model reads a whole Arena fan-out and reports
 // back. See 20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md for the design and
@@ -477,27 +478,15 @@ function arr(value: unknown): unknown[] {
  * throat-clearing. Rather than fail the round over formatting, strip a fence if
  * there is one and otherwise take the outermost {...}. Anything beyond that is
  * a genuine failure and should surface as one.
+ *
+ * Strict by design: a reply that stops mid-document is NOT quietly patched here,
+ * because "the judge ran out of room" and "the judge wrote the wrong shape" are
+ * different findings and only the first one is recoverable. See
+ * salvageReviewPayload for that path.
  */
 export function extractJsonObject(raw: string): unknown {
-  const text = raw.trim();
-
-  const fenced = /```(?:json)?\s*\n([\s\S]*?)\n\s*```/.exec(text);
-  const candidate = fenced ? fenced[1] : text;
-
-  try {
-    return JSON.parse(candidate);
-  } catch {
-    // Fall through to brace matching.
-  }
-
-  const start = candidate.indexOf("{");
-  const end = candidate.lastIndexOf("}");
-  if (start === -1 || end <= start) return null;
-  try {
-    return JSON.parse(candidate.slice(start, end + 1));
-  } catch {
-    return null;
-  }
+  const parsed = parseJsonLoose(raw, false);
+  return parsed ? parsed.value : null;
 }
 
 /**
@@ -570,6 +559,80 @@ export function validateReviewPayload(parsed: unknown): ReviewPayload | null {
       .filter((r) => r.entrant),
     slides,
   };
+}
+
+/**
+ * Rebuild a review from a reply the judge did not finish writing.
+ *
+ * The failure this exists for, measured: the `fifty-titles` round was judged by
+ * Opus, which filled its 6,000-token ceiling and stopped in the middle of the
+ * `aside` on its eighth slide. `validateReviewPayload(extractJsonObject(...))`
+ * returned null — correctly, it wasn't valid JSON — and the whole round surfaced
+ * as "The judge's reply was not valid review JSON", with a complete summary, five
+ * ranking lines, three observations, two findings and seven and a half slides
+ * sitting in the response body that nobody could see.
+ *
+ * A round review is a segment of a recording. Losing one to a missing closing
+ * brace is not an acceptable outcome when the content is right there, so: close
+ * the brackets, drop the unfinished tail, validate the result exactly as strictly
+ * as a whole reply, and hand back a note saying what happened.
+ *
+ * Returns null when the reply is malformed rather than merely cut off, or when the
+ * recovered object still isn't a review — in both cases the caller must report the
+ * failure and keep the raw text, which is the pre-existing behaviour.
+ *
+ * The note is never optional and never cosmetic. A recovered review renders like
+ * any other, so this sentence is the only thing standing between the host and
+ * presenting a deck that is quietly missing its ending.
+ */
+export function salvageReviewPayload(
+  raw: string,
+  finishReason?: string | null
+): { payload: ReviewPayload; note: string } | null {
+  const loose = parseJsonLoose(raw);
+  // Not repaired means the JSON was fine and the *shape* was wrong — a real
+  // failure of instruction-following, and not this function's business.
+  if (!loose || !loose.repaired) return null;
+
+  const validated = validateReviewPayload(loose.value);
+  if (!validated) return null;
+
+  // The cut nearly always lands inside the last slide, and validateReviewPayload
+  // is lenient enough to keep a slide whose `aside` never arrived. On the deck
+  // that renders as a blank half-slide the host pages into on camera — so the
+  // unfinished one goes, and the note says it went.
+  const slides = [...validated.slides];
+  const last = slides[slides.length - 1];
+  const droppedSlide = Boolean(last && !last.aside.trim());
+  if (droppedSlide) slides.pop();
+  const payload: ReviewPayload = { ...validated, slides };
+
+  const kept: string[] = [];
+  if (payload.slides.length) kept.push(`${payload.slides.length} slides`);
+  if (payload.ranking.length) kept.push(`${payload.ranking.length} ranking lines`);
+  if (payload.lookAtThis.length) kept.push(`${payload.lookAtThis.length} observations`);
+  if (payload.faceplants.length) kept.push(`${payload.faceplants.length} findings`);
+
+  const why =
+    finishReason === "length"
+      ? "The judge hit its token ceiling and stopped mid-sentence."
+      : "The judge's reply ended mid-sentence.";
+
+  const note =
+    `${why} This review was rebuilt from the part that arrived — ` +
+    `${kept.join(", ") || "the summary"} recovered, and ${loose.droppedChars} ` +
+    `characters of unfinished text dropped` +
+    `${droppedSlide ? ", including a half-written final slide" : ""}. ` +
+    `Whatever it was about to say next is gone, so treat the ending as missing ` +
+    `rather than as the judge's conclusion. Raise this challenge's review budget ` +
+    `and re-run if you need the whole thing.`;
+
+  devLog.warn("roundReview", "recovered a truncated judge reply", {
+    droppedChars: loose.droppedChars,
+    slides: payload.slides.length,
+  });
+
+  return { payload, note };
 }
 
 // ─── Quote verification ─────────────────────────────────────────────────────

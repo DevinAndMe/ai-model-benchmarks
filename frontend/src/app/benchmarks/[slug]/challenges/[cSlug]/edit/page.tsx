@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { MediaPicker, toArtifact, type MediaItem } from "@/components/MediaPicker";
+import { TokenBudgetFields } from "@/components/TokenBudgetFields";
 import { isAdminMode } from "@/lib/adminMode";
 import { Trash2 } from "lucide-react";
 import { CHALLENGE_TYPES, challengeTypeLabel, challengeTypeHint } from "@/lib/types";
@@ -50,6 +51,8 @@ type ChallengeData = {
   scoringMethod: string;
   maxScore: number;
   maxTurns: number;
+  defaultMaxTokens: number | null;
+  reviewMaxTokens: number | null;
   majorVersion: number;
   minorVersion: number;
   tags: { tag: { name: string } }[];
@@ -169,6 +172,10 @@ export default function EditChallengePage() {
       scoringMethod,
       maxScore: Number(form.get("maxScore")) || 100,
       maxTurns: submittedMaxTurns,
+      // Empty means "clear it, use the app default" — the route reads null and ""
+      // the same way, so a blanked field is a deliberate reset rather than a 400.
+      defaultMaxTokens: (form.get("defaultMaxTokens") as string) || null,
+      reviewMaxTokens: (form.get("reviewMaxTokens") as string) || null,
       tags,
     };
 
@@ -379,6 +386,11 @@ export default function EditChallengePage() {
             />
           )}
         </div>
+
+        <TokenBudgetFields
+          defaultMaxTokens={challenge.defaultMaxTokens}
+          reviewMaxTokens={challenge.reviewMaxTokens}
+        />
 
         <Field
           label="Tags"

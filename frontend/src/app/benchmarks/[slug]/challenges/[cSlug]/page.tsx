@@ -74,6 +74,17 @@ export default async function ChallengeDetailPage({
             <span className="text-sm text-zinc-600">
               {challenge.scoringMethod === "subjective" ? "Subjective" : "Numeric"} scoring
             </span>
+            {/* Only when it differs from the app default: a challenge that states
+                its own budget is making a claim about the task, and a truncated
+                round is the first thing you check it against. */}
+            {challenge.defaultMaxTokens != null && (
+              <span
+                className="rounded bg-zinc-800 px-2 py-0.5 text-xs font-mono text-zinc-400"
+                title="Output ceiling per answer (thinking is billed against it too)"
+              >
+                {challenge.defaultMaxTokens.toLocaleString()} tok
+              </span>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-bold">{challenge.title}</h1>

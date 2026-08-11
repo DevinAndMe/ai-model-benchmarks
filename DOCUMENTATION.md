@@ -41,6 +41,7 @@ johanna-benchmarks/                  (private source repo)
 | `DEPLOY_DETAILS.md` | deploying, publishing snapshots, env vars, safety model |
 | `ABOUT_SCORING_AND_COMPARING_MODELS.md` | touching scoring, leaderboards, comparisons |
 | `frontend/src/app/.../arena/ARENA_FEATURE_DOCUMENTATION.md` | modifying the Arena (keep it updated!) |
+| `frontend/challenge-defs/AUTHORING_CHALLENGES.md` | **before adding any challenge** — the pre-flight list, starting with the token budget |
 | `20260801_CHINESE_IMAGE_MODELS_AND_SCRIPT_BACKED_PROVIDERS.md` | script-backed (`script/…`) providers; why they exist and what's deliberate |
 | `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` | the Round Review: an LLM judge over a whole fan-out (**phase 1 built**) + a paged slideshow for streaming (phases 2–4 planned) |
 | `20260619_*.md` (car identification) | vision/car-ID challenge context |
@@ -110,6 +111,16 @@ OpenRouterModel  (standalone cached catalog; Run.model is a free string, NOT a F
     Title/description edits do *not* bump.
   - `visibility`: `"public" | "private"` — private withholds the whole
     challenge (prompt, versions, runs) from the published snapshot.
+  - **Token budgets**: `defaultMaxTokens` (per answer) and `reviewMaxTokens` (the
+    Round Review judge's whole reply), both nullable → fall back to
+    `DEFAULT_MAX_OUTPUT_TOKENS` / `JUDGE_MAX_TOKENS`. Neither bumps the version:
+    they don't change what was asked, only how much room there was to answer it.
+    **A challenge that asks for a big structured answer must set these.**
+    Reasoning tokens come out of the same allowance and are spent *first*, so a
+    too-small ceiling returns an empty answer rather than a short one — which is
+    exactly what made three of five entrants look like failures on the first
+    `fifty-titles` round. `challenge-defs/AUTHORING_CHALLENGES.md` §1 has the
+    numbers; `lib/tokenBudget.ts` has the bounds (client-safe, no prisma).
 - **Run** — one execution of one challenge against one model.
   - `provider`: `"openrouter" | "manual" | "external"`.
   - `status`: `pending | running | completed | failed`. Failed runs are never
@@ -124,9 +135,12 @@ OpenRouterModel  (standalone cached catalog; Run.model is a free string, NOT a F
     `finishReason` (last completion of the run; also stored per Turn).
 - **Turn** — one user message + model response inside a run. `messages` holds
   the full JSON chat state after the turn; `rawResponse` holds the entire
-  OpenRouter completion (reasoning/cached token counts are re-derived from it
-  via `usageFromRaw()` rather than stored as columns). `rawScore` is an
-  optional per-sample marker in sampler runs.
+  OpenRouter completion — reasoning/cached token counts *and* the model's
+  reasoning text are re-derived from it (`usageFromRaw()`, `reasoningFromRaw()`)
+  rather than stored as columns. `response` is stored verbatim including empty:
+  a completed run with no answer text is a real and important state (the ceiling
+  went on thinking), and the UI is what decides how to describe it. `rawScore` is
+  an optional per-sample marker in sampler runs.
 - **Artifact** — media attached to a run, a turn, or a challenge. `type`:
   `image | video | audio | html | iframe | code | text | youtube | other`.
   Input frames are stamped `metadata: {"role":"input"}`. HTML/iframe artifacts
@@ -227,9 +241,12 @@ out to N selected models **at once**, and watch answers fill side-by-side
 columns under one shared prompt+image. Everything is auto-persisted: each
 column is a `Run` (+ `Turn` + input-frame `Artifact`) the moment it finishes.
 Fan-outs are grouped by `arenaSessionId` → history screen + `?session=<id>`
-restore. Setup (lineup/params) survives reloads via `localStorage`. Includes
-worst-case cost estimate, retry-failed (reuses the uploaded frame), TV-readable
-large-answer modal, and frame lightboxes.
+restore. Setup (lineup/params) survives reloads via `localStorage` — except a
+`maxTokens` the challenge has since changed, which is deliberate (§8q of that
+doc). Includes worst-case cost estimate, retry-failed (reuses the uploaded
+frame), TV-readable large-answer modal, frame lightboxes, a JSON view for answers
+whose contract is JSON, and — for a run that returned no answer text — the reason
+it didn't plus the model's own reasoning, labelled as reasoning.
 
 ## 7. Databases & publishing workflow
 
@@ -290,7 +307,7 @@ from deploy where marked ✂), **key** = `x-api-key` must equal `INGEST_API_KEY`
 | `/api/ingest` | POST | key ✂ | external-harness result ingestion (503 if key unconfigured) |
 | `/api/headtohead` | POST / DELETE | admin ✂ | record one pairwise vote (both runs must belong to the challenge and be `completed`) / undo a vote by `voteId` — for the mid-stream misclick |
 | `/api/publish` | POST | admin ✂ | bulk set `visibility` on runs/challenges |
-| `/api/reviews` | GET / POST | public / admin | the **Round Review**: GET the latest review of an `arenaSessionId`; POST runs a judge model over every completed run in that fan-out. Blinds the responses A–E, validates the reply against a fixed slide schema, and machine-checks every quote against the answer it was attributed to. **Never writes `Run.finalScore`** — see `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` |
+| `/api/reviews` | GET / POST / PATCH | public / admin / admin | the **Round Review**: GET the latest review of an `arenaSessionId`; POST runs a judge model over every completed run in that fan-out; PATCH saves the operator's correction note. Blinds the responses A–E, validates the reply against a fixed slide schema, and machine-checks every quote against the answer it was attributed to. A reply that merely *stopped early* is rebuilt rather than lost (`salvageReviewPayload` → `recoveryNote`, which the UI shows before anything the judge said); a reply in the wrong *shape* still fails, and its raw text is readable in the panel either way. **Never writes `Run.finalScore`** — see `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` |
 | `/api/admin/models` | GET / POST | admin ✂ | catalog query (modality/group/q filters, `includeRetired=1`) / manual model entry |
 | `/api/admin/arena-preset` | GET / PUT | admin ✂ | the Arena's saved "Preset lineup", keyed by modality bucket (`text`/`vision`/`clip`/`image`/`audio`). Stored as a **gitignored JSON file** at `data/arena-preset.json`, not a DB table — it's local dev preference, not publishable data. Bucketed because an image lineup handed to a text challenge is a set of models that can't answer it |
 | `/api/uploads/start,part,complete` | POST | admin ✂ | S3 multipart: create → presigned part URLs → complete/abort. Client: `src/lib/uploadMultipart.ts` |
@@ -317,6 +334,28 @@ from deploy where marked ✂), **key** = `x-api-key` must equal `INGEST_API_KEY`
   stream-friendly error copy (429 overloaded, 402 credits, …).
 - `usageFromRaw()` — recover reasoning/cached token counts from a stored
   `Turn.rawResponse` without schema changes.
+- `reasoningText` on the result, `extractReasoning()` / `reasoningFromRaw()` —
+  the model's *thinking*, from `message.reasoning` or the text-bearing parts of
+  `message.reasoning_details[]` (encrypted parts yield nothing). Captured because
+  reasoning is billed against the same `max_tokens` as the answer **and spent
+  first**: a reasoning model given too little room returns `finish_reason:
+  "length"` with `content: ""`, and the app used to show that as "(no text
+  returned)" while holding 26,000 characters of the model's thinking it had
+  thrown away. Never streamed to `onDelta`, never scored as output, shown only
+  when there is no answer.
+- `DEFAULT_MAX_OUTPUT_TOKENS` (8,000) / `MAX_OUTPUT_TOKENS_CEILING` (64,000) —
+  every fallback in the app reads these instead of repeating the literal. Per
+  challenge: `Challenge.defaultMaxTokens` (§3).
+
+**`src/lib/jsonSalvage.ts`** — reading JSON a model wrote, including JSON it did
+not finish writing. `scanJsonDocument()` strips a fence, ignores prose either
+side, and on a reply that simply stops cuts back to the last complete value and
+closes the open brackets; malformed (as opposed to unfinished) input is refused,
+and a dangling `"key":` is dropped rather than given an invented value. Every
+repair is reported (`repaired`, `droppedChars`, `trailingChars`) and callers must
+surface it — a silently healed truncation hides the finding. Used by the Arena's
+JSON view, and by `salvageReviewPayload()` to rebuild a Round Review whose judge
+ran out of room mid-deck.
 
 **`src/lib/mediaInput.ts`** — turning uploaded clip URLs into request-ready
 input. Video passes straight through as a URL; **audio has no URL form in
@@ -418,9 +457,17 @@ first write, so a typo in entry 6 of 7 can't leave the batch half-applied.
 
 Re-running is safe: an existing slug is reported and skipped. `--update`
 re-syncs instead, mirroring `PATCH /api/challenges/:slug` — metadata overwrites
-in place, but a changed `openingPrompt` bumps the minor version and writes a
+in place, but a changed `openingPrompt` bumps the version and writes a
 `ChallengeVersion` snapshot, and **refuses to run without a `changeNote`** on
-that entry. Nothing is ever deleted.
+that entry. `"versionBump": "major"` on the entry bumps major and resets minor,
+for a *reworked* task rather than a refined one (fifty rows → twenty-five is
+major; averaging v1 and v2 scores would compare answers to two different
+questions). Nothing is ever deleted.
+
+**`defaultMaxTokens` / `reviewMaxTokens` belong in the defs file**, and picking
+them is the first thing to do, not the last — see
+`challenge-defs/AUTHORING_CHALLENGES.md`, which is the pre-flight list for a new
+challenge and opens with the round this rule was learned on.
 
 The script talks to Prisma directly (like the other `scripts/`), so it needs no
 dev server. The cost of that is one piece of duplicated route logic: the initial
@@ -432,7 +479,8 @@ with `core.autocrlf` on, so the same prompt is LF in git and CRLF in the working
 tree; comparing raw bytes against the LF text in the database would make
 `--update` bump every version on a fresh checkout for nothing.
 
-Four defs files exist — one in `coding`, the other three in `vision-perception`:
+Six defs files exist — one in `coding`, three in `vision-perception`, one in
+`psychology-business`, one in `real-life-challenges`:
 
 | File | What |
 |---|---|
@@ -440,6 +488,8 @@ Four defs files exist — one in `coding`, the other three in `vision-perception
 | `clip-probes.json` | seven `vision-clip` perception probes authored 2026-08-05, all `visibility: private` — drafts for a recording, flip them on `/publish` |
 | `clip-audits.json` | `stream-audit-consultant` + `ad-teardown` (`vision-clip`), backfilled from the DB at v1.2/v1.3 so the whole clip suite is versioned in git |
 | `still-probes.json` | `read-the-room` — the first `vision-image` challenge: one still, described and judged by a picture editor with opinions. The cheap baseline the clip challenges are measured against |
+| `psychology-business.json` | six `text` challenges in `psychology-business`, authored 2026-08-10 — people and judgement rather than facts |
+| `real-life-challenges.json` | `fifty-titles` (v2.0, **twenty-five** rows of verbatim crawler titles → strict JSON translation) and `worth-a-click` (twenty-seven English titles → the five a stranger would watch, the five they wouldn't, and which rows aren't listings at all). Both private, both with `defaultMaxTokens` set, both with an answer key in `challenge-defs/assets/`. The slug `fifty-titles` outlived its batch of fifty on purpose: the v1.0 runs are still attached to it |
 
 The backfill is the reason `--update` is worth trusting: it ran on both and
 reported *metadata only*, which is byte-for-byte proof the files match what the

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { adminGate } from "@/lib/adminGuard";
 import { isRecordNotFound, readJson, badRequest } from "@/lib/apiErrors";
+import { parseTokenBudget } from "@/lib/tokenBudget";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -60,6 +61,16 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   }
   if (body.mode !== undefined && !["automatic", "manual", "both"].includes(body.mode)) {
     return badRequest("mode must be automatic|manual|both");
+  }
+  // Token budgets: an absent field is left alone, null/"" clears it back to the
+  // app default, and a number is bounded by the same ceiling the OpenRouter call
+  // clamps to — so the form can't promise room the request would take away.
+  const budgets: Record<string, number | null> = {};
+  for (const field of ["defaultMaxTokens", "reviewMaxTokens"] as const) {
+    if (body[field] === undefined) continue;
+    const parsed = parseTokenBudget(body[field]);
+    if ("error" in parsed) return badRequest(`${field} ${parsed.error}`);
+    budgets[field] = parsed.value;
   }
 
   const existing = await prisma.challenge.findUnique({
@@ -146,6 +157,10 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         ...(body.scoringMethod !== undefined ? { scoringMethod: body.scoringMethod } : {}),
         ...(body.maxScore !== undefined ? { maxScore: body.maxScore } : {}),
         ...(body.maxTurns !== undefined ? { maxTurns: body.maxTurns } : {}),
+        // Token budgets. Metadata too: they don't change what was asked, only how
+        // much room there was to answer it — so no version bump. See the field
+        // comments in schema.prisma for why they exist at all.
+        ...budgets,
         // Round Review config. Metadata, like the fields above it: which model
         // judges a fan-out doesn't change what the challenge asked, so it must
         // not bump the version (20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md).

@@ -71,6 +71,28 @@ export type InlineAudio = {
 
 export type RunModelResult = {
   response: string;
+  /**
+   * The model's *thinking*, when the provider exposes it — and the reason this
+   * field exists is a failure it would have explained.
+   *
+   * Reasoning tokens are spent from the same `max_tokens` budget as the answer,
+   * and they are spent first. A reasoning model given too small a ceiling for the
+   * task therefore returns `finish_reason: "length"` with `content: ""` — it
+   * never got to the answer. On the first live `fifty-titles` round two entrants
+   * came back exactly like that, and because only `content` was read the Arena
+   * showed "(no text returned)" for both: a harness limit, displayed as two
+   * models producing nothing.
+   *
+   * One of them had written 26,000 characters of reasoning that the app already
+   * had in hand and threw away. Never again: it is captured here, shown when
+   * there is no answer to show, and labelled as reasoning rather than as an
+   * answer — it is not what the model chose to say, and it must never be scored
+   * as if it were.
+   *
+   * Empty string when the provider returns none (most non-reasoning models, and
+   * the ones that keep their reasoning encrypted).
+   */
+  reasoningText: string;
   images: InlineImage[];
   inputTokens: number;
   outputTokens: number;
@@ -110,6 +132,59 @@ function extractImages(message: unknown): InlineImage[] {
     out.push({ source: url, mimeType });
   }
   return out;
+}
+
+// Pull the reasoning text off an assistant message.
+//
+// OpenRouter exposes it two ways and which one you get depends on the provider:
+//   • `message.reasoning` — a plain string (Qwen, Gemini, DeepSeek, …).
+//   • `message.reasoning_details[]` — typed parts. `reasoning.text` carries the
+//     words; `reasoning.summary` a condensed version; `reasoning.encrypted` is
+//     opaque by design (OpenAI's models) and there is nothing to show.
+// Both may be present, in which case they say the same thing — so take the
+// string, and fall back to joining whatever text-bearing parts exist.
+function extractReasoning(message: unknown): string {
+  if (!message || typeof message !== "object") return "";
+  const m = message as { reasoning?: unknown; reasoning_details?: unknown };
+
+  if (typeof m.reasoning === "string" && m.reasoning.trim()) return m.reasoning;
+
+  if (Array.isArray(m.reasoning_details)) {
+    const parts: string[] = [];
+    for (const detail of m.reasoning_details) {
+      if (!detail || typeof detail !== "object") continue;
+      const d = detail as { text?: unknown; summary?: unknown };
+      if (typeof d.text === "string" && d.text.trim()) parts.push(d.text);
+      else if (typeof d.summary === "string" && d.summary.trim()) parts.push(d.summary);
+    }
+    return parts.join("\n\n");
+  }
+
+  return "";
+}
+
+/**
+ * Recover the reasoning text from a stored `Turn.rawResponse`.
+ *
+ * The same trick as usageFromRaw: the full completion payload is already
+ * persisted per turn, so historical runs — including the ones recorded before
+ * this was captured at all — can show their thinking without a schema change or
+ * a re-run.
+ */
+export function reasoningFromRaw(raw: unknown): string {
+  let obj: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      obj = JSON.parse(raw);
+    } catch {
+      return "";
+    }
+  }
+  if (!obj || typeof obj !== "object") return "";
+  const choices = (obj as { choices?: unknown }).choices;
+  if (!Array.isArray(choices) || choices.length === 0) return "";
+  const message = (choices[0] as { message?: unknown })?.message;
+  return extractReasoning(message);
 }
 
 // Non-2xx from an OpenRouter endpoint we call with plain fetch (the images
@@ -411,6 +486,7 @@ export async function runImageModel(params: RunModelParams): Promise<RunModelRes
   // JSON payload carries neither a generation id nor a provider name.
   return {
     response: "",
+    reasoningText: "",
     images,
     inputTokens: usageDetails.inputTokens,
     outputTokens: usageDetails.outputTokens,
@@ -438,10 +514,24 @@ export async function runImageModel(params: RunModelParams): Promise<RunModelRes
 
 // Defensive bounds so a caller can't request a pathologically expensive
 // completion (cost runs roughly with max_tokens). Tune as needed.
-const MAX_OUTPUT_TOKENS_CEILING = 64000;
+export const MAX_OUTPUT_TOKENS_CEILING = 64000;
+
+/**
+ * The budget a challenge gets when it doesn't state one (Challenge.defaultMaxTokens).
+ *
+ * Enough for a page of prose plus a reasoning model's thinking, and nowhere near
+ * enough for a big structured answer — a challenge that asks for one must say so
+ * on the challenge. Exported so every fallback in the app reads the same number
+ * instead of repeating the literal, which is how three routes came to say 8000 in
+ * three places while the Arena said it in a fourth.
+ */
+export const DEFAULT_MAX_OUTPUT_TOKENS = 8000;
 
 function clampMaxTokens(requested: number | undefined): number {
-  const n = typeof requested === "number" && Number.isFinite(requested) ? requested : 8000;
+  const n =
+    typeof requested === "number" && Number.isFinite(requested)
+      ? requested
+      : DEFAULT_MAX_OUTPUT_TOKENS;
   return Math.min(Math.max(Math.floor(n), 1), MAX_OUTPUT_TOKENS_CEILING);
 }
 
@@ -546,6 +636,7 @@ export async function runModel(params: RunModelParams): Promise<RunModelResult> 
 
   return {
     response: choice?.message?.content ?? "",
+    reasoningText: extractReasoning(choice?.message),
     images,
     inputTokens: usageDetails.inputTokens,
     outputTokens: usageDetails.outputTokens,
@@ -602,6 +693,7 @@ export async function runModelStream(
   )) as AsyncIterable<OpenAI.Chat.ChatCompletionChunk>;
 
   let text = "";
+  let reasoningText = "";
   let finishReason: string | null = null;
   let usage: unknown = null;
   let openrouterId: string | null = null;
@@ -619,6 +711,14 @@ export async function runModelStream(
       text += delta;
       onDelta(delta);
     }
+    // Reasoning streams on its own delta field and is NOT passed to onDelta —
+    // thinking must not appear in the answer column as though the model had said
+    // it. Accumulated only so it can be shown, labelled, when the budget ran out
+    // before the answer started. See RunModelResult.reasoningText.
+    const reasoningDelta = (choice?.delta as { reasoning?: unknown } | undefined)?.reasoning;
+    if (typeof reasoningDelta === "string" && reasoningDelta.length > 0) {
+      reasoningText += reasoningDelta;
+    }
     if (choice?.finish_reason) finishReason = choice.finish_reason;
     // OpenRouter sends usage on the last chunk when usage.include is set.
     if ((chunk as { usage?: unknown }).usage) usage = (chunk as { usage?: unknown }).usage;
@@ -634,7 +734,13 @@ export async function runModelStream(
     usage,
     choices: [
       {
-        message: { role: "assistant", content: text },
+        // `reasoning` is written in the same shape a blocking completion uses, so
+        // reasoningFromRaw reads a streamed turn and a blocking one identically.
+        message: {
+          role: "assistant",
+          content: text,
+          ...(reasoningText ? { reasoning: reasoningText } : {}),
+        },
         finish_reason: finishReason,
       },
     ],
@@ -643,6 +749,7 @@ export async function runModelStream(
 
   return {
     response: text,
+    reasoningText,
     images: [], // media doesn't stream; image challenges use runModel
     inputTokens: usageDetails.inputTokens,
     outputTokens: usageDetails.outputTokens,
