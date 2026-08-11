@@ -2816,8 +2816,12 @@ function JsonBlock({
           &ldquo;raw&rdquo;.
         </p>
       )}
+      {/* Wrapped, not horizontally scrolled. A column is a sixth of the screen
+          and a title row is long: with `whitespace-pre` the ends of lines would
+          sit off the right edge of a box that is deliberately unscrollable, so the
+          text a viewer needs would be invisible rather than merely awkward. */}
       <pre
-        className={`overflow-x-auto whitespace-pre rounded border border-zinc-800 bg-zinc-950/60 font-mono text-zinc-300 ${
+        className={`whitespace-pre-wrap break-words rounded border border-zinc-800 bg-zinc-950/60 font-mono text-zinc-300 ${
           large ? "p-4 text-[13px] leading-relaxed" : "p-2 text-[11px] leading-snug"
         }`}
       >
