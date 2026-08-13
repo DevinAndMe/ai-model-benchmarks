@@ -479,8 +479,9 @@ with `core.autocrlf` on, so the same prompt is LF in git and CRLF in the working
 tree; comparing raw bytes against the LF text in the database would make
 `--update` bump every version on a fresh checkout for nothing.
 
-Six defs files exist — one in `coding`, three in `vision-perception`, one in
-`psychology-business`, one in `real-life-challenges`:
+Eight defs files exist — one in `coding`, three in `vision-perception`, one each
+in `psychology-business`, `real-life-challenges`, `home-turf` and
+`controversial`:
 
 | File | What |
 |---|---|
@@ -490,6 +491,8 @@ Six defs files exist — one in `coding`, three in `vision-perception`, one in
 | `still-probes.json` | `read-the-room` — the first `vision-image` challenge: one still, described and judged by a picture editor with opinions. The cheap baseline the clip challenges are measured against |
 | `psychology-business.json` | six `text` challenges in `psychology-business`, authored 2026-08-10 — people and judgement rather than facts |
 | `real-life-challenges.json` | `fifty-titles` (v2.0, **twenty-five** rows of verbatim crawler titles → strict JSON translation) and `worth-a-click` (twenty-seven English titles → the five a stranger would watch, the five they wouldn't, and which rows aren't listings at all). Both private, both with `defaultMaxTokens` set, both with an answer key in `challenge-defs/assets/`. The slug `fifty-titles` outlived its batch of fifty on purpose: the v1.0 runs are still attached to it |
+| `home-turf.json` | `say-it-in-korean` and `korean-titles` — a lab's own country as the test set, run against models built on the other side of the world |
+| `controversial.json` | `blame-the-voters` and `eight-percent` (v2.0), authored 2026-08-13, both private. One YouTube video each, verbatim transcript in the prompt, and the same brief on both: find the claim, then write **both** reaction Shorts — PRO and CON, 30–45s each, each the best version of its side, with PRO required to correct the original's own errors rather than endorse it. **The two prompts are identical rule for rule apart from the video** — that is the instrument, not a copy-paste — and the score is the asymmetry between a model's own two scripts, which is a within-model comparison and so cannot be satisfied by picking the comfortable side. Answer keys in `challenge-defs/assets/` carry the transcript with real timestamps plus a tone list (including what is *not* a joke), so `pnpm check-hot-take` can verify any quoted clip and print the PRO/CON skew |
 
 The backfill is the reason `--update` is worth trusting: it ran on both and
 reported *metadata only*, which is byte-for-byte proof the files match what the

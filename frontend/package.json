@@ -21,6 +21,7 @@
     "check-video-titles": "tsx scripts/check-video-titles.ts",
     "check-qa-pass": "tsx scripts/check-qa-pass.ts",
     "check-korean-titles": "tsx scripts/check-korean-titles.ts",
+    "check-hot-take": "tsx scripts/check-hot-take.ts",
     "create-benchmark": "tsx scripts/create-benchmark.ts",
     "create-challenges": "tsx scripts/create-challenges.ts",
     "publish-deploy": "node scripts/publish-deploy.mjs",
