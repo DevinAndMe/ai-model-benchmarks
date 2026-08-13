@@ -71,6 +71,8 @@ Shared components/libs the Arena leans on (elsewhere in the tree):
 - `@/components/ModelBadge` — colored pill for a model id (`shortName` + hash color).
 - `@/components/Markdown` — renders model answers / the locked prompt.
 - `@/components/Zoomable` — wraps a panel to make it click-to-enlarge (CSS `zoom`, not transform) for screen recording. Wraps the "exact input" panel.
+- `@/components/CopyButton` — one-click copy of an answer, admin-only, self-gating (§8r).
+- `@/components/PagePreview` — a returned page's live iframe plus its Open / Save / Copy strip; `PageActions` is the strip alone (§8r). Sits on `@/lib/pageLaunch`.
 - `@/lib/uploadMultipart` — browser→S3 multipart upload client (`uploadFileViaMultipart`).
 - `@/lib/scriptModels` — the **second provider**: `script/…` model ids that run a
   local Python CLI (fal.ai / Replicate) instead of OpenRouter. See §8e.
@@ -279,7 +281,7 @@ Two-column grid `lg:grid-cols-[420px_1fr]`:
   - `FrameStepButton` — the ⏮/◀/▶/⏭ frame nudge buttons.
   - `TokenPill` — in/out/reasoning/cached/total token chips.
   - `PublishToggle` — the 🌐/🔒 publish control for one run (§8i). `sm` = icon-only, in a column header; `md` = labelled pill, in the large view's header. Owns its own busy/error state.
-  - `ResultColumn` — one model's live column. Header (badge + optional ⭐ focus chip + status icon + publish toggle + expand) and body (running/error/`Markdown` answer). Whole answer is a `cursor-zoom-in` button → `onExpand`. Double-clicking the header toggles focus mode for this model (clicks landing on the header's buttons/links are ignored). Focused column: amber border + ring.
+  - `ResultColumn` — one model's live column. Header (badge + optional ⭐ focus chip + status icon + JSON toggle + copy + publish toggle + expand) and body (running/error/`Markdown` answer). Whole answer is a `cursor-zoom-in` button → `onExpand`. Double-clicking the header toggles focus mode for this model (clicks landing on the header's buttons/links are ignored). Focused column: amber border + ring.
   - `LargeResultModal` — big, TV-readable single answer over everything. **The input is pinned on top of the scroll area (≤40vh, `sticky top-0`)** so it stays in view while the answer scrolls beneath it: the frame on image/frame challenges (click to enlarge in place, see §7), a playable `<video>`/`<audio>` on clip challenges (Bigger/Smaller instead of enlarge, §8n). Prompt-only runs (neither `frameUrl` nor `clip`) render just the text. Also hosts the model info card and the rating bar (§8g); given `key={largeResult}` at the call site so per-model draft state can't leak between columns.
   - `ModelInfoPanel` + `InfoFact` + `priceFacts` — the model detail card expanded from the badge in the large view. Reads the already-loaded catalog row (`PickedModel`), so opening it costs no fetch.
   - `useRatingControls` — the hook that owns *all* rating state (draft slider, draft note, saving/justSaved/error, the save + pickLabel actions, the 1–6 key binding). Called once by `LargeResultModal`; `RatingBar` and `RatingSidebar` are both fed from it, so the two surfaces can never disagree or double-save.
@@ -1415,6 +1417,71 @@ Before this, a review that failed validation had its `rawResponse` sitting in th
 database with no route to it anywhere in the UI: the only way to read what a
 paid-for judge had said was a SQL query, mid-recording. It is rendered as-is, not
 pretty-printed: this is the evidence.
+
+---
+
+## 8r. Recent changes (2026-08-13) — getting a result *out* of the arena
+
+Three surfaces, one complaint: reading an answer on screen is solved, and doing
+anything with it afterwards was not. Both additions are admin-only and both gate
+themselves rather than trusting a caller to wrap them (§6).
+
+### 1. `CopyButton` (`src/components/CopyButton.tsx`)
+
+One icon, top-right of a result panel, puts `result.text` on the clipboard. It
+sits in `ResultColumn`'s header beside the JSON toggle and the publish toggle, in
+`LargeResultModal`'s header beside Close, and on both bubbles in the run detail
+page's `TurnsSection`.
+
+Two decisions worth keeping:
+
+- **It copies the raw answer, never the rendered view.** The JSON formatter and
+  the verdict panes are reading aids; the text as sent is the evidence, and on a
+  JSON challenge the envelope (a stray fence, a line of prose before the brace)
+  is itself scored. Copying the pretty version would destroy the thing being
+  measured.
+- **The gate is inside the component.** `isAdminMode()` is checked in
+  `CopyButton`, not at each call site. The arena is already admin-gated by
+  `page.tsx`, but the run detail page is public with admin islands, and a copy
+  button appearing in production because someone forgot an `<AdminOnly>` is
+  exactly the failure worth designing out. In a production build the compiled
+  gate is `"true" === process.env.NEXT_PUBLIC_ADMIN_MODE`, which
+  `DEPLOY_DETAILS.md` forbids setting — so it renders `null`.
+
+### 2. `PagePreview` / `PageActions` (`src/components/PagePreview.tsx`)
+
+§8p put returned pages in a live `h-64` iframe. That is right for comparing six
+of them and wrong for using one: `drop-the-slinky` needs a button press and ten
+seconds of watching, `a-hundred-thousand` needs its frame counter read,
+`three-bugs-and-a-lie` needs the patches applied and the file re-run. All of that
+used to mean select → paste → save as `.html` → open.
+
+`PagePreview` wraps the same iframe with an **Open / Save / Copy** strip.
+`PageActions` is the strip on its own, for `ArtifactViewer`, which already has a
+header of its own to hang it from.
+
+- **Open** (`openPageInTab`, `src/lib/pageLaunch.ts`) opens a new tab whose entire
+  body is one full-bleed `sandbox="allow-scripts"` iframe. The page is
+  deliberately **not** served from our origin: the sandbox reasoning in §8p gets
+  *stronger* at top-level, not weaker, because a model's script at the admin
+  origin in a real tab could call the spending endpoints with the operator's own
+  session. The shell costs one DOM node and keeps the null origin at any window
+  size. `title` and `srcdoc` are set as properties, never written into the shell's
+  markup — a page titled `</title><script>` would otherwise break out.
+  Returns `false` when the popup is blocked, and the strip says so rather than
+  appearing to do nothing.
+- **Save** (`downloadPage`) writes `<challenge>--<model>.html`. The name is the
+  point: a Downloads folder of `page.html`, `page(1).html` is not evidence of
+  anything. The object URL is revoked on a timer, not synchronously — Firefox
+  cancels an in-flight download if you release it immediately after the click.
+
+`ResultColumn` and `LargeResultModal` therefore both take a `challengeSlug` prop
+now, purely to name saved files.
+
+**Note for the repair challenges:** `the-hundredfold-yen`, `the-queue-that-stopped`,
+`page-two-again` and `works-in-firefox` quote TypeScript, SQL and YAML, so
+`extractHtmlDocuments` correctly finds no page and no preview appears. That is the
+`DOCUMENT_MARKER` false-positive defence in §8p doing its job, not a regression.
 
 ---
 

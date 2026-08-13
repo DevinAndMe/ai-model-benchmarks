@@ -3,6 +3,7 @@
 import { ArtifactViewer } from "@/components/ArtifactViewer";
 import { SampleFlagControl } from "@/components/SampleFlagControl";
 import { Markdown } from "@/components/Markdown";
+import { CopyButton } from "@/components/CopyButton";
 import { Zoomable } from "@/components/Zoomable";
 import type { ArtifactDetail } from "@/lib/types";
 
@@ -174,8 +175,15 @@ function ChatBubble({ role, content }: { role: "user" | "assistant"; content: st
             : "bg-zinc-800/70 border border-zinc-700 text-zinc-200"
         }`}
       >
-        <div className="text-[11px] uppercase tracking-wide text-zinc-500 mb-1.5">
-          {role}
+        {/* The label row doubles as the copy affordance — this bubble scrolls
+            inside a fixed 32rem box, which is the single worst thing to select
+            by hand. Admin-only, so the public run page is unchanged. */}
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <span className="text-[11px] uppercase tracking-wide text-zinc-500">{role}</span>
+          <CopyButton
+            text={content}
+            title={isUser ? "Copy the prompt as sent" : "Copy the full answer"}
+          />
         </div>
         <div className="max-h-[32rem] overflow-y-auto">
           <Markdown>{content}</Markdown>

@@ -44,6 +44,8 @@ import {
 } from "lucide-react";
 import { ModelBadge } from "@/components/ModelBadge";
 import { Markdown } from "@/components/Markdown";
+import { CopyButton } from "@/components/CopyButton";
+import { PagePreview } from "@/components/PagePreview";
 import { DEFAULT_MAX_TOKENS, MAX_TOKENS_CEILING, MIN_MAX_TOKENS } from "@/lib/tokenBudget";
 import { formatJsonText, looksLikeJson } from "@/lib/jsonSalvage";
 import { RoundReviewPanel, type JudgeOption } from "./RoundReviewPanel";
@@ -1910,6 +1912,7 @@ export function ArenaView({
                   <ResultColumn
                     key={id}
                     model={id}
+                    challengeSlug={challengeSlug}
                     result={results.get(id)!}
                     isFocus={id === focusModel}
                     onToggleFocus={() => setFocusModel((prev) => (prev === id ? null : id))}
@@ -1946,6 +1949,7 @@ export function ArenaView({
           // column's draft note or slider position.
           key={largeResult}
           model={largeResult}
+          challengeSlug={challengeSlug}
           result={results.get(largeResult)!}
           isFocus={largeResult === focusModel}
           frameUrl={frameUrl}
@@ -2383,6 +2387,7 @@ function PublishToggle({
 
 function ResultColumn({
   model,
+  challengeSlug,
   result,
   isFocus,
   onToggleFocus,
@@ -2392,6 +2397,8 @@ function ResultColumn({
   onSetVisibility,
 }: {
   model: string;
+  /** Names saved pages, so a folder of them says which challenge they answered. */
+  challengeSlug: string;
   result: RunResult;
   isFocus: boolean;
   onToggleFocus: () => void;
@@ -2471,6 +2478,12 @@ function ResultColumn({
             {/* Only when the answer is JSON — a formatting control on a prose
                 answer would be furniture on every other challenge. */}
             <JsonToggle view={json} />
+            {/* The whole answer, verbatim, on one click — reaching for it by
+                hand means dragging a selection across a masked, clamped box.
+                Deliberately the raw text and not what the pane happens to be
+                showing: the formatted-JSON view is a reading aid, the answer as
+                sent is the evidence. Admin-only (see CopyButton). */}
+            {result.status === "done" && result.text && <CopyButton text={result.text} />}
             {/* Publish toggle. A single icon button beside "expand" — unlike
                 rating (six labels + a note field, which is why that stayed in
                 the large view), this is one glanceable bit of state, and the
@@ -2596,21 +2609,18 @@ function ResultColumn({
             ))}
             {/* A returned page renders live, above its own write-up — on a code
                 challenge the file IS the answer, the same way an image is on an
-                image challenge. Sandboxed without allow-same-origin (see
-                ArtifactViewer): model HTML must not reach the admin origin. */}
+                image challenge. PagePreview keeps the same sandbox and adds the
+                Open / Save / Copy strip: a 16rem frame is for comparing six of
+                them, not for watching one run. */}
             {result.pages?.map((html, i) => (
-              <div
+              <PagePreview
                 key={i}
-                className="overflow-hidden rounded border border-zinc-800 bg-white"
-              >
-                <iframe
-                  srcDoc={html}
-                  sandbox="allow-scripts"
-                  loading="lazy"
-                  className="h-64 w-full border-0"
-                  title={`${model} — page ${i + 1}`}
-                />
-              </div>
+                html={html}
+                title={`${model} — page ${i + 1}`}
+                challengeSlug={challengeSlug}
+                model={model}
+                index={i + 1}
+              />
             ))}
             {/* No answer text: say which of the four possible reasons it was,
                 and show the thinking if any survived. This replaced a flat
@@ -2981,6 +2991,7 @@ function VerdictPanes({
 // the other columns may still be running.
 function LargeResultModal({
   model,
+  challengeSlug,
   result,
   isFocus,
   frameUrl,
@@ -2994,6 +3005,8 @@ function LargeResultModal({
   onClose,
 }: {
   model: string;
+  /** Names saved pages — see ResultColumn. */
+  challengeSlug: string;
   result: RunResult;
   isFocus: boolean;
   frameUrl: string | null;
@@ -3122,13 +3135,19 @@ function LargeResultModal({
                 this is the control you reach for immediately, every column. */}
             <JsonToggle view={json} size="md" />
           </div>
-          <button
-            onClick={onClose}
-            className="rounded-md p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-            aria-label="Close"
-          >
-            <X className="h-6 w-6" />
-          </button>
+          <div className="flex shrink-0 items-center gap-1">
+            {/* Same control as the column header, at modal size: this is the
+                view you read an answer in, so it is where you decide you want
+                it in a file. */}
+            {result.text && <CopyButton text={result.text} size="md" />}
+            <button
+              onClick={onClose}
+              className="rounded-md p-2 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+              aria-label="Close"
+            >
+              <X className="h-6 w-6" />
+            </button>
+          </div>
         </div>
 
         {/* Model card — expands in place under the header, above the answer.
@@ -3239,14 +3258,15 @@ function LargeResultModal({
                 <audio key={url} src={url} controls className="w-full" aria-label={`Generated audio ${i + 1}`} />
               ))}
               {result.pages?.map((html, i) => (
-                <div key={i} className="overflow-hidden rounded-lg border border-zinc-800 bg-white">
-                  <iframe
-                    srcDoc={html}
-                    sandbox="allow-scripts"
-                    className="h-[70vh] w-full border-0"
-                    title={`Generated page ${i + 1}`}
-                  />
-                </div>
+                <PagePreview
+                  key={i}
+                  html={html}
+                  title={`${model} — page ${i + 1}`}
+                  challengeSlug={challengeSlug}
+                  model={model}
+                  index={i + 1}
+                  height="h-[70vh]"
+                />
               ))}
             </div>
           )}

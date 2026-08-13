@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { YouTubeEmbed } from "./YouTubeEmbed";
+import { PageActions } from "./PagePreview";
+import { CopyButton } from "./CopyButton";
 
 type ArtifactProps = {
   id: string;
@@ -84,16 +86,28 @@ export function ArtifactViewer({
     case "html":
       return (
         <div className="rounded-lg overflow-hidden border border-zinc-700 bg-zinc-900">
-          <div className="flex items-center justify-between px-3 py-1.5 border-b border-zinc-700">
-            <span className="text-xs text-zinc-400">
+          <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-zinc-700">
+            <span className="text-xs text-zinc-400 truncate">
               {artifact.label ?? "Interactive preview"}
             </span>
-            <button
-              onClick={() => setExpanded(!expanded)}
-              className="text-xs text-blue-400 hover:text-blue-300"
-            >
-              {expanded ? "Collapse" : "Expand"}
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              {/* A stored page is a file you may want to open properly or keep —
+                  admin-only, and only when we hold the source (an `iframe`
+                  artifact is a remote URL with nothing local to hand over). */}
+              {artifact.content && (
+                <PageActions
+                  html={artifact.content}
+                  title={artifact.label ?? "Preview"}
+                  model={artifact.label ?? "page"}
+                />
+              )}
+              <button
+                onClick={() => setExpanded(!expanded)}
+                className="text-xs text-blue-400 hover:text-blue-300"
+              >
+                {expanded ? "Collapse" : "Expand"}
+              </button>
+            </div>
           </div>
           {/* sandbox WITHOUT allow-same-origin: artifact HTML can come from model
               output or external ingest. allow-scripts + allow-same-origin together
@@ -114,8 +128,9 @@ export function ArtifactViewer({
       return (
         <div className="rounded-lg overflow-hidden border border-zinc-700 bg-zinc-900">
           {artifact.label && (
-            <div className="px-3 py-1.5 text-xs text-zinc-400 border-b border-zinc-700">
-              {artifact.label}
+            <div className="flex items-center justify-between gap-2 px-3 py-1.5 text-xs text-zinc-400 border-b border-zinc-700">
+              <span className="truncate">{artifact.label}</span>
+              <CopyButton text={artifact.content ?? ""} title="Copy this snippet" />
             </div>
           )}
           <pre className={`p-4 ${bodyText} overflow-x-auto text-zinc-300 max-h-96`}>
