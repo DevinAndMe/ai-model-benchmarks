@@ -19,6 +19,7 @@
     "probe-audio": "tsx scripts/probe-audio.ts",
     "probe-audio:make-clip": "node scripts/make-audio-probe-clip.mjs",
     "check-video-titles": "tsx scripts/check-video-titles.ts",
+    "check-qa-pass": "tsx scripts/check-qa-pass.ts",
     "check-korean-titles": "tsx scripts/check-korean-titles.ts",
     "create-benchmark": "tsx scripts/create-benchmark.ts",
     "create-challenges": "tsx scripts/create-challenges.ts",
