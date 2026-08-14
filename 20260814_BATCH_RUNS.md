@@ -140,11 +140,26 @@ the duration is unknown, which it always is here — nothing decodes video in th
 process). Models with no pricing in the catalog are reported as uncounted rather
 than counted as zero.
 
-`maxSpendUsd` is **required** unless `--yes` is passed. It is checked twice: the
-whole plan's estimate before the first call, and then before each item against
-what has *actually* been spent so far — the point of a ceiling is to hold when
-reality outruns the guess. A resumed plan carries its earlier spend into that
-sum, because a budget for a plan means the plan.
+`maxSpendUsd` is **required** unless `--yes` is passed. The ceiling that actually
+binds is the **per-item** one: before each item, `spent-so-far + that item's
+worst case` must fit under the cap. Since an item's real cost can never exceed
+its own worst case, that is a genuine guarantee rather than a hope. A resumed
+plan carries its earlier spend into the sum, because a budget for a plan means
+the plan.
+
+The plan-wide total printed up front is **information, not enforcement**. It
+assumes every model fills its entire output ceiling on every challenge, which
+does not happen — the first coding batch's worst case was $8.25 against a
+realistic $2.50 — so a plan over its cap is usually a plan that will finish well
+under it. It prints a note and requires `--yes`; the loop still holds the real
+ceiling.
+
+**The trap that follows from that, worth knowing before you set a cap:** if the
+guard stops the run before the last item, `--resume` will *not* rescue it. Resume
+carries the earlier spend, so the same arithmetic refuses the same item forever.
+Raising `maxSpendUsd` is the fix. Order items by ascending worst case so the
+cheap ones are banked before the cap can bind, and put the output-heaviest
+challenge last.
 
 ## 8. Failure, retry, resume, orphans
 

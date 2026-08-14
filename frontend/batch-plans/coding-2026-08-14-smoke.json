@@ -1,0 +1,27 @@
+{
+  "name": "Coding batch — prompt smoke test (one cheap model, all four challenges)",
+  "maxSpendUsd": 0.5,
+  "retries": 1,
+  "items": [
+    {
+      "label": "smoke: the-queue-that-stopped",
+      "challenge": "the-queue-that-stopped",
+      "lineup": ["upstage/solar-pro4"]
+    },
+    {
+      "label": "smoke: two-kilobyte-wonder",
+      "challenge": "two-kilobyte-wonder",
+      "lineup": ["upstage/solar-pro4"]
+    },
+    {
+      "label": "smoke: drop-the-slinky",
+      "challenge": "drop-the-slinky",
+      "lineup": ["upstage/solar-pro4"]
+    },
+    {
+      "label": "smoke: the-same-soldier",
+      "challenge": "the-same-soldier",
+      "lineup": ["upstage/solar-pro4"]
+    }
+  ]
+}

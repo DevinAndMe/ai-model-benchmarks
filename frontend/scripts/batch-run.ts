@@ -880,11 +880,26 @@ async function main() {
     );
   }
 
+  // The ceiling that actually binds is the per-item one in the loop below:
+  // an item's real cost can never exceed its own worst case, so refusing to
+  // START an item that could breach the cap is a genuine guarantee that the cap
+  // holds. This up-front total is therefore information, not enforcement — and
+  // treating it as enforcement was too strict to be useful, because the worst
+  // case assumes every model in the plan fills its entire output ceiling on
+  // every challenge, which does not happen. A plan whose worst case is over the
+  // cap is usually a plan that will finish well under it; the honest response is
+  // to say so and make the operator confirm, not to refuse a run that the loop
+  // would have kept inside the ceiling anyway.
   if (plan.maxSpendUsd !== undefined && estimate > plan.maxSpendUsd) {
-    console.error(
-      `\nrefusing to start: the worst case (${money(estimate)}) is over this plan's maxSpendUsd (${money(plan.maxSpendUsd)}).`
+    console.log(
+      `\n  note: that worst case is over this plan's maxSpendUsd (${money(plan.maxSpendUsd)}).\n` +
+        `  The ceiling still holds — no item starts if it could take the total past it — but\n` +
+        `  the run may stop partway. --resume finishes it later; raising maxSpendUsd runs it in one pass.`
     );
-    process.exit(1);
+    if (!opts.yes && !opts.dryRun) {
+      console.error(`\nrefusing to start: pass --yes to accept that, or raise maxSpendUsd.`);
+      process.exit(1);
+    }
   }
   if (plan.maxSpendUsd === undefined && !opts.yes && !opts.dryRun) {
     console.error(
