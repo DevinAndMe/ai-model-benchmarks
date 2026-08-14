@@ -4,9 +4,11 @@ import {
   runModel,
   runModelStream,
   resolveModalities,
+  resolveReasoningEffort,
   summarizeRunModelError,
   DEFAULT_MAX_OUTPUT_TOKENS,
 } from "@/lib/openrouter";
+import { parseReasoningEffort, isReasoningEffort } from "@/lib/reasoningEffort";
 import { isScriptModel, runScriptModel } from "@/lib/scriptModels";
 import {
   persistFirstTurn,
@@ -50,6 +52,10 @@ export async function POST(req: NextRequest) {
     return badRequest("model is required");
   }
 
+  // Same contract as POST /api/runs — see there for why a bad value is a 400.
+  const effort = parseReasoningEffort(body.reasoningEffort);
+  if ("error" in effort) return badRequest(`reasoningEffort ${effort.error}`);
+
   const inputMedia = readInputMedia(body);
 
   const arenaSessionId: string | null =
@@ -87,6 +93,16 @@ export async function POST(req: NextRequest) {
   }
   const openingPrompt = version.openingPrompt;
 
+  // Resolved before the row exists so a failed run still records what it was
+  // attempting; null means no `reasoning` field went out. See POST /api/runs.
+  const reasoningEffort = await resolveReasoningEffort(
+    model,
+    effort.value,
+    isReasoningEffort(challenge.defaultReasoningEffort)
+      ? challenge.defaultReasoningEffort
+      : null
+  );
+
   // Everything is validated — create the run row, then stream.
   const run = await prisma.run.create({
     data: {
@@ -95,6 +111,7 @@ export async function POST(req: NextRequest) {
       status: "running",
       startedAt: new Date(),
       challengeVersionId: version.id,
+      reasoningEffort,
       ...(arenaSessionId ? { arenaSessionId } : {}),
     },
   });
@@ -148,6 +165,8 @@ export async function POST(req: NextRequest) {
             temperature: temperature ?? 0.7,
             // Same fallback chain as POST /api/runs: caller → challenge → app.
             maxTokens: maxTokens ?? challenge.defaultMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
+            // Already resolved (and already recorded on the run) above.
+            reasoningEffort,
             ...attached,
           };
           result =

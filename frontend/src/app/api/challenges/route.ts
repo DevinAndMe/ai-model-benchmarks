@@ -4,6 +4,7 @@ import { adminGate } from "@/lib/adminGuard";
 import { readJson, badRequest, isUniqueViolation } from "@/lib/apiErrors";
 import { slugify, uniqueSlug } from "@/lib/slug";
 import { parseTokenBudget } from "@/lib/tokenBudget";
+import { parseReasoningEffort } from "@/lib/reasoningEffort";
 
 // GET /api/challenges — list all challenges
 export async function GET(req: NextRequest) {
@@ -112,6 +113,16 @@ export async function POST(req: NextRequest) {
   const reviewBudget = parseTokenBudget(body.reviewMaxTokens);
   if ("error" in reviewBudget) return badRequest(`reviewMaxTokens ${reviewBudget.error}`);
 
+  // How hard this challenge asks the models to think. Null means "send nothing,
+  // take each provider's default" — the same setting every run in this app used
+  // before the field existed. See lib/reasoningEffort.ts.
+  const effort = parseReasoningEffort(body.defaultReasoningEffort);
+  if ("error" in effort) return badRequest(`defaultReasoningEffort ${effort.error}`);
+  // The judge's own rung, independent of the entrants': it is the instrument,
+  // not one of the things being measured.
+  const reviewEffort = parseReasoningEffort(body.reviewReasoningEffort);
+  if ("error" in reviewEffort) return badRequest(`reviewReasoningEffort ${reviewEffort.error}`);
+
   const tagCreates = body.tags?.length
     ? await Promise.all(
         body.tags.map(async (tagName: string) => {
@@ -143,6 +154,8 @@ export async function POST(req: NextRequest) {
         maxTurns: body.maxTurns ?? defaultMaxTurns,
         defaultMaxTokens: answerBudget.value,
         reviewMaxTokens: reviewBudget.value,
+        defaultReasoningEffort: effort.value,
+        reviewReasoningEffort: reviewEffort.value,
         // Initial 1.0 snapshot. Manual-only challenges still get a row so
         // there's a stable handle for "the prompt as authored", even if empty.
         versions: {

@@ -19,6 +19,13 @@ import {
   History,
 } from "lucide-react";
 import { unblindProse, safeParseJson } from "@/lib/roundReview";
+import {
+  NONE_WARNING,
+  REASONING_EFFORTS,
+  formatReasoningEffort,
+  isReasoningEffort,
+  type ReasoningEffort,
+} from "@/lib/reasoningEffort";
 
 // The Round Review panel — the Arena's own meta-evaluation surface.
 // Design: 20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md
@@ -62,6 +69,13 @@ export type SessionReview = {
   id: string;
   status: string;
   judgeModel: string;
+  /**
+   * The effort the judge was actually sent, or null for "no reasoning field went
+   * out — the provider's default applied". Recorded per review, not read back
+   * off the challenge, because the config may have changed since and the
+   * completion never echoes an effort back to check it against.
+   */
+  judgeReasoningEffort: string | null;
   errorMessage: string | null;
   evidenceMode: string;
   hookLine: string | null;
@@ -198,6 +212,7 @@ export function RoundReviewPanel({
   running,
   autoReview: autoReviewInitial,
   judgeModel: judgeModelInitial,
+  judgeEffort: judgeEffortInitial,
   judgeOptions,
   inputNoun,
 }: {
@@ -212,6 +227,12 @@ export function RoundReviewPanel({
   autoReview: boolean;
   /** Resolved judge for this challenge — who *will* judge if you fire now. */
   judgeModel: string;
+  /**
+   * Challenge.reviewReasoningEffort — how hard the judge is asked to think, or
+   * null for the provider's own default (what every review before this used).
+   * Separate from the entrants' effort on purpose: the judge is the instrument.
+   */
+  judgeEffort: string | null;
   /** Models that can both accept this challenge's input and write a review. */
   judgeOptions: JudgeOption[];
   /** What the entrants were shown ("clip", "frame", …), for the intro line. */
@@ -222,6 +243,9 @@ export function RoundReviewPanel({
   const [error, setError] = useState<string | null>(null);
   const [autoReview, setAutoReview] = useState(autoReviewInitial);
   const [judgeModel, setJudgeModel] = useState(judgeModelInitial);
+  const [judgeEffort, setJudgeEffort] = useState<ReasoningEffort | null>(
+    isReasoningEffort(judgeEffortInitial) ? judgeEffortInitial : null
+  );
   const [open, setOpen] = useState(false);
 
   // Cross-round review (§12). A UI preference rather than a property of the
@@ -382,6 +406,21 @@ export function RoundReviewPanel({
     }
   }
 
+  // Persisted to the challenge like the judge above, rather than kept as a
+  // per-firing override: how hard the judge thinks is a property of how this
+  // challenge is measured, and a review re-fired next week should be read the
+  // same way as the one on screen. The route still accepts a one-off override in
+  // its body; nothing in this panel sends one.
+  async function pickJudgeEffort(next: ReasoningEffort | null) {
+    const previous = judgeEffort;
+    setJudgeEffort(next);
+    try {
+      await patchChallenge({ reviewReasoningEffort: next });
+    } catch {
+      setJudgeEffort(previous);
+    }
+  }
+
   const canReview = Boolean(arenaSessionId) && doneCount >= 2 && !running;
   const completed = review?.status === "completed" ? review : null;
 
@@ -489,6 +528,42 @@ export function RoundReviewPanel({
             alone — which rewards whichever entrant invented the most.
           </p>
         )}
+
+        {/* The judge's own effort, independent of the entrants'. This one is
+            worth raising more often than theirs: the entrants' rung is part of
+            what is being measured, while the judge is the instrument — and it is
+            reading every answer in the round, with no cheap retry if it does the
+            job carelessly. */}
+        <div className="flex items-center gap-2 pt-1">
+          <span className="text-[11px] text-zinc-500 shrink-0">Effort</span>
+          <select
+            value={judgeEffort ?? ""}
+            onChange={(e) =>
+              pickJudgeEffort(isReasoningEffort(e.target.value) ? e.target.value : null)
+            }
+            className="flex-1 rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-200"
+          >
+            <option value="">provider default</option>
+            {REASONING_EFFORTS.map((e) => (
+              <option key={e} value={e}>
+                {e}
+              </option>
+            ))}
+          </select>
+        </div>
+        {judgeEffort === "none" && (
+          <p className="flex items-start gap-1.5 text-[11px] text-amber-400/90">
+            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-px" />
+            {NONE_WARNING}
+          </p>
+        )}
+        {judgeEffort !== null && judgeEffort !== "none" && (
+          <p className="text-[11px] text-zinc-600">
+            The judge&apos;s thinking is billed against this challenge&apos;s review
+            budget and spent first — a truncated deck is the failure that costs a
+            segment.
+          </p>
+        )}
       </div>
 
       {/* Earlier rounds of this same challenge (§12).
@@ -588,6 +663,20 @@ export function RoundReviewPanel({
           The review below was made by{" "}
           <span className="text-zinc-400">{shortModel(completed.judgeModel)}</span>. Re-run to
           use {shortModel(judgeModel)}.
+        </p>
+      )}
+
+      {/* Same argument as judgeChanged above, for the other half of the judge's
+          configuration: the deck on screen was written under terms that may no
+          longer be the ones the button would use, and a review is re-read weeks
+          later in an edit. Only shown when they actually differ. */}
+      {completed && (completed.judgeReasoningEffort ?? null) !== judgeEffort && (
+        <p className="text-[11px] text-zinc-500">
+          It was judged at{" "}
+          <span className="text-zinc-400">
+            {formatReasoningEffort(completed.judgeReasoningEffort)}
+          </span>{" "}
+          effort; a re-run would use {formatReasoningEffort(judgeEffort)}.
         </p>
       )}
 

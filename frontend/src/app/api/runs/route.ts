@@ -3,9 +3,11 @@ import { prisma } from "@/lib/db";
 import {
   runModel,
   resolveModalities,
+  resolveReasoningEffort,
   summarizeRunModelError,
   DEFAULT_MAX_OUTPUT_TOKENS,
 } from "@/lib/openrouter";
+import { parseReasoningEffort, isReasoningEffort } from "@/lib/reasoningEffort";
 import { isScriptModel, runScriptModel } from "@/lib/scriptModels";
 import {
   persistFirstTurn,
@@ -81,6 +83,13 @@ export async function POST(req: NextRequest) {
     return badRequest("model is required");
   }
 
+  // How hard to ask the model to think. Omitted (or "default") leaves it to the
+  // provider; anything off the ladder is a 400 rather than a field we quietly
+  // ignore, which would leave the operator believing the round ran at an effort
+  // it never used.
+  const effort = parseReasoningEffort(body.reasoningEffort);
+  if ("error" in effort) return badRequest(`reasoningEffort ${effort.error}`);
+
   // Optional input media (vision / clip challenges): images, video clips, audio
   // clips — each a public https URL (or data URL) attached to the opening prompt
   // and persisted as run artifacts for the record. See lib/runExecution.ts.
@@ -95,7 +104,7 @@ export async function POST(req: NextRequest) {
 
   devLog.info("runs.POST", "received", {
     challengeId, model, temperature, maxTokens, challengeVersionId,
-    inputMedia: countInputMedia(inputMedia), arenaSessionId,
+    reasoningEffort: effort.value, inputMedia: countInputMedia(inputMedia), arenaSessionId,
   });
 
   // Fetch the challenge
@@ -149,6 +158,18 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Settled before the run row exists, so the row can record what this run was
+  // attempting even if the call then fails. Comes back null for a model that
+  // doesn't take the parameter — and null on the row means, precisely, "no
+  // reasoning field was sent". See resolveReasoningEffort.
+  const reasoningEffort = await resolveReasoningEffort(
+    model,
+    effort.value,
+    isReasoningEffort(challenge.defaultReasoningEffort)
+      ? challenge.defaultReasoningEffort
+      : null
+  );
+
   // Create the run
   const run = await prisma.run.create({
     data: {
@@ -157,6 +178,7 @@ export async function POST(req: NextRequest) {
       status: "running",
       startedAt: new Date(),
       challengeVersionId: version.id,
+      reasoningEffort,
       ...(arenaSessionId ? { arenaSessionId } : {}),
     },
   });
@@ -194,6 +216,8 @@ export async function POST(req: NextRequest) {
         // is what decides how much room an answer needs, and a batch job that
         // needs 32k must not silently get 8k because a script forgot to ask.
         maxTokens: maxTokens ?? challenge.defaultMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
+        // Already resolved (and already recorded on the run) above.
+        reasoningEffort,
         modalities,
         ...(await resolveInputMedia(inputMedia)),
       });

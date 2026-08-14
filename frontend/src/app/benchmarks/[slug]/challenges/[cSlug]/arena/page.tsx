@@ -39,6 +39,12 @@ export default async function ArenaPage({
       // How much room this challenge's task needs. Seeds the arena's Max tokens
       // field — see the prop comment on ArenaView.
       defaultMaxTokens: true,
+      // How hard this challenge asks the models to think. Seeds the arena's
+      // Effort control; null means "send nothing, take the provider's default".
+      defaultReasoningEffort: true,
+      // The judge's own rung — separate from the entrants' above, because the
+      // judge is the instrument rather than one of the models being measured.
+      reviewReasoningEffort: true,
       // Round Review config. reviewModel falls back to the benchmark's, then to
       // FALLBACK_JUDGE_MODEL — resolved here only so the panel can *name* the
       // judge; the route resolves it again authoritatively at call time.
@@ -146,6 +152,11 @@ export default async function ArenaPage({
                   resolved: r.resolvedModel,
                   openrouterId: r.openrouterId,
                   finishReason: r.finishReason,
+                  // What this run was actually asked for. Null on every run made
+                  // before the column existed, which the chip renders as
+                  // "provider default" — the truth, and the only claim available:
+                  // the completion never echoed an effort back to recover.
+                  reasoningEffort: r.reasoningEffort,
                   // Turn has no reasoning/cached columns, but the payload it
                   // stored does — so read them back rather than reporting zero.
                   // Falls back to the Turn's own counts for rows whose raw
@@ -197,6 +208,8 @@ export default async function ArenaPage({
       autoReview={challenge.autoReview}
       judgeModel={resolveJudgeModel(challenge.reviewModel, challenge.benchmark.reviewModel)}
       defaultMaxTokens={challenge.defaultMaxTokens}
+      defaultReasoningEffort={challenge.defaultReasoningEffort}
+      reviewReasoningEffort={challenge.reviewReasoningEffort}
       initialSession={initialSession}
     />
   );

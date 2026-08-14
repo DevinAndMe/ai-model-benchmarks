@@ -53,6 +53,8 @@ type ChallengeData = {
   maxTurns: number;
   defaultMaxTokens: number | null;
   reviewMaxTokens: number | null;
+  defaultReasoningEffort: string | null;
+  reviewReasoningEffort: string | null;
   majorVersion: number;
   minorVersion: number;
   tags: { tag: { name: string } }[];
@@ -176,6 +178,9 @@ export default function EditChallengePage() {
       // the same way, so a blanked field is a deliberate reset rather than a 400.
       defaultMaxTokens: (form.get("defaultMaxTokens") as string) || null,
       reviewMaxTokens: (form.get("reviewMaxTokens") as string) || null,
+      // Same reset semantics: blank clears it back to the provider default.
+      defaultReasoningEffort: (form.get("defaultReasoningEffort") as string) || null,
+      reviewReasoningEffort: (form.get("reviewReasoningEffort") as string) || null,
       tags,
     };
 
@@ -390,6 +395,8 @@ export default function EditChallengePage() {
         <TokenBudgetFields
           defaultMaxTokens={challenge.defaultMaxTokens}
           reviewMaxTokens={challenge.reviewMaxTokens}
+          defaultReasoningEffort={challenge.defaultReasoningEffort}
+          reviewReasoningEffort={challenge.reviewReasoningEffort}
         />
 
         <Field

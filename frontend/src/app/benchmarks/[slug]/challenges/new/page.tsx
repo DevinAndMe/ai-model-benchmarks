@@ -87,6 +87,9 @@ export default function NewChallengePage() {
       // Blank means "use the app default"; the route treats "" as null.
       defaultMaxTokens: (form.get("defaultMaxTokens") as string) || null,
       reviewMaxTokens: (form.get("reviewMaxTokens") as string) || null,
+      // Blank means "send no reasoning field, take each provider's default".
+      defaultReasoningEffort: (form.get("defaultReasoningEffort") as string) || null,
+      reviewReasoningEffort: (form.get("reviewReasoningEffort") as string) || null,
       benchmarkId,
       tags,
       artifacts: media.map(toArtifact),

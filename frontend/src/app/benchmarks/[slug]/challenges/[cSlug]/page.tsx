@@ -85,6 +85,17 @@ export default async function ChallengeDetailPage({
                 {challenge.defaultMaxTokens.toLocaleString()} tok
               </span>
             )}
+            {/* Same rule as the budget beside it: shown only when the challenge
+                pins a rung, because null is the app-wide baseline rather than a
+                choice this challenge made. */}
+            {challenge.defaultReasoningEffort != null && (
+              <span
+                className="rounded bg-zinc-800 px-2 py-0.5 text-xs font-mono text-violet-300/90"
+                title="Reasoning effort sent to every model that accepts one. Rungs are not comparable across vendors."
+              >
+                effort {challenge.defaultReasoningEffort}
+              </span>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="text-3xl font-bold">{challenge.title}</h1>

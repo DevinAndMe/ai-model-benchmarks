@@ -13,6 +13,7 @@ import { ChainBadge } from "@/components/ChainBadge";
 import { AdminOnly } from "@/components/AdminOnly";
 import { Zoomable } from "@/components/Zoomable";
 import { usageFromRaw } from "@/lib/openrouter";
+import { formatReasoningEffort } from "@/lib/reasoningEffort";
 
 export const dynamic = "force-dynamic";
 
@@ -150,6 +151,16 @@ export default async function RunDetailPage({
         {totalReasoningTokens > 0 && (
           <MetaCard label="Reasoning Tokens" value={totalReasoningTokens.toLocaleString()} />
         )}
+        {/* Always shown, including the null case, because the record of a run has
+            to state the terms it was produced under and "provider default" is a
+            term — not a blank. It is also unrecoverable after the fact: the
+            completion never echoed an effort back, so if this row didn't record
+            what was requested, nothing else knows. Reasoning *tokens* above are
+            a different fact: they say how hard it thought, never who decided. */}
+        <MetaCard
+          label="Reasoning Effort"
+          value={formatReasoningEffort(run.reasoningEffort)}
+        />
         {totalCachedTokens > 0 && (
           <MetaCard label="Cached Input Tokens" value={totalCachedTokens.toLocaleString()} />
         )}

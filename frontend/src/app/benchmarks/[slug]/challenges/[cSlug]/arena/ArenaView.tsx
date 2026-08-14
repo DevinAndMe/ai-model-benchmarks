@@ -48,6 +48,15 @@ import { Markdown } from "@/components/Markdown";
 import { CopyButton } from "@/components/CopyButton";
 import { PagePreview } from "@/components/PagePreview";
 import { DEFAULT_MAX_TOKENS, MAX_TOKENS_CEILING, MIN_MAX_TOKENS } from "@/lib/tokenBudget";
+import {
+  NONE_WARNING,
+  REASONING_EFFORTS,
+  formatReasoningEffort,
+  isExpensiveEffort,
+  isReasoningEffort,
+  supportsReasoning,
+  type ReasoningEffort,
+} from "@/lib/reasoningEffort";
 import { formatJsonText, looksLikeJson } from "@/lib/jsonSalvage";
 import { RoundReviewPanel, type JudgeOption } from "./RoundReviewPanel";
 import { Zoomable } from "@/components/Zoomable";
@@ -135,6 +144,8 @@ export function ArenaView({
   autoReview,
   judgeModel,
   defaultMaxTokens,
+  defaultReasoningEffort,
+  reviewReasoningEffort,
   initialSession = null,
 }: {
   benchmarkSlug: string;
@@ -160,6 +171,20 @@ export function ArenaView({
    * be run at 8,000 tokens because that is what the box happened to remember.
    */
   defaultMaxTokens: number | null;
+  /**
+   * Challenge.defaultReasoningEffort — how hard this challenge asks the models to
+   * think, or null for "send nothing and take each provider's own default", which
+   * is what every run in this app did before the field existed. Seeds the Effort
+   * control on the same terms as defaultMaxTokens above, and for the same reason:
+   * the challenge is the durable statement, the control is for this session.
+   */
+  defaultReasoningEffort: string | null;
+  /**
+   * Challenge.reviewReasoningEffort — the judge's rung, passed straight through
+   * to the Round Review panel. Kept separate from the entrants' effort above
+   * because the judge is the instrument, not one of the things being measured.
+   */
+  reviewReasoningEffort: string | null;
   initialSession?: RestoredSession | null;
 }) {
   // The judge catalog is loaded separately from the entrant catalog and must
@@ -292,6 +317,16 @@ export function ArenaView({
   const challengeBudget = defaultMaxTokens ?? DEFAULT_MAX_TOKENS;
   const [maxTokens, setMaxTokens] = useState(challengeBudget);
   const [temperature, setTemperature] = useState(0.3);
+  // How hard this round asks the models to think. Null — the default — sends no
+  // `reasoning` field at all, leaving each provider's own default in force; that
+  // is what every round recorded before this control existed did, and it stays
+  // the baseline because it is the setting a viewer reproduces by just using the
+  // model. Pinning a rung makes the round *declarable*, not fair: see
+  // lib/reasoningEffort.ts on why "high" is not a shared unit.
+  const challengeEffort: ReasoningEffort | null = isReasoningEffort(defaultReasoningEffort)
+    ? defaultReasoningEffort
+    : null;
+  const [effort, setEffort] = useState<ReasoningEffort | null>(challengeEffort);
 
   const [results, setResults] = useState<Map<string, RunResult>>(
     () => new Map(initialSession?.results ?? [])
@@ -359,6 +394,7 @@ export function ArenaView({
             pricing?: Record<string, unknown>;
             openrouterCreatedAt: string;
             inputModalities?: string[];
+            supportedParameters?: string[];
             curatorSummary?: string | null;
             curatorNote?: string | null;
             audioInVideo?: AudioVerdict;
@@ -379,6 +415,7 @@ export function ArenaView({
               knowledgeCutoff: m.knowledgeCutoff ?? null,
               pricing: m.pricing ?? {},
               inputModalities: m.inputModalities ?? [],
+              supportedParameters: m.supportedParameters ?? [],
               curatorSummary: m.curatorSummary ?? null,
               curatorNote: m.curatorNote ?? null,
               audioInVideo: m.audioInVideo ?? null,
@@ -458,6 +495,9 @@ export function ArenaView({
           maxTokens?: number;
           /** The challenge budget in force when this setup was saved. */
           maxTokensDefault?: number;
+          effort?: string | null;
+          /** The challenge's effort in force when this setup was saved. */
+          effortDefault?: string | null;
           temperature?: number;
           fps?: number;
           focusModel?: string | null;
@@ -492,6 +532,17 @@ export function ArenaView({
         if (typeof saved.maxTokens === "number" && saved.maxTokensDefault === challengeBudget) {
           setMaxTokens(saved.maxTokens);
         }
+        // Same rule for the effort, and the same reason: the challenge's own
+        // setting is a statement about the task and must not lose to a
+        // remembered session preference. `null` is a real stored value here
+        // ("this session runs at the provider default"), so the guard compares
+        // the stamped default rather than testing for presence.
+        if (
+          (saved.effort === null || isReasoningEffort(saved.effort)) &&
+          (saved.effortDefault ?? null) === challengeEffort
+        ) {
+          setEffort(saved.effort ?? null);
+        }
         if (typeof saved.temperature === "number") setTemperature(saved.temperature);
         if (typeof saved.fps === "number") setFps(saved.fps);
         // The lineup-invariant effect clears this if the model isn't selected
@@ -519,6 +570,8 @@ export function ArenaView({
           // Stamped so the restore above can tell "the operator chose 12k" from
           // "12k was the challenge default back then".
           maxTokensDefault: challengeBudget,
+          effort,
+          effortDefault: challengeEffort,
           temperature,
           fps,
           focusModel,
@@ -534,6 +587,8 @@ export function ArenaView({
     presetBucket,
     maxTokens,
     challengeBudget,
+    effort,
+    challengeEffort,
     temperature,
     fps,
     focusModel,
@@ -916,6 +971,22 @@ export function ArenaView({
   const effTemperature =
     Number.isFinite(temperature) && temperature >= 0 ? Math.min(temperature, 2) : 0.3;
 
+  // How much of the lineup a chosen effort will actually reach. A lineup is one
+  // setting across a mixed bag of models, and the server silently drops the
+  // effort for any that don't take the parameter — so the number belongs on
+  // screen *before* the round, not as a surprise in the columns afterwards.
+  // Models missing from the catalog are counted as reachable: that's what the
+  // server does with them (see resolveReasoningEffort).
+  const effortReach = useMemo(() => {
+    const known = new Map(models.map((m) => [m.id, m]));
+    let reached = 0;
+    for (const id of selected) {
+      const m = known.get(id);
+      if (!m || supportsReasoning(m.supportedParameters)) reached++;
+    }
+    return { reached, total: selected.size };
+  }, [models, selected]);
+
   // Map the attachment onto the request fields POST /api/runs expects. A video
   // clip goes as a URL the provider fetches; an audio clip goes as a URL too,
   // but the server base64-inlines it before the call (OpenRouter takes no URL
@@ -942,6 +1013,11 @@ export function ArenaView({
           model,
           maxTokens: effMaxTokens,
           temperature: effTemperature,
+          // Omitted when null so the request carries no `reasoning` field at all
+          // — "provider default" has to reach the wire as an absence, not as a
+          // value. The server drops it again for models that can't use it and
+          // records what it actually sent on the run.
+          ...(effort ? { reasoningEffort: effort } : {}),
           ...attachmentBody(attach),
           ...(sessionIdRef.current ? { arenaSessionId: sessionIdRef.current } : {}),
           // Pinned only once the round has a version — see roundVersionRef.
@@ -985,6 +1061,9 @@ export function ArenaView({
         text,
         reasoningText: typeof data.latestReasoning === "string" ? data.latestReasoning : "",
         maxTokensUsed: typeof data.maxTokensUsed === "number" ? data.maxTokensUsed : undefined,
+        // Off the created run, not off the control: the server drops an effort a
+        // model can't use, and this column must report its own truth.
+        reasoningEffort: typeof data.reasoningEffort === "string" ? data.reasoningEffort : null,
         durationMs: data.durationMs,
         costUsd: data.totalCostUsd,
         provider: data.providerName,
@@ -1688,6 +1767,23 @@ export function ArenaView({
                   className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-sm text-zinc-100"
                 />
               </label>
+              <label className="flex-1 text-xs text-zinc-400">
+                Effort
+                <select
+                  value={effort ?? ""}
+                  onChange={(e) =>
+                    setEffort(isReasoningEffort(e.target.value) ? e.target.value : null)
+                  }
+                  className="mt-1 w-full rounded-md border border-zinc-700 bg-zinc-800 px-2 py-1 text-sm text-zinc-100"
+                >
+                  <option value="">default</option>
+                  {REASONING_EFFORTS.map((e) => (
+                    <option key={e} value={e}>
+                      {e}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
             {/* Where the budget came from, and how to change it for good.
                 Reasoning tokens come out of this same allowance and are spent
@@ -1731,6 +1827,70 @@ export function ArenaView({
                 Set it on the challenge
               </Link>{" "}
               if answers get cut off — thinking is billed against this ceiling too.
+            </p>
+            {/* What the effort control is and isn't. Two things have to be true
+                on screen before a round is run at a pinned rung: that it does
+                not reach every model (a lineup is a mixed bag, and the server
+                drops the field for models that don't take it), and that it does
+                not make the survivors comparable — one vendor's "high" is not
+                another's. Everything this says is checkable from the row above:
+                the reach count comes from the catalog, not from a guess. */}
+            <p className="text-[11px] leading-snug text-zinc-500">
+              {effort === null ? (
+                <>
+                  Thinking effort:{" "}
+                  <span className="text-zinc-300">each provider&apos;s own default</span> — no
+                  reasoning field is sent.
+                  {challengeEffort !== null && (
+                    <>
+                      {" "}
+                      This challenge asks for{" "}
+                      <span className="text-zinc-300">{challengeEffort}</span>;{" "}
+                      <button
+                        type="button"
+                        onClick={() => setEffort(challengeEffort)}
+                        className="text-blue-400 underline-offset-2 hover:underline"
+                      >
+                        restore
+                      </button>
+                      {"."}
+                    </>
+                  )}
+                </>
+              ) : (
+                <>
+                  Running every model at <span className="text-amber-300">{effort}</span>{" "}
+                  {effortReach.reached === effortReach.total ? (
+                    <>(all {effortReach.total} take an effort level)</>
+                  ) : (
+                    <>
+                      (reaches {effortReach.reached} of {effortReach.total} — the rest don&apos;t
+                      take one and run at their default)
+                    </>
+                  )}
+                  .{" "}
+                  {isExpensiveEffort(effort) && (
+                    <span className="text-amber-400/90">
+                      Thinking is billed against the same {effMaxTokens.toLocaleString()}-token
+                      ceiling and spent first.{" "}
+                    </span>
+                  )}
+                  {effort === "none" && (
+                    <span className="text-amber-400/90">{NONE_WARNING} </span>
+                  )}
+                  {effort !== challengeEffort && (
+                    <button
+                      type="button"
+                      onClick={() => setEffort(challengeEffort)}
+                      className="text-blue-400 underline-offset-2 hover:underline"
+                    >
+                      reset
+                    </button>
+                  )}
+                </>
+              )}{" "}
+              Rungs aren&apos;t a shared unit across vendors — this makes the round
+              declarable, not fair.
             </p>
             <button
               onClick={runAll}
@@ -1844,6 +2004,7 @@ export function ArenaView({
               running={running}
               autoReview={autoReview}
               judgeModel={judgeModel}
+              judgeEffort={reviewReasoningEffort}
               judgeOptions={judgeCatalog}
               inputNoun={inputNoun}
             />
@@ -2635,6 +2796,19 @@ function ResultColumn({
                 <span className="text-emerald-400/90">${result.costUsd.toFixed(4)}</span>
               )}
               {result.provider && <span>via {result.provider}</span>}
+              {/* Only shown when an effort was actually sent. The absence is not
+                  a missing fact — it is the ordinary case (the provider's own
+                  default), and a "default" chip on eight of nine columns would
+                  spend the eye's attention on the thing that didn't happen. The
+                  run detail page states it either way, where there is room. */}
+              {isReasoningEffort(result.reasoningEffort) && (
+                <span
+                  className="text-violet-300/90"
+                  title={`Sent reasoning.effort = "${result.reasoningEffort}". Effort rungs are not comparable across vendors.`}
+                >
+                  effort {result.reasoningEffort}
+                </span>
+              )}
               {/* Names the ceiling it hit, because the fix is a number: without
                   it "truncated" leaves the operator guessing which of the places
                   that set the budget was in force. */}
@@ -3249,6 +3423,20 @@ function LargeResultModal({
                 </span>
               )}
               {result.provider && <span>via {result.provider}</span>}
+              {/* The reading view is where an answer gets judged, so the terms it
+                  was produced under belong next to it — including, here, the
+                  ordinary case. A column read on camera should never leave the
+                  question "was this one told to think harder?" unanswered. */}
+              <span
+                className="text-violet-300/90"
+                title={
+                  isReasoningEffort(result.reasoningEffort)
+                    ? `Sent reasoning.effort = "${result.reasoningEffort}". Effort rungs are not comparable across vendors.`
+                    : "No reasoning field was sent — this model thought as hard as its provider defaults to."
+                }
+              >
+                effort {formatReasoningEffort(result.reasoningEffort)}
+              </span>
             </div>
             {/* Beside the metrics rather than off in a corner: on a JSON challenge
                 this is the control you reach for immediately, every column. */}

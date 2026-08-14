@@ -3,7 +3,8 @@ import { prisma } from "@/lib/db";
 import { adminGate } from "@/lib/adminGuard";
 import { readJson, badRequest } from "@/lib/apiErrors";
 import { devLog } from "@/lib/devLog";
-import { runModel, summarizeRunModelError } from "@/lib/openrouter";
+import { runModel, resolveReasoningEffort, summarizeRunModelError } from "@/lib/openrouter";
+import { parseReasoningEffort, isReasoningEffort } from "@/lib/reasoningEffort";
 import { resolveInputMedia, type RunInputMedia } from "@/lib/runExecution";
 import {
   JUDGE_SYSTEM_PROMPT,
@@ -137,11 +138,18 @@ export async function POST(req: NextRequest) {
   const {
     arenaSessionId,
     judgeModel: judgeOverride,
+    reasoningEffort: effortOverride,
     includeHistory,
     historyDays,
   } = body as {
     arenaSessionId?: string;
     judgeModel?: string;
+    /**
+     * How hard the judge is asked to think, for this firing only. Same
+     * precedence as judgeModel above: an override here beats the challenge's
+     * `reviewReasoningEffort`, which beats null (send nothing, provider default).
+     */
+    reasoningEffort?: string | null;
     /** Reach back into earlier fan-outs of this same challenge (§12). */
     includeHistory?: boolean;
     /** How far back, in days. 0 / null means "no cutoff — every comparable round". */
@@ -222,6 +230,23 @@ export async function POST(req: NextRequest) {
   const judge = resolveJudgeModel(
     judgeOverride?.trim() || challenge.reviewModel,
     challenge.benchmark.reviewModel
+  );
+
+  // How hard the judge thinks. Validated before anything is created or spent, so
+  // a typo is a 400 rather than a review quietly fired at the wrong effort — and
+  // a review is the one call with no cheap retry (it re-reads every answer in
+  // the round). Resolved against the *judge's* catalog row, not the entrants':
+  // the judge is the instrument here.
+  const requestedJudgeEffort = parseReasoningEffort(effortOverride);
+  if ("error" in requestedJudgeEffort) {
+    return badRequest(`reasoningEffort ${requestedJudgeEffort.error}`);
+  }
+  const judgeEffort = await resolveReasoningEffort(
+    judge,
+    requestedJudgeEffort.value,
+    isReasoningEffort(challenge.reviewReasoningEffort)
+      ? challenge.reviewReasoningEffort
+      : null
   );
 
   // The prompt the runs actually answered. Reading it off the live challenge
@@ -357,6 +382,9 @@ export async function POST(req: NextRequest) {
       arenaSessionId,
       challengeId: challenge.id,
       judgeModel: judge,
+      // Written with the row, before the call — so a review that fails still
+      // records what it was attempting, exactly as Run.reasoningEffort does.
+      judgeReasoningEffort: judgeEffort,
       status: "running",
       blindMap: JSON.stringify(blindMap),
       evidenceMode,
@@ -389,6 +417,7 @@ export async function POST(req: NextRequest) {
   devLog.info("reviews", `judging ${entrants.length} entrants with ${judge}`, {
     session: arenaSessionId,
     promptChars: userMessage.length,
+    reasoningEffort: judgeEffort ?? "provider default",
   });
 
   try {
@@ -409,6 +438,8 @@ export async function POST(req: NextRequest) {
       // JSON answers needs a bigger reply than a round of one-line verdicts.
       maxTokens: challenge.reviewMaxTokens ?? JUDGE_MAX_TOKENS,
       temperature: JUDGE_TEMPERATURE,
+      // Already resolved (and already recorded on the review row) above.
+      reasoningEffort: judgeEffort,
       // Entrants' input media (when the judge can see it) plus any images the
       // entrants themselves produced (when it takes images at all).
       ...(forwarded.inputImages.length || outputImages.length

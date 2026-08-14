@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { adminGate } from "@/lib/adminGuard";
 import { isRecordNotFound, readJson, badRequest } from "@/lib/apiErrors";
 import { parseTokenBudget } from "@/lib/tokenBudget";
+import { parseReasoningEffort } from "@/lib/reasoningEffort";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -71,6 +72,16 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     const parsed = parseTokenBudget(body[field]);
     if ("error" in parsed) return badRequest(`${field} ${parsed.error}`);
     budgets[field] = parsed.value;
+  }
+  // Reasoning effort, same absent/clear/set contract as the budgets above — and
+  // the same reason it doesn't bump the version: it changes how hard the models
+  // think about the question, not what the question was.
+  const effortPatch: Record<string, string | null> = {};
+  for (const field of ["defaultReasoningEffort", "reviewReasoningEffort"] as const) {
+    if (body[field] === undefined) continue;
+    const parsed = parseReasoningEffort(body[field]);
+    if ("error" in parsed) return badRequest(`${field} ${parsed.error}`);
+    effortPatch[field] = parsed.value;
   }
 
   const existing = await prisma.challenge.findUnique({
@@ -161,6 +172,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         // much room there was to answer it — so no version bump. See the field
         // comments in schema.prisma for why they exist at all.
         ...budgets,
+        ...effortPatch,
         // Round Review config. Metadata, like the fields above it: which model
         // judges a fan-out doesn't change what the challenge asked, so it must
         // not bump the version (20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md).

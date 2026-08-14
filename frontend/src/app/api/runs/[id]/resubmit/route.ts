@@ -8,6 +8,7 @@ import {
   type ChatMessage,
   type RunModelResult,
 } from "@/lib/openrouter";
+import { isReasoningEffort } from "@/lib/reasoningEffort";
 import { storeGeneratedImage } from "@/lib/s3";
 import { isScriptModel, runScriptModel } from "@/lib/scriptModels";
 import { devLog } from "@/lib/devLog";
@@ -116,6 +117,13 @@ export async function POST(req: NextRequest, { params }: Params) {
             // Same fallback chain as POST /api/runs: caller → challenge → app.
             maxTokens:
               maxTokens ?? run.challenge.defaultMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
+            // The run's own recorded effort. A sampler exists to show the spread
+            // across independent generations of one setup, so every sample has
+            // to be drawn at the same effort as the first — a batch thinking
+            // harder than the samples beside it would read as model variance.
+            reasoningEffort: isReasoningEffort(run.reasoningEffort)
+              ? run.reasoningEffort
+              : null,
             modalities,
           });
 

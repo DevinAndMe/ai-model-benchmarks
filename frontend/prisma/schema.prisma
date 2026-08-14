@@ -117,6 +117,36 @@ model Challenge {
   defaultMaxTokens Int? // per-answer output ceiling (reasoning + text)
   reviewMaxTokens  Int? // ceiling for the Round Review judge on this challenge
 
+  // How hard the models are asked to think on this challenge — one of
+  // lib/reasoningEffort.ts' rungs, or null for "send nothing, take each
+  // provider's own default", which is what every run in this app did before the
+  // field existed. Seeds the Arena's Effort control the way defaultMaxTokens
+  // seeds Max tokens; the Arena can still override it for one session.
+  //
+  // Raising this raises reasoning tokens, which come out of defaultMaxTokens
+  // FIRST — the two fields are one decision, which is why they sit together in
+  // the form. A challenge pinned to "max" with an 8,000-token budget is the
+  // empty-answer failure above, re-armed deliberately.
+  //
+  // Does not bump the challenge version: it doesn't change what was asked.
+  defaultReasoningEffort String?
+
+  // The same dial for the Round Review judge, independent of the entrants'.
+  //
+  // Deliberately its own field rather than reusing defaultReasoningEffort: the
+  // two answer different questions. The entrants' effort is part of what is
+  // being MEASURED (and a challenge may want them at their own defaults, which
+  // is the honest baseline); the judge is an INSTRUMENT, and how hard the
+  // instrument thinks is a property of the measurement, not of the thing
+  // measured. A round can perfectly well ask nine models to answer at their own
+  // defaults and then have one judge read all nine at "high".
+  //
+  // Null keeps the provider default, which is what every review fired before
+  // this field existed used. Same budget caveat as everywhere: the judge's
+  // thinking is billed against reviewMaxTokens and spent first, and a truncated
+  // deck is the failure that costs a segment (see reviewMaxTokens above).
+  reviewReasoningEffort String?
+
   // Round Review config (20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md).
   // reviewModel overrides Benchmark.reviewModel for this challenge; null falls
   // back. autoReview arms the Arena to fire a review the moment the last column
@@ -202,6 +232,23 @@ model Run {
   providerName   String?  // underlying provider that served the request
   resolvedModel  String?  // model OpenRouter actually routed to (may differ from `model`)
   finishReason   String?  // last completion's finish_reason
+
+  // The reasoning effort actually put on the wire for this run — one of
+  // lib/reasoningEffort.ts' rungs, or null.
+  //
+  // NULL MEANS "we sent no `reasoning` field, so the provider's own default
+  // applied". That is the truth for every run recorded before this column
+  // existed (the app had no way to send one) and stays the truth for every model
+  // that doesn't take the parameter, so the column needed no backfill and never
+  // claims more than we know. The response does NOT echo the effort back, so
+  // this is written from the request side: what we asked for is the only record
+  // there will ever be, which is precisely why it has to be written down.
+  //
+  // Set once, when the run row is created — before the call, so a run that fails
+  // still records what it was attempting. Sampler resubmits and chat refinements
+  // reuse this value rather than taking a new one, so every turn of a run is
+  // comparable with the others.
+  reasoningEffort String?
 
   // Which challenge version (snapshot) this run was executed against.
   // Nullable because runs can outlive their version row (onDelete: SetNull) and to
@@ -366,6 +413,18 @@ model SessionReview {
   judgeModel   String  // resolved at call time and recorded, not read back from config
   status       String  @default("pending") // pending | running | completed | failed
   errorMessage String?
+
+  // The reasoning effort the judge was actually sent, or null for "no reasoning
+  // field went out, so the provider's default applied" — the meaning of every
+  // review written before this column existed.
+  //
+  // Recorded here for the same reason judgeModel is: what a review was produced
+  // under is a fact about that review, not about the challenge config as it
+  // stands today. A review read back in an edit weeks later must be able to say
+  // whether the judge was told to think hard, and the config may have changed
+  // since. The completion never echoes the effort back, so if this is not
+  // written at call time it is not recoverable at all.
+  judgeReasoningEffort String?
 
   // Did the judge see what the entrants saw?
   //   "no-input"        — prompt-only challenge; nothing to miss.

@@ -1,10 +1,11 @@
 "use client";
 
 import { BUDGET_GUIDE, DEFAULT_MAX_TOKENS, MAX_TOKENS_CEILING, MIN_MAX_TOKENS } from "@/lib/tokenBudget";
+import { REASONING_EFFORTS, REASONING_EFFORT_HINTS } from "@/lib/reasoningEffort";
 
 /**
- * The two per-challenge token budgets, with the guidance that stops them being
- * set wrong.
+ * The per-challenge answer budgets and the reasoning effort that spends them,
+ * with the guidance that stops them being set wrong.
  *
  * Shared by the new-challenge and edit-challenge forms because the *explanation*
  * is the valuable part and a copy of it would drift. What it has to get across,
@@ -21,13 +22,22 @@ import { BUDGET_GUIDE, DEFAULT_MAX_TOKENS, MAX_TOKENS_CEILING, MIN_MAX_TOKENS } 
  * All three come from a real round: `translate-video-titles` v1.0 asked nine
  * models for fifty rows of JSON at the 8,000-token default, and two of them
  * spent the whole allowance thinking and returned nothing at all.
+ *
+ * The effort selector lives here rather than in a panel of its own for the same
+ * reason: it is the dial that decides how much of the budget above gets spent
+ * before the answer starts. Setting one without looking at the other is exactly
+ * how that round went wrong.
  */
 export function TokenBudgetFields({
   defaultMaxTokens,
   reviewMaxTokens,
+  defaultReasoningEffort,
+  reviewReasoningEffort,
 }: {
   defaultMaxTokens?: number | null;
   reviewMaxTokens?: number | null;
+  defaultReasoningEffort?: string | null;
+  reviewReasoningEffort?: string | null;
 }) {
   const inputCls =
     "w-full rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500";
@@ -107,6 +117,91 @@ export function TokenBudgetFields({
           </li>
         ))}
       </ul>
+
+      <div className="border-t border-zinc-800 pt-4">
+        <div className="text-sm font-medium text-zinc-200">Reasoning effort</div>
+        {/* The caveat has to travel with the control. Pinning a rung makes a
+            round *declarable*, not fair: the rungs are not a shared unit across
+            vendors, and OpenRouter's own translation between a rung and a token
+            budget is a percentage rule rather than a measurement. */}
+        <p className="mt-1 text-xs leading-relaxed text-zinc-500">
+          Leaving these on the default is the honest baseline — it&apos;s what anyone
+          gets who just uses the model — while pinning a rung lets a round be described
+          exactly afterwards.{" "}
+          <span className="text-amber-400/90">It does not make models comparable</span>:
+          one vendor&apos;s &ldquo;high&rdquo; is not another&apos;s in tokens, time or
+          money. Raise the budgets above when you raise these.
+        </p>
+
+        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="defaultReasoningEffort"
+              className="block text-sm font-medium text-zinc-300 mb-1"
+            >
+              Entrants
+            </label>
+            <select
+              id="defaultReasoningEffort"
+              name="defaultReasoningEffort"
+              defaultValue={defaultReasoningEffort ?? ""}
+              className={inputCls}
+            >
+              <option value="">Provider default (send nothing)</option>
+              {REASONING_EFFORTS.map((e) => (
+                <option key={e} value={e}>
+                  {e}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-zinc-600">
+              Every model in the lineup that accepts one. Seeds the arena&apos;s Effort
+              field.
+            </p>
+          </div>
+
+          {/* Separate from the entrants' rung on purpose: the entrants' effort is
+              part of what is being measured, the judge's is a property of the
+              instrument doing the measuring. A round can perfectly well ask nine
+              models to answer at their own defaults and have one judge read all
+              nine at "high". */}
+          <div>
+            <label
+              htmlFor="reviewReasoningEffort"
+              className="block text-sm font-medium text-zinc-300 mb-1"
+            >
+              Round Review judge
+            </label>
+            <select
+              id="reviewReasoningEffort"
+              name="reviewReasoningEffort"
+              defaultValue={reviewReasoningEffort ?? ""}
+              className={inputCls}
+            >
+              <option value="">Provider default (send nothing)</option>
+              {REASONING_EFFORTS.map((e) => (
+                <option key={e} value={e}>
+                  {e}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-zinc-600">
+              The judge is an instrument, not an entrant — it can think harder than the
+              models it reads.
+            </p>
+          </div>
+        </div>
+        <ul className="mt-2 space-y-1 text-xs text-zinc-500">
+          {REASONING_EFFORTS.map((e) => (
+            <li key={e} className="flex gap-2">
+              <span className="w-16 shrink-0 text-right font-mono text-zinc-400">{e}</span>
+              <span className={e === "none" ? "text-amber-400/80" : undefined}>
+                {REASONING_EFFORT_HINTS[e]}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

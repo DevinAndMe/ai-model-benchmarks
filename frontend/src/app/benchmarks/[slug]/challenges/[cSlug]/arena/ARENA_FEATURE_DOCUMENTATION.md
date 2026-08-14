@@ -197,6 +197,7 @@ section numbering and the "load one first" guard) and `inputNoun`
 | `preset` / `presetSaved` | what the "Preset lineup" button restores. Starts as the built-in `PRESET_BUCKETS[presetBucket]` fallback, replaced on mount by the user-saved preset from `GET /api/admin/arena-preset?bucket=…` (if any). "Save" (`savePresetLineup`) PUTs the current `selected` to that bucket and flashes `presetSaved` ("Saved ✓") for 2s. Also passed to `ModelBrowserModal` as `presetLineup`. Both restore buttons disable when it's empty. |
 | `focusModel` | id of the model singled out as the video's protagonist, or `null` for plain arena mode. Drives ordering + amber highlight (see "Focus mode" below). |
 | `maxTokens` / `temperature` | run params (default 8000 / 0.3). |
+| `effort` | reasoning effort for this round (§8t), or `null` = send no `reasoning` field and take each provider's default. Seeded from `Challenge.defaultReasoningEffort`. |
 | `results` | `Map<modelId, RunResult>` — the live per-column state (`running`/`done`/`error`). |
 | `running` / `uploadingFrame` / `error` | run lifecycle + the top error banner. |
 | `fps` | used by `stepFrames` (HTML5 video has no native frame step; nudges `currentTime` by `N/fps`). |
@@ -208,7 +209,7 @@ section numbering and the "load one first" guard) and `inputNoun`
 | `batchRef` | (ref) monotonic fan-out token. `runOne` drops its patch if the token moved on (new frame / new fan-out), so late responses can't repaint cleared columns. |
 | `sessionIdRef` | (ref) the current `Run.arenaSessionId`. Regenerated (`newSessionId()`) on every `runAll`; `retryFailed` keeps it so retries join the batch they repair; initialized from `initialSession.id` on restore. |
 | `restoredNotice` | shows the "Restored session from …" banner; cleared by `runAll` / a new frame. |
-| `setupKey` effects | persist `{selected, maxTokens, temperature, fps, focusModel}` to `localStorage` (`arena-setup:<challengeSlug>`) and restore them on mount (lineup restore is skipped when a session is being restored — the session dictates the lineup). |
+| `setupKey` effects | persist `{selected, maxTokens, effort, temperature, fps, focusModel}` (plus the `maxTokensDefault` / `effortDefault` stamps) to `localStorage` (`arena-setup:<challengeSlug>`) and restore them on mount (lineup restore is skipped when a session is being restored — the session dictates the lineup). |
 
 ### Session restore (`initialSession` prop)
 When set: `results`/`frameUrl`/`clipUrl`/`clipKind`/`selected`/`sessionIdRef`
@@ -347,7 +348,9 @@ for `text`/`vision`, where the old global lineup could not have been wrong.
 
 ## 5. `POST /api/runs` contract (what the columns depend on)
 
-**Request:** `{ challengeId, model, maxTokens, temperature, inputImageUrls?: string[], inputVideoUrls?: string[], inputAudioUrls?: string[], arenaSessionId?: string }`
+**Request:** `{ challengeId, model, maxTokens, temperature, reasoningEffort?: string, inputImageUrls?: string[], inputVideoUrls?: string[], inputAudioUrls?: string[], arenaSessionId?: string }`
+(`reasoningEffort` off the §8t ladder; omit it entirely for the provider default —
+an off-ladder value is a 400, never a silently ignored field)
 (image and video sources are data URLs or https URLs OpenRouter can fetch;
 **audio must be an https URL the server itself can fetch**, because it gets
 base64-inlined before the model call — see below; `arenaSessionId` — ≤64 chars —
@@ -1344,6 +1347,10 @@ to the challenge editor.
 Authoring guidance lives in `challenge-defs/AUTHORING_CHALLENGES.md`, which opens
 with this failure because it is the one that costs a recording.
 
+`Challenge.defaultReasoningEffort` (§8t) is the other half of this decision — it
+sets how much of the budget gets spent before the answer starts — which is why
+the two sit in one panel in the challenge form.
+
 ### 2. "(no text returned)" is now four different sentences
 
 `RunModelResult.reasoningText` captures `message.reasoning` (string form) or the
@@ -1533,6 +1540,123 @@ v2.0, in one session, under one review, with nothing on any screen saying so.
 Retries inherit the same fix for free.
 
 `RestoredSession.challengeVersionId` exists for this and nothing else.
+
+---
+
+## 8t. Recent changes (2026-08-14) — reasoning effort, chosen and recorded
+
+Until this, the app sent **no `reasoning` field at all**, on any path. Every
+result ever recorded was therefore produced at *the provider's default effort* —
+a different default per vendor, undeclared, and free to change under us when a
+provider retunes it. That is a defensible way to run a benchmark ("what you get
+when you just use the model") but it was never a decision, and no screen said it.
+
+### The vocabulary — `src/lib/reasoningEffort.ts`
+
+Pure constants, no prisma, so the Arena, the challenge forms and the routes share
+one ladder: `none | minimal | low | medium | high | xhigh | max`, plus `null`
+meaning **send nothing**. `formatReasoningEffort()` is the only place null is
+phrased ("provider default"), because it is a specific claim and not a blank.
+
+### The two new columns
+
+`Run.reasoningEffort` records **what went on the wire**, written when the row is
+created — before the call, so a failed run still says what it was attempting.
+`Challenge.defaultReasoningEffort` is the durable per-challenge setting, seeding
+the Arena the way `defaultMaxTokens` does (same "stored session preference loses
+to a changed challenge default" stamping in the setup blob).
+
+Both are nullable with **no backfill, deliberately**. Null means "no reasoning
+field was sent", which is exactly true of every pre-existing run. There was
+nothing to backfill *to*: **the completion never echoes the effort back**, so the
+request side is the only record there will ever be — which is the whole argument
+for writing it down.
+
+### Resolution — `resolveReasoningEffort()` in `lib/openrouter.ts`
+
+Caller → challenge → null, then **dropped for models that don't take the
+parameter** (`supported_parameters` contains `reasoning` or `reasoning_effort`;
+282 of 426 available models do). A lineup is one setting across a mixed bag, and
+an image generator has no opinion about thinking. Models missing from the catalog
+keep the effort — the operator asked explicitly. `runModel`/`runModelStream` send
+whatever they are handed, verbatim; the resolver is the single place with the
+rule, so what is sent and what is stored cannot drift apart.
+
+`/refine` and `/resubmit` **inherit `run.reasoningEffort` and accept no
+override**: turn 3 of a conversation, and sample 12 of a sampler, have to be
+thinking as hard as the first, or the run stops being one comparable thing.
+
+### The field note that changed the design: `none` is not universally accepted
+
+Measured against live endpoints on 2026-08-14, same one-line prompt:
+
+| model | `effort: "none"` |
+|---|---|
+| `openai/gpt-5.6-luna` | ok, 0 reasoning tokens |
+| `qwen/qwen3.7-flash` | ok, 0 |
+| `anthropic/claude-sonnet-5` | ok, 0 |
+| `google/gemini-3.6-flash` | **HTTP 400** "Reasoning is mandatory for this endpoint and cannot be disabled." |
+| `x-ai/grok-4.6` | **HTTP 400**, same |
+
+Both rejecting models advertise `reasoning` *and* `reasoning_effort`, so the
+catalog cannot predict this and the call is the only way to find out. `minimal`
+was accepted by all five — though it is not the same thing, still spending 50
+reasoning tokens on Grok and 118 on Qwen.
+
+The app **does not retry such a failure without the field**. A run recorded as
+`none` that actually ran at the provider's default would be precisely the silent
+mislabelling this whole feature exists to stop. It fails, and `friendlyError()`
+maps the message to "this model can't turn thinking off — use minimal".
+
+### On screen
+
+- **Arena Run panel**: an `Effort` select beside Max tokens and Temperature,
+  defaulting to `default`. Under it: how much of the *current lineup* the rung
+  actually reaches (counted from the catalog), the budget warning on
+  `high`/`xhigh`/`max` (thinking is spent from `max_tokens` first — §8q), and the
+  `none` warning above.
+- **Column footer**: an `effort <rung>` chip **only when one was sent**. A
+  "default" chip on eight of nine columns would spend the eye on the thing that
+  didn't happen.
+- **Large view + run detail page**: stated either way, because that is where an
+  answer gets judged and where the record lives.
+- **Challenge header**: a chip when the challenge pins a rung.
+
+### The judge gets its own rung
+
+`Challenge.reviewReasoningEffort` and `SessionReview.judgeReasoningEffort` are
+the judge-side twins, and they are **deliberately separate fields** rather than a
+reuse of the entrants' effort. The two answer different questions: the entrants'
+rung is part of what is being *measured* (and leaving them at their own defaults
+is the honest baseline), while the judge is the *instrument*, and how hard the
+instrument thinks is a property of the measurement rather than of the thing
+measured. A round can perfectly well ask nine models to answer at their own
+defaults and then have one judge read all nine at `high`.
+
+`POST /api/reviews` takes an optional `reasoningEffort` in its body (same
+precedence as its `judgeModel` override: body → challenge → null), validated
+*before* the review row is created — a review is the one call with no cheap
+retry, since re-running it pays for every answer in the round again.
+
+The Round Review panel's `Effort` select **persists to the challenge** the way
+its judge picker does, rather than being a per-firing override: a review re-fired
+next week should be readable the same way as the one on screen. It also carries
+the `none` warning, and a note that the judge's thinking is spent from
+`reviewMaxTokens` first. When a review on file was judged at a different effort
+from what the button would use now, the panel says so — the same courtesy the
+`judgeChanged` line already extends for the judge's identity.
+
+The deck at `/review/[id]` is deliberately left alone: it is the viewer-facing
+artifact, and the effort is an operator's fact.
+
+### What this does NOT buy
+
+Pinning every model to one rung does not make a round apples-to-apples. One
+vendor's "high" is not another's in tokens, time or money, and OpenRouter's
+translation between the rung ladder and a raw token budget is a percentage rule,
+not a measurement. It makes a round **declarable** — describable exactly
+afterwards instead of "whatever nine vendors felt like that day". Every surface
+that offers the control says so.
 
 ---
 

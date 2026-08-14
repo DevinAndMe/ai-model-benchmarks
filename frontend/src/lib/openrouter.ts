@@ -1,5 +1,9 @@
 import OpenAI from "openai";
 import { prisma } from "@/lib/db";
+import {
+  supportsReasoning,
+  type ReasoningEffort,
+} from "@/lib/reasoningEffort";
 
 // OpenRouter uses an OpenAI-compatible API
 const openrouter = new OpenAI({
@@ -25,6 +29,21 @@ export type RunModelParams = {
   messages?: ChatMessage[];
   maxTokens?: number;
   temperature?: number;
+  /**
+   * How hard to ask the model to think, sent as OpenRouter's unified
+   * `reasoning: { effort }`. Undefined/null sends no field at all, which leaves
+   * the provider's own default in force — the behaviour of every call this app
+   * made before the parameter existed.
+   *
+   * Sent VERBATIM: this function does not check whether the model takes it. Use
+   * `resolveReasoningEffort()` below to decide the value, so the same rule
+   * applies everywhere and a run row records what actually went out.
+   *
+   * Note the interaction with `maxTokens`: thinking is spent from that same
+   * allowance and spent first (see DEFAULT_MAX_OUTPUT_TOKENS), so raising this
+   * without raising the budget is how a model returns an empty answer.
+   */
+  reasoningEffort?: ReasoningEffort | null;
   /** Requested output modalities — pass ["image","text"] for image gen. */
   modalities?: Array<"text" | "image" | "audio">;
   /**
@@ -345,6 +364,51 @@ export async function resolveModalities(
   return supported;
 }
 
+/**
+ * Decide the reasoning effort for one call — the single place that rule lives.
+ *
+ * The chain is the same shape as the token budget's: an explicit request from
+ * the caller wins, else the challenge's own setting, else null (send nothing,
+ * take the provider's default).
+ *
+ * On top of that it drops an effort the model can't use. This matters because
+ * effort is chosen once for a whole Arena lineup while a lineup is a mixed bag —
+ * an image generator or a small non-reasoning model has no opinion about
+ * thinking, and sending it one would put a value in that run's record that
+ * changed nothing about the answer. A model missing from the catalog keeps the
+ * requested effort: the operator asked for it explicitly, and OpenRouter drops
+ * parameters a provider can't use anyway.
+ *
+ * The returned value is what the caller must BOTH send and store on the Run, so
+ * that `Run.reasoningEffort` always means "this went on the wire".
+ */
+export async function resolveReasoningEffort(
+  modelId: string,
+  requested: ReasoningEffort | null | undefined,
+  challengeDefault: ReasoningEffort | null | undefined
+): Promise<ReasoningEffort | null> {
+  const effort = requested ?? challengeDefault ?? null;
+  if (!effort) return null;
+
+  const cached = await prisma.openRouterModel.findUnique({
+    where: { id: modelId },
+    select: { supportedParameters: true },
+  });
+  if (!cached) return effort; // unknown model — honour the explicit ask
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(cached.supportedParameters);
+  } catch {
+    return effort;
+  }
+  if (!Array.isArray(parsed)) return effort;
+
+  return supportsReasoning(parsed.filter((p): p is string => typeof p === "string"))
+    ? effort
+    : null;
+}
+
 // ─── The images endpoint ────────────────────────────────────────────────────
 //
 // OpenRouter serves image models from two different endpoints, and picking the
@@ -631,6 +695,11 @@ export async function runModel(params: RunModelParams): Promise<RunModelResult> 
   if (params.modalities && params.modalities.length) {
     request.modalities = params.modalities;
   }
+  // Omitted entirely when unset — an absent `reasoning` field and an empty one
+  // are different requests, and only the absent one means "your default".
+  if (params.reasoningEffort) {
+    request.reasoning = { effort: params.reasoningEffort };
+  }
 
   const completion = await openrouter.chat.completions.create(
     request as unknown as OpenAI.Chat.ChatCompletionCreateParamsNonStreaming
@@ -695,6 +764,12 @@ export async function runModelStream(
     usage: { include: true },
     stream: true,
   };
+  // Same rule as the blocking path — see runModel. The streaming path is the one
+  // the Arena uses, so an effort that only reached one of them would be an
+  // effort that silently didn't apply to any round anyone actually ran.
+  if (params.reasoningEffort) {
+    request.reasoning = { effort: params.reasoningEffort };
+  }
 
   const stream = (await openrouter.chat.completions.create(
     request as unknown as OpenAI.Chat.ChatCompletionCreateParamsStreaming

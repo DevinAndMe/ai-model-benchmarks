@@ -26,6 +26,7 @@ import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
 import { slugify, uniqueSlug } from "../src/lib/slug";
 import { MAX_TOKENS_CEILING, MIN_MAX_TOKENS } from "../src/lib/tokenBudget";
+import { REASONING_EFFORTS, isReasoningEffort } from "../src/lib/reasoningEffort";
 
 // ─── Definition file shape ──────────────────────────────────────────────────
 //
@@ -63,6 +64,20 @@ type ChallengeDef = {
    */
   defaultMaxTokens?: number | null;
   reviewMaxTokens?: number | null;
+  /**
+   * How hard the models are asked to think on this challenge — one of
+   * lib/reasoningEffort.ts' rungs. Null/absent sends no `reasoning` field, so
+   * each provider's own default applies (what every run did before the field
+   * existed). Raising it raises reasoning tokens, which are spent from
+   * defaultMaxTokens first — set the two together.
+   */
+  defaultReasoningEffort?: string | null;
+  /**
+   * The Round Review judge's own rung — a separate decision from the entrants'
+   * above, because the judge is the instrument rather than one of the models
+   * being measured. Spent from reviewMaxTokens, first.
+   */
+  reviewReasoningEffort?: string | null;
   visibility?: string;
   tags?: string[];
   /** Required by --update when the prompt text has actually changed. */
@@ -119,6 +134,13 @@ function validate(def: ChallengeDef, index: number): void {
     if (value === undefined || value === null) continue;
     if (!Number.isInteger(value) || value < MIN_MAX_TOKENS || value > MAX_TOKENS_CEILING) {
       fail(`${where}: ${field} must be an integer ${MIN_MAX_TOKENS}–${MAX_TOKENS_CEILING}`);
+    }
+  }
+  for (const field of ["defaultReasoningEffort", "reviewReasoningEffort"] as const) {
+    const value = def[field];
+    if (value === undefined || value === null) continue;
+    if (!isReasoningEffort(value)) {
+      fail(`${where}: ${field} must be one of ${REASONING_EFFORTS.join("|")}`);
     }
   }
 }
@@ -188,6 +210,8 @@ async function createOne(prisma: Prisma, def: ChallengeDef, benchmarkId: string)
       maxTurns: def.maxTurns ?? defaultMaxTurns,
       defaultMaxTokens: def.defaultMaxTokens ?? null,
       reviewMaxTokens: def.reviewMaxTokens ?? null,
+      defaultReasoningEffort: def.defaultReasoningEffort ?? null,
+      reviewReasoningEffort: def.reviewReasoningEffort ?? null,
       visibility: def.visibility ?? "public",
       versions: {
         create: {
@@ -259,6 +283,12 @@ async function updateOne(prisma: Prisma, def: ChallengeDef, slug: string) {
           ? { defaultMaxTokens: def.defaultMaxTokens }
           : {}),
         ...(def.reviewMaxTokens !== undefined ? { reviewMaxTokens: def.reviewMaxTokens } : {}),
+        ...(def.defaultReasoningEffort !== undefined
+          ? { defaultReasoningEffort: def.defaultReasoningEffort }
+          : {}),
+        ...(def.reviewReasoningEffort !== undefined
+          ? { reviewReasoningEffort: def.reviewReasoningEffort }
+          : {}),
         ...(def.visibility !== undefined ? { visibility: def.visibility } : {}),
         ...(promptChanged
           ? {

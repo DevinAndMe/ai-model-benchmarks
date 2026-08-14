@@ -53,6 +53,40 @@ deck is discovered only after you have paid for all of that input again.
 at the column's token pills, and confirm nothing says `⚠ cut off`. If the
 `out` count lands within ~20% of the ceiling, raise it.
 
+### `defaultReasoningEffort` — the other half of the same decision
+
+Absent (the default) means the app sends **no `reasoning` field at all**, so each
+provider's own default effort applies. That is the honest baseline and what most
+challenges should stay on: it is what anyone gets who just uses the model, and it
+is what every run recorded before 2026-08-14 did.
+
+Set a rung (`none | minimal | low | medium | high | xhigh | max`) when you want
+the round *declarable* — "every model here was asked for `high`" is a sentence
+you can say on camera and defend afterwards. What it does **not** buy is
+comparability: one vendor's "high" is not another's in tokens, time or money.
+
+Two things to know before you set one:
+
+- **It is spent from `defaultMaxTokens`, first.** Pinning `max` on a batch
+  challenge with an 8,000-token budget re-arms the failure at the top of this
+  page, deliberately. Raise the budget with the rung.
+- **`none` can fail the request outright.** Measured 2026-08-14: GPT-5.6, Qwen3.7
+  and Claude Sonnet 5 accept it; Gemini 3.6 Flash and Grok 4.6 return HTTP 400
+  ("Reasoning is mandatory for this endpoint and cannot be disabled") and the run
+  fails rather than falling back — on purpose, so a run is never recorded as
+  something it wasn't. Use `minimal` if you want short thinking from everyone.
+
+The effort a run was actually sent is recorded on `Run.reasoningEffort` and shown
+on the run detail page (as "provider default" when none was sent). The reasoning
+*token count* beside it is a different fact: it says how hard the model thought,
+never who decided.
+
+**`reviewReasoningEffort` is the judge's own rung**, and it is a separate setting
+on purpose. The entrants' effort is part of what you are measuring; the judge is
+the instrument doing the measuring, and it can think harder than the models it
+reads. This is the one worth raising: the judge reads every answer in the round
+and there is no cheap retry. Its thinking is spent from `reviewMaxTokens`, first.
+
 ## 2. One challenge, one job
 
 `translate-video-titles` v1.0 asked for fifty translations **and** a ranked top five **and**
@@ -95,8 +129,10 @@ route both refuse without one. Choose the counter honestly:
   rows to twenty-five is major: averaging v1 and v2 scores would be comparing
   answers to two different questions.
 
-Neither `defaultMaxTokens` nor `reviewMaxTokens` bumps anything. They don't change
-what was asked, only how much room there was to answer it.
+None of `defaultMaxTokens`, `reviewMaxTokens`, `defaultReasoningEffort` or
+`reviewReasoningEffort` bumps anything. They don't change what was asked — only
+how much room there was to answer it, and how hard the model was asked to think
+about it.
 
 ## 6. Start private
 
@@ -130,6 +166,11 @@ prompt included — should not be readable before the video is out. Flip it on
       "details": "The scoring guide. Markdown. Long is fine — it is the thing you read on camera.",
       "defaultMaxTokens": 24000,                  // §1. Do not skip.
       "reviewMaxTokens": 24000,
+      // Omit either for the provider's own default (the usual choice for
+      // entrants). A rung makes the round declarable, not comparable — and is
+      // spent from the budget above it, first. See §1.
+      "defaultReasoningEffort": "high",     // the entrants
+      "reviewReasoningEffort": "high",      // the judge — a separate decision
       "changeNote": "Required by --update when the prompt text changed",
       "versionBump": "major"                      // §5. Omit for a minor bump.
     }

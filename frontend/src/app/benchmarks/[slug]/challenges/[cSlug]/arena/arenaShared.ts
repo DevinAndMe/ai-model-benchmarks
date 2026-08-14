@@ -217,6 +217,17 @@ export type RunResult = {
    * of the four places that set it was in force.
    */
   maxTokensUsed?: number;
+  /**
+   * The reasoning effort this run was actually sent (Run.reasoningEffort), or
+   * null for "no `reasoning` field went out, so the provider's default applied".
+   *
+   * Read back from the created run rather than assumed from the control: the
+   * effort is dropped for models that don't take the parameter, so the column
+   * must report what happened to *it*, not what the operator typed for the
+   * lineup. Never guessed from the reasoning-token count — a model thinking hard
+   * by default and one told to think hard look identical from here.
+   */
+  reasoningEffort?: string | null;
   /** Output media (image-gen / TTS challenges): artifact URLs from the turn. */
   images?: string[];
   audio?: string[];
@@ -304,6 +315,12 @@ export type PickedModel = {
   pricing: Record<string, unknown>;
   /** Needed by audioClaim() to phrase the untested case correctly. */
   inputModalities: string[];
+  /**
+   * OpenRouter's `supported_parameters`. Read for one question so far — does this
+   * model take a reasoning effort (see supportsReasoning) — which the Run panel
+   * uses to say how much of the lineup a chosen effort will actually reach.
+   */
+  supportedParameters: string[];
   // Curator layer — ours, not OpenRouter's. The info panel is the on-camera
   // explainer, and OpenRouter's blurb is truncated mid-sentence for most models,
   // so this is usually the only substantive thing there is to say.
@@ -351,6 +368,17 @@ export function newSessionId(): string {
 
 // Turn an upstream HTTP status into a short, stream-friendly explanation.
 export function friendlyError(status: number | null | undefined, details: string): string {
+  // Whether thinking can be switched off is a property of the ENDPOINT, and
+  // nothing in OpenRouter's `supported_parameters` predicts it: measured
+  // 2026-08-14, `reasoning: { effort: "none" }` is served fine by GPT-5.6,
+  // Qwen3.7 and Claude Sonnet 5, and rejected outright by Gemini 3.6 Flash and
+  // Grok 4.6 with this message. So it can't be filtered out before the call and
+  // it cannot be quietly downgraded either — a run recorded as "none" that
+  // actually ran at the provider's default would be exactly the silent
+  // mislabelling this whole field exists to stop. It fails, and says why.
+  if (/reasoning is mandatory/i.test(details)) {
+    return 'This model can\'t turn thinking off — it rejects effort "none". Use "minimal" for the shortest thinking it will do.';
+  }
   switch (status) {
     case 429:
       return "Rate-limited / overloaded (429) — the endpoint (often a free one) is busy. Wait a moment and retry, or pick a paid model.";

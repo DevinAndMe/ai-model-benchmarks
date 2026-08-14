@@ -7,6 +7,7 @@ import {
   DEFAULT_MAX_OUTPUT_TOKENS,
   type ChatMessage,
 } from "@/lib/openrouter";
+import { isReasoningEffort } from "@/lib/reasoningEffort";
 import { storeGeneratedImage } from "@/lib/s3";
 import { devLog } from "@/lib/devLog";
 import { persistHtmlArtifacts } from "@/lib/htmlArtifact";
@@ -111,6 +112,11 @@ export async function POST(req: NextRequest, { params }: Params) {
       // Same fallback chain as POST /api/runs: caller → challenge → app default.
       maxTokens:
         maxTokens ?? run.challenge.defaultMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
+      // The run's own recorded effort, not a fresh resolve and not a caller
+      // override: turn 3 of a conversation must be thinking as hard as turn 1,
+      // or the run stops being one comparable thing. Null (every run made
+      // before the column existed) sends no field, exactly as those runs did.
+      reasoningEffort: isReasoningEffort(run.reasoningEffort) ? run.reasoningEffort : null,
       modalities,
     });
 
