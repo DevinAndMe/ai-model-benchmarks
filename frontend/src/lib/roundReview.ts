@@ -252,7 +252,8 @@ Rules for each part:
 - \`faceplants\`: only genuine failures — ignored the task, broke a stated rule, contradicted itself, stopped halfway, asserted something the evidence contradicts. Being merely worse than the others is not a failure. **Empty array is expected and good** on a clean round. At most three entries, and never more than half the entrants: if most of them made the *same* mistake, that is one fact about the round, not a failure each — say it once in \`howItWent\` and name whoever avoided it, which is far more useful than six identical entries. Reserve an entry for an entrant that failed in a way the others did not.
 
   State each one as the smallest accurate description of what the entrant did. Name the specific claim and what it should have been. Do not editorialise, do not rank how bad it was, and do not use failure as an occasion for a verdict on the model as a whole.
-- \`ranking\`: every entrant, best first. If two are genuinely level, put them in either order and say so in the note.
+- \`ranking\`: every entrant, best first. If two are genuinely level, put them in either order and say so in the note. Nobody is left out: an entrant that produced nothing still places last with a note saying so.
+- Every \`entrant\` field takes the bare letter and nothing else — \`"B"\`, not \`"Entrant B"\`. The two-word form is for your sentences; the field is a key.
 - \`slides\`: six to nine, ordered as the presenter should page through them. Each slide covers exactly one point — it is shown full-screen and read one at a time, so never crowd two findings onto one. Every slide needs an \`aside\`: one short neutral sentence the presenter can say aloud to introduce it. It adds context or states the takeaway; it is not a joke, a catchphrase or a character line.
 
 Allowed slide types, and the fields each takes beyond \`aside\`:
@@ -481,6 +482,18 @@ export type DeckStat = {
   inputTokens: number | null;
   outputTokens: number | null;
   score: number | null;
+  /**
+   * When this answer was produced, as an ISO string (a Date would cross the
+   * server/client boundary fine, but every consumer only ever formats it).
+   *
+   * Only interesting on a cross-round review, where some entrants answered
+   * months before the others. On screen it is a fact the audience is owed: a
+   * chart comparing an answer from today against one from last spring is honest
+   * only if it says so.
+   */
+  ranAt: string | null;
+  /** This entrant came from an earlier fan-out, not the round just run. */
+  fromEarlierRound: boolean;
 };
 
 /**
@@ -515,6 +528,31 @@ export type ReviewPayload = {
 
 function str(value: unknown, max = 2000): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+/**
+ * Normalise an entrant label to the bare letter the blind map is keyed by.
+ *
+ * The judge is told, in the same prompt, to write "Entrant B" in its prose and
+ * `"entrant": "B"` in its fields. Those pull in opposite directions and a model
+ * that follows the first instruction into the second field used to be silently
+ * unresolvable: the field was clipped at eight characters, so "Entrant B" became
+ * the string `"Entrant "` — no blind-map key, no model, and a podium slide that
+ * rendered as a heading over blank paper on camera. The quote check failed the
+ * same way, dropping real quotes as unattributable.
+ *
+ * Accepting both forms is strictly better than tightening the instruction. The
+ * prompt still asks for the bare letter; this makes the other answer harmless
+ * rather than fatal, which is the right split between a request and a contract.
+ */
+function entrantLabel(value: unknown): string {
+  const raw = str(value, 40)
+    .replace(/^entrants?\s+/i, "")
+    .replace(/[^A-Za-z]/g, "")
+    .toUpperCase();
+  // Two letters is the real ceiling: blindEntrants() only reaches AA/AB past
+  // twenty-six entrants, and anything longer is prose, not a label.
+  return raw.slice(0, 2);
 }
 
 function arr(value: unknown): unknown[] {
@@ -562,7 +600,7 @@ export function validateReviewPayload(parsed: unknown): ReviewPayload | null {
         aside: str(s.aside, 400),
         heading: str(s.heading, 200) || undefined,
         sub: str(s.sub, 400) || undefined,
-        entrant: str(s.entrant, 8) || undefined,
+        entrant: entrantLabel(s.entrant) || undefined,
         quote: str(s.quote, 2000) || undefined,
         what: str(s.what, 500) || undefined,
         points: arr(s.points)
@@ -585,7 +623,7 @@ export function validateReviewPayload(parsed: unknown): ReviewPayload | null {
       .map((raw) => {
         const h = (raw ?? {}) as Record<string, unknown>;
         return {
-          entrant: str(h.entrant, 8),
+          entrant: entrantLabel(h.entrant),
           quote: str(h.quote, 2000),
           why: str(h.why, 300),
         };
@@ -595,7 +633,7 @@ export function validateReviewPayload(parsed: unknown): ReviewPayload | null {
       .map((raw) => {
         const f = (raw ?? {}) as Record<string, unknown>;
         return {
-          entrant: str(f.entrant, 8),
+          entrant: entrantLabel(f.entrant),
           what: str(f.what, 500),
           quote: str(f.quote, 2000),
         };
@@ -604,7 +642,7 @@ export function validateReviewPayload(parsed: unknown): ReviewPayload | null {
     ranking: arr(src.ranking)
       .map((raw) => {
         const r = (raw ?? {}) as Record<string, unknown>;
-        return { entrant: str(r.entrant, 8), note: str(r.note, 300) };
+        return { entrant: entrantLabel(r.entrant), note: str(r.note, 300) };
       })
       .filter((r) => r.entrant),
     slides,

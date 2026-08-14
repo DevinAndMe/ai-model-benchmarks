@@ -20,6 +20,7 @@ import {
   STAGE_H,
   STAGE_W,
   TYPE,
+  chartGeom,
   shortModel,
   type LineupEntry,
 } from "./deckTheme";
@@ -90,6 +91,67 @@ function useMeasure<T extends HTMLElement>() {
   return [ref, size] as const;
 }
 
+/**
+ * Shrink a slide's body until it fits the sheet, rather than clipping it.
+ *
+ * The stage is a fixed 1920×1080 and the body box is roughly 780 of those
+ * pixels tall. Every slide layout is sized to fit that, and the ones whose
+ * height is driven by the entrant count (the charts, the line-up, the podium)
+ * step down as the count grows — but "sized to fit" is a claim about the cases
+ * anyone thought of, and the failure mode when it is wrong is genuinely bad: the
+ * body is a *centred* flex child under `overflow: hidden`, so content that is
+ * too tall is cropped at **both** ends. An overlong podium does not run off the
+ * bottom where the host would see it, it silently removes first place.
+ *
+ * So the last line of defence is measured rather than reasoned: if the content
+ * is taller than the box, scale it down by exactly the ratio. Nothing is lost
+ * and nothing has to be predicted. The floor exists because past about 60% the
+ * slide is unreadable on a stream anyway, and at that point cropping is the
+ * more honest failure — it looks broken, which it is.
+ *
+ * This measures layout height (`offsetHeight`), which its own transform does not
+ * affect, so there is no observer feedback loop.
+ */
+function AutoFit({ children }: { children: React.ReactNode }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+
+  useIsoLayoutEffect(() => {
+    const box = boxRef.current;
+    const inner = innerRef.current;
+    if (!box || !inner) return;
+    const fit = () => {
+      const avail = box.clientHeight;
+      const need = inner.offsetHeight;
+      setScale(avail > 0 && need > avail ? Math.max(avail / need, 0.6) : 1);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(inner);
+    ro.observe(box);
+    return () => ro.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={boxRef}
+      style={{
+        flex: 1,
+        minHeight: 0,
+        overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+      }}
+    >
+      <div ref={innerRef} style={{ transform: `scale(${scale})`, transformOrigin: "center center" }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function fmtDuration(ms: number | null): string {
   if (ms == null) return "—";
   return `${(ms / 1000).toFixed(1)}s`;
@@ -104,6 +166,22 @@ function fmtCost(usd: number | null): string {
 function fmtTokens(n: number | null): string {
   if (n == null) return "—";
   return n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+}
+
+/**
+ * "12 Mar 2026" — when an entrant from an earlier round actually ran.
+ *
+ * Day precision, and always with the year: a deck is read back in an edit weeks
+ * later, and "March" without a year is the kind of caption that quietly becomes
+ * wrong. Explicitly en-GB rather than the viewer's locale, because the stage is
+ * authored at fixed pixel widths and a date that grows by four glyphs on one
+ * machine reflows a label that was measured on another.
+ */
+function roundDate(iso: string | null): string {
+  if (!iso) return "earlier round";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "earlier round";
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
 // ─── Drawn text decorations ─────────────────────────────────────────────────
@@ -207,10 +285,22 @@ function Label({
  * Sized per chart because the labels differ by a factor of two: "111.9s" is six
  * glyphs, "12.4k / 5.2k" is twelve, and the single value that fits the first
  * clipped the second on the first live render.
+ *
+ * Both shrink as the value type shrinks (chartGeom), because a gutter cut for
+ * 42px numerals wastes a slice of the track once the numerals are 28px — and a
+ * twelve-bar chart has no slice to spare. Deliberately **not** proportional
+ * though: a label's width is glyphs plus a fixed 20px offset from the bar, so
+ * scaling the whole thing by the type ratio undershoots. It did, by about ten
+ * pixels, and the twelve-row token chart lost the "k" off its longest label.
+ * The blend below keeps just over half the gutter fixed, which covers the
+ * offset and leaves margin for a longer number than any measured so far.
  */
 const GUTTER_SINGLE = 230;
 const GUTTER_SPLIT = 340;
-const BAR_H = 40;
+
+function gutterFor(base: number, valueSize: number): number {
+  return Math.round(base * (0.55 + 0.45 * (valueSize / TYPE.factValue)));
+}
 
 type BarRow = { label: string; value: number | null; display: string };
 
@@ -223,9 +313,10 @@ function Bars({
   color?: string;
   gutter?: number;
 }) {
-  const trackW = CHART.trackW - gutter;
+  const geom = chartGeom(rows.length);
+  const trackW = CHART.trackW - gutterFor(gutter, geom.valueSize);
   const max = Math.max(...rows.map((r) => r.value ?? 0), 0) || 1;
-  const chartH = rows.length * CHART.rowH + (rows.length - 1) * CHART.rowGap;
+  const chartH = rows.length * geom.rowH + (rows.length - 1) * geom.rowGap;
 
   return (
     <div style={{ display: "flex", gap: CHART.gap }}>
@@ -234,14 +325,14 @@ function Bars({
           <div
             key={row.label}
             style={{
-              height: CHART.rowH,
-              marginBottom: i === rows.length - 1 ? 0 : CHART.rowGap,
+              height: geom.rowH,
+              marginBottom: i === rows.length - 1 ? 0 : geom.rowGap,
               display: "flex",
               alignItems: "center",
               justifyContent: "flex-end",
               fontFamily: "var(--deck-display)",
               fontWeight: 600,
-              fontSize: 30,
+              fontSize: geom.labelSize,
               color: COLORS.ink,
               whiteSpace: "nowrap",
               overflow: "hidden",
@@ -263,23 +354,23 @@ function Bars({
       <div style={{ position: "relative", width: CHART.trackW, height: chartH }}>
         {rows.map((row, i) => {
           const w = Math.max(((row.value ?? 0) / max) * trackW, row.value ? 3 : 0);
-          const top = i * (CHART.rowH + CHART.rowGap);
+          const top = i * (geom.rowH + geom.rowGap);
           return (
-            <div key={row.label} style={{ position: "absolute", top, height: CHART.rowH, width: "100%" }}>
-              <div style={{ position: "absolute", top: (CHART.rowH - BAR_H) / 2 - 3, left: 0 }}>
-                <InkBar width={w} height={BAR_H} color={color} seed={`bar-${row.label}-${row.display}`} />
+            <div key={row.label} style={{ position: "absolute", top, height: geom.rowH, width: "100%" }}>
+              <div style={{ position: "absolute", top: (geom.rowH - geom.barH) / 2 - 3, left: 0 }}>
+                <InkBar width={w} height={geom.barH} color={color} seed={`bar-${row.label}-${row.display}`} />
               </div>
               <span
                 style={{
                   position: "absolute",
                   left: w + 20,
                   top: 0,
-                  height: CHART.rowH,
+                  height: geom.rowH,
                   display: "flex",
                   alignItems: "center",
                   fontFamily: "var(--deck-display)",
                   fontWeight: 800,
-                  fontSize: TYPE.factValue,
+                  fontSize: geom.valueSize,
                   color: COLORS.ink,
                   fontVariantNumeric: "tabular-nums",
                   whiteSpace: "nowrap",
@@ -303,10 +394,11 @@ function Bars({
  * above. Never let this become a chart you have to read by colour.
  */
 function TokenBars({ stats }: { stats: DeckStat[] }) {
-  const trackW = CHART.trackW - GUTTER_SPLIT;
+  const geom = chartGeom(stats.length);
+  const trackW = CHART.trackW - gutterFor(GUTTER_SPLIT, geom.valueSize);
   const total = (s: DeckStat) => (s.inputTokens ?? 0) + (s.outputTokens ?? 0);
   const max = Math.max(...stats.map(total), 0) || 1;
-  const chartH = stats.length * CHART.rowH + (stats.length - 1) * CHART.rowGap;
+  const chartH = stats.length * geom.rowH + (stats.length - 1) * geom.rowGap;
 
   return (
     <div>
@@ -337,14 +429,14 @@ function TokenBars({ stats }: { stats: DeckStat[] }) {
             <div
               key={s.model}
               style={{
-                height: CHART.rowH,
-                marginBottom: i === stats.length - 1 ? 0 : CHART.rowGap,
+                height: geom.rowH,
+                marginBottom: i === stats.length - 1 ? 0 : geom.rowGap,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "flex-end",
                 fontFamily: "var(--deck-display)",
                 fontWeight: 600,
-                fontSize: 30,
+                fontSize: geom.labelSize,
                 color: COLORS.ink,
                 whiteSpace: "nowrap",
                 overflow: "hidden",
@@ -363,13 +455,13 @@ function TokenBars({ stats }: { stats: DeckStat[] }) {
           {stats.map((s, i) => {
             const inW = ((s.inputTokens ?? 0) / max) * trackW;
             const outW = ((s.outputTokens ?? 0) / max) * trackW;
-            const top = i * (CHART.rowH + CHART.rowGap);
+            const top = i * (geom.rowH + geom.rowGap);
             return (
-              <div key={s.model} style={{ position: "absolute", top, height: CHART.rowH, width: "100%" }}>
+              <div key={s.model} style={{ position: "absolute", top, height: geom.rowH, width: "100%" }}>
                 <div
                   style={{
                     position: "absolute",
-                    top: (CHART.rowH - BAR_H) / 2 - 3,
+                    top: (geom.rowH - geom.barH) / 2 - 3,
                     left: 0,
                     display: "flex",
                   }}
@@ -379,7 +471,7 @@ function TokenBars({ stats }: { stats: DeckStat[] }) {
                       rather than as a join. */}
                   <InkBar
                     width={inW}
-                    height={BAR_H}
+                    height={geom.barH}
                     color={COLORS.series1}
                     seed={`tin-${s.model}`}
                     capEnd={false}
@@ -387,7 +479,7 @@ function TokenBars({ stats }: { stats: DeckStat[] }) {
                   <div style={{ marginLeft: -10 }}>
                     <InkBar
                       width={outW}
-                      height={BAR_H}
+                      height={geom.barH}
                       color={COLORS.series2}
                       seed={`tout-${s.model}`}
                       capStart={false}
@@ -399,12 +491,12 @@ function TokenBars({ stats }: { stats: DeckStat[] }) {
                     position: "absolute",
                     left: inW + outW + 20,
                     top: 0,
-                    height: CHART.rowH,
+                    height: geom.rowH,
                     display: "flex",
                     alignItems: "center",
                     fontFamily: "var(--deck-display)",
                     fontWeight: 800,
-                    fontSize: TYPE.factValue,
+                    fontSize: geom.valueSize,
                     color: COLORS.ink,
                     fontVariantNumeric: "tabular-nums",
                     whiteSpace: "nowrap",
@@ -507,6 +599,8 @@ export function ReviewDeck({
   inputNoun,
   operatorNote,
   rankingLocked,
+  unscoredCount,
+  historyCount,
   arenaHref,
 }: {
   slides: ReviewSlide[];
@@ -522,6 +616,16 @@ export function ReviewDeck({
   operatorNote: string | null;
   /** Ranking not yet earned — the podium slide stays sealed. See §2.6. */
   rankingLocked: boolean;
+  /**
+   * How many columns still need a score. The sealed slide says the number.
+   *
+   * "Sealed" alone was the deck's most confusing screen: it reads as a broken
+   * slide rather than a gated one, and gives the host no way to tell whether
+   * unsealing it is one score away or five.
+   */
+  unscoredCount: number;
+  /** Entrants pulled in from earlier fan-outs of this challenge (§12). */
+  historyCount: number;
   arenaHref: string;
 }) {
   const deck = useMemo(() => buildDeck(judgeSlides), [judgeSlides]);
@@ -669,6 +773,19 @@ export function ReviewDeck({
           >
             Judged by {judgeName}, with the model names hidden.
             {evidence ? ` ${evidence}.` : ""}
+            {/* A cross-round review is a different claim from a round review and
+                has to be labelled as one on the first slide. The entrants
+                answered the identical prompt on the identical input — that is
+                enforced, not assumed (§12) — but they did not answer it on the
+                same day, and speed and cost in particular are properties of the
+                week a model was routed in. */}
+            {historyCount > 0 && (
+              <>
+                {" "}
+                Includes {historyCount} answer{historyCount === 1 ? "" : "s"} from earlier
+                rounds of this same challenge — same prompt, same input, different day.
+              </>
+            )}
           </p>
 
           {/* The host's note, on the title slide only.
@@ -716,26 +833,39 @@ export function ReviewDeck({
    * OpenRouter tag so the claim is checkable, then the blurb.
    */
   function lineupSlide() {
-    // Two columns up to six entrants, three beyond — a nine-model fan-out is a
-    // legitimate round and must not spill off the sheet.
-    const columns = lineup.length > 6 ? 3 : 2;
+    // Two columns up to six entrants, three to nine, four beyond — a nine-model
+    // fan-out is a legitimate round, a cross-round review reaches twelve, and
+    // neither may spill off the sheet. The blurbs shorten as the columns narrow:
+    // three lines of 20px type in a quarter-width column is six lines of orphans.
+    const columns = lineup.length > 9 ? 4 : lineup.length > 6 ? 3 : 2;
+    const dense = columns === 4;
+    const blurbLines = dense ? 2 : 3;
     return (
       <div
         style={{
           display: "grid",
           gridTemplateColumns: `repeat(${columns}, 1fr)`,
-          columnGap: 48,
-          rowGap: 26,
+          columnGap: dense ? 34 : 48,
+          rowGap: dense ? 18 : 26,
         }}
       >
         {lineup.map((entry) => (
           <div key={entry.model}>
-            <Label color={COLORS.series1}>{entry.company || "Unlisted"}</Label>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
+              <Label color={COLORS.series1}>{entry.company || "Unlisted"}</Label>
+              {/* An entrant from an earlier fan-out is introduced as one. The
+                  audience is about to see its bar next to answers produced
+                  minutes ago, and a chart that silently mixes two sittings is
+                  the sort of thing this dashboard exists not to do. */}
+              {entry.fromEarlierRound && (
+                <Label color={COLORS.inkFaint}>{roundDate(entry.ranAt)}</Label>
+              )}
+            </div>
             <div
               style={{
                 fontFamily: "var(--deck-display)",
                 fontWeight: 700,
-                fontSize: 30,
+                fontSize: dense ? 26 : 30,
                 lineHeight: 1.15,
                 color: COLORS.ink,
                 marginTop: 4,
@@ -746,7 +876,7 @@ export function ReviewDeck({
             <div
               style={{
                 fontFamily: "var(--deck-body)",
-                fontSize: 18,
+                fontSize: dense ? 16 : 18,
                 color: COLORS.inkFaint,
                 marginTop: 2,
               }}
@@ -757,7 +887,7 @@ export function ReviewDeck({
               <p
                 style={{
                   fontFamily: "var(--deck-body)",
-                  fontSize: 20,
+                  fontSize: dense ? 18 : 20,
                   lineHeight: 1.34,
                   color: COLORS.inkSoft,
                   margin: "10px 0 0",
@@ -765,7 +895,7 @@ export function ReviewDeck({
                   // clamping keeps a long one from pushing the grid off the
                   // sheet rather than pretending the text is complete.
                   display: "-webkit-box",
-                  WebkitLineClamp: 3,
+                  WebkitLineClamp: blurbLines,
                   WebkitBoxOrient: "vertical",
                   overflow: "hidden",
                 }}
@@ -780,11 +910,20 @@ export function ReviewDeck({
               <p
                 style={{
                   fontFamily: "var(--deck-body)",
-                  fontSize: 20,
+                  fontSize: dense ? 18 : 20,
                   fontWeight: 600,
                   lineHeight: 1.3,
                   color: COLORS.ink,
                   margin: "8px 0 0",
+                  // Clamped in every tier, not just the dense one. This is our
+                  // own copy and has no length limit anywhere — a curator note
+                  // written as a paragraph pushes the whole grid off the bottom
+                  // of the sheet, and unlike the blurb above there was nothing
+                  // stopping it.
+                  display: "-webkit-box",
+                  WebkitLineClamp: dense ? 3 : 4,
+                  WebkitBoxOrient: "vertical",
+                  overflow: "hidden",
                 }}
               >
                 <span
@@ -854,6 +993,29 @@ export function ReviewDeck({
         );
 
       case "quote":
+        // verifyQuotes() blanks a quote it could not find in the answer it was
+        // attributed to. That is the right call — a fabricated quote must never
+        // reach the screen — but the slide then rendered a giant opening quote
+        // mark over nothing, which looks like a rendering bug rather than the
+        // finding it actually is. Name it.
+        if (!slide.quote) {
+          return (
+            <p
+              style={{
+                fontFamily: "var(--deck-body)",
+                fontSize: TYPE.claim,
+                lineHeight: 1.38,
+                color: COLORS.inkSoft,
+                margin: 0,
+                maxWidth: 1400,
+              }}
+            >
+              The quote {judgeName} put on this slide could not be found in{" "}
+              {nameFor(slide.entrant)}&rsquo;s answer, so it was dropped. Nothing here is
+              verbatim, which is itself worth saying out loud.
+            </p>
+          );
+        }
         return (
           <div>
             <span
@@ -949,6 +1111,25 @@ export function ReviewDeck({
         );
 
       case "watchout":
+        // Same rule as the podium: a slide with nothing in it says so. The judge
+        // is asked for two or three points and occasionally sends a heading with
+        // an empty array, which rendered as a titled sheet of blank paper.
+        if (!(slide.points ?? []).length) {
+          return (
+            <p
+              style={{
+                fontFamily: "var(--deck-body)",
+                fontSize: TYPE.claim,
+                lineHeight: 1.38,
+                color: COLORS.inkSoft,
+                margin: 0,
+                maxWidth: 1400,
+              }}
+            >
+              {judgeName} raised nothing specific to look at on this slide.
+            </p>
+          );
+        }
         return (
           <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 38 }}>
             {(slide.points ?? []).map((p, n) => (
@@ -990,6 +1171,45 @@ export function ReviewDeck({
 
       case "podium": {
         if (rankingLocked) {
+          // Says the number, not just "sealed". The gate is deliberate (§2.6)
+          // but an unexplained one reads on camera as a slide that failed to
+          // render, which is the one thing this deck must never look like.
+          return (
+            <div style={{ maxWidth: 1400 }}>
+              <p
+                style={{
+                  fontFamily: "var(--deck-display)",
+                  fontWeight: 800,
+                  fontSize: 52,
+                  color: COLORS.ink,
+                  margin: "0 0 24px",
+                }}
+              >
+                {unscoredCount > 0
+                  ? `Sealed — ${unscoredCount} answer${unscoredCount === 1 ? "" : "s"} still ${unscoredCount === 1 ? "needs" : "need"} the host's score`
+                  : "Sealed until the host has scored"}
+              </p>
+              <p
+                style={{
+                  fontFamily: "var(--deck-body)",
+                  fontSize: TYPE.claim,
+                  lineHeight: 1.38,
+                  color: COLORS.inkSoft,
+                  margin: 0,
+                }}
+              >
+                The judge&rsquo;s ranking is a prediction, and reading it first would anchor the
+                score it is supposed to be compared against. Score the remaining
+                {unscoredCount === 1 ? " column" : " columns"} in the arena and reload this page.
+              </p>
+            </div>
+          );
+        }
+        // A ranking that resolved to nothing. Reachable when the judge labels an
+        // entrant with something the blind map has no key for, and it used to
+        // render as an empty <ol> — a heading over blank paper, on camera, with
+        // no way to tell a gated slide from a broken one. Say what happened.
+        if (ordered.length === 0) {
           return (
             <p
               style={{
@@ -1001,30 +1221,61 @@ export function ReviewDeck({
                 maxWidth: 1400,
               }}
             >
-              Sealed until every column has the host&rsquo;s score. The judge&rsquo;s ranking is a
-              prediction, and reading it first would anchor the score it is supposed to be
-              compared against.
+              {ranking.length === 0
+                ? `${judgeName} did not return a ranking for this round.`
+                : `${judgeName} returned a ranking, but none of its entrant labels match this round. Nothing here can be attributed to a model, so nothing is shown.`}
             </p>
           );
         }
         // The one slide whose height is driven by the lineup rather than by the
-        // design: a nine-model fan-out is a legitimate round, and at the sizes
-        // that suit a three-model podium six entrants already overflow the sheet
-        // and collide with the heading. So the scale steps down with the count
-        // instead of the slide breaking.
+        // design, and the one that has actually run out of sheet.
+        //
+        // The body box is about 780 stage pixels. A ranking row is roughly 120
+        // of them at the original scale and 100 at the smaller one, so a
+        // single-column podium runs out at seven — and the failure is invisible
+        // rather than obvious, because the body is a *centred* flex child that
+        // is clipped top and bottom: the eighth entrant does not appear below
+        // the fold, it removes first place from the screen.
+        //
+        // Two columns past six, rather than yet another type-size step. Six rows
+        // at the readable size is ~690px and fits; twelve at a size small enough
+        // to stack is unreadable across a room, which is the whole job. The
+        // numerals carry the reading order, so left-then-right needs no
+        // explaining. Notes are clamped rather than trusted — a judge that
+        // writes three sentences where it was asked for one line is the actual
+        // overflow risk, and clamping is the only guard that holds against it.
+        const split = ordered.length > 6;
         const tight = ordered.length > 4;
         const mark = tight ? 46 : 58;
+        const perColumn = split ? Math.ceil(ordered.length / 2) : ordered.length;
+        // Two independent lists rather than one two-column grid. A grid shares
+        // its row track heights across both columns, so one entry whose note
+        // wraps to three lines opens a matching hole beside the short entry
+        // opposite it — which on paper reads as a mistake rather than as a
+        // layout. Splitting the array costs one line and the columns then set
+        // their own rhythm.
+        const columns = split
+          ? [ordered.slice(0, perColumn), ordered.slice(perColumn)]
+          : [ordered];
         return (
+          <div style={{ display: "flex", gap: 48, alignItems: "flex-start" }}>
+            {columns.map((column, c) => (
           <ol
+            key={c}
             style={{
               listStyle: "none",
               margin: 0,
               padding: 0,
+              flex: 1,
+              minWidth: 0,
               display: "grid",
               gap: tight ? 14 : 22,
+              alignContent: "start",
             }}
           >
-            {ordered.map((r, n) => (
+            {column.map((r, j) => {
+              const n = c * perColumn + j;
+              return (
               <li key={r.model} style={{ display: "flex", gap: tight ? 22 : 26, alignItems: "flex-start" }}>
                 <span
                   style={{
@@ -1045,7 +1296,7 @@ export function ReviewDeck({
                   {n + 1}
                 </span>
                 <div style={{ minWidth: 0, paddingTop: tight ? 2 : 4 }}>
-                  <div style={{ display: "flex", alignItems: "baseline", gap: 20 }}>
+                  <div style={{ display: "flex", alignItems: "baseline", gap: 20, flexWrap: "wrap" }}>
                     <span
                       style={{
                         fontFamily: "var(--deck-display)",
@@ -1061,6 +1312,12 @@ export function ReviewDeck({
                     {r.stat?.score != null && (
                       <Label color={COLORS.series1}>Host scored {r.stat.score}</Label>
                     )}
+                    {/* An entrant from an earlier fan-out is placed against
+                        today's answers, so the deck says which week it came
+                        from rather than letting the podium imply one sitting. */}
+                    {r.stat?.fromEarlierRound && (
+                      <Label color={COLORS.inkFaint}>{roundDate(r.stat.ranAt)}</Label>
+                    )}
                   </div>
                   <p
                     style={{
@@ -1069,15 +1326,22 @@ export function ReviewDeck({
                       lineHeight: 1.3,
                       color: COLORS.inkSoft,
                       margin: "4px 0 0",
-                      maxWidth: 1380,
+                      maxWidth: split ? 700 : 1380,
+                      display: "-webkit-box",
+                      WebkitLineClamp: split ? 3 : 2,
+                      WebkitBoxOrient: "vertical",
+                      overflow: "hidden",
                     }}
                   >
                     {prose(r.rank.note)}
                   </p>
                 </div>
               </li>
-            ))}
+              );
+            })}
           </ol>
+            ))}
+          </div>
         );
       }
 
@@ -1260,19 +1524,12 @@ export function ReviewDeck({
                     so an over-long slide silently paints over the header rather
                     than simply running past the bottom edge. Clipping keeps a
                     bad slide merely cropped — recoverable on camera — instead
-                    of scribbling on the elements that must stay legible. */}
-                <div
-                  style={{
-                    flex: 1,
-                    minHeight: 0,
-                    overflow: "hidden",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "center",
-                    paddingTop: isTitle ? 0 : 20,
-                  }}
-                >
-                  {body()}
+                    of scribbling on the elements that must stay legible.
+                    AutoFit sits in front of that guard and shrinks the body to
+                    fit first, so the clip is reached only in the extreme; keyed
+                    by slide so each one measures itself fresh. */}
+                <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0, paddingTop: isTitle ? 0 : 20 }}>
+                  <AutoFit key={i}>{body()}</AutoFit>
                 </div>
 
                 {/* The host's note lives on the title slide only — see the

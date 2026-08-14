@@ -104,6 +104,11 @@ export default async function ArenaPage({
       initialSession = {
         id: session,
         createdAt: runs[0].createdAt.toISOString(),
+        // The version the round answered, so a model added to it later answers
+        // the same prompt. Read off the first run rather than the challenge: a
+        // session restored after a prompt edit is exactly the case this exists
+        // for, and the live challenge is the wrong answer there by definition.
+        challengeVersionId: runs[0].challengeVersionId,
         frameUrl: frameArtifact?.url ?? null,
         clip: clipArtifact?.url
           ? { url: clipArtifact.url, kind: clipArtifact.type === "audio" ? "audio" : "video" }

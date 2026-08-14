@@ -1485,6 +1485,57 @@ now, purely to name saved files.
 
 ---
 
+## 8s. Recent changes (2026-08-14) — adding models to a round that already ran
+
+The complaint, verbatim: *"I ran a challenge and then decided that I should have
+included a couple more models."* There was a button for re-running the columns
+that **failed** and nothing at all for running the ones that were never picked.
+
+The two workarounds both had real costs. Re-running the whole lineup pays for
+six answers to obtain two and burns the original answers off the screen. Running
+the extra models separately produces a second `arenaSessionId`, which splits the
+round everywhere the session id is the unit — the history screen, session
+restore, the Round Review, and any compare link built from `doneRunIds`.
+
+### `runAdditional()`
+
+Tick more models; a green **"Add N models to this round"** button appears under
+Run with its own worst-case estimate (its own number, not a share of the lineup's
+— the point of the feature is that you pay for two answers rather than eight).
+`pendingIds` is `selected` minus everything already holding a column, and is
+empty before the first fan-out, so the button cannot appear when "already run"
+means nothing.
+
+Mechanically it is `retryFailed()` aimed at a different set, and the sameness is
+the design: same `sessionIdRef`, same `batchRef` token, same `lastAttachRef`, no
+re-upload. The columns land in the round they joined because they *are* in it.
+
+Consequences worth knowing:
+
+- The Round Review picks its entrants by `arenaSessionId`, so an added column is
+  in the next review with no extra plumbing. A review that already ran is now
+  stale, and the panel says so ("2 columns finished after this review ran").
+- `needsInput` rounds refuse when `lastAttachRef` is empty rather than running
+  the prompt bare — a column that answered without the frame would sit in the
+  comparison looking comparable.
+
+### `roundVersionRef` — the part that is not cosmetic
+
+A round answers one `ChallengeVersion`. A fresh "Run on all" takes whatever is
+live and the first column home records which that was; **everything that joins a
+round afterwards pins that id explicitly** via `POST /api/runs`'s optional
+`challengeVersionId`, and a restored session seeds it from `runs[0]`.
+
+Without it the feature quietly breaks its own premise. The whole point is to run
+the same challenge later, and "later" is exactly when the prompt has been edited
+— so the two models you added would answer v2.1 while the six on screen answered
+v2.0, in one session, under one review, with nothing on any screen saying so.
+Retries inherit the same fix for free.
+
+`RestoredSession.challengeVersionId` exists for this and nothing else.
+
+---
+
 ## 9. Ideas not yet built
 
 - Per-column "regenerate this one" (single-model re-run) alongside "Retry failed".

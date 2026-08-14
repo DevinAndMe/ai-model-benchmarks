@@ -18,6 +18,14 @@ import {
   verifyQuotes,
   type ReviewEntrant,
 } from "@/lib/roundReview";
+import {
+  MAX_REVIEW_ENTRANTS,
+  findComparableRuns,
+  inputKeyOf,
+  selectEntrants,
+  sinceFromDays,
+  toEntrant,
+} from "@/lib/reviewHistory";
 import type { AudioVerdict } from "@/lib/models";
 
 // The Round Review — one judge model reads a whole Arena fan-out.
@@ -126,9 +134,18 @@ export async function POST(req: NextRequest) {
   const body = await readJson(req);
   if (!body) return badRequest("Request body must be a JSON object");
 
-  const { arenaSessionId, judgeModel: judgeOverride } = body as {
+  const {
+    arenaSessionId,
+    judgeModel: judgeOverride,
+    includeHistory,
+    historyDays,
+  } = body as {
     arenaSessionId?: string;
     judgeModel?: string;
+    /** Reach back into earlier fan-outs of this same challenge (§12). */
+    includeHistory?: boolean;
+    /** How far back, in days. 0 / null means "no cutoff — every comparable round". */
+    historyDays?: number | null;
   };
   if (!arenaSessionId) return badRequest("arenaSessionId is required");
 
@@ -159,14 +176,48 @@ export async function POST(req: NextRequest) {
   for (const run of runs) byModel.set(run.model, run);
   const latest = [...byModel.values()];
 
-  const entrants: ReviewEntrant[] = latest.map((run) => ({
-    runId: run.id,
-    model: run.model,
-    response: run.turns[0]?.response ?? "",
-    images: run.artifacts
-      .filter((a) => a.turnId && a.type === "image" && a.url)
-      .map((a) => a.url as string),
+  // Earlier fan-outs of the same challenge, when asked for. The comparability
+  // rules live in reviewHistory.ts and are strict on purpose: same challenge
+  // version, same input media, one answer per model. A cross-round review that
+  // quietly ranked answers to two different questions would be worse than not
+  // having the feature. See §12.
+  const since = sinceFromDays(historyDays);
+  const current = latest.map((run) => toEntrant(run, false));
+  const comparable = includeHistory
+    ? await findComparableRuns({
+        challengeId: challenge.id,
+        arenaSessionId,
+        versionIds: [...new Set(latest.map((r) => r.challengeVersionId))],
+        inputKey: inputKeyOf(latest[0]),
+        exclude: new Set(current.map((r) => r.model)),
+      })
+    : [];
+  const selection = selectEntrants(current, comparable, {
+    since,
+    maxEntrants: MAX_REVIEW_ENTRANTS,
+  });
+
+  // Deliberately *not* told to the judge that some answers are older. The prompt
+  // and the input are identical by construction, so an older answer is exactly
+  // as comparable as a fresh one — and "this one is from six months ago" is a
+  // cue a judge would happily read as "this one is from a worse model". The
+  // dates belong on the deck, where the audience can see them, not in the
+  // ranking's inputs.
+  const entrants: ReviewEntrant[] = selection.entrants.map((e) => ({
+    runId: e.runId,
+    model: e.model,
+    response: e.response,
+    images: e.images,
   }));
+
+  if (selection.history.length) {
+    devLog.info("reviews", `pulling in ${selection.history.length} entrants from earlier rounds`, {
+      session: arenaSessionId,
+      since: since?.toISOString() ?? "no cutoff",
+      droppedForCap: selection.droppedForCap,
+      droppedForDate: selection.droppedForDate,
+    });
+  }
 
   const judge = resolveJudgeModel(
     judgeOverride?.trim() || challenge.reviewModel,
@@ -309,6 +360,13 @@ export async function POST(req: NextRequest) {
       status: "running",
       blindMap: JSON.stringify(blindMap),
       evidenceMode,
+      // Recorded, never re-derived. The deck draws its charts from these exact
+      // runs, so a review that reached into earlier rounds still shows the set
+      // the judge actually read — and a later fan-out into the same session
+      // can't retroactively add a bar to a chart nobody judged.
+      entrantRunIds: JSON.stringify(selection.entrants.map((e) => e.runId)),
+      historySince: since,
+      historyCount: selection.history.length,
     },
   });
 

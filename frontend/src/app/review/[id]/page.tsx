@@ -76,27 +76,49 @@ export default async function ReviewDeckPage({
   // The measured numbers. Straight off the Run rows, exactly as in the Arena —
   // the judge's output schema has no field for a duration, a token count or a
   // cost, so there is nothing for it to hallucinate onto a slide (§2.2).
-  const runs = await prisma.run.findMany({
-    where: { arenaSessionId: review.arenaSessionId, status: "completed" },
-    orderBy: { createdAt: "asc" },
-    select: {
-      model: true,
-      durationMs: true,
-      totalCostUsd: true,
-      totalInputTokens: true,
-      totalOutputTokens: true,
-      finalScore: true,
-      artifacts: { select: { type: true, metadata: true } },
-    },
-  });
+  //
+  // Which rows, though, is the part that needs care. A review records the exact
+  // runs it covered (`entrantRunIds`), and that is what the deck must draw:
+  // re-deriving from the session would show one set of models on a cross-round
+  // review's charts and a different set in its ranking. Rows written before that
+  // column existed fall back to the session query, which is precisely what they
+  // meant at the time.
+  const entrantRunIds = safeParseJson<string[]>(review.entrantRunIds, []);
+  const RUN_FIELDS = {
+    id: true,
+    model: true,
+    durationMs: true,
+    totalCostUsd: true,
+    totalInputTokens: true,
+    totalOutputTokens: true,
+    finalScore: true,
+    createdAt: true,
+    arenaSessionId: true,
+    artifacts: { select: { type: true, metadata: true } },
+  } as const;
+
+  const runs = entrantRunIds.length
+    ? await prisma.run.findMany({ where: { id: { in: entrantRunIds } }, select: RUN_FIELDS })
+    : await prisma.run.findMany({
+        where: { arenaSessionId: review.arenaSessionId, status: "completed" },
+        orderBy: { createdAt: "asc" },
+        select: RUN_FIELDS,
+      });
 
   if (runs.length === 0) notFound();
 
   // One row per model — a retry supersedes the original, matching how the Arena
   // collapses columns on restore and how the review route picked its entrants.
+  // On the recorded path the ids are already one per model; the order is
+  // restored from the id list, because that order is what the blinding letters
+  // were assigned against.
   const byModel = new Map<string, (typeof runs)[number]>();
   for (const run of runs) byModel.set(run.model, run);
-  const latest = [...byModel.values()];
+  const latest = entrantRunIds.length
+    ? (entrantRunIds
+        .map((id) => runs.find((r) => r.id === id))
+        .filter(Boolean) as (typeof runs)[number][])
+    : [...byModel.values()];
 
   const stats: DeckStat[] = latest.map((run) => ({
     model: run.model,
@@ -105,12 +127,19 @@ export default async function ReviewDeckPage({
     inputTokens: run.totalInputTokens,
     outputTokens: run.totalOutputTokens,
     score: run.finalScore,
+    ranAt: run.createdAt.toISOString(),
+    fromEarlierRound: run.arenaSessionId !== review.arenaSessionId,
   }));
 
   // The same gate the modal uses: the ranking stays sealed until every finished
   // column carries a score, so reading the judge's prediction cannot anchor the
   // host's own call (§2.6).
-  const allScored = latest.length > 0 && latest.every((r) => r.finalScore != null);
+  //
+  // The count travels with it. "Sealed" on its own was the single most confusing
+  // thing on the deck — the slide looked broken rather than gated, and there was
+  // no way to tell from it how far off unsealing was.
+  const unscored = latest.filter((r) => r.finalScore == null);
+  const allScored = latest.length > 0 && unscored.length === 0;
 
   // Who the entrants are, for the line-up slide. Read in the Arena's column
   // order, which is the order the audience met them in.
@@ -131,6 +160,8 @@ export default async function ReviewDeckPage({
       company: companyOf(s.model, row?.name),
       description: row?.description ?? "",
       curatorSummary: row?.curatorSummary?.trim() || null,
+      ranAt: s.ranAt,
+      fromEarlierRound: s.fromEarlierRound,
     };
   });
 
@@ -161,6 +192,8 @@ export default async function ReviewDeckPage({
         inputNoun={inputNounFor(inputKinds)}
         operatorNote={review.operatorNote}
         rankingLocked={!allScored}
+        unscoredCount={unscored.length}
+        historyCount={review.historyCount}
         arenaHref={`/benchmarks/${review.challenge.benchmark.slug}/challenges/${review.challenge.slug}/arena?session=${encodeURIComponent(review.arenaSessionId)}`}
       />
     </div>

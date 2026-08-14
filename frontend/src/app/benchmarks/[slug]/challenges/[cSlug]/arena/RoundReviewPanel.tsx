@@ -16,6 +16,7 @@ import {
   Presentation,
   FileText,
   Scissors,
+  History,
 } from "lucide-react";
 import { unblindProse, safeParseJson } from "@/lib/roundReview";
 
@@ -77,6 +78,10 @@ export type SessionReview = {
   recoveryNote: string | null;
   /** The human's correction. The one field here no model writes. */
   operatorNote: string | null;
+  /** Entrants pulled in from earlier fan-outs of this challenge (§12). */
+  historyCount: number;
+  /** The cutoff those were taken from, ISO. Null when there was none. */
+  historySince: string | null;
   inputTokens: number;
   outputTokens: number;
   costUsd: number;
@@ -86,6 +91,39 @@ export type SessionReview = {
 
 /** One row of the judge picker — all it needs is an id and something to read. */
 export type JudgeOption = { id: string; name: string };
+
+/** One earlier answer this challenge could bring into a review. */
+type HistoryRun = {
+  runId: string;
+  model: string;
+  arenaSessionId: string | null;
+  createdAt: string;
+};
+
+type HistoryPreview = {
+  maxEntrants: number;
+  currentCount: number;
+  available: HistoryRun[];
+};
+
+/**
+ * The windows offered for "how far back should this reach".
+ *
+ * Relative rather than a date picker, because the question the host is actually
+ * asking is "is this recent enough to still be interesting" — and on a rewatch
+ * in a year, "the last 90 days" is the sentence they meant, not "since 14
+ * August". The absolute cutoff it resolves to is what gets stored on the review,
+ * so the record is unambiguous even though the control is not.
+ */
+const HISTORY_WINDOWS: { days: number; label: string }[] = [
+  { days: 30, label: "Last 30 days" },
+  { days: 90, label: "Last 3 months" },
+  { days: 180, label: "Last 6 months" },
+  { days: 365, label: "Last year" },
+  { days: 0, label: "No cutoff — everything" },
+];
+
+const DEFAULT_HISTORY_DAYS = 90;
 
 /** Short display name for a model id — the vendor prefix is noise in a chip. */
 function shortModel(id: string): string {
@@ -128,10 +166,19 @@ function introSentence(
   judge: string,
   entrantCount: number,
   evidenceMode: string,
-  inputNoun: string
+  inputNoun: string,
+  historyCount: number
 ): string {
   const who = fullName(judge);
-  const answers = `all ${entrantCount} answers`;
+  // A cross-round review has to say so in the same breath as the count, because
+  // the count is the thing a viewer will otherwise reconcile against the columns
+  // on screen and find doesn't match. The comparability rules are stated too:
+  // "from earlier rounds" invites the obvious objection, and the answer to it
+  // ("same prompt, same input, enforced") is short enough to give up front.
+  const answers =
+    historyCount > 0
+      ? `all ${entrantCount} answers — ${entrantCount - historyCount} from the round just run and ${historyCount} from earlier rounds of the identical prompt and input`
+      : `all ${entrantCount} answers`;
 
   if (evidenceMode === "input-seen") {
     return `In this round review, ${who} was shown the same ${inputNoun} the entrants were, plus the prompt they were given and ${answers}. It checked their claims against it and came up with its own ranking — with the model names hidden, so it only ever saw “Entrant A”, “Entrant B” and so on.`;
@@ -177,6 +224,76 @@ export function RoundReviewPanel({
   const [judgeModel, setJudgeModel] = useState(judgeModelInitial);
   const [open, setOpen] = useState(false);
 
+  // Cross-round review (§12). A UI preference rather than a property of the
+  // challenge, so it lives in localStorage next to the rest of the Arena's
+  // per-challenge setup and not in the database — unlike autoReview, which is
+  // about what a round *costs* and therefore travels with the challenge.
+  const [includeHistory, setIncludeHistory] = useState(false);
+  const [historyDays, setHistoryDays] = useState(DEFAULT_HISTORY_DAYS);
+  const [history, setHistory] = useState<HistoryPreview | null>(null);
+  const historyKey = `arena-review-history:${challengeSlug}`;
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(historyKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as { on?: boolean; days?: number };
+      if (typeof saved.on === "boolean") setIncludeHistory(saved.on);
+      if (typeof saved.days === "number") setHistoryDays(saved.days);
+    } catch {
+      // A corrupt preference is not worth a broken panel.
+    }
+  }, [historyKey]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(historyKey, JSON.stringify({ on: includeHistory, days: historyDays }));
+    } catch {
+      // Private mode / quota. The setting just won't persist.
+    }
+  }, [historyKey, includeHistory, historyDays]);
+
+  // What this round could reach, with no date filter applied — the window is
+  // applied below, client-side, so moving the dropdown updates the count with no
+  // round trip. Re-fetched as columns land, because the current round's own
+  // models are what get excluded from it.
+  useEffect(() => {
+    if (!arenaSessionId || doneCount === 0) {
+      setHistory(null);
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/reviews/history?arenaSessionId=${encodeURIComponent(arenaSessionId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: HistoryPreview | null) => {
+        if (!cancelled) setHistory(data);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [arenaSessionId, doneCount]);
+
+  // How many earlier answers the current settings would actually bring in.
+  // Mirrors selectEntrants() on the server: window first, then whatever room is
+  // left under the cap — the current round is never trimmed to make space.
+  const historyPlan = useMemo(() => {
+    if (!history) return { available: 0, inWindow: 0, adding: 0, total: doneCount, room: 0 };
+    const cutoff = historyDays > 0 ? Date.now() - historyDays * 24 * 60 * 60 * 1000 : null;
+    const inWindow = cutoff
+      ? history.available.filter((r) => new Date(r.createdAt).getTime() >= cutoff)
+      : history.available;
+    const room = Math.max(history.maxEntrants - history.currentCount, 0);
+    const adding = includeHistory ? Math.min(inWindow.length, room) : 0;
+    return {
+      available: history.available.length,
+      inWindow: inWindow.length,
+      adding,
+      total: history.currentCount + adding,
+      room,
+    };
+  }, [history, historyDays, includeHistory, doneCount]);
+
   // One auto-fire per fan-out. Keyed by session id so a retry that keeps the
   // same batch doesn't trigger a second paid call, but a fresh "Run on all"
   // does.
@@ -190,7 +307,7 @@ export function RoundReviewPanel({
       const res = await fetch("/api/reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ arenaSessionId }),
+        body: JSON.stringify({ arenaSessionId, includeHistory, historyDays }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -207,7 +324,7 @@ export function RoundReviewPanel({
     } finally {
       setBusy(false);
     }
-  }, [arenaSessionId]);
+  }, [arenaSessionId, includeHistory, historyDays]);
 
   // Load any existing review when the session changes (restored sessions).
   useEffect(() => {
@@ -267,6 +384,19 @@ export function RoundReviewPanel({
 
   const canReview = Boolean(arenaSessionId) && doneCount >= 2 && !running;
   const completed = review?.status === "completed" ? review : null;
+
+  // How many answers the review on file covered, and how many of the current
+  // round's columns it missed.
+  //
+  // The blind map is the entrant list — one letter per answer the judge read —
+  // so subtracting the historic ones leaves what it saw of *this* round. Any
+  // column that finished later (a retry, or a model added to the round after the
+  // fact) is one the deck does not know about, and presenting it as complete is
+  // exactly the sort of quietly-wrong caption this panel is careful about.
+  const reviewEntrantCount = completed
+    ? Object.keys(safeParseJson<Record<string, string>>(completed.blindMap, {})).length
+    : 0;
+  const staleBy = completed ? Math.max(doneCount - (reviewEntrantCount - completed.historyCount), 0) : 0;
 
   // Can the model that will judge next actually take this challenge's input?
   // judgeOptions is already filtered to models that can, so absence is the
@@ -361,6 +491,85 @@ export function RoundReviewPanel({
         )}
       </div>
 
+      {/* Earlier rounds of this same challenge (§12).
+          Offered only when there is something to offer — and the empty case
+          still says so rather than hiding, because "why is this challenge not
+          offering history" has exactly two answers (nothing else has been run,
+          or what was run answered a different prompt or a different frame) and
+          both are worth knowing before a recording. */}
+      <div className="space-y-1.5 rounded border border-zinc-800 bg-zinc-950/40 p-2.5">
+        <label
+          className={`flex items-start gap-2 text-[11px] ${
+            historyPlan.available > 0 ? "cursor-pointer text-zinc-300" : "text-zinc-600"
+          }`}
+        >
+          <input
+            type="checkbox"
+            checked={includeHistory}
+            disabled={historyPlan.available === 0}
+            onChange={(e) => setIncludeHistory(e.target.checked)}
+            className="mt-px h-3.5 w-3.5 rounded border-zinc-600 bg-zinc-800 disabled:opacity-40"
+          />
+          <span className="flex items-center gap-1.5">
+            <History className="h-3.5 w-3.5 shrink-0" />
+            Also judge earlier rounds of this challenge
+          </span>
+        </label>
+
+        {historyPlan.available === 0 ? (
+          <p className="text-[11px] leading-snug text-zinc-600">
+            Nothing comparable on record. An earlier answer only counts when it used the same
+            challenge version and the same input — a different prompt or a different{" "}
+            {inputNoun} is a different question.
+          </p>
+        ) : (
+          <>
+            <select
+              value={historyDays}
+              disabled={!includeHistory}
+              onChange={(e) => setHistoryDays(Number(e.target.value))}
+              className="w-full rounded border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-200 disabled:opacity-40"
+            >
+              {HISTORY_WINDOWS.map((w) => (
+                <option key={w.days} value={w.days}>
+                  {w.label}
+                </option>
+              ))}
+            </select>
+            <p className="text-[11px] leading-snug text-zinc-500">
+              {historyPlan.available} earlier answer{historyPlan.available === 1 ? "" : "s"} on
+              record
+              {historyPlan.inWindow !== historyPlan.available && (
+                <>
+                  , {historyPlan.inWindow} inside this window
+                </>
+              )}
+              .{" "}
+              {includeHistory ? (
+                historyPlan.adding > 0 ? (
+                  <span className="text-zinc-300">
+                    The judge will read {historyPlan.total} answers.
+                  </span>
+                ) : (
+                  <span className="text-amber-400/90">
+                    {historyPlan.room === 0
+                      ? "This round already fills the entrant cap, so none will be added."
+                      : "None fall inside this window."}
+                  </span>
+                )
+              ) : null}
+              {includeHistory && historyPlan.inWindow > historyPlan.adding && historyPlan.room > 0 && (
+                <span className="text-amber-400/90">
+                  {" "}
+                  {historyPlan.inWindow - historyPlan.adding} left out — a deck holds{" "}
+                  {history?.maxEntrants ?? 12} entrants.
+                </span>
+              )}
+            </p>
+          </>
+        )}
+      </div>
+
       <label className="flex items-center gap-2 text-[11px] text-zinc-400 cursor-pointer">
         <input
           type="checkbox"
@@ -408,6 +617,29 @@ export function RoundReviewPanel({
         <p className="flex items-start gap-1.5 rounded border border-amber-700/40 bg-amber-950/20 px-2 py-1.5 text-[11px] leading-snug text-amber-300/90">
           <Scissors className="mt-px h-3.5 w-3.5 shrink-0" /> Rebuilt from a cut-off
           reply — the deck may be missing its ending.
+        </p>
+      )}
+
+      {/* What the review on file actually covered. Both lines below exist for
+          the same reason: a review is a snapshot, the board underneath it keeps
+          moving, and the rail must never imply that the deck you are about to
+          present includes the column that landed after it. */}
+      {completed && completed.historyCount > 0 && (
+        <p className="flex items-start gap-1.5 text-[11px] leading-snug text-zinc-500">
+          <History className="mt-px h-3.5 w-3.5 shrink-0" />
+          Covers {reviewEntrantCount} answers, {completed.historyCount} from earlier rounds
+          {completed.historySince
+            ? ` back to ${new Date(completed.historySince).toLocaleDateString()}`
+            : " with no cutoff"}
+          .
+        </p>
+      )}
+
+      {completed && staleBy > 0 && (
+        <p className="flex items-start gap-1.5 rounded border border-amber-700/40 bg-amber-950/20 px-2 py-1.5 text-[11px] leading-snug text-amber-300/90">
+          <AlertTriangle className="mt-px h-3.5 w-3.5 shrink-0" />
+          {staleBy} column{staleBy === 1 ? "" : "s"} finished after this review ran. Review
+          again to include {staleBy === 1 ? "it" : "them"}.
         </p>
       )}
 
@@ -792,7 +1024,13 @@ function RoundReviewModal({
           {/* What this is. Deliberately the first thing on screen — see
               introSentence(). */}
           <p className="mb-8 rounded-lg border border-zinc-800 bg-zinc-900/40 px-6 py-4 text-lg leading-relaxed text-zinc-400">
-            {introSentence(review.judgeModel, entrantCount, review.evidenceMode, inputNoun)}
+            {introSentence(
+              review.judgeModel,
+              entrantCount,
+              review.evidenceMode,
+              inputNoun,
+              review.historyCount
+            )}
           </p>
 
           {/* A rebuilt review announces itself before anything it says is read.

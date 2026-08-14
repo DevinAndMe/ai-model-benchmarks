@@ -41,6 +41,7 @@ import {
   Braces,
   Brain,
   Scissors,
+  Plus,
 } from "lucide-react";
 import { ModelBadge } from "@/components/ModelBadge";
 import { Markdown } from "@/components/Markdown";
@@ -246,6 +247,16 @@ export function ArenaView({
   // Groups the runs of one fan-out (a Run.arenaSessionId). Regenerated on every
   // "Run on all"; retries keep the id of the batch they repair.
   const sessionIdRef = useRef<string | null>(initialSession?.id ?? null);
+  // The ChallengeVersion this round is answering, once one is known.
+  //
+  // A fresh "Run on all" leaves this null and takes whatever version is live;
+  // the first column back records which that was. Everything that *joins* an
+  // existing round afterwards — "Retry failed", "Run the N added models" — pins
+  // that version explicitly, so a prompt edited between the fan-out and the
+  // addition cannot leave one column answering a different question from the
+  // rest. The restore path seeds it from the runs, which is the case that
+  // actually bites: a session pulled up weeks later.
+  const roundVersionRef = useRef<string | null>(initialSession?.challengeVersionId ?? null);
 
   const [models, setModels] = useState<PickedModel[]>([]);
   const [modelQuery, setModelQuery] = useState("");
@@ -933,6 +944,11 @@ export function ArenaView({
           temperature: effTemperature,
           ...attachmentBody(attach),
           ...(sessionIdRef.current ? { arenaSessionId: sessionIdRef.current } : {}),
+          // Pinned only once the round has a version — see roundVersionRef.
+          // Omitted on a fresh fan-out so the server takes the live one.
+          ...(roundVersionRef.current
+            ? { challengeVersionId: roundVersionRef.current }
+            : {}),
         }),
       });
       const data = await res.json();
@@ -944,6 +960,13 @@ export function ArenaView({
           errorDetail: raw,
         });
         return;
+      }
+      // First column home decides the round's version, for everything that
+      // joins it later. Written unconditionally rather than only when null:
+      // the parallel calls of one fan-out all resolve the same live version, so
+      // whichever lands first is the right answer and the rest are identical.
+      if (!roundVersionRef.current && typeof data.challengeVersionId === "string") {
+        roundVersionRef.current = data.challengeVersionId;
       }
       // Image/TTS challenges answer with media, not prose — pull the output
       // artifacts off the first turn (input frames are run-level, so they
@@ -1006,6 +1029,9 @@ export function ArenaView({
     const batch = ++batchRef.current;
     // Every fan-out is its own arena session (history groups runs by this id).
     sessionIdRef.current = newSessionId();
+    // A new round answers whatever prompt is live now, not whatever the last
+    // one answered. The first column back records which that was.
+    roundVersionRef.current = null;
     setResults(new Map(ids.map((id) => [id, { status: "running" }])));
 
     // Upload the input once; every model gets the same S3 URL. Prompt-only
@@ -1066,6 +1092,51 @@ export function ArenaView({
     setRunning(false);
   }
 
+  /**
+   * Run the models that were added to the lineup *after* the round finished,
+   * and put them in the same round.
+   *
+   * The case this exists for is entirely mundane and used to have no answer: you
+   * fan out, read the columns, and realise two more models belonged in the
+   * comparison. Before this the only options were re-running every model (paying
+   * for six answers to get two, and producing a second session that splits the
+   * round in the history) or running them somewhere else and having no screen
+   * that compares them.
+   *
+   * Mechanically it is "Retry failed" pointed at a different set: same session
+   * id, same batch token, same already-uploaded input, same pinned challenge
+   * version. That last one is what makes it honest — the added columns answer
+   * the prompt the round answered, not whatever is live now (see
+   * roundVersionRef) — and sharing the session id is what makes the Round Review
+   * and the arena history treat them as one round, because they are one.
+   */
+  async function runAdditional() {
+    const ids = orderWithFocus(pendingIds, focusModel);
+    if (ids.length === 0) return;
+
+    // The round's input is on S3 already; nothing here re-uploads. If it somehow
+    // isn't (a session with no recorded input on an input challenge), stop —
+    // running the prompt bare against a lineup that answered it with a frame
+    // would produce columns that look comparable and are not.
+    if (needsInput && !lastAttachRef.current.imageUrl && !lastAttachRef.current.clipUrl) {
+      setError(
+        `This round's ${inputNoun} isn't loaded, so a new model can't be given the same one. Re-run the whole lineup instead.`
+      );
+      return;
+    }
+
+    setError(null);
+    setRunning(true);
+    const batch = batchRef.current; // additions join the on-screen batch
+    setResults((prev) => {
+      const next = new Map(prev);
+      for (const id of ids) next.set(id, { status: "running" });
+      return next;
+    });
+    await Promise.allSettled(ids.map((id) => runOne(id, lastAttachRef.current, batch)));
+    setRunning(false);
+  }
+
   // Re-run only the columns that errored, reusing the already-uploaded input.
   // Handy when a free endpoint 429s mid-recording — no need to redo the others.
   async function retryFailed() {
@@ -1087,6 +1158,11 @@ export function ArenaView({
 
   const anyDone = Array.from(results.values()).some((r) => r.status === "done");
   const failedCount = Array.from(results.values()).filter((r) => r.status === "error").length;
+  // Models ticked in the lineup that have no column in this round yet. Empty
+  // before the first fan-out (nothing on the board is "already run"), which is
+  // what keeps the addition button out of the way until it means something.
+  const pendingIds =
+    results.size > 0 ? Array.from(selected).filter((id) => !results.has(id)) : [];
   // Sorted at display time (not just at fan-out) so toggling focus reorders
   // columns that are already on screen.
   const resultIds = orderWithFocus(Array.from(results.keys()), focusModel);
@@ -1135,6 +1211,17 @@ export function ArenaView({
     costCeiling += m.promptPrice * promptTokensEstimate + m.completionPrice * effMaxTokens;
   }
   const pricedCount = selected.size - unpricedCount;
+
+  // The same ceiling for just the added models. Its own number rather than a
+  // fraction of the one above, because that is the decision being made: the
+  // whole point of adding models to a finished round is that you pay for two
+  // answers instead of eight.
+  let addCostCeiling = 0;
+  for (const id of pendingIds) {
+    const m = models.find((x) => x.id === id);
+    if (!m || m.promptPrice == null || m.completionPrice == null) continue;
+    addCostCeiling += m.promptPrice * promptTokensEstimate + m.completionPrice * effMaxTokens;
+  }
 
   return (
     <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8 py-8">
@@ -1682,6 +1769,38 @@ export function ArenaView({
                   </>
                 )}
               </p>
+            )}
+            {/* Models ticked after the round finished. Runs only those, into the
+                same session, on the same input and the same challenge version —
+                so the Round Review, the history screen and the compare gallery
+                all treat them as part of the round they joined. See
+                runAdditional() for why that matters more than it looks. */}
+            {pendingIds.length > 0 && (
+              <div className="space-y-1">
+                <button
+                  onClick={runAdditional}
+                  disabled={running}
+                  title="Run only the newly ticked models and add their columns to this round"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-sm font-medium text-emerald-200 hover:bg-emerald-500/20 disabled:opacity-50 transition-colors"
+                >
+                  <Plus className="h-4 w-4" /> Add {pendingIds.length} model
+                  {pendingIds.length === 1 ? "" : "s"} to this round
+                </button>
+                <p className="text-center text-[11px] text-zinc-500">
+                  Joins the round on screen — same {needsInput ? `${inputNoun}, same ` : ""}prompt,
+                  one review over all of them.
+                  {addCostCeiling > 0 && (
+                    <>
+                      {" "}
+                      ≈ $
+                      {addCostCeiling < 0.1
+                        ? addCostCeiling.toFixed(3)
+                        : addCostCeiling.toFixed(2)}{" "}
+                      worst case.
+                    </>
+                  )}
+                </p>
+              </div>
             )}
             {failedCount > 0 && (
               <button

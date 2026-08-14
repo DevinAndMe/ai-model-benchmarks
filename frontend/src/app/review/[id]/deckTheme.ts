@@ -98,12 +98,37 @@ export const TYPE = {
 export const CHART = {
   labelW: 400,
   gap: 28,
-  rowH: 58,
-  rowGap: 18,
   get trackW() {
     return CONTENT_W - this.labelW - this.gap;
   },
 } as const;
+
+/**
+ * Row geometry for a chart of `rows` bars, and the matching type sizes.
+ *
+ * The sheet is a fixed 1080px tall and a chart gets roughly 760 of them. At the
+ * original single size (58px rows, 18px gaps) that runs out at ten entrants —
+ * and the overflow does not look like an overflow, because the slide body is a
+ * centred flex child clipped top and bottom, so an eleventh model simply removes
+ * the first and last bars from the screen.
+ *
+ * Cross-round reviews made that reachable (§12): a round of five plus seven
+ * earlier answers is twelve bars. So the scale steps down with the count instead
+ * of the chart silently losing rows. Twelve at the tightest step is 590px of
+ * bars, which still reads across a room; that is also why MAX_REVIEW_ENTRANTS is
+ * twelve rather than a rounder, larger number.
+ */
+export function chartGeom(rows: number): {
+  rowH: number;
+  rowGap: number;
+  barH: number;
+  labelSize: number;
+  valueSize: number;
+} {
+  if (rows <= 6) return { rowH: 58, rowGap: 18, barH: 40, labelSize: 30, valueSize: TYPE.factValue };
+  if (rows <= 9) return { rowH: 50, rowGap: 14, barH: 34, labelSize: 26, valueSize: 34 };
+  return { rowH: 40, rowGap: 10, barH: 26, labelSize: 22, valueSize: 28 };
+}
 
 /** Short display name for a model id — the vendor prefix is noise on a slide. */
 export function shortModel(id: string): string {
@@ -133,6 +158,16 @@ export type LineupEntry = {
   company: string;
   description: string;
   curatorSummary: string | null;
+  /** ISO timestamp of the run this entrant's answer came from. */
+  ranAt: string | null;
+  /**
+   * Answered in an earlier fan-out rather than the round just run (§12).
+   *
+   * Shown on the card, not hidden: a deck that ranks an answer from March
+   * against one from today has to say so, or the speed and cost bars quietly
+   * become a comparison between two different weeks' routing and pricing.
+   */
+  fromEarlierRound: boolean;
 };
 
 /**

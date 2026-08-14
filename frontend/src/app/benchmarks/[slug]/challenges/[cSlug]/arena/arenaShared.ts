@@ -268,6 +268,16 @@ export type RestoredSession = {
   createdAt: string; // ISO timestamp of the original fan-out
   frameUrl: string | null;
   clip: { url: string; kind: ClipKind } | null;
+  /**
+   * The ChallengeVersion this round actually answered.
+   *
+   * Carried so that anything added to the round later — a retry, or a model
+   * picked after the fact (§8s) — answers the same prompt the round did. A
+   * session restored weeks later can easily predate a prompt edit, and a column
+   * quietly running v2.1 alongside eight columns of v2.0 is not a comparison at
+   * all. Null on rows that never recorded one.
+   */
+  challengeVersionId: string | null;
   results: Array<[string, RunResult]>;
 };
 

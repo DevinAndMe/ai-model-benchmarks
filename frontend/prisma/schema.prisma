@@ -379,6 +379,31 @@ model SessionReview {
   // fabricator, which is the exact thing those challenges measure.
   evidenceMode String @default("no-input")
 
+  // The exact runs this review covered, as a JSON array of Run ids in the order
+  // the judge was shown them (so index 0 is Entrant A).
+  //
+  // Until cross-round reviews existed this was derivable — "every completed run
+  // carrying arenaSessionId" — and the deck re-derived it. That stopped being
+  // true the moment a review could reach back into earlier fan-outs of the same
+  // challenge, and re-deriving would then draw charts for a different set of
+  // models than the judge actually read. Recorded rather than recomputed, for
+  // the same reason judgeModel is: what the review covered is a fact about that
+  // review, not about the session it was fired from.
+  //
+  // Null on rows written before this column existed; readers fall back to the
+  // session query, which is exactly what those rows meant.
+  entrantRunIds String?
+
+  // Cross-round review: the cutoff the operator chose ("pull in earlier results
+  // for this same challenge, back to this date") and how many entrants actually
+  // came from an earlier fan-out. Both null/0 on a review of a single round.
+  //
+  // The cutoff is stored rather than the relative window that produced it — "the
+  // last 90 days" means something different every time it is read, and a review
+  // is read back months later in an edit.
+  historySince DateTime?
+  historyCount Int       @default(0)
+
   hookLine    String? // one sentence: chapter title / thumbnail text
   sections    String? // JSON: the spoken-shaped commentary (howItWent, lookAtThis, …)
   slides      String? // JSON: validated slide data for the deck

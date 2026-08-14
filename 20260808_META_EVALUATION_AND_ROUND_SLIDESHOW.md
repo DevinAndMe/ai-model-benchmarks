@@ -1,6 +1,7 @@
 # The Round Review — meta-evaluation + a slideshow the sidekick "made"
 
-**Date:** 2026-08-08 (phase 2 and the tone reversal: 2026-08-09)
+**Date:** 2026-08-08 (phase 2 and the tone reversal: 2026-08-09; cross-round
+review and the empty-slide fixes: 2026-08-14 — see §12 and §13)
 **Status:** phases 1 and 2 built and run live. Phases 3–4 planned.
 **Companion docs:** `ABOUT_SCORING_AND_COMPARING_MODELS.md` (why the judge must
 stay out of `finalScore`), `frontend/src/app/.../arena/ARENA_FEATURE_DOCUMENTATION.md`
@@ -297,6 +298,10 @@ model SessionReview {
   slides         String?           // JSON: validated slide data (see §5.2)
   blindMap       String?           // JSON: { "A": "openai/…", … } — revealed after
   quoteChecks    String?           // JSON: per-quote verbatim verification result
+
+  entrantRunIds  String?           // JSON [runId, …] in blinding order — see §12.6
+  historySince   DateTime?         // cross-round cutoff, absolute (§12.3)
+  historyCount   Int      @default(0)  // how many entrants came from earlier rounds
 
   inputTokens    Int      @default(0)
   outputTokens   Int      @default(0)
@@ -822,3 +827,159 @@ a timestamped session event log as an edit list.
    the coding suite, where answers are longest.
 5. **Does the deck need the input media on a slide?** For clip and frame
    challenges, probably — the audience needs to see what was asked.
+
+---
+
+## 12. Cross-round review — one deck over several fan-outs (2026-08-14)
+
+### 12.1 Why
+
+The feature as built reviews **a session**. The thing worth reviewing is **a
+challenge**. Those coincide only when every model you care about happened to be
+run in one sitting, and they stop coinciding the moment a new model ships: the
+round is three months old, three new entrants exist, and re-running the original
+six only to get a comparable ranking costs six answers to learn two things.
+
+Challenges are versioned and runs snapshot the version they answered, so the
+information needed to say "these nine answers are answers to the same question"
+was already in the database. This turns it into a checkbox.
+
+### 12.2 The comparability rule, and why it is strict
+
+Everything rests on one question: *is this earlier run an answer to the same
+question?* Get it wrong and the deck ranks answers to two different tasks with
+total confidence, which is worse than not having the feature. Two conditions,
+both checked in `lib/reviewHistory.ts`, neither inferred:
+
+1. **Same `challengeVersionId`.** Not "same challenge" — the version snapshot
+   exists precisely because the live prompt drifts, and a run against v1.2 is not
+   comparable to one against v2.0 however similar they look.
+2. **Same input media.** On a vision or clip challenge the prompt is barely half
+   the question. Two `ad-teardown` fan-outs on two different clips share a prompt,
+   a version and nothing that matters. So the sorted set of `role: "input"`
+   artifact URLs must match as well — which also means re-running the *same*
+   frame later works, and that is the case worth supporting.
+
+Measured against the real database this is doing work rather than decorating:
+`translate-video-titles` offers five earlier answers and correctly withholds the
+five from the previous prompt version; every `car-identification` and
+`gameplay-autopsy` session offers nothing, because each ran its own frame.
+
+Plus two rules that are bookkeeping rather than principle: one answer per model
+(the newest), and models already in the current round are never duplicated by
+their own history.
+
+### 12.3 The window is relative, the record is absolute
+
+The panel offers *last 30 days / 3 months / 6 months / last year / no cutoff*,
+because the question a host is actually asking is "is this recent enough to still
+be interesting", and a year from now "the last 90 days" is still the sentence
+they meant. What is stored on the row is the **absolute** cutoff it resolved to
+(`SessionReview.historySince`), because a review is read back months later in an
+edit and "90 days" would mean something different every time it is read.
+
+`GET /api/reviews/history` returns every comparable answer with **no** date
+filter and the panel windows them client-side, so dragging the dropdown updates
+the count with no round trip — and both sides call the same
+`findComparableRuns()`, so the number shown before you spend money cannot
+disagree with the entrants the judge reads.
+
+### 12.4 The cap
+
+`MAX_REVIEW_ENTRANTS = 12`. Two independent limits land on about the same number,
+which is why it is one constant: the judge reads every answer in full (twelve at
+`MAX_RESPONSE_CHARS` is already a six-figure-character prompt on the coding
+suite), and the deck's charts and podium are legible on a stream to about twelve
+rows and no further.
+
+**The current round is never trimmed to fit.** Only history is, newest first. A
+cap that silently dropped a model the host had just run would be a bug wearing a
+limit's clothes.
+
+### 12.5 The judge is not told which answers are old
+
+Deliberate. The prompt and the input are identical *by construction* — that is
+what §12.2 enforces — so an older answer is exactly as comparable as a fresh one,
+while "this one is from six months ago" is a cue a judge would cheerfully read as
+"this one is from a worse model". The dates go on the deck, where the audience
+can see them, not into the ranking's inputs.
+
+### 12.6 `entrantRunIds`, and why the deck stopped re-deriving
+
+The deck used to rebuild the entrant list from `arenaSessionId` at render time.
+That was fine while a review *was* a session and wrong the moment it wasn't, so
+the review now records the run ids it covered, in order, and the deck reads those.
+
+This also fixes a smaller pre-existing lie: a column that finished after a review
+ran used to appear on that review's charts, having never been judged.
+
+**Publishing.** `filterSnapshot()` gained a matching rule — every id in
+`entrantRunIds` must itself be public. The old session rule is no longer
+sufficient on its own, because a cross-round review's entrants can live outside
+its session, and one reaching into an earlier private fan-out would otherwise
+publish quotes from runs that were deliberately held back.
+
+### 12.7 On screen
+
+Title slide states it ("Includes 5 answers from earlier rounds of this same
+challenge — same prompt, same input, different day"), the line-up and podium date
+each historic entrant, and the modal's intro sentence splits the count. A chart
+that silently mixes two sittings is precisely the sort of thing this dashboard
+exists not to do — speed and cost in particular are properties of the week a
+model was routed in.
+
+---
+
+## 13. The blank ranking slide, and four other empty ones (2026-08-14)
+
+Reported from a recording: *"the slide for the ranking was included, but it was
+blank."* Two causes were found and fixed; the second is the general one.
+
+**The entrant label.** The judge prompt says, in the same breath, to write
+"Entrant B" in prose and `"entrant": "B"` in the field. A model that carried the
+first instruction into the second field was silently unresolvable, because
+`validateReviewPayload` clipped that field at eight characters: `"Entrant B"`
+became `"Entrant "`, which is no key in the blind map. The podium filtered every
+row out and rendered an empty `<ol>` — a heading over blank paper. The quote
+check failed the same way, dropping real quotes as unattributable.
+
+`entrantLabel()` now accepts both forms. The prompt still asks for the bare
+letter; this makes the other answer harmless rather than fatal, which is the
+right split between a request and a contract.
+
+**And the general fix: an empty slide must say why it is empty.** Every body that
+could render nothing now renders a sentence instead — the podium with no
+resolvable ranking, `watchout` with no points, `quote` whose quote
+`verifyQuotes()` dropped. On camera, "the judge fabricated this quote, so it is
+gone" is a finding; a blank sheet is a bug report.
+
+**The sealed podium now states the number** ("Sealed — 4 answers still need the
+host's score"). The gate itself is §2.6 and stays, but an unexplained gate reads
+as a slide that failed to render, and gave the host no way to tell whether
+unsealing was one score away or five.
+
+### 13.1 Room on the sheet
+
+The same pass answered "what happens when there are a lot of entrants", which
+cross-round review made reachable in earnest.
+
+- **`chartGeom(rows)`** steps the bar charts down in three tiers. Twelve rows at
+  the tightest is 590px of the ~780px body box.
+- **The podium goes to two columns past six**, rather than to a smaller type
+  size: six rows at a readable size fits, twelve stacked at a size small enough
+  to fit does not read across a room. Two independent lists rather than one
+  two-column grid, because a grid shares row heights across columns and one
+  wrapped note opens a matching hole opposite it.
+- **The line-up goes to four columns past nine**, and `curatorSummary` is now
+  clamped in every tier — it is our own copy with no length limit anywhere, and
+  a paragraph-length one could push the grid off the sheet today.
+- **`AutoFit`** is the backstop, and the one that matters. The body is a
+  *centred* flex child under `overflow: hidden`, so content that is too tall is
+  cropped at **both** ends: an overlong podium does not run off the bottom where
+  the host would notice, it removes first place. AutoFit measures the content and
+  scales it to fit, so nothing has to be predicted correctly.
+
+Verified by screenshot at 7 and 12 entrants, which is also how the twelve-row
+token chart was caught losing the "k" off its longest label — the value gutter
+was being scaled proportionally with the type, and a label is glyphs *plus* a
+fixed offset (`gutterFor()`).

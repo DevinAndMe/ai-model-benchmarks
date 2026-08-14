@@ -84,12 +84,33 @@ export function filterSnapshot(snapshot) {
   );
   const sessionsWithPublicRun = new Set();
   const sessionsWithWithheldRun = new Set();
+  // Every run that will survive the filter, decided in the same pre-pass and for
+  // the same ordering reason. A cross-round review names its entrants by run id
+  // (SessionReview.entrantRunIds) and those ids can point *outside* its own
+  // session — so the session rule below is no longer sufficient on its own, and
+  // a review that reached into an earlier private fan-out would otherwise
+  // publish quotes from runs the operator deliberately held back.
+  const publicRunIds = new Set();
   for (const run of rowsOf("Run")) {
-    if (!run.arenaSessionId) continue;
     const isPublic =
       run.visibility === "public" && publicChallengeIds.has(run.challengeId);
+    if (isPublic) publicRunIds.add(run.id);
+    if (!run.arenaSessionId) continue;
     (isPublic ? sessionsWithPublicRun : sessionsWithWithheldRun).add(run.arenaSessionId);
   }
+
+  /** Every entrant this review covered is public. Vacuously true for old rows. */
+  const reviewEntrantsPublic = (row) => {
+    if (!row.entrantRunIds) return true;
+    let ids;
+    try {
+      ids = JSON.parse(row.entrantRunIds);
+    } catch {
+      // A column we cannot read is a column we cannot clear. Withhold.
+      return false;
+    }
+    return Array.isArray(ids) && ids.every((id) => publicRunIds.has(id));
+  };
 
   const rules = {
     Challenge: (row) => row.visibility === "public" && keptChallenges.add(row.id),
@@ -116,10 +137,13 @@ export function filterSnapshot(snapshot) {
     // so every run in the session must be public — and at least one must exist,
     // or we'd publish commentary about nothing. See the pre-pass above for why
     // this can't consult keptRuns.
+    // Plus, since cross-round reviews exist, every run it actually quoted —
+    // which for one of those is a superset of its own session.
     SessionReview: (row) =>
       keptChallenges.has(row.challengeId) &&
       sessionsWithPublicRun.has(row.arenaSessionId) &&
-      !sessionsWithWithheldRun.has(row.arenaSessionId),
+      !sessionsWithWithheldRun.has(row.arenaSessionId) &&
+      reviewEntrantsPublic(row),
   };
 
   for (const entry of snapshot) {
