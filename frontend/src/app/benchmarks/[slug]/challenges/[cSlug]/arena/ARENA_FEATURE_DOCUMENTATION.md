@@ -1660,6 +1660,40 @@ that offers the control says so.
 
 ---
 
+## 8u. Recent changes (2026-08-14) — the same rounds, run unattended
+
+`pnpm batch-run <plan.json>` runs a lineup against a collection of challenges
+with nobody watching. Full notes in **`20260814_BATCH_RUNS.md`** (repo root);
+what matters from the Arena's side:
+
+- **A batch item is an arena round.** Same `Run.arenaSessionId` stamping, so
+  batch output appears in the history screen, restores at `?session=<id>`, is
+  picked up by the Round Review and publishable from `/publish` with no new
+  concepts anywhere. Nothing downstream knows the difference, which is the
+  design — and it is also the honest answer to "are the pre-recorded results
+  real": they come off the same code path as the live ones.
+- **`POST /api/runs` is now a wrapper.** Everything below its body parsing moved
+  to `executeRun()` in `lib/runExecution.ts` (challenge + version resolution, the
+  run row, input artifacts, OpenRouter / `script/…` dispatch, the turn). The
+  route's request and response contracts in §5 are unchanged — verified against
+  the success path and the 400/404/500 paths — but if you are chasing run
+  behaviour, the code is one file over now. Same rationale as `persistFirstTurn`:
+  the batch runner needs the identical sequence with no HTTP near it, and a
+  second copy would drift.
+- **The three item shapes mirror three Arena buttons.** A fresh round is Run, a
+  session re-run is Run on a restored session, and `extendSession` is
+  `runAdditional()` (§8s) — same session id, same input off S3, same pinned
+  `challengeVersionId`, and for the same reason.
+- **The preset lineups are shared.** The runner reads `data/arena-preset.json`
+  per bucket (`presetBucketFor`), so "lineup": "preset" in a plan means exactly
+  what the **Preset lineup** button means in the Arena. Save a lineup there and
+  the batch inherits it.
+- **`devLog` can be silenced** (`DEVLOG_QUIET=1`, set by the runner unless
+  `--verbose`), read per call rather than captured at module load. The dev
+  server is untouched.
+
+---
+
 ## 9. Ideas not yet built
 
 - Per-column "regenerate this one" (single-model re-run) alongside "Retry failed".

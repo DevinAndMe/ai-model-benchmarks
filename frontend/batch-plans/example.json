@@ -1,0 +1,21 @@
+{
+  "name": "Example — an unattended pre-record batch",
+  "maxSpendUsd": 10,
+  "retries": 1,
+  "items": [
+    {
+      "label": "qa pass (preset lineup, challenge's own budget)",
+      "challenge": "the-qa-pass"
+    },
+    {
+      "label": "worth a click, thinking hard",
+      "challenge": "worth-a-click",
+      "effort": "high"
+    },
+    {
+      "label": "add one model to the last car-ID round",
+      "extendSession": "b23a4ad5-f7ba-4918-b3f3-36dc239013af",
+      "add": ["google/gemini-3.5-flash"]
+    }
+  ]
+}

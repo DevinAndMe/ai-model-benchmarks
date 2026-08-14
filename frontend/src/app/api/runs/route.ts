@@ -1,22 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import {
-  runModel,
-  resolveModalities,
-  resolveReasoningEffort,
-  summarizeRunModelError,
-  DEFAULT_MAX_OUTPUT_TOKENS,
-} from "@/lib/openrouter";
-import { parseReasoningEffort, isReasoningEffort } from "@/lib/reasoningEffort";
-import { isScriptModel, runScriptModel } from "@/lib/scriptModels";
-import {
-  persistFirstTurn,
-  markRunFailed,
-  readInputMedia,
-  persistInputMedia,
-  resolveInputMedia,
-  countInputMedia,
-} from "@/lib/runExecution";
+import { parseReasoningEffort } from "@/lib/reasoningEffort";
+import { executeRun, readInputMedia, countInputMedia } from "@/lib/runExecution";
 import { devLog } from "@/lib/devLog";
 import { adminGate } from "@/lib/adminGuard";
 import { readJson, badRequest } from "@/lib/apiErrors";
@@ -107,183 +92,53 @@ export async function POST(req: NextRequest) {
     reasoningEffort: effort.value, inputMedia: countInputMedia(inputMedia), arenaSessionId,
   });
 
-  // Fetch the challenge
-  const challenge = await prisma.challenge.findUnique({ where: { id: challengeId } });
-  if (!challenge) {
-    devLog.warn("runs.POST", "challenge not found", { challengeId });
-    return NextResponse.json({ error: "Challenge not found" }, { status: 404 });
-  }
-  if (challenge.mode === "manual") {
-    devLog.warn("runs.POST", "manual-only challenge rejected", { slug: challenge.slug });
-    return NextResponse.json(
-      { error: "This challenge is manual-only. Use POST /api/runs/manual." },
-      { status: 400 }
-    );
-  }
-
-  // Resolve the version to run. If the caller specifies challengeVersionId, we
-  // run that historical snapshot's prompt. Otherwise we run the latest, which
-  // is the row matching the challenge's current major.minor.
-  const version = challengeVersionId
-    ? await prisma.challengeVersion.findFirst({
-        where: { id: challengeVersionId, challengeId: challenge.id },
-      })
-    : await prisma.challengeVersion.findFirst({
-        where: {
-          challengeId: challenge.id,
-          majorVersion: challenge.majorVersion,
-          minorVersion: challenge.minorVersion,
-        },
-      });
-
-  if (!version) {
-    devLog.warn("runs.POST", "challenge version not found", {
-      slug: challenge.slug,
-      challengeVersionId,
-    });
-    return NextResponse.json(
-      { error: "Challenge version not found for this challenge" },
-      { status: 400 }
-    );
-  }
-
-  const openingPromptForRun = version.openingPrompt;
-  if (!openingPromptForRun) {
-    devLog.warn("runs.POST", "challenge version has empty openingPrompt", {
-      slug: challenge.slug,
-    });
-    return NextResponse.json(
-      { error: "Selected version has no openingPrompt; cannot run via OpenRouter" },
-      { status: 400 }
-    );
-  }
-
-  // Settled before the run row exists, so the row can record what this run was
-  // attempting even if the call then fails. Comes back null for a model that
-  // doesn't take the parameter — and null on the row means, precisely, "no
-  // reasoning field was sent". See resolveReasoningEffort.
-  const reasoningEffort = await resolveReasoningEffort(
+  // Everything from here is the shared run lifecycle (challenge + version
+  // resolution, the run row, input persistence, the model call, the turn). It
+  // lives in lib/runExecution.ts because the headless batch runner needs the
+  // identical sequence with no HTTP anywhere near it — see executeRun's header.
+  const outcome = await executeRun({
+    challengeId,
     model,
-    effort.value,
-    isReasoningEffort(challenge.defaultReasoningEffort)
-      ? challenge.defaultReasoningEffort
-      : null
-  );
-
-  // Create the run
-  const run = await prisma.run.create({
-    data: {
-      challengeId,
-      model,
-      status: "running",
-      startedAt: new Date(),
-      challengeVersionId: version.id,
-      reasoningEffort,
-      ...(arenaSessionId ? { arenaSessionId } : {}),
-    },
+    maxTokens: typeof maxTokens === "number" ? maxTokens : null,
+    temperature: typeof temperature === "number" ? temperature : null,
+    reasoningEffort: effort.value,
+    media: inputMedia,
+    arenaSessionId,
+    challengeVersionId: typeof challengeVersionId === "string" ? challengeVersionId : null,
+    logTag: "runs.POST",
   });
 
-  devLog.info("runs.POST", `run ${run.id} created → calling ${model}`, {
-    challenge: challenge.slug,
-    type: challenge.type,
-    version: `${version.majorVersion}.${version.minorVersion}`,
-    promptLength: openingPromptForRun.length,
-  });
-
-  await persistInputMedia(run.id, inputMedia);
-
-  // Execute the first turn
-  try {
-    const openingPrompt = openingPromptForRun; // TODO: support {{variable}} interpolation
-
-    // `script/…` ids are served by local CLIs, not OpenRouter — see
-    // lib/scriptModels.ts. They return the same RunModelResult shape, so
-    // everything below this branch is provider-agnostic.
-    let result;
-    if (isScriptModel(model)) {
-      result = await runScriptModel(model, { prompt: openingPrompt });
-    } else {
-      // Pick modalities from the model's actual outputModalities (cached) so
-      // pure-image models like Flux get ["image"] and image+caption models get
-      // ["image","text"]. See resolveModalities for the rationale.
-      const modalities = await resolveModalities(model, challenge.type);
-
-      result = await runModel({
-        model,
-        prompt: openingPrompt,
-        temperature: temperature ?? 0.7,
-        // The challenge's own budget when the caller doesn't name one: the task
-        // is what decides how much room an answer needs, and a batch job that
-        // needs 32k must not silently get 8k because a script forgot to ask.
-        maxTokens: maxTokens ?? challenge.defaultMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
-        // Already resolved (and already recorded on the run) above.
-        reasoningEffort,
-        modalities,
-        ...(await resolveInputMedia(inputMedia)),
-      });
-    }
-
-    devLog.info("runs.POST", `openrouter responded in ${result.durationMs}ms`, {
-      run: run.id,
-      inputTokens: result.inputTokens,
-      outputTokens: result.outputTokens,
-      responseChars: result.response.length,
-      images: result.images.length,
-    });
-
-    // Persist turn + output images + aggregated run metrics (shared with the
-    // SSE streaming route — see src/lib/runExecution.ts).
-    const { updatedRun } = await persistFirstTurn({
-      runId: run.id,
-      model,
-      openingPrompt,
-      startedAt: run.startedAt,
-      result,
-      logTag: "runs.POST",
-    });
-
-    devLog.info("runs.POST", `run ${run.id} completed in ${updatedRun.durationMs}ms`, {
-      reasoningTokens: result.reasoningTokens,
-      cachedInputTokens: result.cachedInputTokens,
-    });
-    // Attach the full token breakdown for this completion so the Arena can show
-    // reasoning/cached counts live without re-parsing the raw payload.
+  if (!outcome.ok) {
     return NextResponse.json(
-      {
-        ...updatedRun,
-        latestUsage: {
-          inputTokens: result.inputTokens,
-          outputTokens: result.outputTokens,
-          reasoningTokens: result.reasoningTokens,
-          cachedInputTokens: result.cachedInputTokens,
-          totalTokens: result.totalTokens,
-        },
-        // The model's thinking, when there is any. The Arena shows it only when
-        // there is no answer to show — a run that spent its whole ceiling on
-        // reasoning has something to display, and "(no text returned)" was a lie.
-        latestReasoning: result.reasoningText,
-        // What the answer was actually given room for, so a truncated column can
-        // name the number the operator needs to raise.
-        maxTokensUsed: maxTokens ?? challenge.defaultMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    devLog.error("runs.POST", `run ${run.id} failed`, error, { challenge: challenge.slug, model });
-
-    const errMeta = summarizeRunModelError(error);
-    await markRunFailed({ runId: run.id, startedAt: run.startedAt, errMeta });
-
-    return NextResponse.json(
-      {
-        error: "Run failed",
-        details: errMeta.message,
-        // Surface the upstream HTTP status / code so the UI can show a friendly,
-        // actionable message (429 = overloaded, 404 = no endpoints, etc.).
-        upstreamStatus: errMeta.status ?? null,
-        code: errMeta.code ?? null,
-      },
-      { status: 500 }
+      outcome.kind === "rejected"
+        ? { error: outcome.error }
+        : {
+            error: outcome.error,
+            details: outcome.details,
+            // Surface the upstream HTTP status / code so the UI can show a
+            // friendly, actionable message (429 = overloaded, 404 = no
+            // endpoints, etc.).
+            upstreamStatus: outcome.upstreamStatus,
+            code: outcome.code,
+          },
+      { status: outcome.httpStatus }
     );
   }
+
+  // Attach the full token breakdown for this completion so the Arena can show
+  // reasoning/cached counts live without re-parsing the raw payload.
+  return NextResponse.json(
+    {
+      ...outcome.run,
+      latestUsage: outcome.latestUsage,
+      // The model's thinking, when there is any. The Arena shows it only when
+      // there is no answer to show — a run that spent its whole ceiling on
+      // reasoning has something to display, and "(no text returned)" was a lie.
+      latestReasoning: outcome.latestReasoning,
+      // What the answer was actually given room for, so a truncated column can
+      // name the number the operator needs to raise.
+      maxTokensUsed: outcome.maxTokensUsed,
+    },
+    { status: 201 }
+  );
 }

@@ -248,6 +248,29 @@ frame), TV-readable large-answer modal, frame lightboxes, a JSON view for answer
 whose contract is JSON, and — for a run that returned no answer text — the reason
 it didn't plus the model's own reasoning, labelled as reasoning.
 
+## 6a. Batch runs (the Arena with nobody watching)
+
+**Read `20260814_BATCH_RUNS.md` before changing it.** `pnpm batch-run
+<plan.json>` runs a lineup against a collection of challenges unattended —
+sequential across challenges, parallel within one, and an item is not finished
+until every model in it has come back done or failed.
+
+```bash
+pnpm batch-run batch-plans/example.json --dry-run   # validate + cost, run nothing
+pnpm batch-run batch-plans/example.json             # run it
+pnpm batch-run batch-plans/example.json --resume    # skip items already done
+```
+
+Each item **is** an arena round (same `Run.arenaSessionId`), so batch output
+lands in the arena history, restores at `?session=<id>`, is reviewable by the
+Round Review and publishable from `/publish` with nothing downstream aware it was
+produced this way. Three item shapes: a fresh round on a challenge slug, a
+re-run of an earlier round's input as a new round, and `extendSession` — adding
+models to a round that already ran, which is how a newly launched model is put
+into every round it missed. No dev server is involved: the script drives
+`executeRun()` (`src/lib/runExecution.ts`) directly, the same lifecycle
+`POST /api/runs` is now a thin wrapper over.
+
 ## 7. Databases & publishing workflow
 
 Two separate DBs, on purpose:
@@ -296,7 +319,7 @@ from deploy where marked ✂), **key** = `x-api-key` must equal `INGEST_API_KEY`
 | `/api/challenges` | GET / POST | public / admin | create makes the 1.0 `ChallengeVersion`; tags upserted |
 | `/api/challenges/[slug]` | GET / PATCH / DELETE | public / admin | prompt change ⇒ requires `versionBump` (`major|minor`) + `changeNote` |
 | `/api/challenges/[slug]/artifacts` | POST | admin ✂ | attach challenge goal media |
-| `/api/runs` | GET / POST | public / admin | **POST = execute a model**: resolves version (or `challengeVersionId`), persists input images up front, runs (OpenRouter, or a `script/…` provider — §9a), stores output images to S3, returns run + `latestUsage`; failure ⇒ `{error, details, upstreamStatus, code}` (500) |
+| `/api/runs` | GET / POST | public / admin | **POST = execute a model**: parses the body, then hands off to `executeRun()` in `src/lib/runExecution.ts` — resolves version (or `challengeVersionId`), persists input images up front, runs (OpenRouter, or a `script/…` provider — §9a), stores output images to S3, returns run + `latestUsage`; failure ⇒ `{error, details, upstreamStatus, code}` (500). The lifecycle lives in the lib because `pnpm batch-run` (§6a) drives it with no HTTP involved |
 | `/api/runs/stream` | POST | admin ✂ | SSE twin of `POST /api/runs`, for the Arena's token-streaming flag. Same body; emits `start` → `delta`* → `done` \| `error`. Persistence is **shared** with the blocking path via `src/lib/runExecution.ts`, so the run/turn/artifacts are stored even if the client disconnects mid-stream. Image/audio challenges can't token-stream — they fall back to blocking internally and emit start→done |
 | `/api/runs/[id]` | GET / PATCH / DELETE | public / admin / admin | PATCH = score, notes, visibility; refuses scoring failed runs |
 | `/api/runs/[id]/refine` | POST | admin ✂ | next chat turn (chainMode `chat`); sends full history from last turn's `messages` |

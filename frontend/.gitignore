@@ -54,6 +54,11 @@ prisma/dev.db-journal
 # local dev preferences (Arena "Save preset" — see /api/admin/arena-preset)
 /data/arena-preset.json
 
+# Batch-run ledgers: one record per `pnpm batch-run` of a plan (which item ran,
+# which session it produced, what it cost). Throwaway run output — the plan that
+# produced it is the part worth keeping, and that lives in batch-plans/.
+/data/batch-runs/
+
 # Local scratch file, kept out of git.
 PRISMA_SETUP.txt
 

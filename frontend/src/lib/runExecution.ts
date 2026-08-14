@@ -3,12 +3,25 @@ import { storeGeneratedImage } from "@/lib/s3";
 import { devLog } from "@/lib/devLog";
 import { persistHtmlArtifacts } from "@/lib/htmlArtifact";
 import { inlineAudioFromUrls } from "@/lib/mediaInput";
+import {
+  runModel,
+  resolveModalities,
+  resolveReasoningEffort,
+  summarizeRunModelError,
+  DEFAULT_MAX_OUTPUT_TOKENS,
+} from "@/lib/openrouter";
 import type { RunModelResult, RunModelErrorMeta } from "@/lib/openrouter";
+import { isReasoningEffort, type ReasoningEffort } from "@/lib/reasoningEffort";
+import { isScriptModel, runScriptModel } from "@/lib/scriptModels";
 
 // Shared persistence for "the first turn of an OpenRouter run finished".
 // Used by POST /api/runs (blocking) and POST /api/runs/stream (SSE) so the two
 // paths can never drift: turn row, output-image artifacts, aggregated run
 // metrics, and the include shape the Arena depends on all live here.
+//
+// `executeRun` at the bottom of this file is the same idea one level up: the
+// whole "one challenge, one model, start to finish" lifecycle, shared by the
+// route and the headless batch runner.
 
 export const RUN_INCLUDE = {
   challenge: { select: { title: true, slug: true, type: true, scoringMethod: true } },
@@ -220,4 +233,249 @@ export async function markRunFailed(opts: {
       externalMeta: JSON.stringify(opts.errMeta),
     },
   });
+}
+
+// ─── executeRun: one challenge, one model, start to finish ──────────────────
+//
+// Everything POST /api/runs used to do below its body parsing: resolve the
+// challenge and the version, create the run row (so a failure still leaves a
+// record of what was attempted), persist the inputs, dispatch to OpenRouter or
+// to a local `script/…` CLI, and persist or fail the turn.
+//
+// It is a plain function rather than route-handler code because there are now
+// two callers and there will be more: the route (a browser clicked Run) and
+// `scripts/batch-run.ts` (nobody is watching, and there is no dev server). The
+// same argument that put persistFirstTurn in this file applies with more force
+// here — a second copy of the run lifecycle would drift on the first schema
+// change, and the drift would be invisible until a batch of forty runs recorded
+// the wrong challenge version.
+//
+// It returns an outcome rather than throwing, and the outcome carries an HTTP
+// status so the route stays a translation layer. Two failure kinds, and the
+// difference matters to both callers: `rejected` never reached the model and
+// wrote nothing, while `failed` has a Run row already marked failed (which is
+// what the Arena's retry and the batch runner's retry pass act on).
+
+export type ExecuteRunInput = {
+  challengeId: string;
+  model: string;
+  /** Output ceiling. Null falls back to the challenge's budget, then the app default. */
+  maxTokens?: number | null;
+  temperature?: number | null;
+  /** The caller's ask; the challenge default and the model's own support still apply. */
+  reasoningEffort?: ReasoningEffort | null;
+  media?: RunInputMedia;
+  /** Groups this run into an Arena round (history, restore, Round Review). */
+  arenaSessionId?: string | null;
+  /** Pin a specific prompt snapshot. Omit to take whatever is live now. */
+  challengeVersionId?: string | null;
+  /** devLog tag, so a line in the terminal says which caller produced it. */
+  logTag?: string;
+};
+
+export type ExecuteRunOutcome =
+  | {
+      ok: true;
+      run: Awaited<ReturnType<typeof persistFirstTurn>>["updatedRun"];
+      latestUsage: {
+        inputTokens: number;
+        outputTokens: number;
+        reasoningTokens: number;
+        cachedInputTokens: number;
+        totalTokens: number;
+      };
+      /** The model's thinking, when the provider exposed any. */
+      latestReasoning: string;
+      /** What the answer was actually given room for. */
+      maxTokensUsed: number;
+    }
+  | {
+      ok: false;
+      /** "rejected" — nothing was written. "failed" — the run row exists, marked failed. */
+      kind: "rejected" | "failed";
+      httpStatus: number;
+      error: string;
+      details: string | null;
+      upstreamStatus: number | null;
+      code: string | null;
+      runId: string | null;
+    };
+
+export async function executeRun(input: ExecuteRunInput): Promise<ExecuteRunOutcome> {
+  const logTag = input.logTag ?? "executeRun";
+  const { challengeId, model } = input;
+
+  const reject = (httpStatus: number, error: string): ExecuteRunOutcome => ({
+    ok: false,
+    kind: "rejected",
+    httpStatus,
+    error,
+    details: null,
+    upstreamStatus: null,
+    code: null,
+    runId: null,
+  });
+
+  const challenge = await prisma.challenge.findUnique({ where: { id: challengeId } });
+  if (!challenge) {
+    devLog.warn(logTag, "challenge not found", { challengeId });
+    return reject(404, "Challenge not found");
+  }
+  if (challenge.mode === "manual") {
+    devLog.warn(logTag, "manual-only challenge rejected", { slug: challenge.slug });
+    return reject(400, "This challenge is manual-only. Use POST /api/runs/manual.");
+  }
+
+  // Resolve the version to run. A named challengeVersionId runs that historical
+  // snapshot's prompt — which is how everything joining a round already in
+  // progress answers the same question the round answered. Otherwise: the
+  // latest, i.e. the row matching the challenge's current major.minor.
+  const version = input.challengeVersionId
+    ? await prisma.challengeVersion.findFirst({
+        where: { id: input.challengeVersionId, challengeId: challenge.id },
+      })
+    : await prisma.challengeVersion.findFirst({
+        where: {
+          challengeId: challenge.id,
+          majorVersion: challenge.majorVersion,
+          minorVersion: challenge.minorVersion,
+        },
+      });
+
+  if (!version) {
+    devLog.warn(logTag, "challenge version not found", {
+      slug: challenge.slug,
+      challengeVersionId: input.challengeVersionId,
+    });
+    return reject(400, "Challenge version not found for this challenge");
+  }
+
+  const openingPrompt = version.openingPrompt;
+  if (!openingPrompt) {
+    devLog.warn(logTag, "challenge version has empty openingPrompt", { slug: challenge.slug });
+    return reject(400, "Selected version has no openingPrompt; cannot run via OpenRouter");
+  }
+
+  // Settled before the run row exists, so the row can record what this run was
+  // attempting even if the call then fails. Comes back null for a model that
+  // doesn't take the parameter — and null on the row means, precisely, "no
+  // reasoning field was sent". See resolveReasoningEffort.
+  const reasoningEffort = await resolveReasoningEffort(
+    model,
+    input.reasoningEffort ?? null,
+    isReasoningEffort(challenge.defaultReasoningEffort)
+      ? challenge.defaultReasoningEffort
+      : null
+  );
+
+  // The challenge's own budget when the caller doesn't name one: the task is
+  // what decides how much room an answer needs, and a batch job that needs 32k
+  // must not silently get the app default because a script forgot to ask.
+  const maxTokens =
+    input.maxTokens ?? challenge.defaultMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS;
+
+  const run = await prisma.run.create({
+    data: {
+      challengeId,
+      model,
+      status: "running",
+      startedAt: new Date(),
+      challengeVersionId: version.id,
+      reasoningEffort,
+      ...(input.arenaSessionId ? { arenaSessionId: input.arenaSessionId } : {}),
+    },
+  });
+
+  devLog.info(logTag, `run ${run.id} created → calling ${model}`, {
+    challenge: challenge.slug,
+    type: challenge.type,
+    version: `${version.majorVersion}.${version.minorVersion}`,
+    promptLength: openingPrompt.length,
+  });
+
+  const media = input.media ?? { imageUrls: [], videoUrls: [], audioUrls: [] };
+  await persistInputMedia(run.id, media);
+
+  try {
+    // `script/…` ids are served by local CLIs, not OpenRouter — see
+    // lib/scriptModels.ts. They return the same RunModelResult shape, so
+    // everything below this branch is provider-agnostic.
+    let result;
+    if (isScriptModel(model)) {
+      result = await runScriptModel(model, { prompt: openingPrompt });
+    } else {
+      // Pick modalities from the model's actual outputModalities (cached) so
+      // pure-image models like Flux get ["image"] and image+caption models get
+      // ["image","text"]. See resolveModalities for the rationale.
+      const modalities = await resolveModalities(model, challenge.type);
+
+      result = await runModel({
+        model,
+        prompt: openingPrompt,
+        temperature: input.temperature ?? 0.7,
+        maxTokens,
+        // Already resolved (and already recorded on the run) above.
+        reasoningEffort,
+        modalities,
+        ...(await resolveInputMedia(media)),
+      });
+    }
+
+    devLog.info(logTag, `openrouter responded in ${result.durationMs}ms`, {
+      run: run.id,
+      inputTokens: result.inputTokens,
+      outputTokens: result.outputTokens,
+      responseChars: result.response.length,
+      images: result.images.length,
+    });
+
+    const { updatedRun } = await persistFirstTurn({
+      runId: run.id,
+      model,
+      openingPrompt,
+      startedAt: run.startedAt,
+      result,
+      logTag,
+    });
+
+    devLog.info(logTag, `run ${run.id} completed in ${updatedRun.durationMs}ms`, {
+      reasoningTokens: result.reasoningTokens,
+      cachedInputTokens: result.cachedInputTokens,
+    });
+
+    return {
+      ok: true,
+      run: updatedRun,
+      latestUsage: {
+        inputTokens: result.inputTokens,
+        outputTokens: result.outputTokens,
+        reasoningTokens: result.reasoningTokens,
+        cachedInputTokens: result.cachedInputTokens,
+        totalTokens: result.totalTokens,
+      },
+      latestReasoning: result.reasoningText,
+      maxTokensUsed: maxTokens,
+    };
+  } catch (error) {
+    devLog.error(logTag, `run ${run.id} failed`, error, {
+      challenge: challenge.slug,
+      model,
+    });
+
+    const errMeta = summarizeRunModelError(error);
+    await markRunFailed({ runId: run.id, startedAt: run.startedAt, errMeta });
+
+    return {
+      ok: false,
+      kind: "failed",
+      httpStatus: 500,
+      error: "Run failed",
+      details: errMeta.message,
+      // Surface the upstream HTTP status / code so the UI can show a friendly,
+      // actionable message (429 = overloaded, 404 = no endpoints, etc.).
+      upstreamStatus: errMeta.status ?? null,
+      code: errMeta.code ?? null,
+      runId: run.id,
+    };
+  }
 }

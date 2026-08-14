@@ -16,6 +16,7 @@
     "db:studio": "prisma studio",
     "db:sync-models": "tsx scripts/sync-openrouter-models.ts",
     "db:seed-script-models": "tsx scripts/seed-script-models.ts",
+    "batch-run": "tsx scripts/batch-run.ts",
     "probe-audio": "tsx scripts/probe-audio.ts",
     "probe-audio:make-clip": "node scripts/make-audio-probe-clip.mjs",
     "check-video-titles": "tsx scripts/check-video-titles.ts",
