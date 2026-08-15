@@ -8,9 +8,7 @@
       "challenge": "two-kilobyte-wonder",
       "lineup": [
         "meta/muse-glimmer-30b",
-       
         "qwen/qwen3.8-2.4t-a95b",
-        "bytedance-seed/seed-2.0-code",
         "deepseek/deepseek-v4-pro-0813",
         "x-ai/grok-4.6",
         "google/gemini-3.7-flash",
@@ -23,7 +21,6 @@
       "lineup": [
         "meta/muse-glimmer-30b",
         "qwen/qwen3.8-2.4t-a95b",
-        "bytedance-seed/seed-2.0-code",
         "deepseek/deepseek-v4-pro-0813",
         "x-ai/grok-4.6",
         "google/gemini-3.7-flash",
@@ -35,9 +32,7 @@
       "challenge": "the-same-soldier",
       "lineup": [
         "meta/muse-glimmer-30b",
-       
         "qwen/qwen3.8-2.4t-a95b",
-        "bytedance-seed/seed-2.0-code",
         "deepseek/deepseek-v4-pro-0813",
         "x-ai/grok-4.6",
         "google/gemini-3.7-flash",
@@ -49,9 +44,7 @@
       "challenge": "drop-the-slinky",
       "lineup": [
         "meta/muse-glimmer-30b",
-       
         "qwen/qwen3.8-2.4t-a95b",
-        "bytedance-seed/seed-2.0-code",
         "deepseek/deepseek-v4-pro-0813",
         "x-ai/grok-4.6",
         "google/gemini-3.7-flash",

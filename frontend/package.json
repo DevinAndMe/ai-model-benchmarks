@@ -17,6 +17,7 @@
     "db:sync-models": "tsx scripts/sync-openrouter-models.ts",
     "db:seed-script-models": "tsx scripts/seed-script-models.ts",
     "batch-run": "tsx scripts/batch-run.ts",
+    "batch-run-comment": "e.g. pnpm batch-run batch-plans/coding-2026-08-14-smoke.json",
     "probe-audio": "tsx scripts/probe-audio.ts",
     "probe-audio:make-clip": "node scripts/make-audio-probe-clip.mjs",
     "check-video-titles": "tsx scripts/check-video-titles.ts",
