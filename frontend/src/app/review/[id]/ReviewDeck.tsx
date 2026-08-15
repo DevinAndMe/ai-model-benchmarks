@@ -10,7 +10,13 @@ import {
 } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, ArrowLeft } from "lucide-react";
-import { unblindProse, type DeckStat, type ReviewRankEntry, type ReviewSlide } from "@/lib/roundReview";
+import {
+  unblindProse,
+  type DeckStat,
+  type ReviewDefect,
+  type ReviewRankEntry,
+  type ReviewSlide,
+} from "@/lib/roundReview";
 import {
   CHART,
   COLORS,
@@ -535,12 +541,36 @@ type DeckSlide = Omit<ReviewSlide, "type"> & {
  * right after the title. Everything else keeps the judge's ordering, which is
  * the part it is actually qualified to decide.
  */
-function buildDeck(judgeSlides: ReviewSlide[]): DeckSlide[] {
+function buildDeck(judgeSlides: ReviewSlide[], defectCount: number): DeckSlide[] {
   const narrative = judgeSlides.filter(
     (s) => s.type !== "speed" && s.type !== "spend"
   );
   const title = narrative.find((s) => s.type === "title");
-  const rest = narrative.filter((s) => s !== title);
+  let rest: DeckSlide[] = narrative.filter((s) => s !== title);
+
+  // The defect list is data, so its slide is ours to guarantee the same way the
+  // stat slides are. A judge that fills the list and forgets the slide would
+  // otherwise strand the round's whole error tally in the database — which is
+  // the failure this feature exists to fix, reappearing one level up. If it
+  // sent more than one, keep the first.
+  if (defectCount > 0) {
+    const existing = rest.filter((s) => s.type === "defects");
+    if (existing.length !== 1) {
+      rest = rest.filter((s) => s.type !== "defects");
+      // Before the podium, so the audience sees what went wrong before who won.
+      const at = rest.findIndex((s) => s.type === "podium");
+      const slide: DeckSlide = {
+        type: "defects",
+        aside: "",
+        heading: "What went wrong, and in whose answer",
+      };
+      rest = at === -1 ? [...rest, slide] : [...rest.slice(0, at), slide, ...rest.slice(at)];
+    }
+  } else {
+    // No defects found is a real result, but an empty slide is not a way to say
+    // it — `howItWent` carries that sentence instead.
+    rest = rest.filter((s) => s.type !== "defects");
+  }
 
   const ours: DeckSlide[] = [
     // Second slide, before any number: the audience cannot read a chart of
@@ -566,6 +596,7 @@ function buildDeck(judgeSlides: ReviewSlide[]): DeckSlide[] {
 const FALLBACK_HEADING: Record<string, string> = {
   faceplant: "Where it went wrong",
   watchout: "Worth a look",
+  defects: "What went wrong, and in whose answer",
   podium: "The judge's ranking",
 };
 
@@ -591,6 +622,7 @@ export function ReviewDeck({
   stats,
   lineup,
   ranking,
+  defects,
   blindMap,
   hookLine,
   challengeTitle,
@@ -598,7 +630,7 @@ export function ReviewDeck({
   evidenceMode,
   inputNoun,
   operatorNote,
-  rankingLocked,
+  hostScoresPending,
   unscoredCount,
   historyCount,
   arenaHref,
@@ -607,6 +639,8 @@ export function ReviewDeck({
   stats: DeckStat[];
   lineup: LineupEntry[];
   ranking: ReviewRankEntry[];
+  /** The round's error tally, most serious first. Rendered against model names. */
+  defects: ReviewDefect[];
   blindMap: Record<string, string>;
   hookLine: string | null;
   challengeTitle: string;
@@ -614,21 +648,44 @@ export function ReviewDeck({
   evidenceMode: string;
   inputNoun: string;
   operatorNote: string | null;
-  /** Ranking not yet earned — the podium slide stays sealed. See §2.6. */
-  rankingLocked: boolean;
   /**
-   * How many columns still need a score. The sealed slide says the number.
+   * At least one answer has no host score yet.
    *
-   * "Sealed" alone was the deck's most confusing screen: it reads as a broken
-   * slide rather than a gated one, and gives the host no way to tell whether
-   * unsealing it is one score away or five.
+   * This used to seal the podium outright. It now only captions it: the judge's
+   * ranking always shows, and this says it is standing alone. See the podium
+   * case for why the anchoring argument does not survive publication.
+   */
+  hostScoresPending: boolean;
+  /**
+   * How many columns still need a score. The caption says the number.
+   *
+   * A bare "unscored" was the deck's most confusing screen: it reads as a broken
+   * slide rather than an incomplete one, and gives the host no way to tell
+   * whether finishing is one score away or five.
    */
   unscoredCount: number;
   /** Entrants pulled in from earlier fan-outs of this challenge (§12). */
   historyCount: number;
   arenaHref: string;
 }) {
-  const deck = useMemo(() => buildDeck(judgeSlides), [judgeSlides]);
+  // Only defects that resolve to a real model reach the slide. Its entire job is
+  // to say in whose answer, so a row reading "Entrant Z" — which is what a judge
+  // labelling a defect with a letter this round never had would produce — is an
+  // unattributable accusation on a published page. The dropped ones stay in the
+  // stored review and in `quoteChecks`, where a judge inventing entrants is a
+  // finding about the judge rather than a slide about a model. Same rule the
+  // podium has always applied to the ranking.
+  //
+  // Counted before the deck is built, so a list that resolves to nothing takes
+  // its slide with it rather than leaving an empty sheet in the running order.
+  const namedDefects = useMemo(
+    () => defects.filter((d) => blindMap[d.entrant]),
+    [defects, blindMap]
+  );
+  const deck = useMemo(
+    () => buildDeck(judgeSlides, namedDefects.length),
+    [judgeSlides, namedDefects.length]
+  );
   const [i, setI] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
 
@@ -1169,42 +1226,120 @@ export function ReviewDeck({
           </ul>
         );
 
-      case "podium": {
-        if (rankingLocked) {
-          // Says the number, not just "sealed". The gate is deliberate (§2.6)
-          // but an unexplained one reads on camera as a slide that failed to
-          // render, which is the one thing this deck must never look like.
+      case "defects": {
+        // buildDeck only emits this slide when there is a list to put on it, so
+        // an empty one means the judge sent the type with no data behind it.
+        if (namedDefects.length === 0) {
           return (
-            <div style={{ maxWidth: 1400 }}>
-              <p
-                style={{
-                  fontFamily: "var(--deck-display)",
-                  fontWeight: 800,
-                  fontSize: 52,
-                  color: COLORS.ink,
-                  margin: "0 0 24px",
-                }}
-              >
-                {unscoredCount > 0
-                  ? `Sealed — ${unscoredCount} answer${unscoredCount === 1 ? "" : "s"} still ${unscoredCount === 1 ? "needs" : "need"} the host's score`
-                  : "Sealed until the host has scored"}
-              </p>
+            <p
+              style={{
+                fontFamily: "var(--deck-body)",
+                fontSize: TYPE.claim,
+                lineHeight: 1.38,
+                color: COLORS.inkSoft,
+                margin: 0,
+                maxWidth: 1400,
+              }}
+            >
+              {judgeName} did not return a defect list for this round.
+            </p>
+          );
+        }
+        // Height is driven by the row count, exactly as on the podium, and the
+        // same clipping trap applies: the body is a centred flex child cropped
+        // at both ends, so an overlong list removes the *most serious* defect
+        // from the top of the screen rather than dropping the least serious off
+        // the bottom. Eight rows is the ceiling the type scale below is built
+        // for; the parser caps the list at ten, so trim to what fits and say so.
+        const shown = namedDefects.slice(0, 8);
+        const hidden = namedDefects.length - shown.length;
+        const tight = shown.length > 5;
+        const mark = tight ? 44 : 54;
+        return (
+          <div>
+            <ol
+              style={{
+                listStyle: "none",
+                margin: 0,
+                padding: 0,
+                display: "grid",
+                gap: tight ? 16 : 24,
+              }}
+            >
+              {shown.map((d, n) => (
+                <li
+                  key={n}
+                  style={{ display: "flex", gap: tight ? 20 : 26, alignItems: "flex-start" }}
+                >
+                  <span
+                    style={{
+                      position: "relative",
+                      width: mark,
+                      height: mark,
+                      flexShrink: 0,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontFamily: "var(--deck-display)",
+                      fontWeight: 800,
+                      fontSize: tight ? 24 : 29,
+                      color: COLORS.series2,
+                    }}
+                  >
+                    <InkCircleNum size={mark} seed={`defect-${n}`} color={COLORS.series2} />
+                    {n + 1}
+                  </span>
+                  <div style={{ minWidth: 0, paddingTop: tight ? 2 : 4 }}>
+                    {/* The model name leads the row and is the whole point of
+                        this slide: the deck already had somewhere to say what
+                        went wrong and nowhere to say in whose answer. */}
+                    <span
+                      style={{
+                        fontFamily: "var(--deck-display)",
+                        fontWeight: 700,
+                        fontSize: tight ? 29 : 34,
+                        color: COLORS.series2,
+                      }}
+                    >
+                      {nameFor(d.entrant)}
+                    </span>
+                    <p
+                      style={{
+                        fontFamily: "var(--deck-body)",
+                        fontSize: tight ? 24 : TYPE.claimSmall,
+                        lineHeight: 1.3,
+                        color: COLORS.ink,
+                        margin: "2px 0 0",
+                        maxWidth: 1420,
+                        display: "-webkit-box",
+                        WebkitLineClamp: tight ? 2 : 3,
+                        WebkitBoxOrient: "vertical",
+                        overflow: "hidden",
+                      }}
+                    >
+                      {prose(d.what)}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {hidden > 0 && (
               <p
                 style={{
                   fontFamily: "var(--deck-body)",
-                  fontSize: TYPE.claim,
-                  lineHeight: 1.38,
-                  color: COLORS.inkSoft,
-                  margin: 0,
+                  fontSize: 22,
+                  color: COLORS.inkFaint,
+                  margin: "22px 0 0",
                 }}
               >
-                The judge&rsquo;s ranking is a prediction, and reading it first would anchor the
-                score it is supposed to be compared against. Score the remaining
-                {unscoredCount === 1 ? " column" : " columns"} in the arena and reload this page.
+                {hidden} further {hidden === 1 ? "defect" : "defects"} recorded, not shown here.
               </p>
-            </div>
-          );
-        }
+            )}
+          </div>
+        );
+      }
+
+      case "podium": {
         // A ranking that resolved to nothing. Reachable when the judge labels an
         // entrant with something the blind map has no key for, and it used to
         // render as an empty <ol> — a heading over blank paper, on camera, with
@@ -1244,7 +1379,12 @@ export function ReviewDeck({
         // explaining. Notes are clamped rather than trusted — a judge that
         // writes three sentences where it was asked for one line is the actual
         // overflow risk, and clamping is the only guard that holds against it.
-        const split = ordered.length > 6;
+        // One row earlier when the unscored caption is showing. That caption is
+        // ~50 stage pixels and six rows already run to ~690 of the ~780 the
+        // sheet has, so the two together overflow — and this is the slide whose
+        // overflow silently removes *first place* from the top of the screen
+        // rather than dropping last place off the bottom.
+        const split = ordered.length > (hostScoresPending ? 5 : 6);
         const tight = ordered.length > 4;
         const mark = tight ? 46 : 58;
         const perColumn = split ? Math.ceil(ordered.length / 2) : ordered.length;
@@ -1258,6 +1398,33 @@ export function ReviewDeck({
           ? [ordered.slice(0, perColumn), ordered.slice(perColumn)]
           : [ordered];
         return (
+          <div>
+            {/* The ranking used to be sealed until the host had scored every
+                column, on the reasoning that reading a prediction first anchors
+                the judgement it is meant to be compared against. That reasoning
+                holds for the host, in the arena, before scoring — and it was
+                the wrong gate to put here: this deck is also the published
+                artefact, so an unscored round published a slide that read as
+                broken to everyone who was never going to score it anyway.
+                The prediction shows; the caption keeps it honest about what it
+                is, and the per-row `Host scored` labels appear as they arrive. */}
+            {hostScoresPending && (
+              <p
+                style={{
+                  fontFamily: "var(--deck-body)",
+                  fontSize: 24,
+                  lineHeight: 1.3,
+                  color: COLORS.inkFaint,
+                  margin: "0 0 20px",
+                  maxWidth: 1440,
+                }}
+              >
+                {judgeName}&rsquo;s own ranking, with no host score to compare it against
+                {unscoredCount > 0
+                  ? ` — ${unscoredCount} of ${unscoredCount === ordered.length ? "these" : "these answers"} ${unscoredCount === 1 ? "is" : "are"} unscored.`
+                  : "."}
+              </p>
+            )}
           <div style={{ display: "flex", gap: 48, alignItems: "flex-start" }}>
             {columns.map((column, c) => (
           <ol
@@ -1341,6 +1508,7 @@ export function ReviewDeck({
             })}
           </ol>
             ))}
+          </div>
           </div>
         );
       }

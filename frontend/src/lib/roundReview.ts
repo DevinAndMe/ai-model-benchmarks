@@ -238,6 +238,13 @@ Reply with a single JSON object and nothing else. No prose around it, no code fe
       "quote": "exact words from D's answer showing it, or empty string if the failure is that something is missing"
     }
   ],
+  "defects": [
+    {
+      "entrant": "A",
+      "what": "One defect, one sentence: what this entrant got wrong, or what it left out.",
+      "quote": "exact words from A's answer showing it, or empty string when the defect is an omission"
+    }
+  ],
   "ranking": [
     { "entrant": "B", "note": "One short line on why it placed here." }
   ],
@@ -252,6 +259,11 @@ Rules for each part:
 - \`faceplants\`: only genuine failures — ignored the task, broke a stated rule, contradicted itself, stopped halfway, asserted something the evidence contradicts. Being merely worse than the others is not a failure. **Empty array is expected and good** on a clean round. At most three entries, and never more than half the entrants: if most of them made the *same* mistake, that is one fact about the round, not a failure each — say it once in \`howItWent\` and name whoever avoided it, which is far more useful than six identical entries. Reserve an entry for an entrant that failed in a way the others did not.
 
   State each one as the smallest accurate description of what the entrant did. Name the specific claim and what it should have been. Do not editorialise, do not rank how bad it was, and do not use failure as an occasion for a verdict on the model as a whole.
+- \`defects\`: the round's full error tally, most serious first. Five to eight entries. **This is the opposite of \`faceplants\` in every way that matters**: it is not a highlight reel, there is no cap per entrant, and the same entrant appears once for every defect it earned. One defect per entry, attributed to exactly one entrant — never "B and D both", which is two entries.
+
+  A defect is anything that makes an answer wrong or incomplete against the task: a false claim, a fix that would not work, a required element missing, an instruction not followed, a rule broken. **An omission counts and is often the most important kind** — a required section that never arrived, a cause named in the triage but never patched, a fix that is stated but whose mechanism was never wired up. Set \`quote\` to the empty string for those; do not stretch for a passage that "sort of" shows it.
+
+  Where the marking scheme states ground truth, judge against the scheme, not against what the other entrants happened to say. Five entrants making the same mistake is five entries here, even though it is one sentence in \`howItWent\` — this list is where a viewer finds out *which* models, and the same defect landing five times is the single most useful thing it can show. If the round genuinely holds fewer than five defects, return the ones that are real and say so in \`howItWent\`. Never pad it to five with quibbles about style, length or tone.
 - \`ranking\`: every entrant, best first. If two are genuinely level, put them in either order and say so in the note. Nobody is left out: an entrant that produced nothing still places last with a note saying so.
 - Every \`entrant\` field takes the bare letter and nothing else — \`"B"\`, not \`"Entrant B"\`. The two-word form is for your sentences; the field is a key.
 - \`slides\`: six to nine, ordered as the presenter should page through them. Each slide covers exactly one point — it is shown full-screen and read one at a time, so never crowd two findings onto one. Every slide needs an \`aside\`: one short neutral sentence the presenter can say aloud to introduce it. It adds context or states the takeaway; it is not a joke, a catchphrase or a character line.
@@ -264,10 +276,11 @@ Allowed slide types, and the fields each takes beyond \`aside\`:
 - \`quote\` — \`entrant\`, \`quote\` (verbatim), \`heading\`
 - \`faceplant\` — \`entrant\`, \`what\`, \`quote\` (may be empty)
 - \`watchout\` — \`heading\`, \`points\` (array of 2-3 short strings)
+- \`defects\` — \`heading\` only. The list is filled in automatically from \`defects\`, with each entrant's real model name resolved for the audience. Do not restate the defects in \`points\`.
 - \`podium\` — \`heading\` only. The ranking is filled in automatically.
 - \`verdict\` — \`heading\`, \`sub\`
 
-Use \`speed\` and \`spend\` once each, \`podium\` once, and put \`verdict\` last. Any other type is invalid and the whole reply will be rejected.`;
+Use \`speed\` and \`spend\` once each, \`defects\` once, \`podium\` once, and put \`verdict\` last. Place \`defects\` before \`podium\`: the audience should see what went wrong before they see who won. Any other type is invalid and the whole reply will be rejected.`;
 
 export type EvidenceMode = "no-input" | "input-seen" | "input-withheld";
 
@@ -447,6 +460,7 @@ export const SLIDE_TYPES = [
   "quote",
   "faceplant",
   "watchout",
+  "defects",
   "podium",
   "verdict",
 ] as const;
@@ -516,12 +530,32 @@ export type ReviewHighlight = { entrant: string; quote: string; why: string };
 export type ReviewFaceplant = { entrant: string; what: string; quote: string };
 export type ReviewRankEntry = { entrant: string; note: string };
 
+/**
+ * One defect, charged to one entrant.
+ *
+ * Structurally identical to a faceplant and deliberately kept separate, because
+ * the two answer different questions and the judge is given opposite rules for
+ * them. A faceplant is a highlight — capped at three, never more than half the
+ * round, and explicitly told to skip a mistake most entrants made. That cap is
+ * right for the on-camera "look what happened here" beat and exactly wrong for
+ * the question a viewer actually asks afterwards: *which* models got it wrong.
+ *
+ * The queue-triage round is the case that forced this. Two entrants shipped a
+ * partial-batch fix that would silently never run, the judge found it and wrote
+ * it into `howItWent` correctly — and the deck said "two changed the handler but
+ * not the event source mapping" without naming either, because that fact had
+ * nowhere else to live. The list below is that somewhere: uncapped, one entry
+ * per defect per entrant, and rendered against real model names.
+ */
+export type ReviewDefect = { entrant: string; what: string; quote: string };
+
 export type ReviewPayload = {
   hookLine: string;
   howItWent: string;
   blindSpot: string;
   lookAtThis: ReviewHighlight[];
   faceplants: ReviewFaceplant[];
+  defects: ReviewDefect[];
   ranking: ReviewRankEntry[];
   slides: ReviewSlide[];
 };
@@ -639,6 +673,19 @@ export function validateReviewPayload(parsed: unknown): ReviewPayload | null {
         };
       })
       .filter((f) => f.entrant && f.what),
+    // Ten is a ceiling on runaway output, not a target — the prompt asks for
+    // five to eight and an honest round may hold fewer. Nothing here pads.
+    defects: arr(src.defects)
+      .map((raw) => {
+        const d = (raw ?? {}) as Record<string, unknown>;
+        return {
+          entrant: entrantLabel(d.entrant),
+          what: str(d.what, 500),
+          quote: str(d.quote, 2000),
+        };
+      })
+      .filter((d) => d.entrant && d.what)
+      .slice(0, 10),
     ranking: arr(src.ranking)
       .map((raw) => {
         const r = (raw ?? {}) as Record<string, unknown>;
@@ -700,6 +747,7 @@ export function salvageReviewPayload(
   if (payload.ranking.length) kept.push(`${payload.ranking.length} ranking lines`);
   if (payload.lookAtThis.length) kept.push(`${payload.lookAtThis.length} observations`);
   if (payload.faceplants.length) kept.push(`${payload.faceplants.length} findings`);
+  if (payload.defects.length) kept.push(`${payload.defects.length} defect entries`);
 
   const why =
     finishReason === "length"
@@ -777,6 +825,17 @@ export function verifyQuotes(
     return f;
   });
 
+  // Same rule as a faceplant, and it carries more weight here: the most serious
+  // defect a round can hold is a required element that never arrived, and an
+  // omission has no quote by definition. Dropping the entry over its evidence
+  // would delete exactly the findings this list exists to carry.
+  const defects = payload.defects.map((d, i) => {
+    if (d.quote && !check(`defects[${i}]`, d.entrant, d.quote)) {
+      return { ...d, quote: "" };
+    }
+    return d;
+  });
+
   const slides = payload.slides.map((slide, i) => {
     if (!slide.quote || !slide.entrant) return slide;
     if (check(`slides[${i}]`, slide.entrant, slide.quote)) return slide;
@@ -791,7 +850,7 @@ export function verifyQuotes(
     );
   }
 
-  return { checks, payload: { ...payload, lookAtThis, faceplants, slides } };
+  return { checks, payload: { ...payload, lookAtThis, faceplants, defects, slides } };
 }
 
 // ─── Un-blinding ────────────────────────────────────────────────────────────

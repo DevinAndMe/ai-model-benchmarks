@@ -53,6 +53,7 @@ import {
 
 type Highlight = { entrant: string; quote: string; why: string };
 type Faceplant = { entrant: string; what: string; quote: string };
+type Defect = { entrant: string; what: string; quote: string };
 type RankEntry = { entrant: string; note: string };
 
 type Sections = {
@@ -60,6 +61,8 @@ type Sections = {
   blindSpot?: string;
   lookAtThis?: Highlight[];
   faceplants?: Faceplant[];
+  /** The full error tally, uncapped and one entry per entrant per defect. */
+  defects?: Defect[];
   ranking?: RankEntry[];
 };
 
@@ -1236,10 +1239,49 @@ function RoundReviewModal({
               </div>
             )}
 
+            {/* The full tally, above the faceplants: this is the list that
+                answers "which models got it wrong", and the faceplants below
+                are the two or three worth stopping on. Numbered because the
+                judge returns them most-serious-first and that order is a
+                judgement worth showing. */}
+            {sections.defects && sections.defects.length > 0 && (
+              <div>
+                <h4 className="mb-3 text-sm font-semibold uppercase tracking-widest text-amber-400/80">
+                  Every defect found · {sections.defects.length} · reported by{" "}
+                  {shortModel(review.judgeModel)}
+                </h4>
+                <ol className="space-y-3">
+                  {sections.defects.map((d, i) => (
+                    <li
+                      key={i}
+                      className="flex gap-4 rounded-lg border border-amber-900/40 bg-amber-950/15 p-4"
+                    >
+                      <span className="mt-0.5 shrink-0 text-base font-semibold tabular-nums text-amber-500/70">
+                        {i + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-base font-semibold text-amber-300">
+                          {nameFor(d.entrant)}
+                        </div>
+                        <p className="mt-1 text-lg leading-relaxed text-zinc-100">
+                          {prose(d.what)}
+                        </p>
+                        {d.quote && (
+                          <p className="mt-2 text-base italic leading-relaxed text-zinc-400">
+                            “{d.quote}”
+                          </p>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+
             {sections.faceplants && sections.faceplants.length > 0 && (
               <div>
                 <h4 className="mb-3 text-sm font-semibold uppercase tracking-widest text-red-400/80">
-                  Errors found · reported by {shortModel(review.judgeModel)}
+                  Worth stopping on · reported by {shortModel(review.judgeModel)}
                 </h4>
                 <div className="space-y-4">
                   {sections.faceplants.map((f, i) => (

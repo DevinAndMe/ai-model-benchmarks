@@ -2,7 +2,13 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { isAdminMode } from "@/lib/adminMode";
-import { safeParseJson, type DeckStat, type ReviewRankEntry, type ReviewSlide } from "@/lib/roundReview";
+import {
+  safeParseJson,
+  type DeckStat,
+  type ReviewDefect,
+  type ReviewRankEntry,
+  type ReviewSlide,
+} from "@/lib/roundReview";
 import { companyOf, type LineupEntry } from "./deckTheme";
 import { ReviewDeck } from "./ReviewDeck";
 import { deckFontVars } from "./fonts";
@@ -131,13 +137,17 @@ export default async function ReviewDeckPage({
     fromEarlierRound: run.arenaSessionId !== review.arenaSessionId,
   }));
 
-  // The same gate the modal uses: the ranking stays sealed until every finished
-  // column carries a score, so reading the judge's prediction cannot anchor the
-  // host's own call (§2.6).
-  //
-  // The count travels with it. "Sealed" on its own was the single most confusing
-  // thing on the deck — the slide looked broken rather than gated, and there was
-  // no way to tell from it how far off unsealing was.
+  // The judge's own commentary. Both the ranking and the defect list live in
+  // `sections`, so parse the column once rather than per prop.
+  const sections = safeParseJson<{
+    ranking?: ReviewRankEntry[];
+    defects?: ReviewDefect[];
+  }>(review.sections, {});
+
+  // Whether the host has scored yet. This no longer gates the podium — the
+  // judge's ranking shows either way and the slide captions itself — but the
+  // count still travels, because "unscored" without a number reads as a broken
+  // slide rather than an incomplete one.
   const unscored = latest.filter((r) => r.finalScore == null);
   const allScored = latest.length > 0 && unscored.length === 0;
 
@@ -181,7 +191,8 @@ export default async function ReviewDeckPage({
     <div className={deckFontVars}>
       <ReviewDeck
         slides={safeParseJson<ReviewSlide[]>(review.slides, [])}
-        ranking={safeParseJson<{ ranking?: ReviewRankEntry[] }>(review.sections, {}).ranking ?? []}
+        ranking={sections.ranking ?? []}
+        defects={sections.defects ?? []}
         blindMap={safeParseJson<Record<string, string>>(review.blindMap, {})}
         stats={stats}
         lineup={lineup}
@@ -191,7 +202,7 @@ export default async function ReviewDeckPage({
         evidenceMode={review.evidenceMode}
         inputNoun={inputNounFor(inputKinds)}
         operatorNote={review.operatorNote}
-        rankingLocked={!allScored}
+        hostScoresPending={!allScored}
         unscoredCount={unscored.length}
         historyCount={review.historyCount}
         arenaHref={`/benchmarks/${review.challenge.benchmark.slug}/challenges/${review.challenge.slug}/arena?session=${encodeURIComponent(review.arenaSessionId)}`}
