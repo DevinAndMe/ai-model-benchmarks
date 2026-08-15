@@ -59,6 +59,11 @@ prisma/dev.db-journal
 # produced it is the part worth keeping, and that lives in batch-plans/.
 /data/batch-runs/
 
+# Result pages from `pnpm check-… -- --html`. Regenerated from the runs in the
+# DB every time and specific to whichever lineup last answered, so committing
+# one would just be a stale snapshot of a moment. The generator is the artefact.
+/data/reports/
+
 # Local scratch file, kept out of git.
 PRISMA_SETUP.txt
 

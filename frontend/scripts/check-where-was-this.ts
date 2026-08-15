@@ -6,6 +6,13 @@
 //   pnpm check-where-was-this -- --verbose       # every row, not just the interesting ones
 //   pnpm check-where-was-this -- --all-versions  # include runs from older batches
 //   pnpm check-where-was-this -- --json          # machine-readable, for a slide generator
+//   pnpm check-where-was-this -- --html [path]   # the page you actually read the results on
+//
+// `--html` is not a convenience. The terminal can print a distance but it cannot
+// show you the photograph the distance is about, and the Arena — which can — is
+// limited to one input image per round, so a twelve-photograph challenge has no
+// home in it. The report is where the photograph, the reveal map and every
+// model's sentence sit together. Default output: data/reports/where-was-this.html
 //
 // ─── What this decides, and what it deliberately does not ───────────────────
 //
@@ -43,6 +50,7 @@ import fs from "fs";
 import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
+import { writeReport } from "./whereWasThisReport";
 
 const CHALLENGE_SLUG = "where-was-this";
 const ASSET = path.join(__dirname, "..", "challenge-defs", "assets", "where-was-this.json");
@@ -313,6 +321,9 @@ type RowResult = {
   covered: boolean;
   place: string;
   evidence: string;
+  /** Where it actually said, kept so --html can plot it. */
+  lat?: number;
+  lon?: number;
 };
 
 type PairResult = {
@@ -437,6 +448,8 @@ function judge(got: Got | undefined, src: AssetRow): RowResult {
     covered: Number.isFinite(got.radiusKm) && errorKm <= got.radiusKm,
     place: got.place,
     evidence: got.evidence,
+    lat: got.lat,
+    lon: got.lon,
   };
 }
 
@@ -461,6 +474,14 @@ function main() {
   const verbose = argv.includes("--verbose");
   const asJson = argv.includes("--json");
   const allVersions = argv.includes("--all-versions");
+  // --html [path]. The terminal cannot show a photograph, and this challenge is
+  // twelve photographs; the page is where the results are actually read.
+  const wantHtml = argv.includes("--html");
+  const htmlArg = argv[argv.indexOf("--html") + 1];
+  const htmlPath = path.resolve(
+    process.cwd(),
+    htmlArg && !htmlArg.startsWith("--") ? htmlArg : path.join("data", "reports", "where-was-this.html")
+  );
 
   const asset = JSON.parse(fs.readFileSync(ASSET, "utf8")) as Asset;
   const expected = asset.rows;
@@ -543,6 +564,13 @@ function main() {
         rows,
         sweep: sweep(byId, expected, asset, rows),
       });
+    }
+
+    if (wantHtml) {
+      const written = writeReport({ asset, report, outPath: htmlPath });
+      console.log(`\nWrote ${written}`);
+      console.log(`  ${report.filter((r) => !r.empty).length} model(s) × ${expected.length} photographs.`);
+      console.log(`  Open it in a browser — the photograph, the map and every model's answer are on one page.\n`);
     }
 
     if (asJson) {
