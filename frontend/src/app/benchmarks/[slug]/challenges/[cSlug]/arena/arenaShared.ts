@@ -13,11 +13,17 @@ import type { AudioVerdict } from "@/lib/models";
 //
 // These are all text-output models, so they only make sense for the text and
 // vision buckets — see PRESET_BUCKETS below.
+//
+// Every id here must be the current generation of its family. A round opened on
+// a preselected lineup is a round that gets recorded, and a model one generation
+// behind is money spent producing a video that is out of date the day it posts.
+// `pnpm check-presets` (and the tail of `pnpm db:sync-models`) reports when one
+// of these falls behind the catalog — keep it at zero findings.
 export const PRESET_LINEUP = [
   "openai/gpt-5.6-terra",
-  "anthropic/claude-opus-4.8",
-  "google/gemini-3.5-flash",
-  "qwen/qwen3.7-plus",
+  "anthropic/claude-opus-5",
+  "google/gemini-3.7-flash",
+  "qwen/qwen3.8-max",
   "minimax/minimax-m3",
 ];
 
@@ -62,22 +68,44 @@ export function presetBucketFor(challengeType: string): PresetBucket {
 //
 // Hence a hand-picked six, verified against the synced catalog, chosen to spread
 // the two axes that actually separate video models:
-//   • hears / doesn't — gemini, muse-spark and mimo receive the audio track;
-//     qwen, glm and seed are silent and should say so (see the "No audio reached
-//     me" clause the clip challenges carry).
-//   • price — $0.03/M to $1.50/M input, ~50× across one row of columns.
+//   • hears / doesn't — muse-spark and mimo are probed `hears`, qwen and glm are
+//     probed `deaf` and should say so (see the "No audio reached me" clause the
+//     clip challenges carry). gemini-3.7-flash and seed-2-1-turbo replaced probed
+//     entries in their families and are not probed themselves yet: `pnpm
+//     probe-audio` settles them, and until it does this axis rests on two
+//     verdicts per side rather than three. Do not assume a family's verdict
+//     carries across a generation — that assumption is the reason the probe
+//     exists.
+//   • price — $0.03/M to $1.25/M input, ~40× across one row of columns.
 // Two Western (Google, Meta) against four Chinese labs, which is the same
 // framing PRESET_LINEUP uses; there is no wider Western bench to pick from.
 //
-// Re-check after a `pnpm db:sync-models` that moves the video catalog.
+// Re-check after a `pnpm db:sync-models` that moves the video catalog — which
+// now tells you, rather than waiting to be asked. Keeping this current is a
+// narrower job than the text lineup: "newest" here must not cost the spread.
+// qwen3.7-flash is $0.03/M and there is no 3.8 at that price, so upgrading it
+// would collapse the price axis to nothing; it is pinned below instead.
 export const CLIP_LINEUP = [
-  "google/gemini-3.6-flash",
-  "meta/muse-spark-1.1",
+  "google/gemini-3.7-flash",
+  "meta/muse-spark-1.2",
   "qwen/qwen3.7-flash",
   "z-ai/glm-5v-turbo",
-  "bytedance-seed/seed-2.0-lite",
+  "bytedance-seed/seed-2-1-turbo",
   "xiaomi/mimo-v2.5",
 ];
+
+// Preselected models kept on purpose, and why. `pnpm check-presets` reports
+// these as `pinned` rather than stale, so the report stays a list of decisions
+// still to make — a check that repeats a decision you already took is a check
+// you learn to skip.
+//
+// A pin never silences `retired` or `unknown`: no reason written months ago can
+// make a delisted model runnable.
+export const PRESET_PINS: Record<string, string> = {
+  "qwen/qwen3.7-flash":
+    "the $0.03/M floor of the clip lineup's price axis — every 3.8 is 15x dearer, " +
+    "so upgrading it would leave the lineup spanning 4x instead of ~40x",
+};
 
 // Built-in fallback per bucket. Image and audio start *empty* on purpose: there
 // is no obvious default lineup for them, and an empty selection is honest

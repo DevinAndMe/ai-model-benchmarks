@@ -455,10 +455,27 @@ pnpm db:sync-models     # fetch full OpenRouter feed (all output modalities),
                         # changelog md to openrouter-model-lineup-changes/
 pnpm db:publish-snapshot   # then push the refreshed catalog to the public site
 pnpm list-recent-models    # quick recency listing
+pnpm check-presets         # are the Arena's preselected lineups still current?
+                           # (--verbose for every entry, --strict to exit 1)
 ```
 
 The changelog files (models added / announced-for-removal) are deliberately
 video-planning material: "what's new this week / cover it before it's gone."
+
+**The sync ends by auditing the preselected lineups**, because moving the
+catalog is exactly what makes them stale and nothing else was ever going to
+notice. The Arena opens with a lineup already ticked (`PRESET_BUCKETS` in
+`arenaShared.ts`, or `data/arena-preset.json` once one has been saved — the file
+wins), and that is the lineup a round gets *recorded* on: one generation behind
+means paying to produce a video that is out of date the day it posts. The audit
+reports `superseded` (same family, higher version — unambiguous), `outranked`
+(the vendor shipped a later generation that fits this bucket), `retired` and
+`unknown`, then prints a prompt to paste into Claude Code. It never rewrites a
+lineup itself: `CLIP_LINEUP` is built to span the hears/deaf audio axis and a
+~40× price range, and "swap in whatever is newest" flattens that on the first
+run. Keeping an older model on purpose is what `PRESET_PINS` is for — it takes a
+reason and turns the nag off. `pnpm check-presets` runs the same audit on its
+own, for checking before a recording rather than after a sync.
 
 ## 10a. Authoring challenges from files (`challenge-defs/`)
 

@@ -35,6 +35,16 @@ import {
   lineupFileStamp,
   type LineupModel,
 } from "./lineup-changelog";
+import {
+  auditPresets,
+  formatPresetAudit,
+  judgeSlotsFrom,
+  FRESHNESS_SELECT,
+  JUDGE_BENCHMARK_SELECT,
+  JUDGE_CHALLENGE_SELECT,
+  SAVED_PRESET_PATH,
+  type FreshnessRow,
+} from "./presetFreshness";
 
 type OpenRouterModel = {
   id: string;
@@ -249,6 +259,26 @@ async function main() {
   } else {
     console.log("  · No added or newly-expiring models — no changelog written.");
   }
+
+  // The catalog just moved. The models this project *defaults* to did not — the
+  // Arena's preselected lineup is a constant in a file, and the Round Review's
+  // judge is a DB row, and the round they open is the round that gets recorded.
+  // A sync is the only moment anyone is looking at this, so it is the moment to
+  // say so. Read-only: see presetFreshness.ts for why it suggests and doesn't
+  // swap.
+  const freshnessRows = (await prisma.openRouterModel.findMany({
+    select: FRESHNESS_SELECT,
+  })) as FreshnessRow[];
+  const presetReport = formatPresetAudit(
+    auditPresets(freshnessRows, {
+      savedPresetPath: SAVED_PRESET_PATH,
+      judges: judgeSlotsFrom(
+        await prisma.benchmark.findMany({ select: JUDGE_BENCHMARK_SELECT }),
+        await prisma.challenge.findMany({ select: JUDGE_CHALLENGE_SELECT })
+      ),
+    })
+  );
+  if (presetReport) console.log(presetReport);
 
   console.log("\nRun `pnpm db:publish-snapshot` to push the refreshed catalog to the public site.");
 

@@ -305,10 +305,22 @@ Two-column grid `lg:grid-cols-[420px_1fr]`:
 buttons actually restore is the `preset` state: user-editable via the **Save**
 button next to "Preset lineup", persisted to the gitignored
 `frontend/data/arena-preset.json` through `/api/admin/arena-preset` (filesystem
-is fine — dev-only app). So a stale id in `PRESET_LINEUP` only matters on a
-fresh checkout before anyone hits Save. Ids are just selected; an id not in the
-synced catalog is still selectable/runnable. See
-`20260619_CAR_ID_VISION_MODELS.md` (referenced in code).
+is fine — dev-only app). Ids are just selected; an id not in the synced catalog
+is still selectable/runnable. See `20260619_CAR_ID_VISION_MODELS.md` (referenced
+in code).
+
+**A stale id here is not cosmetic, and "only until someone hits Save" was
+wrong.** No `arena-preset.json` has ever been saved on the recording machine, so
+the constants *are* the live preselection — and a preselected lineup is the
+lineup a round gets recorded on. One generation behind means paying to produce a
+video that is out of date the day it posts. `pnpm check-presets` reports any
+preselected id that has fallen behind the synced catalog, and
+`pnpm db:sync-models` prints the same report at the end of every sync, because
+the sync is the moment the catalog moves underneath these constants. It reads
+and never rewrites them: picking a lineup is editorial (see `CLIP_LINEUP`'s
+axes below), so it prints a prompt to paste into Claude Code instead. A model
+kept deliberately goes in `PRESET_PINS` with its reason and is reported as
+`pinned` rather than stale. Details in `scripts/presetFreshness.ts`.
 
 **Presets are per bucket, not global.** `presetBucketFor(challengeType)` maps a
 challenge to `text` / `vision` / `clip` / `image` / `audio` using the same cases
@@ -334,10 +346,19 @@ Arena with nothing ticked meant hand-picking under time pressure, which in
 practice meant Gemini and Qwen every time: the two vendors already known to be
 in the list. `CLIP_LINEUP` is six models checked against the synced catalog,
 spread across the two axes that actually separate video models — whether the
-model receives the clip's **audio track** (gemini-3.6-flash, muse-spark,
-mimo hear it; qwen3.7-flash, glm-5v-turbo, seed-2.0-lite do not, and the clip
-challenges ask them to say so) and **price**, ~50× from end to end. Re-check it
-after a `pnpm db:sync-models` that moves the video catalog.
+model receives the clip's **audio track** (`muse-spark-1.2` and `mimo-v2.5` are
+probed `hears`; `qwen3.7-flash` and `glm-5v-turbo` are probed `deaf`, and the
+clip challenges ask them to say so) and **price**, ~40× from end to end. The
+sync's preset report re-checks it for you.
+
+Two things this lineup does that the text one doesn't. **Newest is not
+automatically right here**: `qwen3.7-flash` is the $0.03/M floor of the price
+axis and every 3.8 is 15× dearer, so it is kept in `PRESET_PINS` rather than
+upgraded — the lineup would otherwise span 4× instead of ~40×. And **upgrading a
+clip model puts a hole in the audio axis**: `gemini-3.7-flash` and
+`seed-2-1-turbo` replaced probed entries and are not probed themselves, so the
+report flags them for `pnpm probe-audio`. A family's verdict does not carry
+across a generation — that assumption is the reason the probe exists at all.
 
 The per-challenge `arena-setup:<slug>` localStorage payload carries a `bucket`
 field for the same reason: a stored lineup is only restored when its bucket
