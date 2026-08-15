@@ -22,7 +22,8 @@ export async function GET() {
         },
       },
     },
-    orderBy: { title: "asc" },
+    // Same order as the homepage cards: sortOrder first, then A→Z.
+    orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
   });
 
   // Compute top model per benchmark (highest average score across challenges)

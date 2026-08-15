@@ -18,7 +18,7 @@ export default async function HomePage() {
         },
       },
     },
-    orderBy: { title: "asc" },
+    orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
   });
 
   // Compute stats per benchmark

@@ -119,6 +119,37 @@ recall. With it, the grid of traps × models **is** the graphic.
 If the inputs are live URLs, re-check liveness before recording (the corpus is
 ~18% dead; oEmbed 200/401 = alive, 404 = gone).
 
+**If the answer key can hold the truth, the checker can score the substance.**
+Every checker before `where-was-this` decides envelopes only, because "is this a
+good translation" is a judgement. `where-was-this` has the camera's own GPS fix
+per row, so `check-where-was-this.ts` scores distance — and then still refuses to
+score the `evidence` sentence, which is the part that says whether the model
+reasoned or guessed a big city. The line has not moved: the script does what is
+arithmetic and stops.
+
+**Run the baseline before you write the difficulty claims, not after.** That file
+described row 12 as unplaceable; the first cheap model put it 6.4 km away. The
+claim was written from the picture and it was wrong, and it would have been wrong
+out loud on camera. One run of one cheap model per challenge, recorded into the
+key, is what stops that.
+
+### Vision challenges
+
+Set `"type": "vision"` (not `image`, which means image *generation*). The prompt
+is text; the pictures ride alongside it as attachments, so a defs file cannot
+carry them — `Challenge` has no media column and never gets one. What runs it:
+
+- **the Arena** — one image, grabbed or uploaded, per round;
+- **`pnpm batch-run`** — `"inputUrl"` / `"input"` take a list, so a whole batch of
+  stills lands on one prompt. This is the only path for more than one image.
+
+A multi-image prompt must number its attachments and say the order out loud
+("photograph 1 is the first attachment"), then echo those ids back per row. That
+ordering is load-bearing and it is also a thing being measured: a model that
+loses count answers row 5 with row 6's picture, which looks exactly like a
+geography failure and is not. Have the checker test for a rotation before it
+believes a distance.
+
 ## 5. Version deliberately
 
 A changed prompt bumps the version and needs a `changeNote` — the script and the

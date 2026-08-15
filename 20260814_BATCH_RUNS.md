@@ -107,7 +107,8 @@ prints a note saying so.
 |---|---|
 | `"input": "S:/frames/car-07.jpg"` | Uploaded to S3 **once** via `storeBuffer`, and every model in the item gets that one URL. Kind (image/video/audio) comes from the extension. |
 | `"inputUrl": "https://…"` | Used as-is. |
-| points at a session | The session's `role: "input"` artifact is reused — already on S3, so no upload at all. |
+| either one, given a **list** | All of them attach to the same prompt, in the order written. |
+| points at a session | The session's `role: "input"` artifacts are reused — already on S3, so no upload at all. |
 | nothing, on a prompt-only challenge | Correct; attaching input to one is an error. |
 | nothing, on a challenge that needs it | Refused during resolution, before anything is spent. |
 
@@ -115,6 +116,24 @@ Frame *grabbing* stays interactive — scrubbing a video to the exact frame is a
 human judgment and the Arena is where it belongs. What the runner adds is the
 batch-friendly form of the same thing: point items at stills you exported
 beforehand, and a whole episode's worth of vision rounds can be produced offline.
+
+**Several stills on one prompt is a runner-only capability.** `executeRun` and
+`runModel` always took a list; the Arena's attachment model holds exactly one
+grabbed frame, so before this the list could never have more than one thing in
+it. `where-was-this` is the challenge that needed it — twelve photographs in a
+single message, scored as twelve rows against twelve known coordinates — and it
+cannot be run from the Arena today for that reason.
+
+Two things follow from the order being meaningful. Uploads happen in plan order
+so the models see them in plan order; and `readSession` sorts restored inputs by
+the ordinal in their `Input image n` label, because plain id or label sorting
+gives 1, 10, 11, 2 and would silently re-shuffle a twelve-image round on re-run.
+A prompt that numbers its attachments — and one addressing twelve photographs
+must — is relying on both.
+
+Several *clips* is still refused during resolution. Nothing else in the app
+sends two videos, and quietly becoming the first thing that does is not a
+behaviour to discover at runtime.
 
 ## 6. Everything is resolved before anything is spent
 
@@ -211,5 +230,10 @@ challenge last.
   model ids are long and typo-prone.
 - **A progress screen.** The ledger file is already the data source; it wants a
   read-only `/batch` page.
-- **Batch over a folder of inputs.** One item per file in a directory, which
-  `"input"` already does one at a time.
+- **Batch over a folder of inputs.** One item per file in a directory. `"input"`
+  now takes a list, but a list is *one* round with many attachments — the
+  opposite of what this wants, which is many rounds of one.
+- **Multi-image in the Arena.** `RunAttachment` is built around a single grabbed
+  frame (`ArenaView.tsx`), so a challenge like `where-was-this` can be run by the
+  batch runner but not reviewed as a live fan-out. Restoring such a session in
+  the Arena shows the first image only.

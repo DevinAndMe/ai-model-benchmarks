@@ -23,6 +23,7 @@
     "check-qa-pass": "tsx scripts/check-qa-pass.ts",
     "check-korean-titles": "tsx scripts/check-korean-titles.ts",
     "check-hot-take": "tsx scripts/check-hot-take.ts",
+    "check-where-was-this": "tsx scripts/check-where-was-this.ts",
     "create-benchmark": "tsx scripts/create-benchmark.ts",
     "create-challenges": "tsx scripts/create-challenges.ts",
     "publish-deploy": "node scripts/publish-deploy.mjs",

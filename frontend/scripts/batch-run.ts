@@ -103,10 +103,15 @@ type PlanItem = {
   /** extendSession only: the models to add. Defaults to `lineup` minus the round. */
   add?: string[];
 
-  /** Local file to send as the input (uploaded to S3 once, shared by the item). */
-  input?: string;
-  /** An input already on S3 / any URL a provider can fetch. */
-  inputUrl?: string;
+  /**
+   * Local file to send as the input (uploaded to S3 once, shared by the item).
+   * A list attaches several to the same prompt, in the order given — which is
+   * the order the model sees them, so a prompt that numbers its attachments is
+   * relying on it.
+   */
+  input?: string | string[];
+  /** An input already on S3 / any URL a provider can fetch. A list, likewise. */
+  inputUrl?: string | string[];
 
   maxTokens?: number;
   temperature?: number;
@@ -191,8 +196,8 @@ type ResolvedItem = {
   models: string[];
   /** Input already hosted (from a session, or an explicit inputUrl). */
   media: RunInputMedia;
-  /** Input still on this machine; uploaded when the item runs, not during --dry-run. */
-  localInput: LocalInput | null;
+  /** Inputs still on this machine; uploaded when the item runs, not during --dry-run. */
+  localInputs: LocalInput[];
   maxTokens: number;
   temperature: number;
   effort: ReasoningEffort | null;
@@ -234,12 +239,30 @@ function emptyMedia(): RunInputMedia {
   return { imageUrls: [], videoUrls: [], audioUrls: [] };
 }
 
-function mediaWith(kind: "image" | "video" | "audio", url: string): RunInputMedia {
+function mediaWith(kind: "image" | "video" | "audio", ...urls: string[]): RunInputMedia {
   const media = emptyMedia();
-  if (kind === "image") media.imageUrls.push(url);
-  else if (kind === "video") media.videoUrls.push(url);
-  else media.audioUrls.push(url);
+  const bucket =
+    kind === "image" ? media.imageUrls : kind === "video" ? media.videoUrls : media.audioUrls;
+  bucket.push(...urls);
   return media;
+}
+
+/** How many things are attached, whatever kind they are. */
+function mediaCount(media: RunInputMedia): number {
+  return media.imageUrls.length + media.videoUrls.length + media.audioUrls.length;
+}
+
+/** The n from a "Input image n" artifact label; 1 when there is no number
+ *  (a single input is labelled "Input image", with nothing to parse). */
+function inputOrdinal(label: string | null): number {
+  const m = /(\d+)\s*$/.exec(label ?? "");
+  return m ? Number.parseInt(m[1]!, 10) : 1;
+}
+
+/** Normalise the `input` / `inputUrl` plan fields, which take one or many. */
+function asList(v: string | string[] | undefined): string[] {
+  if (v === undefined) return [];
+  return (Array.isArray(v) ? v : [v]).filter((s) => typeof s === "string" && s.length > 0);
 }
 
 function mediaKind(media: RunInputMedia): "image" | "video" | "audio" | null {
@@ -299,7 +322,10 @@ async function readSession(arenaSessionId: string): Promise<SessionFacts> {
       status: true,
       challengeId: true,
       challengeVersionId: true,
-      artifacts: { select: { type: true, url: true, metadata: true } },
+      artifacts: {
+        select: { id: true, type: true, url: true, metadata: true, label: true },
+        orderBy: { id: "asc" },
+      },
     },
   });
 
@@ -307,12 +333,13 @@ async function readSession(arenaSessionId: string): Promise<SessionFacts> {
     throw new PlanError(`no runs found for arena session ${arenaSessionId}`);
   }
 
-  // The input is a run-level artifact tagged role=input — the same marker the
-  // Arena's session restore reads. Any run of the round carries it (they were
-  // all given the same one), so the first that has it wins.
+  // The inputs are run-level artifacts tagged role=input — the same marker the
+  // Arena's session restore reads. Every run of the round was given the same
+  // set, so the first run that has any wins and contributes all of them: a
+  // twelve-image round must come back as twelve, not as its first photograph.
   let media = emptyMedia();
   for (const run of runs) {
-    const input = run.artifacts.find((a) => {
+    const inputs = run.artifacts.filter((a) => {
       if (!a.url) return false;
       if (a.type !== "image" && a.type !== "video" && a.type !== "audio") return false;
       try {
@@ -321,10 +348,16 @@ async function readSession(arenaSessionId: string): Promise<SessionFacts> {
         return false;
       }
     });
-    if (input?.url) {
-      media = mediaWith(input.type as "image" | "video" | "audio", input.url);
-      break;
-    }
+    if (inputs.length === 0) continue;
+    // Order is not cosmetic: a prompt that numbers its attachments breaks if
+    // they come back shuffled. persistInputMedia labels them "Input image 1..n",
+    // so sort on that number — plain id/label sorting would give 1, 10, 11, 2.
+    inputs.sort((a, b) => inputOrdinal(a.label) - inputOrdinal(b.label));
+    media = mediaWith(
+      inputs[0]!.type as "image" | "video" | "audio",
+      ...inputs.map((a) => a.url!)
+    );
+    break;
   }
 
   return {
@@ -402,33 +435,63 @@ async function resolveItem(
   // ── Input media ──
   const inputMode = arenaInputMode(challenge.type);
   let media = session ? session.media : emptyMedia();
-  let localInput: LocalInput | null = null;
+  const localInputs: LocalInput[] = [];
 
-  if (item.inputUrl && item.input) {
+  const inputFiles = asList(item.input);
+  const inputUrls = asList(item.inputUrl);
+
+  if (inputUrls.length && inputFiles.length) {
     throw new PlanError("an item may set input or inputUrl, not both");
   }
-  if (item.input) {
-    if (!fs.existsSync(item.input)) throw new PlanError(`input file not found: ${item.input}`);
-    localInput = classifyFile(item.input);
-    if (!localInput) throw new PlanError(`unsupported input file type: ${item.input}`);
-    media = emptyMedia(); // the named file replaces anything inherited
-  } else if (item.inputUrl) {
-    let pathname: string;
-    try {
-      pathname = new URL(item.inputUrl).pathname;
-    } catch {
-      throw new PlanError(`inputUrl is not a URL: ${item.inputUrl}`);
+  if (inputFiles.length) {
+    for (const file of inputFiles) {
+      if (!fs.existsSync(file)) throw new PlanError(`input file not found: ${file}`);
+      const classified = classifyFile(file);
+      if (!classified) throw new PlanError(`unsupported input file type: ${file}`);
+      localInputs.push(classified);
     }
-    const guessed = classifyFile(pathname);
-    if (!guessed) {
+    media = emptyMedia(); // the named files replace anything inherited
+  } else if (inputUrls.length) {
+    const kinds: Array<"image" | "video" | "audio"> = [];
+    for (const url of inputUrls) {
+      let pathname: string;
+      try {
+        pathname = new URL(url).pathname;
+      } catch {
+        throw new PlanError(`inputUrl is not a URL: ${url}`);
+      }
+      const guessed = classifyFile(pathname);
+      if (!guessed) {
+        throw new PlanError(
+          `cannot tell from its extension whether ${url} is an image, video or audio — use a local file with "input" instead`
+        );
+      }
+      kinds.push(guessed.kind);
+    }
+    media = mediaWith(kinds[0]!, ...inputUrls);
+    if (new Set(kinds).size > 1) {
       throw new PlanError(
-        `cannot tell from its extension whether ${item.inputUrl} is an image, video or audio — use a local file with "input" instead`
+        `an item's inputs must all be the same kind; this one mixes ${[...new Set(kinds)].join(" and ")}`
       );
     }
-    media = mediaWith(guessed.kind, item.inputUrl);
   }
 
-  const kind = localInput?.kind ?? mediaKind(media);
+  if (new Set(localInputs.map((i) => i.kind)).size > 1) {
+    throw new PlanError(
+      `an item's inputs must all be the same kind; this one mixes ` +
+        `${[...new Set(localInputs.map((i) => i.kind))].join(" and ")}`
+    );
+  }
+
+  const kind = localInputs[0]?.kind ?? mediaKind(media);
+  const attachedCount = localInputs.length || mediaCount(media);
+
+  // Several stills on one prompt is the whole point of a batch-of-photographs
+  // challenge. Several clips is not supported anywhere else in the app, and
+  // silently sending two videos would be a new behaviour discovered at runtime.
+  if (attachedCount > 1 && kind !== "image") {
+    throw new PlanError(`an item may attach only one ${kind} clip, not ${attachedCount}`);
+  }
   if (inputMode === "none") {
     if (kind) {
       throw new PlanError(
@@ -507,7 +570,7 @@ async function resolveItem(
     arenaSessionId: item.extendSession ?? newSessionId(),
     models,
     media,
-    localInput,
+    localInputs,
     maxTokens: item.maxTokens ?? challenge.defaultMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
     temperature: item.temperature ?? plan.temperature ?? 0.3,
     effort: effort.value,
@@ -552,10 +615,14 @@ async function loadCatalog(): Promise<Catalog> {
 }
 
 function estimateItem(item: ResolvedItem, catalog: Catalog): { usd: number; unpriced: string[] } {
-  const kind = item.localInput?.kind ?? mediaKind(item.media);
+  const kind = item.localInputs[0]?.kind ?? mediaKind(item.media);
+  // Images are charged per image, so a twelve-photograph item must not be
+  // estimated as one — that is the difference between a $2 batch and a $20 one,
+  // and the spend cap is checked against this number before anything is spent.
+  const imageCount = item.localInputs.length || item.media.imageUrls.length || 1;
   const mediaTokens =
     kind === "image"
-      ? IMAGE_TOKENS_ESTIMATE
+      ? IMAGE_TOKENS_ESTIMATE * imageCount
       : kind === "video"
         ? ASSUMED_CLIP_SECONDS * VIDEO_TOKENS_PER_SECOND
         : kind === "audio"
@@ -751,16 +818,21 @@ async function runItem(
   // URL — same rule as the Arena, and the reason a re-run of a session costs no
   // upload at all.
   let media = item.media;
-  if (item.localInput) {
-    const bytes = fs.readFileSync(item.localInput.filePath);
-    const stored = await storeBuffer(
-      bytes,
-      "batch-inputs",
-      path.basename(item.localInput.filePath),
-      item.localInput.contentType
-    );
-    media = mediaWith(item.localInput.kind, stored.publicUrl);
-    console.log(`      uploaded ${path.basename(item.localInput.filePath)} → ${stored.publicUrl}`);
+  if (item.localInputs.length) {
+    const urls: string[] = [];
+    for (const local of item.localInputs) {
+      const bytes = fs.readFileSync(local.filePath);
+      const stored = await storeBuffer(
+        bytes,
+        "batch-inputs",
+        path.basename(local.filePath),
+        local.contentType
+      );
+      urls.push(stored.publicUrl);
+      console.log(`      uploaded ${path.basename(local.filePath)} → ${stored.publicUrl}`);
+    }
+    // Uploaded in plan order, so the models see them in plan order.
+    media = mediaWith(item.localInputs[0]!.kind, ...urls);
   }
 
   const byModel = new Map<string, ModelOutcome>();

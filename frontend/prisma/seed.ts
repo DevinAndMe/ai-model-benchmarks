@@ -85,11 +85,11 @@ async function main() {
   // model produces most of (§7). Leaving these null is what put the text-only
   // fallback on a video challenge in the first place.
   const reviewJudges: Record<string, string> = {
-    "vision-perception": "google/gemini-3.6-flash",
-    "visual-generation": "google/gemini-3.6-flash",
+    "vision-perception": "google/gemini-3.7-flash",
+    "visual-generation": "google/gemini-3.7-flash",
     coding: "anthropic/claude-opus-5",
     reasoning: "anthropic/claude-opus-5",
-    "creative-writing": "anthropic/claude-opus-5",
+    "creative-writing": "google/gemini-3.7-flash",
   };
   for (const [slug, reviewModel] of Object.entries(reviewJudges)) {
     await prisma.benchmark.updateMany({ where: { slug }, data: { reviewModel } });

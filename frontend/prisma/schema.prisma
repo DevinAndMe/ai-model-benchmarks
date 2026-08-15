@@ -16,6 +16,12 @@ model Benchmark {
   description String
   color       String?  // hex color for UI badges
 
+  // Card order on the homepage: ascending, ties broken alphabetically by title.
+  // Default 0 keeps every benchmark in the old A→Z order; a positive number
+  // pushes one to the back (negative pulls it to the front) without the view
+  // having to know any slugs.
+  sortOrder   Int      @default(0)
+
   // Default judge for the Round Review (20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md).
   // Benchmark-level because "Opus judges coding, a Google model judges vision"
   // is a benchmark-shaped statement; Challenge.reviewModel overrides per case.

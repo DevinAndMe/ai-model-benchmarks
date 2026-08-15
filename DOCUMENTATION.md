@@ -83,7 +83,10 @@ OpenRouterModel  (standalone cached catalog; Run.model is a free string, NOT a F
 ```
 
 - **Benchmark** — a themed bundle of challenges (e.g. "Vision Perception").
-  Has `slug`, `color` for UI badges.
+  Has `slug`, `color` for UI badges, and `sortOrder` (Int, default 0) for the
+  homepage card order — ascending, ties broken alphabetically by title, so a
+  positive number pushes a benchmark to the back of the grid without the view
+  knowing any slugs. `Home Turf` sits at 1.
 - **Challenge** — a reusable test template.
   - `type`: `"text" | "vision-image" | "vision-frame" | "vision-clip" | "image"
     | "tts" | "video" | "code" | "other"`. The three vision types all mean
