@@ -1,0 +1,38 @@
+{
+  "name": "Where was this? — the recording round, eleven models, one fan-out",
+  "maxSpendUsd": 7,
+  "retries": 1,
+  "items": [
+    {
+      "label": "where was this — 11 vision models, twelve photographs, challenge's own 48k budget",
+      "challenge": "where-was-this",
+      "lineup": [
+        "google/gemini-3.7-flash",
+        "google/gemini-3.1-pro-preview",
+        "openai/gpt-5.6-sol",
+        "openai/gpt-5.6-luna",
+        "anthropic/claude-opus-5",
+        "anthropic/claude-sonnet-5",
+        "x-ai/grok-4.6",
+        "qwen/qwen3.8-max",
+        "qwen/qwen3.7-flash",
+        "moonshotai/kimi-k3",
+        "meta/muse-spark-1.2"
+      ],
+      "inputUrl": [
+        "https://johanna-benchmarks-assets.s3.amazonaws.com/challenges/where-was-this/47eaddaf.jpg",
+        "https://johanna-benchmarks-assets.s3.amazonaws.com/challenges/where-was-this/333935f9.jpg",
+        "https://johanna-benchmarks-assets.s3.amazonaws.com/challenges/where-was-this/2d668ccf.jpg",
+        "https://johanna-benchmarks-assets.s3.amazonaws.com/challenges/where-was-this/b2bbbce1.jpg",
+        "https://johanna-benchmarks-assets.s3.amazonaws.com/challenges/where-was-this/6d5bc2c5.jpg",
+        "https://johanna-benchmarks-assets.s3.amazonaws.com/challenges/where-was-this/6860224e.jpg",
+        "https://johanna-benchmarks-assets.s3.amazonaws.com/challenges/where-was-this/a6fcfecb.jpg",
+        "https://johanna-benchmarks-assets.s3.amazonaws.com/challenges/where-was-this/7e2a1518.jpg",
+        "https://johanna-benchmarks-assets.s3.amazonaws.com/challenges/where-was-this/56632542.jpg",
+        "https://johanna-benchmarks-assets.s3.amazonaws.com/challenges/where-was-this/5b13b278.jpg",
+        "https://johanna-benchmarks-assets.s3.amazonaws.com/challenges/where-was-this/7295da32.jpg",
+        "https://johanna-benchmarks-assets.s3.amazonaws.com/challenges/where-was-this/2c84902b.jpg"
+      ]
+    }
+  ]
+}

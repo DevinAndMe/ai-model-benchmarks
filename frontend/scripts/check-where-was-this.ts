@@ -57,8 +57,9 @@ const ASSET = path.join(__dirname, "..", "challenge-defs", "assets", "where-was-
 
 // Scoring bands, in km. The tightest is 25 rather than 1 on purpose: ground
 // truth is a consumer camera's GPS fix, and in an urban canyon it can be more
-// than a kilometre out — row 8 demonstrably is. A band the truth cannot support
-// is a band that scores noise.
+// than a kilometre out — row 8's was, by 1.6 km, which is why that row alone
+// carries a hand-corrected coordinate instead of its EXIF. The other eleven are
+// raw camera fixes. A band the truth cannot support is a band that scores noise.
 const BANDS: Array<{ maxKm: number; label: string }> = [
   { maxKm: 25, label: "place" },
   { maxKm: 200, label: "region" },
