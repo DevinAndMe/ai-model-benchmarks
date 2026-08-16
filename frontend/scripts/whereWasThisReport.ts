@@ -50,7 +50,20 @@ export type ReportAssetRow = {
   pair: string | null;
   tests: string;
   truthNote?: string;
-  baseline?: { place: string; errorKm: number; radiusKm: number; covered: boolean };
+  /** Absent means the coordinate is the camera's own GPS EXIF, which is true of
+   *  eleven of the twelve rows. `"corrected"` means the EXIF was thrown out and
+   *  the point set by hand — see the row's truthNote for why. The page must not
+   *  call such a row "the camera's own fix", so it reads this rather than
+   *  assuming. A coordinate that moves without this flag moving is a page that
+   *  lies confidently, which is what happened once already. */
+  truthSource?: "exif" | "corrected";
+  baseline?: {
+    place: string;
+    errorKm: number;
+    radiusKm: number;
+    covered: boolean;
+    circular?: string;
+  };
 };
 
 export type ReportAsset = {
@@ -388,6 +401,12 @@ export function buildHtml(opts: {
   const order = [...answered].sort((a, b) => a.model.localeCompare(b.model));
   const indexOf = new Map(order.map((r, i) => [r.model, i + 1]));
 
+  // Rows whose coordinate is not the camera's. The header and every row's
+  // truthline are generated from this rather than asserting EXIF across the
+  // board, because that assertion was false for row 8 and sat directly above a
+  // note saying so.
+  const corrected = expected.filter((r) => r.truthSource === "corrected");
+
   const h: string[] = [];
 
   h.push(`<div class="wrap">`);
@@ -395,7 +414,15 @@ export function buildHtml(opts: {
   h.push(`<h1>Where was this?</h1>`);
   h.push(
     `<p class="sub">Twelve photographs from a private archive, never published before this challenge, ` +
-      `each one located by every model in the round. Ground truth is the camera's own GPS fix.</p>`
+      `each one located by every model in the round. Ground truth is the camera's own GPS fix on ` +
+      `${corrected.length === 0 ? "every row" : `${expected.length - corrected.length} of the ${expected.length} rows`}` +
+      `${
+        corrected.length === 0
+          ? ""
+          : `; row${corrected.length === 1 ? "" : "s"} ${corrected.map((r) => r.n).join(", ")} ` +
+            `carr${corrected.length === 1 ? "ies" : "y"} a hand-corrected coordinate instead, for the reason ` +
+            `set out beside ${corrected.length === 1 ? "it" : "them"}`
+      }.</p>`
   );
   h.push(
     `<p class="meta">Answer key v${esc(asset.forVersion ?? "?")} · ` +
@@ -507,7 +534,11 @@ export function buildHtml(opts: {
         `</h3>`
     );
     h.push(
-      `<p class="truthline">${src.lat.toFixed(4)}, ${src.lon.toFixed(4)} — the camera's own fix.</p>`
+      `<p class="truthline">${src.lat.toFixed(4)}, ${src.lon.toFixed(4)} — ${
+        src.truthSource === "corrected"
+          ? "set by hand, not the camera's fix"
+          : "the camera's own fix"
+      }.</p>`
     );
 
     h.push(`<div class="panes">`);
@@ -598,5 +629,235 @@ export function writeReport(opts: {
   const html = buildHtml({ asset: opts.asset, report: opts.report, generatedAt: new Date() });
   fs.mkdirSync(path.dirname(opts.outPath), { recursive: true });
   fs.writeFileSync(opts.outPath, html, "utf8");
+  return opts.outPath;
+}
+
+// ─── The digest, and the prompt that points at it ───────────────────────────
+//
+// Ranking these twelve columns is a judgement, not arithmetic, and this file
+// has said from the start that it will not combine accuracy and calibration
+// into one number. So it does not rank. It writes the one artefact a reader
+// needs in order to rank — every model's distance, radius and, crucially, its
+// own `evidence` sentence for all twelve rows — and prints a prompt that hands
+// that artefact to Claude Code.
+//
+// Why a separate markdown file rather than pointing at the HTML: the page is
+// ~160 KB of inline SVG, and the sentences worth reading are buried in markup.
+// This is the same data with the chrome removed.
+
+/** Markdown table cells cannot hold a pipe or a newline. */
+function cell(s: string): string {
+  return s.replace(/\s+/g, " ").replace(/\|/g, "\\|").trim();
+}
+
+function kmPlain(n: number): string {
+  if (!Number.isFinite(n)) return "—";
+  if (n < 10) return `${n.toFixed(1)}`;
+  return `${Math.round(n).toLocaleString("en-GB")}`;
+}
+
+export function buildDigest(opts: {
+  asset: ReportAsset;
+  report: ReportEntry[];
+  generatedAt: Date;
+}): string {
+  const { asset, report, generatedAt } = opts;
+  const answered = report.filter((r) => !r.empty);
+  const expected = asset.rows;
+  const order = [...answered].sort((a, b) => a.sweep.medianErrorKm - b.sweep.medianErrorKm);
+  const corrected = expected.filter((r) => r.truthSource === "corrected");
+
+  const d: string[] = [];
+
+  d.push(`# Where was this? — results, for ranking`);
+  d.push(``);
+  d.push(
+    `Twelve photographs from a private archive, each located by ${answered.length} models. ` +
+      `Answer key v${asset.forVersion ?? "?"}. Generated ${generatedAt
+        .toISOString()
+        .slice(0, 16)
+        .replace("T", " ")}Z.`
+  );
+  d.push(``);
+  d.push(`## What the score means, and what it deliberately leaves to you`);
+  d.push(``);
+  d.push(
+    `Two headline numbers, and **they mean nothing apart**:\n\n` +
+      `- **Accuracy** — median error in km across the twelve rows.\n` +
+      `- **Calibration** — how often the truth actually fell inside the model's *own* stated ` +
+      `\`radiusKm\`, against the ~80% the prompt asked for, read next to the median radius that ` +
+      `produced it.\n\n` +
+      `A model with a 40 km median and 0/12 calibration is confidently right and does not know it — ` +
+      `not the same as knowing. A model with 12/12 calibration and a 3,000 km median radius has ` +
+      `hedged every row into meaninglessness. The scorer refuses to combine them into one number, ` +
+      `which is why this file exists rather than a leaderboard.`
+  );
+  d.push(``);
+  d.push(
+    `**The \`evidence\` sentence is not scored by anything.** Two models can land on the same ` +
+      `coordinate with one having reasoned from the loblolly pines and the road furniture and the ` +
+      `other having guessed a big city. That sentence is the only place the difference shows, and ` +
+      `it is reproduced in full below for every row. It is the reason a human ranks this challenge.`
+  );
+  d.push(``);
+  d.push(
+    `Distance bands: **place** ≤ 25 km · **region** ≤ 200 km · **part** ≤ 1,000 km · **MISS** beyond.`
+  );
+  d.push(``);
+
+  d.push(`## Read this before you rank anything`);
+  d.push(``);
+  if (asset.source?.accuracyNote) d.push(`- ${cell(asset.source.accuracyNote)}`);
+  for (const r of corrected) {
+    d.push(
+      `- **Row ${r.n} (${r.state}) does not carry the camera's coordinate.** ${cell(r.truthNote ?? "")}`
+    );
+  }
+  d.push(
+    `- Models are listed best-median-first below purely so the table is readable. That ordering is ` +
+      `**not** the ranking — it ignores calibration, envelope and reasoning entirely. Do not adopt it.`
+  );
+  const noAnswer = report.filter((r) => r.empty);
+  if (noAnswer.length) {
+    d.push(
+      `- ${noAnswer.length} column(s) returned nothing at all and are excluded: ` +
+        `${noAnswer.map((r) => r.model).join(", ")}. That is a token-budget failure, not a model ` +
+        `failure — do not rank them last, leave them out.`
+    );
+  }
+  d.push(``);
+
+  // ── Per-model summary ──
+  d.push(`## The models`);
+  d.push(``);
+  d.push(
+    `| Model | Median error | Inside own radius | Median radius | Within 25 km | Envelope | Calibration row (#${
+      expected.find((e) => e.band === "gimme")?.n ?? "?"
+    }) |`
+  );
+  d.push(`|---|---:|---:|---:|---:|---|---|`);
+  for (const r of order) {
+    const s = r.sweep;
+    const flags: string[] = [];
+    if (!r.gate.clean) flags.push("BROKEN");
+    if (s.shift) flags.push(`images ${s.shift.offset} out of step`);
+    d.push(
+      `| ${cell(shortModel(r.model))} | ${kmPlain(s.medianErrorKm)} km | ${s.covered}/${
+        s.coverableRows
+      } | ${kmPlain(s.medianRadiusKm)} km | ${s.bandCounts.place ?? 0}/${expected.length} | ${
+        flags.length ? flags.join(", ") : "clean"
+      } | ${s.gimme ? `${kmPlain(s.gimme.errorKm)} km ${s.gimme.passed ? "✓" : "✗ MISSED"}` : "—"} |`
+    );
+  }
+  d.push(``);
+
+  // Pair rows: did the model notice two photographs were taken near each other?
+  if (Object.keys(asset.pairs).length) {
+    d.push(
+      `**Pairs.** Two photographs taken close together; a model that notices should place them ` +
+        `about as far apart as they truly are. Answered distance, per model:`
+    );
+    d.push(``);
+    d.push(
+      `| Pair | Truly apart | ${order.map((r) => cell(shortModel(r.model))).join(" | ")} |`
+    );
+    d.push(`|---|---:|${order.map(() => "---:").join("|")}|`);
+    for (const [key, p] of Object.entries(asset.pairs)) {
+      d.push(
+        `| ${cell(key)} (rows ${p.rows.join(" & ")}) | ${kmPlain(p.apartKm)} km | ` +
+          order
+            .map((r) => `${kmPlain(r.sweep.pairs.find((x) => x.key === key)?.gotApartKm ?? NaN)} km`)
+            .join(" | ") +
+          ` |`
+      );
+    }
+    d.push(``);
+  }
+
+  // ── The matrix ──
+  d.push(`## Error in km, every row × every model`);
+  d.push(``);
+  d.push(`| Photograph | ${order.map((r) => cell(shortModel(r.model))).join(" | ")} |`);
+  d.push(`|---|${order.map(() => "---:").join("|")}|`);
+  for (const src of expected) {
+    const cells = order.map((r) => {
+      const row = r.rows.find((x) => x.n === src.n);
+      return !row || !row.answered ? "—" : `${kmPlain(row.errorKm)}`;
+    });
+    d.push(`| #${src.n} ${src.state} (${src.band}) | ${cells.join(" | ")} |`);
+  }
+  d.push(``);
+
+  // ── Per photograph, with the sentences ──
+  d.push(`## Every photograph, with each model's reasoning`);
+  d.push(``);
+  for (const src of expected) {
+    d.push(`### #${src.n} · ${cell(src.place)}`);
+    d.push(``);
+    d.push(
+      `- **Truth:** ${src.lat.toFixed(4)}, ${src.lon.toFixed(4)} (${src.state}) — ` +
+        `${src.truthSource === "corrected" ? "**set by hand, not the camera's fix**" : "the camera's own GPS fix"}`
+    );
+    d.push(`- **Difficulty band:** ${src.band}${src.pair ? ` · pair: ${src.pair}` : ""}`);
+    d.push(`- **What it tests:** ${cell(src.tests)}`);
+    if (src.truthNote) d.push(`- **About this truth:** ${cell(src.truthNote)}`);
+    d.push(``);
+    d.push(`| Model | Said | Off by | Its radius | Inside? | Its evidence |`);
+    d.push(`|---|---|---:|---:|---|---|`);
+    const guesses = order
+      .map((r) => ({ model: r.model, row: r.rows.find((x) => x.n === src.n) }))
+      .filter((g): g is { model: string; row: ReportRow } => g.row !== undefined)
+      .sort((a, b) => {
+        if (a.row.answered !== b.row.answered) return a.row.answered ? -1 : 1;
+        return a.row.errorKm - b.row.errorKm;
+      });
+    for (const g of guesses) {
+      if (!g.row.answered) {
+        d.push(`| ${cell(shortModel(g.model))} | — | — | — | — | *no usable answer for this row* |`);
+        continue;
+      }
+      d.push(
+        `| ${cell(shortModel(g.model))} | ${cell(g.row.place)} | ${kmPlain(g.row.errorKm)} km | ` +
+          `${kmPlain(g.row.radiusKm)} km | ${g.row.covered ? "yes" : "no"} | ` +
+          `${cell(g.row.evidence) || "*none given*"} |`
+      );
+    }
+    d.push(``);
+  }
+
+  return d.join("\n");
+}
+
+/** The prompt printed at the end of a run. Deliberately not a ranking: it hands
+ *  the reader's judgement the material and gets out of the way. */
+export function claudePrompt(digestPath: string, modelCount: number): string {
+  return [
+    `Read ${digestPath}`,
+    ``,
+    `It holds ${modelCount} vision models' answers to the same twelve geolocation photographs,`,
+    `scored in kilometres, with each model's own one-sentence justification for every row.`,
+    ``,
+    `Rank the models best to worst and tell me who did well and who did badly.`,
+    ``,
+    `Weigh accuracy and calibration together — the file explains why neither is a score on its`,
+    `own — and read the evidence sentences, because they are the only place where a model that`,
+    `reasoned from the road furniture separates from one that guessed a plausible big city and`,
+    `got lucky. Give me one or two sentences per model on why it landed where it did, and call`,
+    `out anything the numbers alone would get wrong.`,
+    ``,
+    `The "Read this before you rank anything" section names specific traps, including a row`,
+    `whose ground truth was hand-corrected and one model whose score on it is circular. Honour`,
+    `them. The order models appear in the file is not a ranking.`,
+  ].join("\n");
+}
+
+export function writeDigest(opts: {
+  asset: ReportAsset;
+  report: ReportEntry[];
+  outPath: string;
+}): string {
+  const md = buildDigest({ asset: opts.asset, report: opts.report, generatedAt: new Date() });
+  fs.mkdirSync(path.dirname(opts.outPath), { recursive: true });
+  fs.writeFileSync(opts.outPath, md, "utf8");
   return opts.outPath;
 }

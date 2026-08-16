@@ -50,7 +50,7 @@ import fs from "fs";
 import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
-import { writeReport } from "./whereWasThisReport";
+import { writeReport, writeDigest, claudePrompt } from "./whereWasThisReport";
 
 const CHALLENGE_SLUG = "where-was-this";
 const ASSET = path.join(__dirname, "..", "challenge-defs", "assets", "where-was-this.json");
@@ -569,9 +569,17 @@ function main() {
 
     if (wantHtml) {
       const written = writeReport({ asset, report, outPath: htmlPath });
+      const digestPath = writeDigest({
+        asset,
+        report,
+        outPath: htmlPath.replace(/\.html?$/i, "") + "-results.md",
+      });
+      const modelCount = report.filter((r) => !r.empty).length;
       console.log(`\nWrote ${written}`);
-      console.log(`  ${report.filter((r) => !r.empty).length} model(s) × ${expected.length} photographs.`);
-      console.log(`  Open it in a browser — the photograph, the map and every model's answer are on one page.\n`);
+      console.log(`  ${modelCount} model(s) × ${expected.length} photographs.`);
+      console.log(`  Open it in a browser — the photograph, the map and every model's answer are on one page.`);
+      console.log(`\nWrote ${digestPath}`);
+      console.log(`  The same results with the chrome stripped, including all ${modelCount * expected.length} evidence sentences.\n`);
     }
 
     if (asJson) {
@@ -718,6 +726,21 @@ function main() {
         `Two models can land on the same coordinate with one of them having reasoned and one having\n` +
         `guessed a big city, and that sentence is the only place the difference shows.\n`
     );
+
+    // Ranking these columns is exactly the judgement this script refuses to
+    // make — it will not even combine its own two numbers into one. So it hands
+    // the job to a reader who can weigh a sentence, and prints the prompt that
+    // does it rather than pretending a formula could.
+    if (wantHtml) {
+      const digestPath = htmlPath.replace(/\.html?$/i, "") + "-results.md";
+      const modelCount = report.filter((r) => !r.empty).length;
+      console.log(`─── to get a ranking ${"─".repeat(52)}\n`);
+      console.log(`Paste this into Claude Code:\n`);
+      console.log(claudePrompt(digestPath, modelCount));
+      console.log(``);
+    } else {
+      console.log(`Re-run with --html to also get a results digest and a ranking prompt.\n`);
+    }
 
     await prisma.$disconnect();
   })();
