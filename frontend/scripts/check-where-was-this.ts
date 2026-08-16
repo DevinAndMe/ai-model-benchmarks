@@ -569,17 +569,20 @@ function main() {
 
     if (wantHtml) {
       const written = writeReport({ asset, report, outPath: htmlPath });
-      const digestPath = writeDigest({
+      const digest = writeDigest({
         asset,
         report,
         outPath: htmlPath.replace(/\.html?$/i, "") + "-results.md",
       });
       const modelCount = report.filter((r) => !r.empty).length;
-      console.log(`\nWrote ${written}`);
+      console.log(`\nWrote ${written.path}`);
       console.log(`  ${modelCount} model(s) × ${expected.length} photographs.`);
       console.log(`  Open it in a browser — the photograph, the map and every model's answer are on one page.`);
-      console.log(`\nWrote ${digestPath}`);
-      console.log(`  The same results with the chrome stripped, including all ${modelCount * expected.length} evidence sentences.\n`);
+      if (written.backup) console.log(`  The page that was there is kept as ${path.basename(written.backup)}.`);
+      console.log(`\nWrote ${digest.path}`);
+      console.log(`  The same results with the chrome stripped, including all ${modelCount * expected.length} evidence sentences.`);
+      if (digest.backup) console.log(`  The digest that was there is kept as ${path.basename(digest.backup)}.`);
+      console.log(``);
     }
 
     if (asJson) {

@@ -1,0 +1,32 @@
+{
+  "name": "Coding 2026-08-16 — Qwen3.8 27B alone, four fresh rounds at low effort",
+  "maxSpendUsd": 2,
+  "retries": 1,
+  "effort": "low",
+  "items": [
+    {
+      "label": "two-kilobyte-wonder qwen3.8-27b low",
+      "challenge": "two-kilobyte-wonder",
+      "lineup": ["qwen/qwen3.8-27b"],
+      "maxTokens": 64000
+    },
+    {
+      "label": "the-queue-that-stopped qwen3.8-27b low",
+      "challenge": "the-queue-that-stopped",
+      "lineup": ["qwen/qwen3.8-27b"],
+      "maxTokens": 64000
+    },
+    {
+      "label": "the-same-soldier qwen3.8-27b low",
+      "challenge": "the-same-soldier",
+      "lineup": ["qwen/qwen3.8-27b"],
+      "maxTokens": 64000
+    },
+    {
+      "label": "drop-the-slinky qwen3.8-27b low",
+      "challenge": "drop-the-slinky",
+      "lineup": ["qwen/qwen3.8-27b"],
+      "maxTokens": 64000
+    }
+  ]
+}

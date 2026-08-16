@@ -1,0 +1,31 @@
+{
+  "name": "Coding 2026-08-14 — add Qwen3.8 27B to the four recorded rounds",
+  "maxSpendUsd": 2,
+  "retries": 1,
+  "items": [
+    {
+      "label": "two-kilobyte-wonder +qwen3.8-27b",
+      "extendSession": "2b2df9cd-792c-40e1-b908-98e2a6cd2a30",
+      "add": ["qwen/qwen3.8-27b"],
+      "maxTokens": 64000
+    },
+    {
+      "label": "the-queue-that-stopped +qwen3.8-27b",
+      "extendSession": "0f16f7a8-c51d-4aab-8a3c-72887f10a53c",
+      "add": ["qwen/qwen3.8-27b"],
+      "maxTokens": 64000
+    },
+    {
+      "label": "the-same-soldier +qwen3.8-27b",
+      "extendSession": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
+      "add": ["qwen/qwen3.8-27b"],
+      "maxTokens": 64000
+    },
+    {
+      "label": "drop-the-slinky +qwen3.8-27b",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": ["qwen/qwen3.8-27b"],
+      "maxTokens": 64000
+    }
+  ]
+}

@@ -85,7 +85,7 @@ the default (`0`) is all of them, which is arena parity.
 shape that earns the feature. When a model launches, one command adds it to
 every round it missed, and each addition lands *in* the round it joins rather
 than in a second session that splits the comparison everywhere the session id is
-the unit.
+the unit. §5 is a worked example, with the two traps that come with it.
 
 **Version pinning is the part that is not cosmetic.** A round answers one
 `ChallengeVersion`. A new round resolves the live one *once, up front*, and pins
@@ -101,7 +101,144 @@ A round whose runs predate version recording cannot be pinned. Those items
 (`"allowUnpinnedVersion": true`), which runs them against the live prompt and
 prints a note saying so.
 
-## 5. Input media
+## 5. Adding a model to a round that already ran
+
+The common case, and the one `extendSession` was built for: a model launches on
+a Thursday, four rounds were recorded on the Wednesday, and the question is what
+it would have done. The answer must land **inside those four rounds** — same
+session ids, same input, same prompt version — because the session id is the unit
+everywhere downstream, and a fifth session holding one model compares against
+nothing.
+
+### The worked example
+
+`qwen/qwen3.8-27b` listed on OpenRouter the same day as a coding recording. It
+was added live in the Arena, produced nothing in half an hour, and was dropped
+from the take. Adding it to all four recorded rounds afterwards is one plan file
+(`batch-plans/coding-2026-08-14-qwen3.8-27b.json`):
+
+```jsonc
+{
+  "name": "Coding 2026-08-14 — add Qwen3.8 27B to the four recorded rounds",
+  "maxSpendUsd": 2,
+  "retries": 1,
+  "items": [
+    {
+      "label": "two-kilobyte-wonder +qwen3.8-27b",
+      "extendSession": "2b2df9cd-792c-40e1-b908-98e2a6cd2a30",
+      "add": ["qwen/qwen3.8-27b"],
+      "maxTokens": 64000
+    }
+    // …one item per round, each naming that round's session id
+  ]
+}
+```
+
+```
+$ pnpm batch-run batch-plans/coding-2026-08-14-qwen3.8-27b.json --dry-run
+
+   1. two-kilobyte-wonder +qwen3.8-27b             v1.0   1 model    ≤ $0.2051
+   2. the-queue-that-stopped +qwen3.8-27b          v1.0   1 model    ≤ $0.2054
+   3. the-same-soldier +qwen3.8-27b                v2.0   1 model    ≤ $0.2054
+   4. drop-the-slinky +qwen3.8-27b                 v1.0   1 model    ≤ $0.2052
+
+  worst case ≤ $0.8211 for 4 runs
+```
+
+**`1 model` on every line is the thing to check, and `--dry-run` exists to show
+it before any money moves.** It is the proof that the other six entrants are not
+about to be re-run — which would cost twenty times as much and, worse, would
+replace the answers a video has already shown viewers with different ones.
+
+Note the versions resolve per session, not per challenge: `the-same-soldier` is
+on v2.0 while the rest are on v1.0, because that is what each round answered.
+Nothing in the plan says so; it is read off the runs.
+
+### Where the session ids come from
+
+The **ledger** of the batch that produced the rounds
+(`data/batch-runs/<plan>.json`) records `arenaSessionId` and `arenaUrl` per item
+— that is what it is for. For a round run live in the Arena, take the id from the
+arena history screen or the `?session=` in the URL. Either way, confirm before
+running: the ledger is rewritten by the next invocation of *that plan file*, so a
+plan re-run against the same file describes the newer rounds, not the recorded
+ones.
+
+### What `add` actually does
+
+`models = add − (models with a completed run in that session)`. Anything already
+answered is dropped with a printed note rather than re-run, so naming the whole
+lineup instead of just the newcomer is *safe* — it resolves to the same thing.
+Omitting `add` falls back to `lineup`, and omitting both falls back to the saved
+bucket preset, which is usually not what you want here.
+
+A model whose only run in the session **failed** is fair game and will be
+re-attempted: that is a repair, and naming it is how you ask for one.
+
+### The trap: a run that is recorded as completed but is empty
+
+The filter is on `status`, not on whether an answer exists. A run that streamed
+nothing but reasoning and then died on a provider timeout is written as
+`status: "completed"` with `finishReason: "error"` and empty content — so
+`extendSession` sees the model as present and refuses to add it, and the round
+keeps a blank column forever.
+
+That is exactly what the live `qwen/qwen3.8-27b` attempt left behind. The fix is
+to record the run as what it was before extending:
+
+```ts
+await prisma.run.update({
+  where: { id: "<runId>" },
+  data: { status: "failed", errorMessage: "Cut off by the provider after 30 minutes…" },
+});
+```
+
+Then the extend picks the model up as a repair. Prefer this to deleting the row:
+the failed attempt is a true fact about that round, the Arena's session restore
+keeps **one column per model and lets the later run supersede** the earlier one,
+so a repaired round shows the good answer without the history being edited.
+
+Worth a look before every extend: `finishReason: "error"` on a `completed` run,
+or a completed run with zero response characters, means the round has a hole in
+it that this filter will happily preserve.
+
+### Giving the newcomer a different budget
+
+`maxTokens` on the item overrides the challenge's `defaultMaxTokens` — the
+example sets 64,000 (the `MAX_OUTPUT_TOKENS_CEILING`) because the model in
+question spends enormous numbers of tokens thinking before it writes anything.
+
+**Be deliberate about it, because it is a thumb on the scale.** The round's other
+entrants answered under the challenge's budget; an override hands the late
+arrival a bigger allowance than the models it is being compared against, and on
+these four rounds `qwen/qwen3.8-2.4t-a95b` had hit `finish_reason: "length"`
+under the smaller one. That may still be the right call — an empty answer caused
+by a budget nobody tuned for this model measures nothing — but it is a difference
+between columns, and it belongs in whatever gets said about the results. Leave
+`maxTokens` out to give the newcomer exactly what the round gave everyone else.
+
+**How that example actually came out**, because it is the more useful lesson:
+doubling the budget was not enough. Two of the four runs spent all 64,000 tokens
+reasoning and returned an empty answer at `finish_reason: "length"`; the other
+two answered well inside it. A model that thinks 40,000 tokens before writing
+anything does not have a budget you can fix by adding a bit — check the run's
+reasoning tokens against its answer length before assuming a bigger number is
+the lever.
+
+### Reading the result
+
+The ledger says `"status": "done"` for a run that produced **nothing**, and the
+summary line prints `1/1 done`. Both are telling the truth about the *call* — it
+returned, it was billed, it was persisted — and neither is a claim about whether
+there is an answer in it. `costUsd` is the tell that comes for free: a run that
+cost exactly the item's worst-case estimate spent its whole ceiling, which for a
+reasoning model usually means it never got to the answer.
+
+So an extend is not finished when the batch exits. Open each round, or query the
+runs for `finishReason` and the answer length, before treating the columns as
+results.
+
+## 6. Input media
 
 | Item says | What happens |
 |---|---|
@@ -135,7 +272,7 @@ Several *clips* is still refused during resolution. Nothing else in the app
 sends two videos, and quietly becoming the first thing that does is not a
 behaviour to discover at runtime.
 
-## 6. Everything is resolved before anything is spent
+## 7. Everything is resolved before anything is spent
 
 Every item is resolved to the point where the only remaining step is to spend
 money — challenge exists and is not manual-only, version exists and has a
@@ -150,7 +287,7 @@ a global list. An image challenge inheriting the text lineup would be five
 models that physically cannot answer it. An empty bucket is an error naming the
 bucket, not a silent skip.
 
-## 7. Money
+## 8. Money
 
 The estimate is the Arena's worst-case formula with the same constants: every
 model assumed to fill its whole output ceiling, `IMAGE_TOKENS_ESTIMATE` per
@@ -180,7 +317,7 @@ Raising `maxSpendUsd` is the fix. Order items by ascending worst case so the
 cheap ones are banked before the cap can bind, and put the output-heaviest
 challenge last.
 
-## 8. Failure, retry, resume, orphans
+## 9. Failure, retry, resume, orphans
 
 - **Retries.** After the first pass, whatever errored is re-run (`retries`,
   default 1). A free endpoint returning 429 mid-batch is the ordinary case; the
@@ -201,7 +338,7 @@ challenge last.
   startup (`--no-reap` to skip); an hour is far longer than any completion, so
   anything past it was abandoned by definition.
 
-## 9. Notes for whoever changes this next
+## 10. Notes for whoever changes this next
 
 - **`import "dotenv/config"` must stay the first import.** `lib/openrouter`
   builds its OpenAI client at module load and reads `OPENROUTER_API_KEY` there,
@@ -218,7 +355,7 @@ challenge last.
   that groups a round differently, batch rounds are where it will show up wrong
   first, because they are the only rounds nobody watched being made.
 
-## 10. Not built yet
+## 11. Not built yet
 
 - **Firing the Round Review.** The judge lives inside `POST /api/reviews` and
   needs the same extraction `executeRun()` got before it can run headlessly.

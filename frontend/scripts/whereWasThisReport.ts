@@ -35,6 +35,7 @@
 
 import fs from "fs";
 import path from "path";
+import { backupExisting } from "./fileBackup";
 
 // ─── The shapes this module needs (structurally matched by the checker) ─────
 
@@ -615,11 +616,12 @@ export function writeReport(opts: {
   asset: ReportAsset;
   report: ReportEntry[];
   outPath: string;
-}): string {
+}): { path: string; backup: string | null } {
   const html = buildHtml({ asset: opts.asset, report: opts.report, generatedAt: new Date() });
   fs.mkdirSync(path.dirname(opts.outPath), { recursive: true });
+  const backup = backupExisting(opts.outPath);
   fs.writeFileSync(opts.outPath, html, "utf8");
-  return opts.outPath;
+  return { path: opts.outPath, backup };
 }
 
 // ─── The digest, and the prompt that points at it ───────────────────────────
@@ -845,9 +847,10 @@ export function writeDigest(opts: {
   asset: ReportAsset;
   report: ReportEntry[];
   outPath: string;
-}): string {
+}): { path: string; backup: string | null } {
   const md = buildDigest({ asset: opts.asset, report: opts.report, generatedAt: new Date() });
   fs.mkdirSync(path.dirname(opts.outPath), { recursive: true });
+  const backup = backupExisting(opts.outPath);
   fs.writeFileSync(opts.outPath, md, "utf8");
-  return opts.outPath;
+  return { path: opts.outPath, backup };
 }
