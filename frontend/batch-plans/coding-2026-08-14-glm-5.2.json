@@ -1,0 +1,27 @@
+{
+  "name": "Coding 2026-08-14 — add GLM-5.2 to the four recorded rounds",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "items": [
+    {
+      "label": "two-kilobyte-wonder +glm-5.2",
+      "extendSession": "2b2df9cd-792c-40e1-b908-98e2a6cd2a30",
+      "add": ["z-ai/glm-5.2"]
+    },
+    {
+      "label": "the-queue-that-stopped +glm-5.2",
+      "extendSession": "0f16f7a8-c51d-4aab-8a3c-72887f10a53c",
+      "add": ["z-ai/glm-5.2"]
+    },
+    {
+      "label": "the-same-soldier +glm-5.2",
+      "extendSession": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
+      "add": ["z-ai/glm-5.2"]
+    },
+    {
+      "label": "drop-the-slinky +glm-5.2",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": ["z-ai/glm-5.2"]
+    }
+  ]
+}

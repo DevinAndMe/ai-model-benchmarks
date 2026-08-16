@@ -24,6 +24,7 @@ I have seen these a thousand times and I will not be impressed:
 - a bouncing ball
 - a plasma or a rainbow sine wave
 - a particle system that is only particles
+- a lighthouse — and I mean the whole scene, not the word: the sweeping beam, the rocks, the night storm, the rain, the distant little boat. Swapping the tower for a radar dish, a searchlight or a lightship is the same answer wearing a hat.
 
 Show me something with a **subject**. Something that is recognisably *of* something — a place, a weather, a creature, a machine, a mood — and not just maths made visible.
 
