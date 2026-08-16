@@ -19,6 +19,10 @@
 //   - Run.visibility = 'private'        → run + its turns/artifacts/tag links
 //     are withheld. New runs default to private.
 //
+// Columns can be withheld as well as rows — see SCRUBBED_COLUMNS/scrubSnapshot,
+// which blanks Challenge.judgeNotes (the Round Review answer key) on every row
+// of every publish, including under --all.
+//
 // `_prisma_migrations` is never touched by the data copy — the remote keeps its
 // own migration bookkeeping.
 //
@@ -156,6 +160,46 @@ export function filterSnapshot(snapshot) {
   return excluded;
 }
 
+// Columns that must never leave dev.db, as { table → [column, …] }.
+//
+// filterSnapshot above withholds whole ROWS; this withholds a FIELD of a row
+// that is otherwise perfectly publishable. Challenge.judgeNotes is the answer
+// key handed to the Round Review judge — on `where-was-this` it is twelve exact
+// GPS coordinates for twelve photographs whose entire premise is that they have
+// never been on the internet. The challenge page is meant to be public; its
+// answer key never is, and publishing it once retires the challenge for good.
+//
+// Nulled rather than dropped from the column list so the remote schema, the
+// INSERT shape and the Prisma client all stay identical to local.
+export const SCRUBBED_COLUMNS = {
+  Challenge: ["judgeNotes"],
+};
+
+// Blank the columns above, in place. Returns { "Table.column" → count }.
+//
+// Deliberately NOT part of filterSnapshot, and deliberately not skippable:
+// `--all` exists to bypass visibility filtering for a full mirror, and someone
+// reaching for it wants every row, not every secret. A publish path where one
+// flag ships the answer keys is a publish path that will eventually ship them.
+export function scrubSnapshot(snapshot) {
+  const scrubbed = {};
+  for (const entry of snapshot) {
+    const cols = SCRUBBED_COLUMNS[entry.table];
+    if (!cols) continue;
+    for (const col of cols) {
+      if (!entry.cols.includes(col)) continue;
+      let n = 0;
+      for (const row of entry.rows) {
+        if (row[col] === null || row[col] === undefined) continue;
+        row[col] = null;
+        n++;
+      }
+      if (n) scrubbed[`${entry.table}.${col}`] = n;
+    }
+  }
+  return scrubbed;
+}
+
 // Tables holding application data (everything except Prisma bookkeeping).
 async function dataTables(db) {
   const res = await db.execute(
@@ -236,6 +280,8 @@ async function main() {
   }
 
   const excluded = args.all ? {} : filterSnapshot(snapshot);
+  // Always, including under --all. See scrubSnapshot.
+  const scrubbed = scrubSnapshot(snapshot);
 
   console.log(`\nSnapshot to publish:${args.all ? "  (--all: visibility filtering skipped)" : ""}`);
   for (const { table, rows } of snapshot) {
@@ -243,6 +289,9 @@ async function main() {
       ? `  (${excluded[table]} private row${excluded[table] === 1 ? "" : "s"} withheld)`
       : "";
     console.log(`  ${table.padEnd(20)} ${rows.length} rows${ex}`);
+  }
+  for (const [where, n] of Object.entries(scrubbed)) {
+    console.log(`  ${"".padEnd(20)} ${where} blanked on ${n} row${n === 1 ? "" : "s"}`);
   }
 
   if (args.dryRun) {

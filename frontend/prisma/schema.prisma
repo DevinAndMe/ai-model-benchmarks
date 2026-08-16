@@ -44,6 +44,30 @@ model Challenge {
   slug        String   @unique
   description String   // short, list-friendly summary of what this challenge tests
   details     String?  // long-form criteria: what counts as good / mediocre / bad results
+
+  // Ground truth and instructions written FOR the Round Review judge, and never
+  // shown to the public.
+  //
+  // `details` cannot carry this and the split is not cosmetic. That field renders
+  // on the public challenge page and ships in db:publish-snapshot, so anything in
+  // it is published the moment the challenge goes public. For most challenges
+  // that is fine — a marking scheme explaining what 돈쭐 means is the interesting
+  // part of the page. For a challenge whose premise is that its inputs have never
+  // been on the internet, publishing the answer key retires the challenge
+  // permanently, and you cannot un-publish it.
+  //
+  // The measured failure this exists for: `where-was-this` scores twelve
+  // photographs against the camera's own GPS fixes, and its `details` pointed at
+  // the answer-key FILE rather than carrying the answers ("have it open" — an
+  // instruction to a person at a desk). The judge therefore got a scoring
+  // philosophy with the answers cut out, was told it could see the same photos
+  // the entrants saw, and did the only thing left: geolocated them itself and
+  // graded everyone against its own reading. It was also one of the entrants, so
+  // it ranked its own column first and reported a 572 km miss as the round's
+  // standout success. See scripts/publish-snapshot.mjs (SCRUBBED_COLUMNS), which
+  // strips this column on the way out — including under --all.
+  judgeNotes  String?
+
   type        String   // "text" | "image" | "tts" | "video" | "code" | "other"
   category    String?  // grouping: "creative-writing", "logic", "visual", etc.
 

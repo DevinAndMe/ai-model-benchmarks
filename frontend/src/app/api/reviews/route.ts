@@ -409,6 +409,11 @@ export async function POST(req: NextRequest) {
       // challenge this is the difference between a judge that can check the
       // answers and one that can only agree with the majority of them.
       markingScheme: challenge.details,
+      // The answer key, where one exists. Separate from `details` because that
+      // column is public and this one must never be — see schema.prisma. A
+      // mechanically-scored challenge whose truth lives only in a file on disk
+      // leaves the judge grading against its own guesswork.
+      judgeNotes: challenge.judgeNotes,
     },
     blinded,
     outputImages.length > 0

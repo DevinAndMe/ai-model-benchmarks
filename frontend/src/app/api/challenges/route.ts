@@ -144,6 +144,7 @@ export async function POST(req: NextRequest) {
         benchmarkId: body.benchmarkId,
         description: body.description,
         details: body.details ?? null,
+        judgeNotes: body.judgeNotes ?? null,
         type: body.type ?? "text",
         category: body.category ?? null,
         mode,

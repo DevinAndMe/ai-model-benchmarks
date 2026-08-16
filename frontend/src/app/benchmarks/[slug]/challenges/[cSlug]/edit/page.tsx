@@ -43,6 +43,7 @@ type ChallengeData = {
   title: string;
   description: string;
   details: string | null;
+  judgeNotes: string | null;
   type: string;
   category: string | null;
   mode: Mode;
@@ -166,6 +167,7 @@ export default function EditChallengePage() {
       title: form.get("title"),
       description: form.get("description"),
       details: form.get("details") || null,
+      judgeNotes: form.get("judgeNotes") || null,
       mode,
       chainMode,
       type,
@@ -259,6 +261,15 @@ export default function EditChallengePage() {
           rows={8}
           placeholder="Supports Markdown. Long-form notes on what makes a good, mediocre, or bad response."
           defaultValue={challenge.details ?? ""}
+        />
+
+        <Field
+          label="Judge notes / answer key (never published)"
+          name="judgeNotes"
+          multiline
+          rows={8}
+          placeholder="Supports Markdown. Ground truth for the Round Review judge — the actual answers, and anything it must not conclude on its own. Stripped from db:publish-snapshot, so unlike Details it never reaches the public site."
+          defaultValue={challenge.judgeNotes ?? ""}
         />
 
         <div>

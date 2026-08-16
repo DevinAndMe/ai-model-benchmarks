@@ -208,6 +208,29 @@ export default async function ChallengeDetailPage({
         </section>
       )}
 
+      {/* Judge notes — the answer key. Inside AdminOnly, which is a server-side
+          conditional in a server component, so on a production build the text is
+          never rendered into the HTML at all rather than hidden with CSS. The
+          column is additionally stripped by db:publish-snapshot, so it does not
+          reach the public deploy's database either. */}
+      <AdminOnly>
+        {challenge.judgeNotes && (
+          <section className="mb-8">
+            <h2 className="text-lg font-semibold mb-2">
+              Judge notes / answer key
+              <span className="ml-2 text-xs font-normal text-amber-500/80">
+                never published
+              </span>
+            </h2>
+            <Zoomable label="Judge notes" minZoom={1.9}>
+              <div className="rounded-lg border border-amber-900/40 bg-amber-950/10 p-4 text-sm text-zinc-300">
+                <Markdown>{challenge.judgeNotes}</Markdown>
+              </div>
+            </Zoomable>
+          </section>
+        )}
+      </AdminOnly>
+
       {/* Challenge-level media */}
       {challenge.artifacts.length > 0 && (
         <section className="mb-8">

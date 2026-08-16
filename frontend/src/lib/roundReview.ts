@@ -310,6 +310,26 @@ export type ReviewRequestContext = {
    * the standard.
    */
   markingScheme?: string | null;
+  /**
+   * `Challenge.judgeNotes` — ground truth written for this judge and published
+   * nowhere. See the field's comment in schema.prisma for why it cannot live in
+   * `details` (that column renders on the public challenge page and ships in the
+   * snapshot; an answer key put there is published the day the challenge goes
+   * public, permanently).
+   *
+   * Rendered after the marking scheme and given the last word, because it is the
+   * more specific document: the scheme says how to score, these notes say what
+   * the answers actually are.
+   *
+   * The failure that earned it, measured on `where-was-this`: the marking scheme
+   * *pointed at* the answer-key file instead of carrying it, so the judge — which
+   * had been shown the same twelve photographs as the entrants — geolocated them
+   * itself and graded the round against its own reading. It named a 572 km miss
+   * as the round's one correct answer, because that miss agreed with it, and it
+   * ranked itself first for producing it. Three entrants had the right city and
+   * were marked down for disagreeing with the judge.
+   */
+  judgeNotes?: string | null;
 };
 
 /**
@@ -418,6 +438,36 @@ export function buildJudgeUserMessage(
       "Name the specific rows and terms the scheme names. A ranking that never mentions them cannot be " +
         "checked by the operator and is worth much less than one that does."
     );
+    parts.push("");
+  }
+
+  // Last, and highest authority. See ReviewRequestContext.judgeNotes: this is
+  // the block that carries verified answers, so it has to beat both the judge's
+  // own belief *and* whatever it thinks it can see in the attached media.
+  const notes = ctx.judgeNotes?.trim();
+  if (notes) {
+    parts.push(`# Verified ground truth`);
+    parts.push("");
+    parts.push(
+      "The following was written for whoever reviews this round, against sources, and it is not published " +
+        "anywhere. **It is the highest authority in this message.** Where it settles a question, that " +
+        "question is settled: it outranks your own belief, it outranks anything you think you can work out " +
+        "from the attached media, and it outranks the marking scheme above where the two differ."
+    );
+    parts.push("");
+    parts.push(
+      "Two consequences, and they are the reason this section exists. **An entrant that agrees with your " +
+        "own reading of the evidence is not thereby correct** — check its answer against the truth below, " +
+        "not against what you would have said. And where several entrants agree with each other, look the " +
+        "answer up before deciding what that means: if the truth below confirms them they are right " +
+        "together, and if it does not they are wrong together. Agreement is evidence of neither."
+    );
+    parts.push("");
+    parts.push(
+      "Where these notes are silent, judge normally and say so rather than inventing a standard for it."
+    );
+    parts.push("");
+    parts.push(notes);
     parts.push("");
   }
 

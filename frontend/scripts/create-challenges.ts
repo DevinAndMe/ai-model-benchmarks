@@ -47,6 +47,13 @@ type ChallengeDef = {
   title: string;
   description: string;
   details?: string | null;
+  /**
+   * Ground truth for the Round Review judge. Never published — see the field's
+   * comment in schema.prisma. Prefer `judgeNotesFile` for anything long.
+   */
+  judgeNotes?: string | null;
+  /** Path to a markdown file holding judgeNotes, relative to the defs file. */
+  judgeNotesFile?: string;
   type?: string;
   category?: string | null;
   mode?: string;
@@ -167,6 +174,23 @@ async function loadPrompts(defs: ChallengeDef[], baseDir: string): Promise<void>
     }
     if (!def.openingPrompt) fail(`${def.slug ?? def.title}: promptFile ${file} is empty`);
   }
+
+  // Same treatment for the judge's answer key. It lives in its own file for the
+  // same reason a prompt does — an answer key is a document, and a 12,000-char
+  // string inside a JSON array is unreadable and unreviewable in a diff.
+  for (const def of defs) {
+    if (!def.judgeNotesFile) continue;
+    if (def.judgeNotes) {
+      fail(`${def.slug ?? def.title}: set either judgeNotes or judgeNotesFile, not both`);
+    }
+    const file = path.resolve(baseDir, def.judgeNotesFile);
+    try {
+      def.judgeNotes = (await fs.readFile(file, "utf8")).replace(/\r\n/g, "\n").trim();
+    } catch {
+      fail(`${def.slug ?? def.title}: cannot read judgeNotesFile ${file}`);
+    }
+    if (!def.judgeNotes) fail(`${def.slug ?? def.title}: judgeNotesFile ${file} is empty`);
+  }
 }
 
 type Prisma = PrismaClient;
@@ -200,6 +224,7 @@ async function createOne(prisma: Prisma, def: ChallengeDef, benchmarkId: string)
       benchmarkId,
       description: def.description,
       details: def.details ?? null,
+      judgeNotes: def.judgeNotes ?? null,
       type: def.type ?? "text",
       category: def.category ?? null,
       mode: def.mode ?? "automatic",
@@ -272,6 +297,7 @@ async function updateOne(prisma: Prisma, def: ChallengeDef, slug: string) {
         title: def.title,
         description: def.description,
         ...(def.details !== undefined ? { details: def.details } : {}),
+        ...(def.judgeNotes !== undefined ? { judgeNotes: def.judgeNotes } : {}),
         ...(def.type !== undefined ? { type: def.type } : {}),
         ...(def.category !== undefined ? { category: def.category } : {}),
         ...(def.mode !== undefined ? { mode: def.mode } : {}),

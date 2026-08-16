@@ -159,6 +159,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         ...(body.title !== undefined ? { title: body.title } : {}),
         ...(body.description !== undefined ? { description: body.description } : {}),
         ...(body.details !== undefined ? { details: body.details } : {}),
+        ...(body.judgeNotes !== undefined ? { judgeNotes: body.judgeNotes } : {}),
         ...(body.type !== undefined ? { type: body.type } : {}),
         ...(body.mode !== undefined ? { mode: body.mode } : {}),
         ...(body.chainMode !== undefined ? { chainMode: body.chainMode } : {}),
