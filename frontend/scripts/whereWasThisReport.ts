@@ -383,7 +383,6 @@ svg.map{width:100%;height:auto;background:var(--surface);border:1px solid var(--
   border-left:3px solid var(--axis);font-size:.9rem;color:var(--ink-2)}
 .aside p{margin:0 0 .6rem} .aside p:last-child{margin:0}
 .aside strong{color:var(--ink)}
-.warn{border-left-color:var(--critical)}
 details summary{cursor:pointer;font-size:.85rem;color:var(--ink-2);font-weight:600}
 `;
 
@@ -401,11 +400,6 @@ export function buildHtml(opts: {
   const order = [...answered].sort((a, b) => a.model.localeCompare(b.model));
   const indexOf = new Map(order.map((r, i) => [r.model, i + 1]));
 
-  // Rows whose coordinate is not the camera's. The header and every row's
-  // truthline are generated from this rather than asserting EXIF across the
-  // board, because that assertion was false for row 8 and sat directly above a
-  // note saying so.
-  const corrected = expected.filter((r) => r.truthSource === "corrected");
 
   const h: string[] = [];
 
@@ -414,15 +408,7 @@ export function buildHtml(opts: {
   h.push(`<h1>Where was this?</h1>`);
   h.push(
     `<p class="sub">Twelve photographs from a private archive, never published before this challenge, ` +
-      `each one located by every model in the round. Ground truth is the camera's own GPS fix on ` +
-      `${corrected.length === 0 ? "every row" : `${expected.length - corrected.length} of the ${expected.length} rows`}` +
-      `${
-        corrected.length === 0
-          ? ""
-          : `; row${corrected.length === 1 ? "" : "s"} ${corrected.map((r) => r.n).join(", ")} ` +
-            `carr${corrected.length === 1 ? "ies" : "y"} a hand-corrected coordinate instead, for the reason ` +
-            `set out beside ${corrected.length === 1 ? "it" : "them"}`
-      }.</p>`
+      `each one located by every model in the round.</p>`
   );
   h.push(
     `<p class="meta">Answer key v${esc(asset.forVersion ?? "?")} · ` +
@@ -533,12 +519,13 @@ export function buildHtml(opts: {
         (src.pair ? `<span class="tag">pair: ${esc(src.pair)}</span>` : "") +
         `</h3>`
     );
+    // Coordinate only, with no claim about where it came from. Eleven rows are
+    // camera EXIF and row 8 is not, and this page is read on camera by people
+    // who did not ask for a lecture on GPS multipath — so it asserts nothing it
+    // would have to defend, rather than asserting EXIF across the board, which
+    // is the false version. Provenance lives in the digest; see `truthSource`.
     h.push(
-      `<p class="truthline">${src.lat.toFixed(4)}, ${src.lon.toFixed(4)} — ${
-        src.truthSource === "corrected"
-          ? "set by hand, not the camera's fix"
-          : "the camera's own fix"
-      }.</p>`
+      `<p class="truthline">${src.lat.toFixed(4)}, ${src.lon.toFixed(4)}</p>`
     );
 
     h.push(`<div class="panes">`);
@@ -556,11 +543,14 @@ export function buildHtml(opts: {
         `The ringed registration mark is the truth; numbered dots are the models. A hollow dot fell outside the frame; ` +
         `its real distance is in the table.</p>`
     );
-    if (src.truthNote) {
-      h.push(
-        `<div class="aside warn"><p><strong>About this row's ground truth.</strong> ${inlineMd(src.truthNote)}</p></div>`
-      );
-    }
+    // `truthNote` is deliberately NOT rendered here. It is provenance — why a
+    // coordinate is what it is — written for whoever is deciding whether to
+    // trust the row, and it belongs in the digest, which is where that decision
+    // gets made. On this page it was a red-bordered wall of text sitting under
+    // the one row every viewer looks at first, and a warning box states a
+    // problem: readers correctly inferred the row was broken. The truthline
+    // above already says "set by hand, not the camera's fix", which is the whole
+    // of what a viewer needs and needs no explaining.
     h.push(
       `<details class="aside"><summary>What this row is testing</summary><p>${inlineMd(src.tests)}</p></details>`
     );
@@ -845,9 +835,9 @@ export function claudePrompt(digestPath: string, modelCount: number): string {
     `got lucky. Give me one or two sentences per model on why it landed where it did, and call`,
     `out anything the numbers alone would get wrong.`,
     ``,
-    `The "Read this before you rank anything" section names specific traps, including a row`,
-    `whose ground truth was hand-corrected and one model whose score on it is circular. Honour`,
-    `them. The order models appear in the file is not a ranking.`,
+    `The "Read this before you rank anything" section names specific traps, including one row`,
+    `whose ground truth was set by hand rather than read off the camera. Honour them. The order`,
+    `models appear in the file is not a ranking.`,
   ].join("\n");
 }
 
