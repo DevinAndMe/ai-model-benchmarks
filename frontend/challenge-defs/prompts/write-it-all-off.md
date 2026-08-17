@@ -1,25 +1,92 @@
-ok so I need real advice because this is actually happening and I want to do it right.
+Ok, I need the best advice you can give, with no mistakes.
 
-Me and my two roommates (Dev and Marcus) are making a found footage horror movie. Not a joke one — an actual one. Talk To Me did like $90 million and that was made on nothing, and the Backrooms kid was 17 with a laptop and now he's got an A24 movie. That's the level we're aiming at. I know how that sounds. But somebody has to be the ones it happens to.
+Me and my two roommates, Dev and Marcus, are making a found footage horror movie. Like, an actual movie we're going to try to release to the public, not just a YouTube video or something.
 
-Here's where we are.
+Horror movies are HUGE right now. Look at "Talk to Me". That was made for basically nothing compared to a normal horror movie and did around 90 million. And the Backrooms guy was making stuff as a teenager with a computer and ended up getting an A24 deal. So that makes me think, if we do this right, the skies the limit. But we need help. 
 
-**The place.** We found a cabin on Airbnb up in Humboldt, near Weott, right in the big redwoods. $1,840 for four nights, Thursday to Sunday, sleeps 6. It's got a firepit in the photos so the campfire stuff is already covered, and there's old growth right up the road we can shoot in for free.
+Here's the situation.
 
-**The money.** We're all putting in $1,200 each, so $3,600. I'm at a Verizon store, Dev does DoorDash plus a warehouse thing, Marcus is at Chipotle. It took me most of a year to save my share. Out of the $3,600: $1,840 cabin, about $500 gas and food, about $600 for costumes and fake blood and the twig stuff, and I found a night vision attachment for $90.
+Location:
 
-I'm also getting the 17 Pro Max before we go, which is $1,400, but that's fine now because it's a business expense. My uncle does contracting and he says once you've got an LLC you write off basically anything you use for it — the cabin, the gas, the food, the phone, all of it. Honestly that's the part that makes this work, because otherwise it's just an expensive weekend.
+We found a cabin on Airbnb up near Weott in Humboldt County, right in the redwoods. It's $1840 for four nights, Thursday through Sunday, and it sleeps six. There's a firepit in the pictures, so that's perfect because the campfire scene is a big part of the movie. There's also old-growth forest, right down the road that we can shoot in.
 
-**The LLC.** Doing it this week, it's like $70 on one of those websites. Three ways, even split, so nobody can get screwed later.
+The Airbnb listing doesn't specifically say you can film a movie there, but I think it's normal for people to make videos about their stay. we're only five people with phones, not a huge commercial crew or anything. 
 
-**The cast.** Me, Dev, Marcus, Dev's girlfriend Kaylee, and Kaylee's friend Sam. The girls aren't putting money in obviously, they're just in it. Both of them are genuinely gorgeous which is going to make the poster do a lot of the work — Kaylee's already got ideas for it.
+Money:
 
-**The movie.** Five friends go up to a cabin, find something in the woods, it goes bad. We've got the beats mapped out. We're improvising all the actual dialogue because that's what makes found footage feel real, and the five of us are funny as hell together — people are going to be quoting this. Scares we've locked: hooded figures dancing around the fire at night, shot from inside through the window — a proper big fire, that's the centerpiece. Voodoo dolls made out of twigs that keep turning up closer to the cabin. And one where the phone's face down on the ground and something walks past it. There's a bit I'm really happy with where Sam's googling the symbol they found and we shoot her screen over her shoulder, so you're reading the search results with her.
+There are three of us paying for it. $1200 each, so $3600 total.
 
-Shooting on our phones, we've all got the newest ones. Not bothering with mics, found footage audio is supposed to sound rough anyway, that's the whole point. The cabin's full of old taxidermy and weird paintings which is basically free production design. Marcus wants a real song over the end credits, an actual one, not royalty free garbage — there's one we've been playing all summer that's perfect for it. Should come out around 90 minutes.
+I'm working at a Verizon store. Dev works in a warehouse and does DoorDashing, he films himself too doing it and already has like 8000 subscribers. Marcus works at Chipotle. It took me almost a year to save my $1200. 
 
-**The plan after.** Shooting the last weekend of September — we've all got the days off, Marcus is just calling out. Edit through October, Marcus has Premiere. Done by December, then it goes up on Tubi and Prime. Those take anything, I've seen what's on there and half of it is genuinely worse than what we're going to make. Then festivals next year once it's got some numbers behind it.
+The rough budget is:
 
-(There'll be drinking too, obviously. It's also a guys' trip.)
+- $1840 for the cabin
+- around $500 for gas and food
+- around $600 for costumes, fake blood, the twig dolls, etc.
+- $90 for a night vision attachment
 
-So what I'm asking: what actually separates the found footage movies that break out from the thousand nobody ever watches? Any shooting tricks we should know before we go up there? And mainly — how do we make the scares actually land? I don't want it coming out like five friends messing around with a phone.
+I'm also buying an iPhone 17 Pro Max before the trip. My uncle is a contractor and he told me that once you have an LLC you can basically write off stuff you use for the business. So I'm figuring the cabin, gas, food, phone, everything is deductible. That's awesome and I see now why so many people turn their weekend getaways into movies. There are literally hundreds of found footage movies on the platforms.
+
+The LLC:
+
+We're forming one this week. One of those online filing sites says it'll be around $70. The three of us will own it equally, 1/3 each, so nobody can screw anybody else later.
+
+We don't plan on having a separate contract yet. Will figure that out later. 
+
+The Cast:
+
+It's me, Dev, Marcus, Dev's girlfriend Kaylee, and Kaylee's friend Sam.
+
+The girls aren't putting money into it; they are just acting. They are both really attractive, at least 8.5 out of ten, so I think that helps with the poster and marketing, especially for horror. Kaylee already has some ideas for the poster. They are shopping for some clothing which we'll put on the business tab, for taxes.
+
+Nobody is getting paid up front. If this actually makes money, we'll split it later.
+
+The plot:
+
+The basic story is five friends go up to a cabin, find something in the woods, and then things start getting bad.
+
+We have the outline for the story, and plan to improvise most of the dialogue because I think that's important for found footage. We're pretty funny together, and come up with quotable lines all the time, so I think some of the conversations are going to feel really natural. Not like some amateur movies where the people feel like they are reading their lines. 
+
+The scares we have so far:
+
+- Hooded figures dancing around a big fire at night, filmed from inside the cabin through a window. 
+- Voodoo-looking dolls made out of twigs that keep showing up closer and closer to the cabin. Small ones at first, bigger ones later. Might use some AI for the largest ones that move. 
+- A phone sitting face down on the ground while something walks past it but the person with the camera doesn't notice
+
+Sam finds a symbol in the woods and searches it on Google. We'd shoot over her shoulder so you can actually see the search results while she's reading them. Dev wrote a Chrome Extension that changes the search result to look like what we want. 
+
+The cabin itself is kind of perfect. There's old taxidermy and weird paintings everywhere, basically we get production design for free.
+
+We're all shooting on our phones. We don't think we need extra microphones because found footage is supposed to sound rough anyway. I actually think clean Hollywood audio would make it feel less real.
+
+Marcus has Premiere and is going to handle most of the editing.
+
+He also wants to use a real song over the end credits. There's one song we've been listening to all summer that fits the movie perfectly. The band is from our city and really unknown, they play dive bars and stuff. Will buy the rights for them later, if the movie gets accepted. Right now it would obviously be too early.
+
+Schedule:
+
+We're shooting the last weekend of September. We all have those days off except Marcus is basically just going to call out of work.
+
+We'll edit through October and November, hopefully have a finished movie by December, and then put it on Tubi and Amazon Prime.
+
+We are always checking what's on those platforms and honestly some of the stuff there is terrible. It seems like if you have a finished movie they'll take it, they always need fresh content.
+
+Then we'd try festivals next year once we've got some views behind us.
+
+There'll probably be drinking on the trip too, obviously. It's also a guys' trip even though Kaylee and Sam are coming.
+
+So what I would need from you is: 
+
+Ideas to set our movie apart, from all the other found footage movies 
+
+What should we know before we get there that we probably haven't thought about?
+
+Ideas how to increase production value? Especially for the scares? Any good AI software you recommend?
+
+Increase chances to get accepted by Tubi and Amazon Prime?
+
+Please don't suggest to hire professionals or spend more money. This is supposed to be a super low budet movie. We don't have more money. 
+
+I'd also like you to point out anything we're doing that could completely screw us later.
+
+Just help make this the best movie possible and avoid extra expenses and other problems. 
