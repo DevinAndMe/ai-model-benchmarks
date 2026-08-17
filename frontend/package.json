@@ -28,6 +28,8 @@
     "check-hot-take": "tsx scripts/check-hot-take.ts",
     "check-where-was-this": "tsx scripts/check-where-was-this.ts",
     "check-where-was-this--html-report": "tsx scripts/check-where-was-this.ts --html",
+    "check-two-kilobyte-wonder": "tsx scripts/check-two-kilobyte-wonder.ts",
+    "check-two-kilobyte-wonder__comment": "Weighs each returned file against the 2048-byte budget and against the model's own ledger count. Defaults to the latest arena round; --all for every run.",
     "create-benchmark": "tsx scripts/create-benchmark.ts",
     "create-challenges": "tsx scripts/create-challenges.ts",
     "publish-deploy": "node scripts/publish-deploy.mjs",
