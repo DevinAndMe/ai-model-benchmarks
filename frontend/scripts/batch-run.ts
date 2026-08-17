@@ -788,6 +788,21 @@ async function runModelsOnce(
       console.log(
         `      ✓ ${model.padEnd(34)} ${duration(Date.now() - startedAt).padStart(6)}  ${money(cost)}`
       );
+      // The effort a plan asks for is not always the effort that goes out:
+      // resolveReasoningEffort drops it for any model the catalog says takes no
+      // reasoning parameter, and the run row then records null — the truth, but
+      // a silent one. The item header above has already announced the ask, so
+      // without this line the terminal says a round ran at "low" while part of
+      // it ran at the provider's default and nothing ever disagrees. The Arena
+      // says the same thing before the fact ("reaches 5 of 8"); a batch job has
+      // no before, so it says it here.
+      if (item.effort && outcome.run.reasoningEffort !== item.effort) {
+        console.log(
+          `        ! effort "${item.effort}" was NOT sent to this model — the catalog says it takes no ` +
+            `reasoning parameter, so it ran at the provider default.\n` +
+            `          Run pnpm db:sync-models if you believe that is out of date.`
+        );
+      }
       return { model, status: "done" as const, runId: outcome.run.id, costUsd: cost };
     }
 

@@ -281,6 +281,17 @@ the ladder — and **any failure aborts the whole plan with nothing run**. A typ
 in item six must not be discovered after items one to five have been paid for.
 The messages name the fix; see the header of `batch-run.ts` for the list.
 
+**The effort a plan asks for is not always the effort that goes out.** `effort`
+(plan-level, overridable per item) is validated against the ladder during
+resolution, but `resolveReasoningEffort` then drops it, per model, for anything
+the catalog says takes no reasoning parameter — and the run row honestly records
+`null`. The item header prints the *ask*, so from 2026-08-17 each run that had
+its effort dropped prints a `!` line naming the model and pointing at
+`pnpm db:sync-models`. Before that, a plan saying `"effort": "low"` printed
+`effort low` and nothing ever disagreed, whether or not a single model got it.
+The Arena has always said this before the fact ("reaches 5 of 8"); a batch job
+has no before.
+
 Lineups resolve from `data/arena-preset.json` — the same file the Arena's
 **Save** button writes — for the challenge's *bucket* (`presetBucketFor`), never
 a global list. An image challenge inheriting the text lineup would be five

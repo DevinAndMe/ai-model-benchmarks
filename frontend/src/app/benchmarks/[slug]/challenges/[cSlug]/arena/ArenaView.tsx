@@ -51,6 +51,7 @@ import { DEFAULT_MAX_TOKENS, MAX_TOKENS_CEILING, MIN_MAX_TOKENS } from "@/lib/to
 import {
   NONE_WARNING,
   REASONING_EFFORTS,
+  REASONING_EFFORT_DEFAULT_HINT,
   formatReasoningEffort,
   isExpensiveEffort,
   isReasoningEffort,
@@ -3432,7 +3433,7 @@ function LargeResultModal({
                 title={
                   isReasoningEffort(result.reasoningEffort)
                     ? `Sent reasoning.effort = "${result.reasoningEffort}". Effort rungs are not comparable across vendors.`
-                    : "No reasoning field was sent — this model thought as hard as its provider defaults to."
+                    : REASONING_EFFORT_DEFAULT_HINT
                 }
               >
                 effort {formatReasoningEffort(result.reasoningEffort)}

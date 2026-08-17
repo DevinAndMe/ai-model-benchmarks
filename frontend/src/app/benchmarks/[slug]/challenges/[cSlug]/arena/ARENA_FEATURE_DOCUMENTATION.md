@@ -1577,7 +1577,13 @@ when you just use the model") but it was never a decision, and no screen said it
 Pure constants, no prisma, so the Arena, the challenge forms and the routes share
 one ladder: `none | minimal | low | medium | high | xhigh | max`, plus `null`
 meaning **send nothing**. `formatReasoningEffort()` is the only place null is
-phrased ("provider default"), because it is a specific claim and not a blank.
+phrased ("default"), because it is a specific claim and not a blank. It read
+"provider default" until 2026-08-17: every use site prefixes the value with the
+field name, so the chip said "effort provider default" and the run detail said
+"Reasoning Effort: provider default" — two nouns colliding, a phrase the operator
+had to parse before they could read the value. Whose default it is now lives in
+the hover next to it (`REASONING_EFFORT_DEFAULT_HINT`, on the arena chip and the
+run-detail card alike), which is where the rest of the caveat already was.
 
 ### The two new columns
 

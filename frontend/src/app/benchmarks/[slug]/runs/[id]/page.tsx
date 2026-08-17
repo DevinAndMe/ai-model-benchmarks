@@ -13,7 +13,11 @@ import { ChainBadge } from "@/components/ChainBadge";
 import { AdminOnly } from "@/components/AdminOnly";
 import { Zoomable } from "@/components/Zoomable";
 import { usageFromRaw } from "@/lib/openrouter";
-import { formatReasoningEffort } from "@/lib/reasoningEffort";
+import {
+  REASONING_EFFORT_DEFAULT_HINT,
+  formatReasoningEffort,
+  isReasoningEffort,
+} from "@/lib/reasoningEffort";
 
 export const dynamic = "force-dynamic";
 
@@ -152,14 +156,20 @@ export default async function RunDetailPage({
           <MetaCard label="Reasoning Tokens" value={totalReasoningTokens.toLocaleString()} />
         )}
         {/* Always shown, including the null case, because the record of a run has
-            to state the terms it was produced under and "provider default" is a
-            term — not a blank. It is also unrecoverable after the fact: the
-            completion never echoed an effort back, so if this row didn't record
-            what was requested, nothing else knows. Reasoning *tokens* above are
-            a different fact: they say how hard it thought, never who decided. */}
+            to state the terms it was produced under and "default" is a term —
+            not a blank. It is also unrecoverable after the fact: the completion
+            never echoed an effort back, so if this row didn't record what was
+            requested, nothing else knows. The hover carries whose default it is,
+            which is the half the word drops. Reasoning *tokens* above are a
+            different fact: they say how hard it thought, never who decided. */}
         <MetaCard
           label="Reasoning Effort"
           value={formatReasoningEffort(run.reasoningEffort)}
+          hint={
+            isReasoningEffort(run.reasoningEffort)
+              ? `Sent reasoning.effort = "${run.reasoningEffort}". Effort rungs are not comparable across vendors.`
+              : REASONING_EFFORT_DEFAULT_HINT
+          }
         />
         {totalCachedTokens > 0 && (
           <MetaCard label="Cached Input Tokens" value={totalCachedTokens.toLocaleString()} />
@@ -263,9 +273,9 @@ export default async function RunDetailPage({
   );
 }
 
-function MetaCard({ label, value }: { label: string; value: string }) {
+function MetaCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
+    <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-3" title={hint}>
       <span className="text-xs text-zinc-500">{label}</span>
       <div className="text-sm font-medium mt-0.5">{value}</div>
     </div>

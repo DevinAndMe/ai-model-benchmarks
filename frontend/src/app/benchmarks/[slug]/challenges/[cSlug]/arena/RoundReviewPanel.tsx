@@ -546,7 +546,7 @@ export function RoundReviewPanel({
             }
             className="flex-1 rounded border border-zinc-700 bg-zinc-950 px-2 py-1 text-[11px] text-zinc-200"
           >
-            <option value="">provider default</option>
+            <option value="">default</option>
             {REASONING_EFFORTS.map((e) => (
               <option key={e} value={e}>
                 {e}

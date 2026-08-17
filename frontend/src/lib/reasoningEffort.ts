@@ -145,7 +145,18 @@ export function supportsReasoning(supportedParameters: readonly string[]): boole
  * existed, plus every run of a model that doesn't take the parameter — and it
  * must never render as blank or as a guess. It has a specific meaning and this
  * is the one place that phrases it.
+ *
+ * The word is "default" and not "provider default" because every use site
+ * prefixes it with the field name: "effort provider default" and "Reasoning
+ * Effort: provider default" both read as two nouns colliding, and the operator
+ * has to parse the phrase before they can read the value. Whose default it is
+ * belongs in the hover text next to it (see REASONING_EFFORT_DEFAULT_HINT),
+ * which is where the rest of the caveat already lives.
  */
 export function formatReasoningEffort(effort: string | null | undefined): string {
-  return isReasoningEffort(effort) ? effort : "provider default";
+  return isReasoningEffort(effort) ? effort : "default";
 }
+
+/** The full claim behind that one word, for the tooltip that carries it. */
+export const REASONING_EFFORT_DEFAULT_HINT =
+  "No reasoning field was sent — this model thought as hard as its own provider defaults to.";
