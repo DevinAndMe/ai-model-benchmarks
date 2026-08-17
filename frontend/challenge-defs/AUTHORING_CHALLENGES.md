@@ -172,6 +172,71 @@ about it.
 prompt included — should not be readable before the video is out. Flip it on
 `/publish` when it airs.
 
+## 7. Renaming a challenge
+
+A slug is a filename, a URL, a batch-plan key and the database's only handle on a
+challenge, all at once — so a rename is a list, not an edit. **`create-challenges`
+matches on slug and nothing else.** Change the slug and re-run it and you get a
+*second* challenge; the old row stays in the database with the old prompt, which
+is what the dev dashboard goes on showing you.
+
+Two traps before the list. A **title-only rename is a slug rename too** unless the
+entry has an explicit `slug` — the script derives one with `slugify(def.slug || def.title)`.
+And grep for the old **title** as well as the old slug; prose quotes titles.
+
+**Files**
+
+- The defs entry: `slug`, `title`, `promptFile` — and `judgeNotesFile` if it has one.
+- `git mv challenge-defs/prompts/<old>.md <new>.md`, so the diff reads as a rename
+  and the prompt keeps its history. The prompt is the experiment; its provenance
+  is worth two extra characters.
+- Anything else named after it: `challenge-defs/judge-notes/<slug>.md`,
+  `challenge-defs/assets/<slug>.json`.
+- `scripts/check-<slug>.ts` — the filename, its `CHALLENGE_SLUG` constant, **and**
+  both `package.json` entries (`check-<slug>` and the `__comment` beside it).
+- `batch-plans/*.json` — every `"challenge": "<old-slug>"`. A plan left pointing at
+  a slug that no longer exists fails at the lookup, which is the cheap outcome. A
+  plan pointing at an orphaned duplicate row is the expensive one: it runs, it
+  bills, and it asks the old prompt.
+- `description` and `details`, which is not housekeeping — a rename usually follows
+  a rewrite, and these drift silently. `the-weekend-found-footage-movie` was still
+  described as a poster who "asks only how to make the scares land" after the
+  rewrite had him explicitly asking what could screw them later. That sentence was
+  the whole premise of the challenge and it had stopped being true.
+
+**The database** — the one step with no script, and the right move turns on a
+single number: has it run?
+
+*No runs yet*, which is the usual case because a rename usually means the title
+was wrong before recording: **delete the row and re-create it from the defs file.**
+Then v1.0 *is* the prompt you are about to record, rather than a v1.1 whose v1.0
+nobody ever answered.
+
+```sh
+pnpm db:studio     # Challenge → old slug → confirm runs is empty → delete the row
+pnpm create-challenges challenge-defs/<file>.json    # re-creates it: new slug, v1.0
+```
+
+*It has runs*: **never delete.** Every relation on `Challenge` is
+`onDelete: Cascade` — runs, turns, artifacts, head-to-head votes and session
+reviews all go with it, in one quiet transaction. Rename the slug in place
+(`pnpm db:studio` → Challenge → edit `slug`) and then `--update` the rest. Runs
+are attached by id, so they follow the rename on their own. If the prompt changed
+too, §5 still applies: a `changeNote`, and an honest counter.
+
+**Then check**
+
+- `pnpm create-challenges <defs> --update` should print `~ <new-slug> — updated
+  (metadata only)`. "metadata only" is the proof that the file on disk and the row
+  in the database hold the same prompt. A version bump there means they don't.
+- Open it in the dev dashboard, at the new URL, and read the prompt on the page —
+  not the file. That is the check that catches a rename that half-landed.
+- If it was ever public: the old `/challenges/<old-slug>` URL dies at the next
+  `pnpm db:publish-snapshot`, which wipes the remote tables and re-inserts, so
+  nothing stale survives to redirect. Fix whatever points at it — video
+  description, pinned comment, notes. A rename after the video is out costs a dead
+  link; before it costs nothing.
+
 ---
 
 ## The defs file, in full
