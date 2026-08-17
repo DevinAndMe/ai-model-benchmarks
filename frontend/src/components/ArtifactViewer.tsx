@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { YouTubeEmbed } from "./YouTubeEmbed";
 import { PageActions } from "./PagePreview";
+import { LivePageFrame } from "./LivePageFrame";
 import { CopyButton } from "./CopyButton";
 
 type ArtifactProps = {
@@ -113,13 +114,16 @@ export function ArtifactViewer({
               output or external ingest. allow-scripts + allow-same-origin together
               is spec-defined as effectively unsandboxed (the frame could reach the
               parent origin and call admin APIs / read storage). Dropping
-              allow-same-origin keeps scripts running but in a null origin. */}
-          <iframe
-            src={artifact.url ?? undefined}
-            srcDoc={artifact.content ?? undefined}
-            sandbox="allow-scripts"
-            className={`w-full border-0 transition-all ${expanded ? "h-[80vh]" : "h-64"}`}
+              allow-same-origin keeps scripts running but in a null origin.
+              LivePageFrame keeps exactly that sandbox and adds the click-to-run
+              slot and the blob: source that a null-origin frame needs to know how
+              big it is. */}
+          <LivePageFrame
+            html={artifact.content}
+            src={artifact.url}
             title={artifact.label ?? "Preview"}
+            heightClass={expanded ? "h-[80vh]" : "h-64"}
+            label={artifact.label}
           />
         </div>
       );

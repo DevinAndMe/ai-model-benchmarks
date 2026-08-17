@@ -1715,6 +1715,100 @@ what matters from the Arena's side:
 
 ---
 
+## 8u. Recent changes (2026-08-16) — the previews that showed nothing
+
+One round, `two-kilobyte-wonder` session `3cffe64d`, eight models. Three columns
+showed an empty white rectangle, one column intermittently took the whole page
+down with "page unresponsive", and a fourth column's page only appeared after a
+refresh. **The three empty ones were correct files.** Everything below comes out
+of that.
+
+### 1. The bug: a sandboxed frame does not know how big it is yet
+
+`sandbox="allow-scripts"` without `allow-same-origin` — which every model-HTML
+frame in this app uses, for the reason in §8p — gives the frame a **null origin**,
+and Chrome runs a null-origin frame out-of-process. A frame that is *navigated in
+the same breath as it is inserted* starts parsing before its size has reached
+that process. Measured inside such a frame:
+
+```
+parse:      innerWidth=0   innerHeight=0   documentElement.clientWidth=0
+load:       innerWidth=0   innerHeight=0        ← still zero at load
+resize evt: innerWidth=220 innerHeight=256      ← the real size, finally
+```
+
+A size-coding challenge rewards exactly `c.width=innerWidth`, so three of the six
+answers that returned a page sized their canvas **0 × 0** and painted a complete
+scene into no pixels. The three that rendered were the three using a literal
+`width=400` or CSS. It was never a fact about the models, and it silently
+punished the responsive answers.
+
+The three assignment strategies, measured:
+
+| how the frame is navigated | `innerWidth` at parse |
+|---|---|
+| `srcDoc` set in markup (what this was) | **0** |
+| appended empty, `srcdoc` set in the same task | **0** |
+| appended empty, **layout forced**, then `srcdoc` | 220 ✅ |
+
+**The forced reflow is the load-bearing part, not the deferral.** `LivePageFrame`
+mounts the iframe empty and assigns `frame.srcdoc` in an effect after reading
+`frame.offsetWidth`. Do not "tidy" that back into a `srcDoc` prop.
+
+A `blob:` URL also sizes correctly and is **not** an option: a null-origin frame
+cannot read a blob owned by our origin, so the frame never loads — no child
+frame, no console error, just white. It was tried against the real app before
+being ruled out; a local `file://` test had wrongly suggested it worked.
+
+`openPageInTab` (`lib/pageLaunch.ts`) had the identical bug and got the identical
+fix. That one was the most misleading form of it: **Open** produced a blank tab
+with no source, which reads as "the model returned an empty file".
+
+### 2. `LivePageFrame` — one page runs at a time
+
+`src/components/LivePageFrame.tsx`, used by `PagePreview` (both arena surfaces)
+and `ArtifactViewer`. A page is now a **poster** until you click it, and starting
+one stops whichever was running.
+
+Grok 4.6's answer to that round contains `for(i=w/200+2;i--;)`, which terminates
+only when the counter hits *exactly* zero — at any window width making it
+fractional it counts down through negatives forever. Sandboxed frames from one
+parent can share a renderer process, so that single column froze its neighbours:
+verified directly, a page holding the candle answer alone renders, and the same
+page holding the candle plus Grok renders nothing at all. That is the
+"unresponsive" report and the candle that needed a refresh, and the candle was
+never the problem.
+
+Eight columns of `requestAnimationFrame` was the other half of the argument, and
+code challenges are only going to get heavier.
+
+- The slot is **module state** with `useSyncExternalStore`, not context: the
+  previews are spread across `ResultColumn`, `LargeResultModal` and
+  `ArtifactViewer`, which share no provider.
+- Unmounting releases the slot, so a preview scrolled out of a closed modal
+  cannot hold it.
+- **There is deliberately no "run all".** A button whose only function is to
+  reintroduce the failure mode is not a feature. The cost is real — six pages can
+  no longer be compared in one glance — and **Open** is the answer for actually
+  watching one, as it always was.
+- Verified after the change: starting Grok hangs only its own frame, the parent
+  page still answers in 2ms, and starting another page tears Grok's frame down
+  and renders normally.
+
+### 3. The idle panel is dark
+
+The poster is `bg-zinc-950`, and `bg-white` now appears **only** behind a frame
+that is actually running. Two reasons: a grid of white rectangles is a lot of
+light to put in front of someone watching the resulting video at night, and an
+idle panel is our furniture, not the model's page. White stays for a live frame
+on purpose — a page with no background of its own is white in a real browser, and
+showing it on dark chrome would misreport what the model wrote.
+
+The poster carries the model and the answer's **real UTF-8 byte count**, which on
+a byte-budget challenge is half the scoring.
+
+---
+
 ## 9. Ideas not yet built
 
 - Per-column "regenerate this one" (single-model re-run) alongside "Retry failed".

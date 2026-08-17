@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Download, ExternalLink } from "lucide-react";
 import { isAdminMode } from "@/lib/adminMode";
 import { CopyButton } from "@/components/CopyButton";
+import { LivePageFrame } from "@/components/LivePageFrame";
 import { downloadPage, openPageInTab, pageFilename } from "@/lib/pageLaunch";
 
 /**
@@ -61,15 +62,18 @@ export function PageActions({
   );
 }
 
-// A returned page, rendered live, with the three things you want to do to it.
+// A returned page, with the three things you want to do to it.
 //
-// The iframe itself is unchanged from what the arena already did —
-// `sandbox="allow-scripts"` with no `allow-same-origin`, so model HTML runs in a
-// null origin and cannot reach the admin API. What is new is the strip above it:
-// Open (a real tab at real size), Save (a named .html on disk), Copy (the
-// source). A 16rem frame in a six-column grid is for deciding which one you want
-// to look at; it is not for watching a timer count down or reading a frame
-// counter, and every code challenge in the set ends in doing exactly that.
+// The frame itself is `LivePageFrame`: same `sandbox="allow-scripts"` with no
+// `allow-same-origin`, so model HTML still runs in a null origin and cannot
+// reach the admin API, but it starts on a click and only one runs page-wide.
+// See that file for the two failures that bought the change.
+//
+// The strip above it is Open (a real tab at real size), Save (a named .html on
+// disk), Copy (the source). A 16rem frame in a six-column grid is for deciding
+// which one you want to look at; it is not for watching a timer count down or
+// reading a frame counter, and every code challenge in the set ends in doing
+// exactly that.
 export function PagePreview({
   html,
   title,
@@ -91,7 +95,7 @@ export function PagePreview({
   const admin = isAdminMode();
 
   return (
-    <div className="overflow-hidden rounded border border-zinc-800 bg-white">
+    <div className="overflow-hidden rounded border border-zinc-800">
       {admin && (
         <div className="flex items-center justify-end gap-1 border-b border-zinc-800 bg-zinc-900 px-2 py-1">
           <PageActions
@@ -103,13 +107,7 @@ export function PagePreview({
           />
         </div>
       )}
-      <iframe
-        srcDoc={html}
-        sandbox="allow-scripts"
-        loading="lazy"
-        className={`w-full border-0 ${height}`}
-        title={title}
-      />
+      <LivePageFrame html={html} title={title} heightClass={height} label={model} />
     </div>
   );
 }

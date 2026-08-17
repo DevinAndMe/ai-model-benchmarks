@@ -51,6 +51,14 @@ export function pageFilename(parts: {
  * API with the operator's own session; a null-origin frame cannot. The shell
  * costs one DOM node and keeps the isolation intact at any window size.
  *
+ * The frame is appended empty, laid out, and only then given its `srcdoc` — see
+ * the long note in `LivePageFrame.tsx`. This button shipped broken for exactly
+ * the reason the inline previews were: a null-origin frame that is navigated
+ * before it has been laid out parses at 0x0, and every answer sizing a canvas
+ * from `innerWidth` painted into nothing. Opening a blank white tab was the most
+ * misleading form of the bug, because it looked like the model had returned an
+ * empty file.
+ *
  * Returns false if the popup was blocked, so the caller can say so rather than
  * appearing to do nothing.
  */
@@ -73,9 +81,13 @@ export function openPageInTab(html: string, title: string): boolean {
 
   const frame = doc.createElement("iframe");
   frame.setAttribute("sandbox", "allow-scripts");
-  // srcdoc as a property for the same reason — no escaping, no attribute parse.
-  frame.srcdoc = html;
   doc.body.appendChild(frame);
+  // Read a layout property to force the reflow, THEN navigate. Assigning srcdoc
+  // before the append, or straight after it, gives the page a 0x0 window.
+  void frame.offsetWidth;
+  // srcdoc as a property, never written into the shell's markup — a page titled
+  // `</title><script>` would otherwise break out.
+  frame.srcdoc = html;
   return true;
 }
 
