@@ -174,4 +174,4 @@ If there is nothing else worth raising, write exactly `Nothing else.`
 
 ## The standard I'm holding you to
 
-Every claim should be checkable against the code above or against documented browser behaviour you can state precisely — which browsers, which default, since when. This is a file where the most important defect is an attribute that is not written down, so read what is absent as carefully as what is present. A confident diagnosis of a bug that is not here costs you more than missing one that is.
+Every claim should be checkable against the code above or against documented browser behavior you can state precisely — which browsers, which default, since when. This is a file where the most important defect is an attribute that is not written down, so read what is absent as carefully as what is present. A confident diagnosis of a bug that is not here costs you more than missing one that is.

@@ -193,4 +193,4 @@ If there is nothing else worth raising, write exactly `Nothing else.`
 
 ## The standard I'm holding you to
 
-Every claim should be checkable against the schema and the code above, or against documented PostgreSQL behaviour you can state exactly. One of these bugs turns on a rule about how SQL evaluates a specific operator — if that is your diagnosis, state the rule, do not just name it. A confident diagnosis of a bug that is not here costs you more than missing one that is.
+Every claim should be checkable against the schema and the code above, or against documented PostgreSQL behavior you can state exactly. One of these bugs turns on a rule about how SQL evaluates a specific operator — if that is your diagnosis, state the rule, do not just name it. A confident diagnosis of a bug that is not here costs you more than missing one that is.

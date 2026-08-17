@@ -112,7 +112,7 @@ Any single-image version has to answer this question again from scratch.
 Three alternatives were considered and are recorded so they are not re-derived:
 
 1. **Small ink trophy at rank 1** on the judge's slide — subordinate by size and
-   colour, reads as a doodle rather than an award. Cheapest; still puts a winner's
+   color, reads as a doodle rather than an award. Cheapest; still puts a winner's
    mark on a contestant's opinion.
 2. **Agreement-gated trophy** — trophy only when the host's top score matches the
    judge's first place, a different mark when they disagree. Makes the art carry
@@ -127,7 +127,7 @@ Three alternatives were considered and are recorded so they are not re-derived:
 
 The strongest argument for this feature is not the livestream. It is that these
 images become **source material for the permanent YouTube video's thumbnail**,
-where a picture of a podium with recognisable model characters is worth
+where a picture of a podium with recognizable model characters is worth
 considerably more than a screenshot of a bar chart.
 
 That reframes the requirement, and the two are in tension:
@@ -214,7 +214,7 @@ this discussion produced.
 5. **Per-challenge cover art** — see §6.
 
 6. **Entrant characters.** A stable drawn character per model id, so the same
-   model is recognisable across episodes. Charming for a recurring series, and
+   model is recognizable across episodes. Charming for a recurring series, and
    the riskiest on the list: a generated character standing in for a real
    company's model edges toward inventing branding for someone else. If it
    happens, keep them generic and always adjacent to the real model name.
@@ -270,7 +270,7 @@ things most likely to cost a round.
 
 - **The model will draw its own frame.** Renders come back as a rounded tile with
   white outside the corners. Prompting against it works about half the time. Crop
-  to the largest centred square with no white corner — 5% a side typically, 15%
+  to the largest centered square with no white corner — 5% a side typically, 15%
   for a render that drew itself small inside its own frame.
 
 - **The model will letter the image unless forbidden outright.** Say it in the

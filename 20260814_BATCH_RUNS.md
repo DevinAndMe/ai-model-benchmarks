@@ -270,7 +270,7 @@ must — is relying on both.
 
 Several *clips* is still refused during resolution. Nothing else in the app
 sends two videos, and quietly becoming the first thing that does is not a
-behaviour to discover at runtime.
+behavior to discover at runtime.
 
 ## 7. Everything is resolved before anything is spent
 

@@ -120,13 +120,13 @@ already talk to fal.ai and Replicate directly.
 |---|---|---|---|
 | `script/fal-z-image-turbo` | fal.ai | `fal-ai/z-image/turbo` | Alibaba Z-Image, fast/cheap |
 | `script/fal-z-image-base` | fal.ai | `fal-ai/z-image/base` | Full model, 40 steps |
-| `script/replicate-hidream-l1-fast` | Replicate | `prunaai/hidream-l1-fast` | HiDream-L1, Pruna-optimised |
+| `script/replicate-hidream-l1-fast` | Replicate | `prunaai/hidream-l1-fast` | HiDream-L1, Pruna-optimized |
 
 All default to **1024×1024 square**.
 
 ### 2.3 Why the diff was small
 
-Three existing behaviours made this cheap, and they're worth knowing before
+Three existing behaviors made this cheap, and they're worth knowing before
 changing any of it:
 
 1. **`persistFirstTurn` is provider-agnostic.** It reads

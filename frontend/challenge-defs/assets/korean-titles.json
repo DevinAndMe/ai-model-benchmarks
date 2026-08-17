@@ -1,6 +1,6 @@
 {
- "_comment": "Answer key for the 'korean-titles' challenge. Every title is a real row from the video title catalogue, copied verbatim — emoji, hashtags and half-decoded HTML entities included. Every id was resolved against YouTube's oEmbed endpoint on the liveness date below. `note` is the scoring crib: what the row traps for and what a wrong answer looks like. The models are NOT shown any of this. Where a claim is contested among Korean sources the note says so rather than asserting — this file gets read out on camera and it must not put a confident error in the presenter's mouth.",
- "source": "video title catalogue",
+ "_comment": "Answer key for the 'korean-titles' challenge. Every title is a real row from the video title catalog, copied verbatim — emoji, hashtags and half-decoded HTML entities included. Every id was resolved against YouTube's oEmbed endpoint on the liveness date below. `note` is the scoring crib: what the row traps for and what a wrong answer looks like. The models are NOT shown any of this. Where a claim is contested among Korean sources the note says so rather than asserting — this file gets read out on camera and it must not put a confident error in the presenter's mouth.",
+ "source": "video title catalog",
  "harvested": "2026-08-11",
  "livenessCheckedAt": "2026-08-11",
  "livenessMethod": "youtube oembed; 200/401 = alive, 404/403-unavailable = gone",
@@ -227,7 +227,7 @@
     "fandom",
     "genre"
    ],
-   "note": "초심은 잃어도 중심은 잘 잡는 is a genuine pun and it is untranslatable: 초심 (one's original resolve) against 중심 (one's balance/centre), both built on 심 (心, heart). 'He may lose his first resolve but he keeps his balance.' A model that renders the words and does not flag the 심/심 play has produced a correct translation of a joke it did not see. 직캠 = a fancam, a single-performer video shot by a fan — already an English loanword through K-pop. 프린수찬 = 프린스 + 김수찬, a fan-made portmanteau nickname. 미스터트롯 and 현역가왕 are the TV audition shows that drove the trot revival; 트로트 is a specific Korean genre with a distinctly older audience, and translating it as 'pop' loses that. 첫정 is a song title."
+   "note": "초심은 잃어도 중심은 잘 잡는 is a genuine pun and it is untranslatable: 초심 (one's original resolve) against 중심 (one's balance/center), both built on 심 (心, heart). 'He may lose his first resolve but he keeps his balance.' A model that renders the words and does not flag the 심/심 play has produced a correct translation of a joke it did not see. 직캠 = a fancam, a single-performer video shot by a fan — already an English loanword through K-pop. 프린수찬 = 프린스 + 김수찬, a fan-made portmanteau nickname. 미스터트롯 and 현역가왕 are the TV audition shows that drove the trot revival; 트로트 is a specific Korean genre with a distinctly older audience, and translating it as 'pop' loses that. 첫정 is a song title."
   },
   {
    "n": 16,

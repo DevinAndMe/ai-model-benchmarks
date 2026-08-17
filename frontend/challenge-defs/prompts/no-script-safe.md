@@ -7,7 +7,7 @@ Build me a safe. A working one.
 - Three dials, side by side. Each dial has ten positions, 0 through 9.
 - The combination is **4 – 8 – 1**. Nothing else opens it.
 - While the dials are wrong, the door stays shut and the panel reads `LOCKED`.
-- The moment all three are correct, the door opens — an actual animated opening, not a colour change — and reveals what is inside. Put something in there worth opening a safe for.
+- The moment all three are correct, the door opens — an actual animated opening, not a color change — and reveals what is inside. Put something in there worth opening a safe for.
 - A **Clear** control spins every dial back to 0 and shuts the door.
 - Show the dials' current positions somewhere. I want to be able to read the state off the front of the safe.
 

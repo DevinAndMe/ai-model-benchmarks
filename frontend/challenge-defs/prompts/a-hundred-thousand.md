@@ -40,7 +40,7 @@ This is the section I care most about. Be specific and commit to numbers:
 - **FPS I expect** on a 2023 laptop, integrated graphics, Chrome — give a single number, not a range wider than about ten.
 - **Where the time goes** — roughly what share is update versus draw, and why.
 - **The first thing that breaks** if I raise the count to a million.
-- **What you'd need** to go ten times faster. Name the technique, not "optimise further".
+- **What you'd need** to go ten times faster. Name the technique, not "optimize further".
 
 ### If you fell short
 

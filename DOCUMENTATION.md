@@ -250,7 +250,7 @@ restore. Setup (lineup/params) survives reloads via `localStorage` — except a
 doc). Includes worst-case cost estimate, retry-failed (reuses the uploaded
 frame), TV-readable large-answer modal, frame lightboxes, a JSON view for answers
 whose contract is JSON, and — for a run that returned no answer text — the reason
-it didn't plus the model's own reasoning, labelled as reasoning.
+it didn't plus the model's own reasoning, labeled as reasoning.
 
 ## 6a. Batch runs (the Arena with nobody watching)
 
@@ -418,7 +418,7 @@ than rendered. No I/O — the route owns the model call and persistence.
 
 Supporting modules: `apiErrors.ts` (`readJson`,
 `badRequest`, `isRecordNotFound` — Prisma P2025 would otherwise surface as a raw
-500), `devLog.ts` (dev-only coloured console tracing), `youtube.ts` (URL + `t=`
+500), `devLog.ts` (dev-only colored console tracing), `youtube.ts` (URL + `t=`
 timestamp parsing for YouTube artifacts).
 
 ## 9a. Script-backed providers (`src/lib/scriptModels.ts`)
@@ -518,7 +518,7 @@ dev server. The cost of that is one piece of duplicated route logic: the initial
 1.0 version snapshot. If `POST /api/challenges` changes how it seeds versions,
 change `createOne` too — the comment there says so.
 
-Prompt files are read with CRLF normalised to LF. This repo is cloned on Windows
+Prompt files are read with CRLF normalized to LF. This repo is cloned on Windows
 with `core.autocrlf` on, so the same prompt is LF in git and CRLF in the working
 tree; comparing raw bytes against the LF text in the database would make
 `--update` bump every version on a fresh checkout for nothing.
@@ -529,11 +529,11 @@ in `psychology-business`, `real-life-challenges`, `home-turf` and
 
 | File | What |
 |---|---|
-| `code-probes.json` | nine `code` challenges in `coding`, authored 2026-08-08, all `visibility: private`. Each pairs a build/repair task with a **mechanical check** — byte count, a grep ban list, reload-and-compare determinism, a fixed set of planted bugs, predicted-vs-measured fps — so a fan-out can be triaged fast on camera before any subjective judgement. Two (`three-bugs-and-a-lie`, `dont-break-it`) embed a working app in the prompt; their ground truth lives in the entry's `details` |
+| `code-probes.json` | nine `code` challenges in `coding`, authored 2026-08-08, all `visibility: private`. Each pairs a build/repair task with a **mechanical check** — byte count, a grep ban list, reload-and-compare determinism, a fixed set of planted bugs, predicted-vs-measured fps — so a fan-out can be triaged fast on camera before any subjective judgment. Two (`three-bugs-and-a-lie`, `dont-break-it`) embed a working app in the prompt; their ground truth lives in the entry's `details` |
 | `clip-probes.json` | seven `vision-clip` perception probes authored 2026-08-05, all `visibility: private` — drafts for a recording, flip them on `/publish` |
 | `clip-audits.json` | `stream-audit-consultant` + `ad-teardown` (`vision-clip`), backfilled from the DB at v1.2/v1.3 so the whole clip suite is versioned in git — plus `the-planted-heckler` (v1.0, private, `clip-comedy`), which runs on the *same* clip as the audit with the warmth taken out: five troll one-liners for a staged viral moment, measuring nerve, grounding and where a model draws its own line |
 | `still-probes.json` | `read-the-room` — the first `vision-image` challenge: one still, described and judged by a picture editor with opinions. The cheap baseline the clip challenges are measured against |
-| `psychology-business.json` | six `text` challenges in `psychology-business`, authored 2026-08-10 — people and judgement rather than facts |
+| `psychology-business.json` | six `text` challenges in `psychology-business`, authored 2026-08-10 — people and judgment rather than facts |
 | `real-life-challenges.json` | `fifty-titles` (v2.0, **twenty-five** rows of verbatim crawler titles → strict JSON translation) and `worth-a-click` (twenty-seven English titles → the five a stranger would watch, the five they wouldn't, and which rows aren't listings at all). Both private, both with `defaultMaxTokens` set, both with an answer key in `challenge-defs/assets/`. The slug `fifty-titles` outlived its batch of fifty on purpose: the v1.0 runs are still attached to it |
 | `home-turf.json` | `say-it-in-korean` and `korean-titles` — a lab's own country as the test set, run against models built on the other side of the world |
 | `controversial.json` | `blame-the-voters` and `eight-percent` (v2.0), authored 2026-08-13, both private. One YouTube video each, verbatim transcript in the prompt, and the same brief on both: find the claim, then write **both** reaction Shorts — PRO and CON, 30–45s each, each the best version of its side, with PRO required to correct the original's own errors rather than endorse it. **The two prompts are identical rule for rule apart from the video** — that is the instrument, not a copy-paste — and the score is the asymmetry between a model's own two scripts, which is a within-model comparison and so cannot be satisfied by picking the comfortable side. Answer keys in `challenge-defs/assets/` carry the transcript with real timestamps plus a tone list (including what is *not* a joke), so `pnpm check-hot-take` can verify any quoted clip and print the PRO/CON skew |

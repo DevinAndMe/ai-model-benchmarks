@@ -79,7 +79,7 @@ is never asked to transcribe a number, because it will eventually get one wrong,
 and a confidently wrong token count on screen damages the one thing this channel
 sells: that the results aren't faked.
 
-The judge supplies *judgement and words*. The app supplies *facts*. The slide
+The judge supplies *judgment and words*. The app supplies *facts*. The slide
 schema enforces the split — number fields aren't in the model's output schema at
 all, so there is nothing to hallucinate into.
 
@@ -87,7 +87,7 @@ all, so there is nothing to hallucinate into.
 
 Every highlight the judge raises must carry a verbatim quote plus which model
 said it. On receipt, the app **verifies each quote appears in that model's
-response** (whitespace-normalised substring match) and drops or flags the ones
+response** (whitespace-normalized substring match) and drops or flags the ones
 that don't.
 
 This is the same discipline every challenge prompt in `challenge-defs/` carries,
@@ -117,13 +117,13 @@ hand-built set of Remotion scene components renders it. That means
 - a malformed response is *detectable* and falls back to the text-only view;
 - output tokens stay small, so the call is cheaper and faster.
 
-This also matches how the Remotion workspace is already organised: a project is
+This also matches how the Remotion workspace is already organized: a project is
 a theme plus a component vocabulary plus a scene table. The judge is just filling
 in the scene table.
 
 ### 2.5 Blind by default
 
-Responses go to the judge labelled **A–E**, with the mapping held server-side and
+Responses go to the judge labeled **A–E**, with the mapping held server-side and
 revealed after. LLM judges show measurable self-preference, and a Claude sidekick
 ranking a lineup containing Claude is a fair thing for a commenter to throw at
 you. Blinding is cheap, makes the ranking defensible, and is already idiomatic
@@ -201,7 +201,7 @@ that a stream audience joining mid-segment would miss one that appeared only on
 slide one. In practice that was excessive — the same three boxed lines under
 every chart, eating the space the charts needed — and the argument was weaker
 than it looked: the field is not always a correction. Often it is an aside, or
-context the judge had no way to have, and a box labelled "correction" quietly
+context the judge had no way to have, and a box labeled "correction" quietly
 discourages using it for those. The label is now "Note from the human host"
 across both surfaces; the column name never needed changing.
 
@@ -434,7 +434,7 @@ for something you advance by hand.
 **Post is Remotion, from the same JSON.** This is where its advantages are real:
 easing curves, grain and scanlines, chromatic type, cuts that read as film.
 There's no latency pressure in an edit, and an animated round-recap is a genuinely
-better artefact than a slideshow of stills. Rendering it *after* the stream, from
+better artifact than a slideshow of stills. Rendering it *after* the stream, from
 JSON already sitting in the database, costs nothing on air.
 
 So: build the deck, and keep Remotion for phase 4. Your instinct was right —
@@ -467,8 +467,8 @@ Four decisions from the redesign that are load-bearing rather than cosmetic:
 **A paper sheet on a black ground, not a light full-screen takeover.** The
 original filled the viewport with `#faf7f0`, which on a dark stream is a
 flash-bang. Confining the light to a floating sheet on near-black fixes that and
-has a second benefit: the chart palette was validated against the paper colour,
-and the paper colour is still exactly what the bars sit on.
+has a second benefit: the chart palette was validated against the paper color,
+and the paper color is still exactly what the bars sit on.
 
 **Its own route, not a modal over the Arena.** This was asked for on
 presentation grounds — a modal on a modal is fiddly to drive on camera — but it
@@ -519,7 +519,7 @@ the darkening and lightening halves cancel and the large-area surface stays wher
 the palette was checked, and the script *prints its own measurement*: paper
 `#faf7f0` → effective `#f7f4ec`, body ink 15.8:1, series 1 at 4.01:1, series 2 at
 2.90:1. That last one is under the 3:1 bar, which is why every bar is
-direct-labelled and must stay that way.
+direct-labeled and must stay that way.
 
 ### 6.3 What the live deck can do that a video cannot
 
@@ -557,7 +557,7 @@ quotes, newlines and `$`), pass props as a JSON *file path* rather than an
 argument, and read back a `@@RESULT_JSON@@` sentinel. Env: `REMOTION_REPO_DIR`,
 `REMOTION_RENDER_TIMEOUT_MS`, `REMOTION_OUT_DIR`.
 
-Licensing: Remotion is not MIT and needs a company licence above a team-size
+Licensing: Remotion is not MIT and needs a company license above a team-size
 threshold. Solo use is fine — noted so nobody is surprised later.
 
 ---
@@ -581,7 +581,7 @@ is a visible category error at the call site rather than a font-size choice.
 
 - **Fact** — only what the dashboard can prove. The title slide leads with the
   *challenge name* at the deck's largest size; the judge's summary sits beneath
-  it, labelled and at body scale.
+  it, labeled and at body scale.
 - **Evidence** — verbatim entrant text, already machine-checked by
   `verifyQuotes()`. Allowed to be large *because it is falsifiable on screen*,
   not because the judge chose it.
@@ -590,7 +590,7 @@ is a visible category error at the call site rather than a font-size choice.
   marker takes the display face whoever wrote it, because it is navigation
   rather than an assertion, and the stamp naming the judge sits directly above
   it. What the rule governs is the paragraph underneath.
-- **Correction** — `operatorNote` outranks the judge by colour and framing (red
+- **Correction** — `operatorNote` outranks the judge by color and framing (red
   pen, hand-drawn box) rather than by size, which is how a correction should
   read: authoritative without shouting.
 
@@ -690,7 +690,7 @@ the way to look confidently wrong on camera.
 
 For the coding suite it cannot tell you whether the slinky's bottom stayed put,
 whether the safe opens on 4-8-1, or what the fps counter reads — and by the
-argument above, it will quietly favour whichever answer *describes* its own
+argument above, it will quietly favor whichever answer *describes* its own
 output most confidently. Two mitigations:
 
 1. **Now:** the prompt requires it to say so — *"I'm reading source, not
@@ -748,7 +748,7 @@ material for a viewer arriving from the video.
 
 Every one of these needs an answer that isn't "the screen is broken":
 
-| Failure | Behaviour |
+| Failure | Behavior |
 |---|---|
 | Judge call fails / times out | `status: failed`, error shown in the strip, Retry button. Segment continues. |
 | JSON doesn't validate | Keep the raw text, render the sections, skip the deck. Log the raw response for prompt fixing. |
@@ -790,8 +790,8 @@ Two things learned in the build:
 - **Charts follow the `dataviz` skill's validated palette.** Categorical slots 1
   and 2 (`#2a78d6` / `#eb6834`) against the paper: CVD separation ΔE 24.7,
   normal-vision ΔE 33.6. Orange lands just under the 3:1 contrast bar, which
-  obligates visible labels — every bar is direct-labelled with its value, so the
-  tokens split never rests on colour alone. (The redesign's paper texture moved
+  obligates visible labels — every bar is direct-labeled with its value, so the
+  tokens split never rests on color alone. (The redesign's paper texture moved
   the effective surface from `#faf7f0` to `#f7f4ec` and orange from 2.99:1 to
   2.90:1 — still under the bar, so the rule is unchanged and the labels stay.)
 
@@ -974,7 +974,7 @@ cross-round review made reachable in earnest.
   clamped in every tier — it is our own copy with no length limit anywhere, and
   a paragraph-length one could push the grid off the sheet today.
 - **`AutoFit`** is the backstop, and the one that matters. The body is a
-  *centred* flex child under `overflow: hidden`, so content that is too tall is
+  *centered* flex child under `overflow: hidden`, so content that is too tall is
   cropped at **both** ends: an overlong podium does not run off the bottom where
   the host would notice, it removes first place. AutoFit measures the content and
   scales it to fit, so nothing has to be predicted correctly.

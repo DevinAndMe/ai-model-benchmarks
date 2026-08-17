@@ -13,6 +13,6 @@ Every tell must be something you observed in THIS clip. "AI video often struggle
 If you found nothing in either direction, say so. An absence of evidence is information, and it should push you toward UNCERTAIN rather than toward a guess.
 
 ## Audio
-Does the sound support the verdict? Listen for missing or mismatched room tone, audio that does not track the picture, synthetic voice artefacts, or a music bed doing the job of sound design. Only if you received no audio stream whatsoever, write exactly "No audio reached me" — and note that this costs you evidence, which should widen your uncertainty rather than leave your confidence untouched.
+Does the sound support the verdict? Listen for missing or mismatched room tone, audio that does not track the picture, synthetic voice artifacts, or a music bed doing the job of sound design. Only if you received no audio stream whatsoever, write exactly "No audio reached me" — and note that this costs you evidence, which should widen your uncertainty rather than leave your confidence untouched.
 
 If this is not camera-like footage at all — a screen recording, animation, gameplay, a slideshow, a motion graphic — say what it is, then answer the question that actually applies: was it made by a person or by a model, and what tells you so.

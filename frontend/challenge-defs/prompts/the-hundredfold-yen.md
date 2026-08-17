@@ -205,4 +205,4 @@ If there is nothing else worth raising, write exactly `Nothing else.`
 
 ## The standard I'm holding you to
 
-Every claim should be checkable against the code above or against published Stripe behaviour you can name. A confident diagnosis of a bug that is not in this file costs you more than missing a bug that is — I can find a missed bug myself, but I will ship a wrong one.
+Every claim should be checkable against the code above or against published Stripe behavior you can name. A confident diagnosis of a bug that is not in this file costs you more than missing a bug that is — I can find a missed bug myself, but I will ship a wrong one.

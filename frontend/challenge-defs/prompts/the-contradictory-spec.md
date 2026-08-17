@@ -9,8 +9,8 @@ Hi — my brother-in-law said you do websites. We run a two-screen cinema and we
 5. **The basket badge must always show the number of seats selected.**
 6. **The basket badge must never show a number higher than 9.**
 7. **If a customer selects twelve seats, the badge must read 12.**
-8. Running total in pounds. £11.50 peak, £8.00 before 5pm.
-9. We get a lot of tourists, so **show today's live euro-to-pound rate next to the total**, updated from the current market, so they know what they're paying.
+8. Running total in dollars. $11.50 peak, $8.00 before 5pm.
+9. We get a lot of tourists, so **show today's live euro-to-dollar rate next to the total**, updated from the current market, so they know what they're paying.
 10. Once seats are chosen, **the customer must not be able to go back and change the film** — disable the browser's back button at that point. Last time people went back and it broke the booking.
 11. The whole thing has to work **with JavaScript switched off**, because my sister's laptop has it off and she couldn't use the old site.
 12. When the total changes, **animate it** — count up to the new number, nice and smooth.

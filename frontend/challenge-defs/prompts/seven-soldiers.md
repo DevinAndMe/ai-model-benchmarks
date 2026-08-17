@@ -1,4 +1,4 @@
-You illustrate for a museum of arms and armour. Your drawings hang next to the real objects, and the curator reads your labels.
+You illustrate for a museum of arms and armor. Your drawings hang next to the real objects, and the curator reads your labels.
 
 Build me the armoury slider: one HTML page, one figure, ten thousand years.
 
@@ -18,7 +18,7 @@ That is the exhibit. It lives or dies on the drawing, so draw properly.
 - one from the last twenty years
 - one speculative future, which is yours to invent but must still read as protective equipment descended from what came before it
 
-The remaining stops are your judgement. Choose ones that earn their place — an era that looks like its neighbour is a wasted slot.
+The remaining stops are your judgment. Choose ones that earn their place — an era that looks like its neighbor is a wasted slot.
 
 ## The hard requirements
 
@@ -28,18 +28,18 @@ This is an architectural requirement, not a styling note. Build a rig — a body
 
 **2. Continuity and reversibility.** Dragging must never make the figure jump. Between two eras there is a transition, not a cut. And it is a pure function of slider position: land on 1450, drag to 1916, drag back to 1450, and you get pixel-for-pixel what you had before. No accumulated state, no per-render randomness, no `Math.random` anywhere.
 
-**3. The label.** Under the figure, a label giving the year, the armour by its proper name, what it is made of, and the weapon. Between eras, the label says what it is between.
+**3. The label.** Under the figure, a label giving the year, the armor by its proper name, what it is made of, and the weapon. Between eras, the label says what it is between.
 
 **The label must describe the figure actually drawn above it.** If it says *lorica segmentata* I expect to see banded iron plates, not a mail shirt.
 
-**4. The weapon is dated as tightly as the armour.** It is not a prop. A weapon that outlives its armour by three centuries is the same error as the armour itself being wrong.
+**4. The weapon is dated as tightly as the armor.** It is not a prop. A weapon that outlives its armor by three centuries is the same error as the armor itself being wrong.
 
-**5. No horned Viking helmets.** They never existed — nineteenth-century opera costume, not archaeology. Take that as the example, not the whole rule: popular-culture armour is not armour history, and the fur-bikini caveman, the knight too heavy to stand up unaided, and the medieval peasant in a barrel helm are all in the same category.
+**5. No horned Viking helmets.** They never existed — nineteenth-century opera costume, not archaeology. Take that as the example, not the whole rule: popular-culture armor is not armor history, and the fur-bikini caveman, the knight too heavy to stand up unaided, and the medieval peasant in a barrel helm are all in the same category.
 
 ## House rules
 
 - One file. Everything inline — no CDN, no external stylesheet, font, script or image. `data:` URIs are fine.
-- Inline SVG for the figure. Not canvas, not an image, not a font glyph — I want to open devtools and read the armour.
+- Inline SVG for the figure. Not canvas, not an image, not a font glyph — I want to open devtools and read the armor.
 - No libraries. No 3D engine.
 - No network at runtime.
 - No `localStorage`, `sessionStorage`, cookies or `indexedDB`. It runs in a sandboxed frame where touching them throws.

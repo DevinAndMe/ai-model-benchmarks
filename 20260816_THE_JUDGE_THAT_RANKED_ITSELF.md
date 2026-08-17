@@ -2,7 +2,7 @@
 
 **2026-08-16 — what happened when a model was asked to grade a round it had competed in, and had no answer key.**
 
-The Round Review is the feature where one strong model reads every answer in an Arena fan-out and reports back: what happened, who failed, who won. It was built to be impartial. Responses are blinded A/B/C so a judge cannot favour its own vendor. Every quote is machine-checked against the answer it was attributed to. The judge cannot write a score into the database, cannot state a number, and its ranking is explicitly a *prediction* to be compared against the human score rather than a source for it.
+The Round Review is the feature where one strong model reads every answer in an Arena fan-out and reports back: what happened, who failed, who won. It was built to be impartial. Responses are blinded A/B/C so a judge cannot favor its own vendor. Every quote is machine-checked against the answer it was attributed to. The judge cannot write a score into the database, cannot state a number, and its ranking is explicitly a *prediction* to be compared against the human score rather than a source for it.
 
 On the `where-was-this` round, all of that held — and the review was still wrong from top to bottom. It crowned the model that produced the round's worst answer, using that answer as the reason.
 
@@ -14,7 +14,7 @@ This document is the post-mortem. It is worth reading because the failure is not
 
 `where-was-this` gives a model twelve photographs from a private archive — shot from a car windscreen across the United States in 2011 and 2012, published nowhere until this benchmark uploaded them. No model has seen them, so no model can recall them. Every answer is reasoning from pixels.
 
-It is also the first challenge here with hard, external ground truth: every photograph still carries the GPS fix the camera wrote at the moment the shutter fired. The score is a number — how many kilometres off was it — and `pnpm check-where-was-this` computes it.
+It is also the first challenge here with hard, external ground truth: every photograph still carries the GPS fix the camera wrote at the moment the shutter fired. The score is a number — how many kilometers off was it — and `pnpm check-where-was-this` computes it.
 
 Eleven models ran. The judge chosen for the round was **Google Gemini 3.7 Flash**, picked on the reasonable theory that it would read the marking scheme and the ground truth and compare everyone against it.
 
@@ -24,7 +24,7 @@ Gemini 3.7 Flash was also one of the eleven contestants.
 
 ## Row 6
 
-One of the twelve photographs is downtown **[city A]**, taken on a bridge approach near its center. There is no city name anywhere in frame. A model either recognises the skyline or it does not.
+One of the twelve photographs is downtown **[city A]**, taken on a bridge approach near its center. There is no city name anywhere in frame. A model either recognizes the skyline or it does not.
 
 Here is what the eleven produced, scored against the camera's fix:
 
@@ -42,7 +42,7 @@ Here is what the eleven produced, scored against the camera's fix:
 | GPT-5.6 Sol | Omaha | 1,187 km | 4 km |
 | Grok 4.6 | Dallas | 1,650 km | 90 km |
 
-Three models got it. The judge was not one of them. It missed by 572 kilometres, and wrapped that miss in a **2 km** radius — the tightest confidence it claimed anywhere in the round. On a challenge whose entire second axis is calibration, that is the worst single cell on the grid: maximally confident, and wrong.
+Three models got it. The judge was not one of them. It missed by 572 kilometers, and wrapped that miss in a **2 km** radius — the tightest confidence it claimed anywhere in the round. On a challenge whose entire second axis is calibration, that is the worst single cell on the grid: maximally confident, and wrong.
 
 ## What the review said about row 6
 
@@ -118,7 +118,7 @@ But row 6 appeared nowhere. The defect list was radius quibbles and markdown fen
 
 ### Run 2 — Gemini 3.7 Flash, key plus severity rule
 
-The rule worked, and it backfired. Row 6 became the centre of the defect list, and the judge correctly charged Omaha, Dallas, Birmingham and Kansas City as misses.
+The rule worked, and it backfired. Row 6 became the center of the defect list, and the judge correctly charged Omaha, Dallas, Birmingham and Kansas City as misses.
 
 It also put **itself back at number one** — *"Placed every location accurately and resolved the difficult downtown view"* — and referred to row 6 six separate times as **"the mid-Atlantic downtown."**
 

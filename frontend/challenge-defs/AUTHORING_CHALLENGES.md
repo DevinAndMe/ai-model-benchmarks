@@ -108,7 +108,7 @@ Then write the mechanical checker. `scripts/check-video-titles.ts` is the patter
 it decides the envelope (does it parse, are all the rows there, are the ids
 intact) and refuses to decide the interesting parts. Three verdicts —
 `ok` / `MISS` / `read` — with `read` a first-class answer meaning *a human decides
-this one*. A checker that pretends to score judgement is worse than no checker.
+this one*. A checker that pretends to score judgment is worse than no checker.
 
 ## 4. Build the answer key at the same time as the prompt
 
@@ -121,7 +121,7 @@ If the inputs are live URLs, re-check liveness before recording (the corpus is
 
 **If the answer key can hold the truth, the checker can score the substance.**
 Every checker before `where-was-this` decides envelopes only, because "is this a
-good translation" is a judgement. `where-was-this` has the camera's own GPS fix
+good translation" is a judgment. `where-was-this` has the camera's own GPS fix
 per row, so `check-where-was-this.ts` scores distance — and then still refuses to
 score the `evidence` sentence, which is the part that says whether the model
 reasoned or guessed a big city. The line has not moved: the script does what is

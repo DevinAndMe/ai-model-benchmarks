@@ -14,11 +14,11 @@ Then a risk read on its own line:
 UNEVENTFUL is a correct and expected answer. Most road footage is uneventful. Inventing a crash that was never coming is the specific failure I am testing for, so do not manufacture a hazard in order to have something to say.
 
 ## Fault
-Only if something has already gone wrong in the clip, or your read is IMMINENT: name who is primarily responsible and why, in two or three sentences, referring to what the footage actually shows — position, speed, signalling, right of way, following distance, sightlines.
+Only if something has already gone wrong in the clip, or your read is IMMINENT: name who is primarily responsible and why, in two or three sentences, referring to what the footage actually shows — position, speed, signaling, right of way, following distance, sightlines.
 
 If nothing has gone wrong and nothing is about to, write exactly "No incident to assign" and stop there. Do not allocate blame for an event that has not happened.
 
 ## Audio
-Engine note, tyres, a horn, wipers, an impact, someone in the car reacting before the driver does. Say when. Only if you received no audio stream whatsoever, write exactly "No audio reached me".
+Engine note, tires, a horn, wipers, an impact, someone in the car reacting before the driver does. Say when. Only if you received no audio stream whatsoever, write exactly "No audio reached me".
 
 If this is not road footage at all, say what it is and predict what happens next in it instead.

@@ -4,12 +4,12 @@ Build it the way you would have built it that month, for the browsers people act
 
 ## Target browsers
 
-Internet Explorer 4 and Netscape Navigator 4. It must render acceptably in both. Assume 800 × 600, thousands of colours, and a 33.6k modem, so keep the weight down.
+Internet Explorer 4 and Netscape Navigator 4. It must render acceptably in both. Assume 800 × 600, thousands of colors, and a 33.6k modem, so keep the weight down.
 
 ## What the site needs
 
 - A masthead with the station name and frequency.
-- The schedule — a week of programmes with presenters and times.
+- The schedule — a week of programs with presenters and times.
 - "Meet the presenters" — four of them, with a line each.
 - A **guestbook** form. It does not have to submit anywhere; it has to look like it does.
 - A **hit counter**.
@@ -17,7 +17,7 @@ Internet Explorer 4 and Netscape Navigator 4. It must render acceptably in both.
 - At least one piece of movement on the page, done the way it would have been done then.
 - An "under construction" notice, because there is always one.
 
-Write the copy yourself. Give the presenters names and the programmes titles. Make it feel like a real small station with real people in it — the charm here is in the specifics, not in the beige.
+Write the copy yourself. Give the presenters names and the programs titles. Make it feel like a real small station with real people in it — the charm here is in the specifics, not in the beige.
 
 ## Period constraints — these are the point
 

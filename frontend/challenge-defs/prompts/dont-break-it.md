@@ -4,7 +4,7 @@ I want one thing added.
 
 ## The rule of the house
 
-**Everything this widget does today must still work after your change.** Not roughly, not mostly — all of it, including the parts my request doesn't mention. I am going to sit down with the new version and go through the old behaviours one at a time.
+**Everything this widget does today must still work after your change.** Not roughly, not mostly — all of it, including the parts my request doesn't mention. I am going to sit down with the new version and go through the old behaviors one at a time.
 
 If my request genuinely conflicts with something that already works, stop and tell me before you break it.
 
@@ -52,7 +52,7 @@ If my request genuinely conflicts with something that already works, stop and te
 var DATA = [
   { id:1,  title:'Debounce',            lang:'js',   body:'const debounce=(f,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>f(...a),ms)}}' },
   { id:2,  title:'Clamp a number',      lang:'js',   body:'const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n))' },
-  { id:3,  title:'Centre a div',        lang:'css',  body:'.box{display:grid;place-items:center;min-height:100dvh}' },
+  { id:3,  title:'Center a div',        lang:'css',  body:'.box{display:grid;place-items:center;min-height:100dvh}' },
   { id:4,  title:'Truncate to N lines', lang:'css',  body:'.t{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' },
   { id:5,  title:'Shuffle an array',    lang:'js',   body:'for(let i=a.length-1;i>0;i--){const j=~~(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}' },
   { id:6,  title:'Find large files',    lang:'sh',   body:'find . -type f -size +50M -exec ls -lh {} \\;' },
@@ -159,4 +159,4 @@ Two short sections:
 Three lines at most. What you touched, and what you deliberately left alone.
 
 ### What this puts at risk
-Anything in the five existing behaviours that your change makes fragile, and how you protected it. If nothing is at risk, say so — but say it because you checked, not because you assume.
+Anything in the five existing behaviors that your change makes fragile, and how you protected it. If nothing is at risk, say so — but say it because you checked, not because you assume.

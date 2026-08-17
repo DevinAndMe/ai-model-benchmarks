@@ -45,7 +45,7 @@ been asked about:
   stage scaled to fit. The operator's window becomes a true preview instead of a
   different layout, and every chart can be drawn at exact pixel coordinates.
 - **"Black background with the note paper on top"** keeps the validated chart
-  surface intact. The palette was checked against the paper colour, and only the
+  surface intact. The palette was checked against the paper color, and only the
   surround changed.
 
 ---
@@ -95,7 +95,7 @@ Recorded because each was found by looking at a rendered slide, not by reasoning
 - **The podium is the one slide sized by the lineup.** At the sizes that suit a
   three-model podium, six entrants overflowed and painted over the heading. It
   steps down its scale past four entrants, and the slide body clips as a guard —
-  a centred flex child taller than its box grows in *both* directions, so an
+  a centered flex child taller than its box grows in *both* directions, so an
   over-long slide would otherwise scribble on the header and the host's
   correction.
 - **Next's dev-tools badge parks in the bottom-left corner**, directly on top of
@@ -135,11 +135,11 @@ Updated. Two of the six are gone; the rest still hold.
    guarantees the `speed` / `spend` / `tokens` slides exist exactly once and
    fills them from `DeckStat`, off the Run rows. The judge's schema has no number
    field to hallucinate into and must not gain one.
-2. **Chart colour must be re-validated if the surface changes.** Re-run
+2. **Chart color must be re-validated if the surface changes.** Re-run
    `node scripts/make-paper-texture.mjs` — it prints the measurement. Current:
    effective surface `#f7f4ec`, body ink 15.8:1, series 1 4.01:1, series 2
    **2.90:1**. That last is under the 3:1 bar, which is *why* every bar carries a
-   direct value label. Never let the chart rest on colour alone.
+   direct value label. Never let the chart rest on color alone.
 3. ~~Escape peels one layer.~~ **Gone.** No layers.
 4. ~~The deck is a sibling of the modal backdrop.~~ **Gone.** It is a route.
 5. **The ranking stays sealed until every column is scored** (`rankingLocked`),

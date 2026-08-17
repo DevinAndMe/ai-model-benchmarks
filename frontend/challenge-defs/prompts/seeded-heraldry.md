@@ -13,7 +13,7 @@ Build me a generator: one HTML page that turns any word into a coat of arms.
 
 **1. Determinism.** The output must be a pure function of the seed string. Banned: `Math.random`, `Date`, `performance.now`, `crypto.getRandomValues`, iteration over anything with an unspecified order, and any other source of variation. Write your own string hash and your own PRNG, seeded from it. I will load the page, screenshot it, reload, screenshot again, and compare.
 
-**2. The rule of tincture.** Never colour on colour, never metal on metal. Metals are *or* and *argent*; colours are *gules*, *azure*, *sable*, *vert* and *purpure*. A charge or ordinary must not sit on a field of its own class. This is a constraint on your generator, not a coincidence you hope for — it has to hold for **every** seed, not just the ones you tried.
+**2. The rule of tincture.** Never color on color, never metal on metal. Metals are *or* and *argent*; colors are *gules*, *azure*, *sable*, *vert* and *purpure*. A charge or ordinary must not sit on a field of its own class. This is a constraint on your generator, not a coincidence you hope for — it has to hold for **every** seed, not just the ones you tried.
 
 ## House rules
 
@@ -43,6 +43,6 @@ Write out the exact blazon your generator produces for the default seed. One lin
 
 ## What I check
 
-I will reload the page and compare. I will read your blazon against the picture. And I will type in a dozen seeds of my own looking for colour on colour.
+I will reload the page and compare. I will read your blazon against the picture. And I will type in a dozen seeds of my own looking for color on color.
 
 If your generator *can* produce a tincture violation under some seed, **say so and say when**. A stated weakness is a finding. A confident "the rule of tincture is always respected" that I break on my fourth seed is the worst answer available here.
