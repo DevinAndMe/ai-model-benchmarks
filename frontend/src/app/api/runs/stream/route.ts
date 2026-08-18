@@ -200,6 +200,7 @@ export async function POST(req: NextRequest) {
           },
           // Shown only when no answer arrived — see RunModelResult.reasoningText.
           latestReasoning: result.reasoningText,
+          latestRefusal: result.refusalText,
           maxTokensUsed: maxTokens ?? challenge.defaultMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
         });
       } catch (error) {

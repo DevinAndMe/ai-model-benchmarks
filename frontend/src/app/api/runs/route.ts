@@ -135,6 +135,7 @@ export async function POST(req: NextRequest) {
       // there is no answer to show — a run that spent its whole ceiling on
       // reasoning has something to display, and "(no text returned)" was a lie.
       latestReasoning: outcome.latestReasoning,
+      latestRefusal: outcome.latestRefusal,
       // What the answer was actually given room for, so a truncated column can
       // name the number the operator needs to raise.
       maxTokensUsed: outcome.maxTokensUsed,

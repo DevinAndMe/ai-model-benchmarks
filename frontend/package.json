@@ -19,6 +19,8 @@
     "check-presets__comment": "Are the Arena's preselected lineups still current? Runs automatically at the end of db:sync-models",
     "db:seed-script-models": "tsx scripts/seed-script-models.ts",
     "batch-run": "tsx scripts/batch-run.ts",
+    "batch-poll": "tsx scripts/batch-poll.ts",
+    "batch-poll-comment": "collects columns sent to the OpenRouter Batch API by `pnpm batch-run --batch-api`; add --watch to keep sweeping",
     "batch-run-comment": "e.g. pnpm batch-run batch-plans/coding-2026-08-14-smoke.json",
     "probe-audio": "tsx scripts/probe-audio.ts",
     "probe-audio:make-clip": "node scripts/make-audio-probe-clip.mjs",

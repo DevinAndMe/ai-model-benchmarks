@@ -342,6 +342,7 @@ export async function runScriptModel(
       // These are diffusion CLIs, not reasoning models — there is no thinking to
       // report, and an empty string says exactly that.
       reasoningText: "",
+    refusalText: "",
       images,
       // These providers report no token usage at all — zeros, not guesses.
       inputTokens: 0,

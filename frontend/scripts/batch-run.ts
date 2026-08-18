@@ -66,7 +66,22 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { prisma } from "@/lib/db";
-import { executeRun, type RunInputMedia } from "@/lib/runExecution";
+import {
+  executeRun,
+  prepareRunForBatch,
+  type ExecuteRunOutcome,
+  markRunsQueued,
+  type RunInputMedia,
+} from "@/lib/runExecution";
+import {
+  batchPricing,
+  shouldBatch,
+  batchWorstCase,
+  submitBatch,
+  DEFAULT_BATCH_MIN_PRICE_PER_M,
+  type BatchPricing,
+  type BatchRequestItem,
+} from "@/lib/openrouterBatch";
 import { DEFAULT_MAX_OUTPUT_TOKENS } from "@/lib/openrouter";
 import { storeBuffer } from "@/lib/s3";
 import {
@@ -118,6 +133,8 @@ type PlanItem = {
   /** A rung off lib/reasoningEffort, or "default"/null for the provider's own. */
   effort?: string | null;
 
+  /** Force this item on or off the Batch API, overriding the plan-level setting. */
+  batchApi?: boolean;
   /** Let an unversioned old round be extended anyway. See the header. */
   allowUnpinnedVersion?: boolean;
   /** Overrides the generated one in progress output. */
@@ -132,6 +149,18 @@ type Plan = {
   retries?: number;
   /** Models in flight per item. Default 0 = all of them, like the Arena. */
   concurrency?: number;
+  /**
+   * Send the expensive columns through the OpenRouter Batch API (half price,
+   * answered within 24 hours) instead of calling them synchronously. `--batch-api`
+   * turns it on from the command line; an item may override either way.
+   *
+   * Which columns qualify is not a choice the plan makes model by model — see
+   * batchMinPricePerM and lib/openrouterBatch.ts:shouldBatch. Cheap models keep
+   * answering immediately, because halving two cents is not worth a day.
+   */
+  batchApi?: boolean;
+  /** Output-price gate for batching, in dollars per million tokens. Default 3. */
+  batchMinPricePerM?: number;
   /** Plan-wide defaults; an item may override either. */
   temperature?: number;
   effort?: string | null;
@@ -147,6 +176,7 @@ type Options = {
   verbose: boolean;
   reap: boolean;
   yes: boolean;
+  batchApi: boolean;
 };
 
 function parseArgs(argv: string[]): Options {
@@ -156,7 +186,8 @@ function parseArgs(argv: string[]): Options {
 
   if (positional.length !== 1) {
     console.error(
-      "usage: pnpm batch-run <plan.json> [--dry-run] [--resume] [--verbose] [--no-reap] [--yes]"
+      "usage: pnpm batch-run <plan.json> [--dry-run] [--resume] [--verbose] [--no-reap] [--yes]\n" +
+        "                             [--batch-api]   send expensive columns to the 24h batch endpoint"
     );
     process.exit(2);
   }
@@ -168,6 +199,7 @@ function parseArgs(argv: string[]): Options {
     verbose: flags.has("--verbose"),
     reap: !flags.has("--no-reap"),
     yes: flags.has("--yes"),
+    batchApi: flags.has("--batch-api"),
   };
 }
 
@@ -203,6 +235,8 @@ type ResolvedItem = {
   effort: ReasoningEffort | null;
   /** Notes to print under the item header (warnings that aren't fatal). */
   notes: string[];
+  /** Whether this item may use the Batch API at all (plan/CLI/item, and no media). */
+  batchApi: boolean;
 };
 
 const IMAGE_EXT: Record<string, string> = {
@@ -373,7 +407,8 @@ async function resolveItem(
   item: PlanItem,
   index: number,
   plan: Plan,
-  savedPresets: Partial<Record<PresetBucket, string[]>>
+  savedPresets: Partial<Record<PresetBucket, string[]>>,
+  cliBatchApi = false
 ): Promise<ResolvedItem> {
   const named = [item.challenge, item.rerunSession, item.extendSession].filter(Boolean);
   if (named.length !== 1) {
@@ -555,6 +590,28 @@ async function resolveItem(
         ? `${challenge.slug} (rerun)`
         : challenge.slug);
 
+  // Whether this item may use the Batch API at all. Three gates, in order of
+  // authority: the item's own setting, then the plan's, then --batch-api. And
+  // then the hard one — the endpoint is text-only, so an item carrying input
+  // media is refused HERE, with a printed note, rather than at submission.
+  // OpenRouter validates asynchronously: a request it will not accept is
+  // accepted at POST and turns up hours later as a failed batch, which is the
+  // worst possible moment to learn that a round never ran.
+  let batchApi = item.batchApi ?? plan.batchApi ?? cliBatchApi;
+  if (batchApi && (mediaCount(media) > 0 || localInputs.length > 0)) {
+    notes.push(
+      "batch API skipped for this item: it attaches input media, and the endpoint is text-only"
+    );
+    batchApi = false;
+  }
+  if (batchApi && (challenge.type === "image" || challenge.type === "tts")) {
+    notes.push(
+      `batch API skipped for this item: a "${challenge.type}" challenge needs the \`modalities\` ` +
+        "field, which the endpoint rejects"
+    );
+    batchApi = false;
+  }
+
   return {
     index,
     key: `${index}:${item.extendSession ?? item.rerunSession ?? challenge.slug}`,
@@ -575,6 +632,7 @@ async function resolveItem(
     temperature: item.temperature ?? plan.temperature ?? 0.3,
     effort: effort.value,
     notes,
+    batchApi,
   };
 }
 
@@ -614,7 +672,38 @@ async function loadCatalog(): Promise<Catalog> {
   return catalog;
 }
 
-function estimateItem(item: ResolvedItem, catalog: Catalog): { usd: number; unpriced: string[] } {
+// Which of an item's columns go to the Batch API and which are called now.
+//
+// The split is decided here rather than inside runItem so the ESTIMATE and the
+// RUN cannot disagree about it — the printed "≤ $x" for an item has to be the
+// arithmetic the loop then performs, or the dry run is describing a different
+// plan than the one that executes.
+export type ModelSplit = { sync: string[]; batch: string[] };
+
+export function splitModels(
+  item: ResolvedItem,
+  pricing: Map<string, BatchPricing>,
+  minPricePerM: number
+): ModelSplit {
+  if (!item.batchApi) return { sync: item.models, batch: [] };
+  const sync: string[] = [];
+  const batch: string[] = [];
+  for (const model of item.models) {
+    // A `script/…` id is served by a local CLI, not by OpenRouter at all, so it
+    // has no batch endpoint to go to no matter what it costs.
+    if (model.startsWith("script/")) sync.push(model);
+    else if (shouldBatch(pricing.get(model), minPricePerM)) batch.push(model);
+    else sync.push(model);
+  }
+  return { sync, batch };
+}
+
+function estimateItem(
+  item: ResolvedItem,
+  catalog: Catalog,
+  pricing?: Map<string, BatchPricing>,
+  split?: ModelSplit
+): { usd: number; batchUsd: number; unpriced: string[] } {
   const kind = item.localInputs[0]?.kind ?? mediaKind(item.media);
   // Images are charged per image, so a twelve-photograph item must not be
   // estimated as one — that is the difference between a $2 batch and a $20 one,
@@ -630,9 +719,22 @@ function estimateItem(item: ResolvedItem, catalog: Catalog): { usd: number; unpr
           : 0;
   const promptTokens = item.promptChars / 4 + mediaTokens;
 
+  const batched = new Set(split?.batch ?? []);
+
   let usd = 0;
+  let batchUsd = 0;
   const unpriced: string[] = [];
   for (const model of item.models) {
+    // A batched column is priced off the `:batch` catalog row — the number
+    // OpenRouter actually publishes — rather than off a flat 50% of the
+    // standard one, because non-token components are not uniformly discounted.
+    if (batched.has(model)) {
+      const p = pricing?.get(model);
+      if (p) {
+        batchUsd += batchWorstCase(p, promptTokens, item.maxTokens);
+        continue;
+      }
+    }
     const price = catalog.get(model);
     if (!price || (price.prompt === null && price.completion === null)) {
       unpriced.push(model);
@@ -640,7 +742,7 @@ function estimateItem(item: ResolvedItem, catalog: Catalog): { usd: number; unpr
     }
     usd += (price.prompt ?? 0) * promptTokens + (price.completion ?? 0) * item.maxTokens;
   }
-  return { usd, unpriced };
+  return { usd, batchUsd, unpriced };
 }
 
 // ─── Ledger ─────────────────────────────────────────────────────────────────
@@ -648,19 +750,36 @@ function estimateItem(item: ResolvedItem, catalog: Catalog): { usd: number; unpr
 // Rewritten after every item, so a killed batch can be resumed and a finished
 // one can be read back weeks later to find which session held which round.
 
-type LedgerRun = { model: string; status: "done" | "error"; runId: string | null; costUsd: number; error?: string };
+type LedgerRun = {
+  model: string;
+  /** "queued" — submitted to the Batch API and not answered yet. See pnpm batch-poll. */
+  status: "done" | "error" | "queued";
+  runId: string | null;
+  costUsd: number;
+  error?: string;
+  /** Set on queued runs: the OpenRouter batch carrying this column. */
+  batchId?: string;
+};
 type LedgerItem = {
   key: string;
   label: string;
   challenge: string;
   arenaSessionId: string;
   version: string;
-  status: "done" | "failed";
+  /**
+   * "queued" — every column of this round went to the Batch API and none has
+   * landed yet. Distinct from "done" so --resume skips it (re-running would
+   * submit the same round twice) and from "failed" so nobody reads an
+   * outstanding round as a lost one.
+   */
+  status: "done" | "failed" | "queued";
   startedAt: string;
   finishedAt: string;
   costUsd: number;
   runs: LedgerRun[];
   arenaUrl: string;
+  /** Every OpenRouter batch id this item submitted to, for `pnpm batch-poll`. */
+  batchIds?: string[];
 };
 type Ledger = { plan: string; startedAt: string; items: LedgerItem[] };
 
@@ -758,7 +877,14 @@ async function mapWithConcurrency<T, R>(
   return results;
 }
 
-type ModelOutcome = { model: string; status: "done" | "error"; runId: string | null; costUsd: number; error?: string };
+type ModelOutcome = {
+  model: string;
+  status: "done" | "error" | "queued";
+  runId: string | null;
+  costUsd: number;
+  error?: string;
+  batchId?: string;
+};
 
 async function runModelsOnce(
   item: ResolvedItem,
@@ -813,18 +939,112 @@ async function runModelsOnce(
   });
 }
 
+// ─── Submitting an item's expensive columns to the Batch API ────────────────
+//
+// One OpenRouter batch carries one model, so a round's batched columns become
+// one submission per model. Every request in it is stamped with `custom_id` =
+// the Run id it will answer, which is the entire mapping back: `pnpm batch-poll`
+// reads the results and settles the rows they name.
+//
+// Submission happens WHEN THE ITEM RUNS, not up front for the whole plan. That
+// keeps the runner's shape — items are still processed in order, and an item's
+// money is still committed at the item — and it costs nothing, since the 24-hour
+// window is per batch and item six's submission trails item one's by seconds.
+async function submitBatchColumns(
+  item: ResolvedItem,
+  models: string[],
+  pricing: Map<string, BatchPricing>
+): Promise<{ outcomes: ModelOutcome[]; batchIds: string[] }> {
+  const outcomes: ModelOutcome[] = [];
+  const batchIds: string[] = [];
+
+  for (const model of models) {
+    const prepared = await prepareRunForBatch({
+      challengeId: item.challengeId,
+      model,
+      maxTokens: item.maxTokens,
+      temperature: item.temperature,
+      reasoningEffort: item.effort,
+      media: item.media,
+      arenaSessionId: item.arenaSessionId,
+      challengeVersionId: item.challengeVersionId,
+      logTag: "batch",
+    });
+
+    if (!prepared.ok) {
+      const failure = prepared.outcome as Extract<ExecuteRunOutcome, { ok: false }>;
+      const message = failure.details ?? failure.error;
+      console.log(`      ✗ ${model.padEnd(34)} ${message}`);
+      outcomes.push({ model, status: "error", runId: failure.runId, costUsd: 0, error: message });
+      continue;
+    }
+
+    // One model per batch: the endpoint takes a single batch-level `model` that
+    // applies to every request in it.
+    const requests: BatchRequestItem[] = [prepared.request];
+
+    try {
+      const submitted = await submitBatch({ model, requests });
+      await markRunsQueued([prepared.runId], submitted.id);
+      batchIds.push(submitted.id);
+
+      const p = pricing.get(model);
+      const ceiling = p
+        ? batchWorstCase(p, item.promptChars / 4, item.maxTokens)
+        : 0;
+      console.log(
+        `      ⏳ ${model.padEnd(34)} queued  ${submitted.id}` +
+          (ceiling ? `  ≤ ${money(ceiling)}` : "")
+      );
+      outcomes.push({
+        model,
+        status: "queued",
+        runId: prepared.runId,
+        costUsd: 0,
+        batchId: submitted.id,
+      });
+    } catch (err) {
+      // The row exists and is sitting at "queued" with no batch to settle it.
+      // Fail it here rather than leaving it outstanding forever: a run nothing
+      // will ever answer must not read as one that is still coming.
+      const message = err instanceof Error ? err.message : String(err);
+      await prisma.run.update({
+        where: { id: prepared.runId },
+        data: {
+          status: "failed",
+          completedAt: new Date(),
+          errorMessage: `Batch submission failed: ${message}`,
+        },
+      });
+      console.log(`      ✗ ${model.padEnd(34)} batch submission failed — ${message}`);
+      outcomes.push({
+        model,
+        status: "error",
+        runId: prepared.runId,
+        costUsd: 0,
+        error: message,
+      });
+    }
+  }
+
+  return { outcomes, batchIds };
+}
+
 async function runItem(
   item: ResolvedItem,
   position: string,
   plan: Plan,
-  concurrency: number
+  concurrency: number,
+  pricing: Map<string, BatchPricing>,
+  split: ModelSplit
 ): Promise<LedgerItem> {
   const startedAt = new Date();
   const arenaUrl = `/benchmarks/${item.benchmarkSlug}/challenges/${item.challengeSlug}/arena?session=${item.arenaSessionId}`;
 
   console.log(
     `\n${position} ${item.label} · ${item.versionLabel} · ${plural(item.models.length, "model")} · ` +
-      `${item.maxTokens} max tokens · effort ${formatReasoningEffort(item.effort)}`
+      `${item.maxTokens} max tokens · effort ${formatReasoningEffort(item.effort)}` +
+      (split.batch.length ? ` · ${split.batch.length} via batch API` : "")
   );
   console.log(`      ${item.mode === "extend" ? "joining" : "session"} ${item.arenaSessionId}`);
   for (const note of item.notes) console.log(`      note: ${note}`);
@@ -851,16 +1071,32 @@ async function runItem(
   }
 
   const byModel = new Map<string, ModelOutcome>();
-  for (const outcome of await runModelsOnce(item, item.models, media, concurrency)) {
+
+  // The expensive columns go out first and come back tomorrow; the rest are
+  // answered now. Submitting before running means the 24-hour clock starts
+  // before the synchronous columns spend their minutes, which is free.
+  let batchIds: string[] = [];
+  if (split.batch.length) {
+    const submitted = await submitBatchColumns(item, split.batch, pricing);
+    batchIds = submitted.batchIds;
+    for (const outcome of submitted.outcomes) byModel.set(outcome.model, outcome);
+  }
+
+  for (const outcome of await runModelsOnce(item, split.sync, media, concurrency)) {
     if (outcome) byModel.set(outcome.model, outcome);
   }
 
   // Retry passes over whatever errored. A free endpoint returning 429 in the
   // middle of an unattended batch is the ordinary case, and the retry costs
   // nothing when it fails and saves the round when it works.
+  // Retries cover the synchronous columns only. A batched column that failed
+  // cannot be retried here — its answer is hours away — so the poller reports it
+  // and re-running it is a decision for whoever reads that.
   const passes = plan.retries ?? 1;
   for (let pass = 1; pass <= passes; pass++) {
-    const failed = [...byModel.values()].filter((o) => o.status === "error").map((o) => o.model);
+    const failed = [...byModel.values()]
+      .filter((o) => o.status === "error" && !split.batch.includes(o.model))
+      .map((o) => o.model);
     if (failed.length === 0) break;
     console.log(`      retry ${pass}/${passes} → ${plural(failed.length, "model")}`);
     for (const outcome of await runModelsOnce(item, failed, media, concurrency)) {
@@ -870,11 +1106,14 @@ async function runItem(
 
   const runs = [...byModel.values()];
   const done = runs.filter((r) => r.status === "done").length;
+  const queued = runs.filter((r) => r.status === "queued").length;
   const costUsd = runs.reduce((sum, r) => sum + r.costUsd, 0);
   const finishedAt = new Date();
 
   console.log(
-    `      ${done}/${runs.length} done · ${money(costUsd)} · ${duration(finishedAt.getTime() - startedAt.getTime())}`
+    `      ${done}/${runs.length - queued} done` +
+      (queued ? ` · ${queued} queued for the batch API` : "") +
+      ` · ${money(costUsd)} · ${duration(finishedAt.getTime() - startedAt.getTime())}`
   );
 
   return {
@@ -885,18 +1124,22 @@ async function runItem(
     version: item.versionLabel,
     // "failed" only when the whole round produced nothing — individual model
     // failures are recorded per run and are not a reason to call the item lost.
-    status: done > 0 ? "done" : "failed",
+    // A round whose every column is still with the Batch API is neither: it is
+    // "queued", so --resume skips it rather than submitting it a second time.
+    status: done > 0 ? "done" : queued > 0 ? "queued" : "failed",
     startedAt: startedAt.toISOString(),
     finishedAt: finishedAt.toISOString(),
     costUsd,
-    runs: runs.map(({ model, status, runId, costUsd, error }) => ({
+    runs: runs.map(({ model, status, runId, costUsd, error, batchId }) => ({
       model,
       status,
       runId,
       costUsd,
       ...(error ? { error } : {}),
+      ...(batchId ? { batchId } : {}),
     })),
     arenaUrl,
+    ...(batchIds.length ? { batchIds: dedupe(batchIds) } : {}),
   };
 }
 
@@ -933,7 +1176,7 @@ async function main() {
   const problems: string[] = [];
   for (const [index, item] of plan.items.entries()) {
     try {
-      resolved.push(await resolveItem(item, index, plan, savedPresets));
+      resolved.push(await resolveItem(item, index, plan, savedPresets, opts.batchApi));
     } catch (err) {
       problems.push(`  item ${index + 1}: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -946,21 +1189,61 @@ async function main() {
 
   // ── Estimate ──
   const catalog = await loadCatalog();
+  // Standard AND `:batch` prices for every model in the plan, in one query.
+  const pricing = await batchPricing(dedupe(resolved.flatMap((i) => i.models)));
+  const minPricePerM = plan.batchMinPricePerM ?? DEFAULT_BATCH_MIN_PRICE_PER_M;
+  // Decided once, here, and reused by the loop below — so the dry run cannot
+  // describe a different plan than the one that executes.
+  const splits = new Map<string, ModelSplit>(
+    resolved.map((item) => [item.key, splitModels(item, pricing, minPricePerM)])
+  );
+
   const unpriced = new Set<string>();
   let estimate = 0;
+  let batchEstimate = 0;
   console.log("");
   for (const item of resolved) {
-    const est = estimateItem(item, catalog);
+    const split = splits.get(item.key)!;
+    const est = estimateItem(item, catalog, pricing, split);
     estimate += est.usd;
+    batchEstimate += est.batchUsd;
     est.unpriced.forEach((m) => unpriced.add(m));
     console.log(
       `  ${String(item.index + 1).padStart(2)}. ${col(item.label, 44)} ${item.versionLabel.padEnd(6)} ` +
-        `${col(plural(item.models.length, "model"), 10)} ≤ ${money(est.usd)}`
+        `${col(plural(item.models.length, "model"), 10)} ≤ ${money(est.usd)}` +
+        (split.batch.length ? `  + ${money(est.batchUsd)} batch (${split.batch.length})` : "")
+    );
+    // Resolution notes belong HERE as well as in the run log, because --dry-run
+    // is the screen whose whole job is "tell me before money moves" — and the
+    // most important thing it can say about a plan asking for the batch API is
+    // which of its items were quietly refused it.
+    for (const note of item.notes) console.log(`      note: ${note}`);
+  }
+  const totalBatched = [...splits.values()].reduce((n, sp) => n + sp.batch.length, 0);
+  console.log(
+    `\n  worst case ≤ ${money(estimate + batchEstimate)} for ${plural(resolved.reduce((n, i) => n + i.models.length, 0), "run")}` +
+      (totalBatched
+        ? `\n  of which ${money(batchEstimate)} is ${plural(totalBatched, "column")} on the batch API` +
+          ` — half price, answered within 24h, collected with \`pnpm batch-poll\``
+        : "")
+  );
+  if (totalBatched) {
+    // What those same columns would have cost synchronously, because the number
+    // that justifies waiting a day is the DIFFERENCE, not the discounted total.
+    let syncEquivalent = 0;
+    for (const item of resolved) {
+      const promptTokens = item.promptChars / 4;
+      for (const model of splits.get(item.key)!.batch) {
+        const price = catalog.get(model);
+        if (!price) continue;
+        syncEquivalent +=
+          (price.prompt ?? 0) * promptTokens + (price.completion ?? 0) * item.maxTokens;
+      }
+    }
+    console.log(
+      `  the same columns run now would be ${money(syncEquivalent)} — batching saves up to ${money(syncEquivalent - batchEstimate)}`
     );
   }
-  console.log(
-    `\n  worst case ≤ ${money(estimate)} for ${plural(resolved.reduce((n, i) => n + i.models.length, 0), "run")}`
-  );
   if (unpriced.size) {
     console.log(
       `  (${plural(unpriced.size, "model")} without pricing data, not counted: ${[...unpriced].join(", ")})`
@@ -1003,8 +1286,13 @@ async function main() {
   // ── Run ──
   const ledgerFile = ledgerPathFor(opts.planPath);
   const previous = opts.resume ? readLedger(ledgerFile) : null;
+  // "queued" counts as done for resume purposes: those columns are already with
+  // OpenRouter, and submitting the item again would buy a second copy of the
+  // same round at the same price.
   const alreadyDone = new Set(
-    (previous?.items ?? []).filter((i) => i.status === "done").map((i) => i.key)
+    (previous?.items ?? [])
+      .filter((i) => i.status === "done" || i.status === "queued")
+      .map((i) => i.key)
   );
   if (alreadyDone.size) {
     console.log(`\n--resume: skipping ${plural(alreadyDone.size, "item")} already done`);
@@ -1031,8 +1319,23 @@ async function main() {
     // Check the ceiling against what has ACTUALLY been spent so far plus this
     // item's worst case, not against the up-front estimate: the point of a
     // ceiling is to hold when reality outruns the guess.
+    // The ceiling covers the SYNCHRONOUS columns only, and that is a deliberate
+    // narrowing rather than an oversight.
+    //
+    // What made the cap a real guarantee was that an item's true cost can never
+    // exceed its own worst case, checked against money already spent. A batched
+    // column breaks both halves: it is committed at submission and its cost is
+    // not known until it is collected, hours later and in a different process.
+    // Enforcing against a guess would turn a guarantee into a rounding error
+    // wearing its name.
+    //
+    // What holds the line instead is `maxTokens`, which is per-column, set by
+    // the challenge, and enforced by the provider — a batched column cannot
+    // outrun its own output ceiling, and the estimate printed above prices every
+    // one of them as if it filled it. The batch total is reported up front and
+    // in the ledger; it is simply not what this comparison is about.
     if (plan.maxSpendUsd !== undefined) {
-      const est = estimateItem(item, catalog).usd;
+      const est = estimateItem(item, catalog, pricing, splits.get(item.key)).usd;
       if (carried + spentNow + est > plan.maxSpendUsd) {
         console.log(
           `\nstopping before ${item.label}: ${money(carried + spentNow)} spent, this item could add ${money(est)}, ceiling is ${money(plan.maxSpendUsd)}.`
@@ -1041,7 +1344,14 @@ async function main() {
       }
     }
 
-    const record = await runItem(item, `[${item.index + 1}/${resolved.length}]`, plan, concurrency);
+    const record = await runItem(
+      item,
+      `[${item.index + 1}/${resolved.length}]`,
+      plan,
+      concurrency,
+      pricing,
+      splits.get(item.key)!
+    );
     ledger.items.push(record);
     spentNow += record.costUsd;
     writeLedger(ledgerFile, ledger);
@@ -1051,6 +1361,8 @@ async function main() {
   const ran = ledger.items.filter((i) => !alreadyDone.has(i.key));
   const totalRuns = ran.reduce((n, i) => n + i.runs.length, 0);
   const failedRuns = ran.reduce((n, i) => n + i.runs.filter((r) => r.status === "error").length, 0);
+  const queuedRuns = ran.reduce((n, i) => n + i.runs.filter((r) => r.status === "queued").length, 0);
+  const openBatches = dedupe(ran.flatMap((i) => i.batchIds ?? []));
 
   console.log(
     `\n${plural(ran.length, "round")} · ${plural(totalRuns, "run")}${failedRuns ? ` (${failedRuns} failed)` : ""} · ` +
@@ -1058,6 +1370,21 @@ async function main() {
       (carried > 0 ? `  (plan total ${money(carried + spentNow)})` : "")
   );
   console.log(`ledger: ${ledgerFile}`);
+
+  // The batch columns are the whole reason this run finished in minutes rather
+  // than hours, so the last word has to be that the round is NOT finished yet.
+  // A summary that reported the synchronous columns and stopped would read as
+  // completion, and the rounds would sit half-answered until somebody wondered
+  // why a lineup was short.
+  if (queuedRuns > 0) {
+    console.log(
+      `\n${plural(queuedRuns, "column")} ${queuedRuns === 1 ? "is" : "are"} still with the OpenRouter Batch API ` +
+        `across ${plural(openBatches.length, "batch")}.` +
+        `\n  Collect them with:  pnpm batch-poll` +
+        `\n  Nothing is lost if you close this terminal — the runs are recorded as "queued"` +
+        `\n  and batch-poll finds them by querying for that. Results arrive within 24 hours.`
+    );
+  }
   if (ran.length) {
     console.log("\nrounds (open one to review, rate or publish it):");
     for (const item of ran) console.log(`  ${col(item.label, 44)} ${item.arenaUrl}`);

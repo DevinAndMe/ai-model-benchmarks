@@ -9,6 +9,8 @@ Files:
 | File | Role |
 |---|---|
 | `frontend/scripts/batch-run.ts` | The whole runner. Plan parsing, resolution, estimate, the loop, the ledger. |
+| `frontend/scripts/batch-poll.ts` | Collects columns sent to the OpenRouter Batch API. See §9b. |
+| `frontend/src/lib/openrouterBatch.ts` | The Batch API client, its pricing gate, and what it refuses. |
 | `frontend/src/lib/runExecution.ts` | `executeRun()` — the run lifecycle the runner and `POST /api/runs` share. |
 | `frontend/batch-plans/*.json` | Plans (tracked). `example.json` is a runnable one. |
 | `frontend/data/batch-runs/*.json` | Ledgers (gitignored), one per plan, rewritten after every item. |
@@ -349,6 +351,135 @@ challenge last.
   startup (`--no-reap` to skip); an hour is far longer than any completion, so
   anything past it was abandoned by definition.
 
+## 9a. The Batch API: half price, answered by morning
+
+`--batch-api` (or `"batchApi": true` in the plan) sends a round's **expensive**
+columns to OpenRouter's batch endpoint, which bills them at 50% of standard
+per-token pricing and answers within 24 hours. The cheap columns still run
+immediately. `pnpm batch-poll` collects the rest.
+
+```
+$ pnpm batch-run batch-plans/found-footage.json --batch-api --dry-run
+
+   1. found-footage, fresh round        v1.0   6 models   ≤ $0.2556  + $1.40 batch (3)
+
+  worst case ≤ $2.07 for 7 runs
+  of which $1.40 is 3 columns on the batch API — half price, answered within 24h
+  the same columns run now would be $2.81 — batching saves up to $1.40
+```
+
+**Which columns qualify is not a per-model choice the plan makes.** Two gates,
+both in `shouldBatch`:
+
+1. a `<model>:batch` row exists in the catalog, and
+2. the model's standard output price is ≥ `batchMinPricePerM` (default `$3`/M).
+
+The first is the load-bearing one. `pnpm db:sync-models` has been storing
+`:batch` variants all along — 60 of 413 available models have one, priced at
+exactly half — so the existence of that row is OpenRouter itself saying the
+discount is real for this model, which a price threshold alone cannot tell you.
+`x-ai/grok-4.6` costs $6/M out and does **not** batch, because it has no variant.
+
+The second gate is why cheap models keep answering now: halving two cents saves
+a cent and delays the round until tomorrow.
+
+Worth knowing that this concentrates almost perfectly. On the first
+`the-weekend-found-footage-movie` round, the columns clearing both gates were
+88% of the round's spend in three of nine columns.
+
+### It is text-only, and that is the real limit
+
+Validation rejects any image, audio, video or file content part, and rejects
+`modalities` / `audio` / `image_config`. So every `vision-clip`, `vision-frame`,
+`vision-image` and image-output challenge is out — which is most of the ones
+worth watching. `text` and `code` challenges are in, which is 34 of 54.
+
+An item that attaches input media is refused **during resolution**, with a note
+printed in the dry run, and falls back to running synchronously rather than
+failing. That gate matters more than it looks: OpenRouter validates
+*asynchronously*, so a request it will not accept is still accepted at POST and
+turns up hours later as a failed batch — the worst possible moment to learn that
+a round never ran.
+
+### Two things the docs do not say, settled by probe
+
+- **Both the base slug and the `:batch` slug are accepted.** We send the **base**
+  slug. `Run.model` is the grouping key for every leaderboard, ratings matrix and
+  compare view, so recording a column as `anthropic/claude-fable-5:batch` would
+  split one model's history in two everywhere it is counted. The discount comes
+  from the endpoint, not the slug; the `:batch` row is read for estimates only.
+- **`reasoning: { effort }` survives validation**, so a batched column asks the
+  same question at the same effort as a synchronous one.
+
+### What a batched run does NOT record
+
+- **No duration.** The interval between submission and collection is how long
+  OpenRouter's queue was, not how long the model took. Reporting nine hours
+  beside another column's nine seconds would invite exactly the wrong
+  comparison, so a batched run reports no duration at all.
+- **Cost is per-result where the provider gives one**, and otherwise computed
+  from that run's tokens against the `:batch` price. The batch-level `usage.cost`
+  covers every request in the submission, so charging it to one run would be a
+  fabrication. `batch-poll` prints the batch total alongside, for reconciliation.
+
+### `maxSpendUsd` deliberately does not cover batched columns
+
+The cap was a real guarantee because an item's true cost can never exceed its own
+worst case, checked against money already spent. A batched column breaks both
+halves — it is committed at submission and its cost is not known until it is
+collected, hours later, in a different process. Enforcing against a guess would
+keep the name and lose the guarantee.
+
+What holds the line instead is `maxTokens`: per-column, set by the challenge,
+enforced by the provider. A batched column cannot outrun its own output ceiling,
+and the estimate prices every one of them as though it filled it.
+
+## 9b. Collecting batched columns
+
+```
+pnpm batch-poll                  # one sweep, then exit
+pnpm batch-poll --watch          # keep sweeping until nothing is outstanding
+pnpm batch-poll --watch=180      # ...every 180 seconds (default 300)
+```
+
+It takes no arguments and holds no state, which is the point. What is
+outstanding is a **query** — `Run.status = "queued"` — not a file that has to be
+kept in step with reality, and every request was submitted with `custom_id` set
+to the id of the run it answers, so a result addresses its own row. Nothing about
+a queued run depends on the submitting process still being alive, which is why
+`batch-run` does not sit and wait for a 24-hour window.
+
+Settling is **idempotent**: a run that is no longer `queued` is left exactly as
+it is, so sweeping twice is safe and sweeping a batch that was already collected
+writes nothing.
+
+Three things it is worth knowing that it does:
+
+- **A batch it cannot fetch is left queued.** Failing rows over a network blip
+  would lose answers already paid for.
+- **A `failed` / `expired` / `cancelled` batch fails its runs**, with the batch's
+  own status in the message — those results are null and always will be.
+- **It sweeps runs that were queued but never submitted.** `prepareRunForBatch`
+  writes the row, then submits, then records the batch id; a process killed in
+  that window leaves a run nothing will ever answer. This is the only thing that
+  notices, because the orphan sweep in `batch-run` deliberately does not touch
+  `queued` — a run legitimately waiting out 24 hours has to survive it.
+
+### `queued` is its own status, and that is load-bearing
+
+Not a long-lived `running`. Two reasons, both real:
+
+- the orphan sweep sets any run left `running` for over an hour to `failed` —
+  correct for a dead process, catastrophic for one waiting out its window;
+- every screen in this app selects `status: "completed"`, so a queued run is
+  inert in leaderboards, reviews, head-to-head and the compare gallery until its
+  answer actually lands.
+
+A restored Arena round shows a queued column as **in flight** with a note saying
+where it is, rather than as an error — `RunResult.queuedNote`. It maps onto the
+`running` status, which is the truthful mapping and the one every existing
+`status === "done"` filter already handles correctly.
+
 ## 10. Notes for whoever changes this next
 
 - **`import "dotenv/config"` must stay the first import.** `lib/openrouter`
@@ -377,7 +508,15 @@ challenge last.
   estimate, saving to `batch-plans/*.json`. Hand-written plans are short, but
   model ids are long and typo-prone.
 - **A progress screen.** The ledger file is already the data source; it wants a
-  read-only `/batch` page.
+  read-only `/batch` page. It now has a second reason to exist: outstanding
+  batch columns are a query (`status: "queued"`) and nothing surfaces them
+  except running `pnpm batch-poll`.
+- **Batching a whole plan into one submission per model.** Today each item
+  submits its own batches, which keeps the runner's shape (items in order, an
+  item's money committed at the item) at the cost of more batches than strictly
+  necessary. One submission per model across the whole plan would be fewer
+  round trips; it would also move every item's commitment to the front, which
+  is the trade to think about before doing it.
 - **Batch over a folder of inputs.** One item per file in a directory. `"input"`
   now takes a list, but a list is *one* round with many attachments — the
   opposite of what this wants, which is many rounds of one.

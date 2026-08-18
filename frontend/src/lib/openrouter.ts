@@ -112,6 +112,12 @@ export type RunModelResult = {
    * the ones that keep their reasoning encrypted).
    */
   reasoningText: string;
+  /**
+   * The model's written refusal, when it declined. Empty for every ordinary
+   * answer. Kept separate from `response` so it is never scored as the answer —
+   * see extractRefusal.
+   */
+  refusalText: string;
   images: InlineImage[];
   inputTokens: number;
   outputTokens: number;
@@ -180,6 +186,53 @@ function extractReasoning(message: unknown): string {
   }
 
   return "";
+}
+
+// Pull the refusal off an assistant message.
+//
+// A model that declines carries `message.refusal` — a written explanation — with
+// `content: null` and `finish_reason: "content_filter"`. Only `content` was ever
+// read, so a refusal arrived as a blank column: the app had the sentence in hand
+// and threw it away, which is the same failure `extractReasoning` exists to
+// prevent, in a different field.
+//
+// It cost a real round. On `the-weekend-found-footage-movie`, Claude Fable 5
+// (routed via Google Vertex) declined the whole prompt with "This request
+// triggered restrictions on violative cyber content and was blocked under
+// Anthropic's Usage Policy" — an interesting, quotable, on-camera result about a
+// six-thousand-word prompt every other entrant answered. The round showed an
+// empty box.
+//
+// A refusal is a RESULT, not an error: the model understood the request and
+// chose not to answer, which is a fact about the model and belongs in the
+// comparison. It is deliberately kept out of `response` so it can never be
+// scored as though it were the answer.
+export function extractRefusal(message: unknown): string {
+  if (!message || typeof message !== "object") return "";
+  const m = message as { refusal?: unknown };
+  return typeof m.refusal === "string" && m.refusal.trim() ? m.refusal : "";
+}
+
+/**
+ * Recover a refusal from a stored `Turn.rawResponse`.
+ *
+ * Same trick as usageFromRaw and reasoningFromRaw: the whole completion payload
+ * is already persisted per turn, so every run recorded before this was captured
+ * shows its refusal with no schema change and no re-run.
+ */
+export function refusalFromRaw(raw: unknown): string {
+  let obj: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      obj = JSON.parse(raw);
+    } catch {
+      return "";
+    }
+  }
+  if (!obj || typeof obj !== "object") return "";
+  const choices = (obj as { choices?: unknown }).choices;
+  if (!Array.isArray(choices) || choices.length === 0) return "";
+  return extractRefusal((choices[0] as { message?: unknown })?.message);
 }
 
 /**
@@ -551,6 +604,7 @@ export async function runImageModel(params: RunModelParams): Promise<RunModelRes
   return {
     response: "",
     reasoningText: "",
+    refusalText: "",
     images,
     inputTokens: usageDetails.inputTokens,
     outputTokens: usageDetails.outputTokens,
@@ -714,6 +768,7 @@ export async function runModel(params: RunModelParams): Promise<RunModelResult> 
   return {
     response: choice?.message?.content ?? "",
     reasoningText: extractReasoning(choice?.message),
+    refusalText: extractRefusal(choice?.message),
     images,
     inputTokens: usageDetails.inputTokens,
     outputTokens: usageDetails.outputTokens,
@@ -777,6 +832,7 @@ export async function runModelStream(
 
   let text = "";
   let reasoningText = "";
+  let refusalText = "";
   let finishReason: string | null = null;
   let usage: unknown = null;
   let openrouterId: string | null = null;
@@ -802,6 +858,15 @@ export async function runModelStream(
     if (typeof reasoningDelta === "string" && reasoningDelta.length > 0) {
       reasoningText += reasoningDelta;
     }
+    // A refusal streams on its own delta field too, and like reasoning it is NOT
+    // passed to onDelta: the model declined, and its explanation must not scroll
+    // into the answer column as though it were the answer. Accumulated so the
+    // column can say what happened instead of showing an empty box — which is
+    // exactly what the Arena did before this existed. See extractRefusal.
+    const refusalDelta = (choice?.delta as { refusal?: unknown } | undefined)?.refusal;
+    if (typeof refusalDelta === "string" && refusalDelta.length > 0) {
+      refusalText += refusalDelta;
+    }
     if (choice?.finish_reason) finishReason = choice.finish_reason;
     // OpenRouter sends usage on the last chunk when usage.include is set.
     if ((chunk as { usage?: unknown }).usage) usage = (chunk as { usage?: unknown }).usage;
@@ -823,6 +888,9 @@ export async function runModelStream(
           role: "assistant",
           content: text,
           ...(reasoningText ? { reasoning: reasoningText } : {}),
+          // Written in the blocking shape as well, so refusalFromRaw reads a
+          // streamed turn and a blocking one identically.
+          ...(refusalText ? { refusal: refusalText } : {}),
         },
         finish_reason: finishReason,
       },
@@ -833,6 +901,7 @@ export async function runModelStream(
   return {
     response: text,
     reasoningText,
+    refusalText,
     images: [], // media doesn't stream; image challenges use runModel
     inputTokens: usageDetails.inputTokens,
     outputTokens: usageDetails.outputTokens,

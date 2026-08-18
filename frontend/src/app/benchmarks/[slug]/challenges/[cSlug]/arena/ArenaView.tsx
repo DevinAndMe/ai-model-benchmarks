@@ -1061,6 +1061,7 @@ export function ArenaView({
         // "(no text returned)" that used to stand in for all three.
         text,
         reasoningText: typeof data.latestReasoning === "string" ? data.latestReasoning : "",
+        refusalText: typeof data.latestRefusal === "string" ? data.latestRefusal : "",
         maxTokensUsed: typeof data.maxTokensUsed === "number" ? data.maxTokensUsed : undefined,
         // Off the created run, not off the control: the server drops an effort a
         // model can't use, and this column must report its own truth.
@@ -2868,8 +2869,8 @@ function ResultColumn({
 
       <div className="p-3 flex-1 min-h-[120px]">
         {result.status === "running" && (
-          <div className="flex h-full items-center justify-center text-xs text-zinc-600">
-            thinking…
+          <div className="flex h-full items-center justify-center px-3 text-center text-xs text-zinc-600">
+            {result.queuedNote ?? "thinking…"}
           </div>
         )}
         {result.status === "error" && (
@@ -3154,6 +3155,23 @@ function emptyAnswerNote(result: RunResult): { headline: string; detail: string 
   const spent = result.usage?.outputTokens ?? 0;
   const reasoned = result.usage?.reasoningTokens ?? 0;
   const budget = ceiling ? `${ceiling.toLocaleString()}-token` : "whole";
+
+  // Checked first, and deliberately so. A refusal is not a budget problem, not a
+  // provider fault and not "returned nothing at all" — it is a decision, and the
+  // model wrote down why. Reporting it as an empty answer, which is what every
+  // branch below would do, throws away the most interesting thing in the column.
+  if (result.refusalText?.trim()) {
+    return {
+      headline: "Declined to answer.",
+      detail: result.refusalText.trim(),
+    };
+  }
+  if (result.finishReason === "content_filter") {
+    return {
+      headline: "Blocked by a content filter.",
+      detail: `The provider returned finish reason "content_filter" with no answer and no explanation to quote. ${spent.toLocaleString()} output tokens.`,
+    };
+  }
 
   if (result.finishReason === "length") {
     return {

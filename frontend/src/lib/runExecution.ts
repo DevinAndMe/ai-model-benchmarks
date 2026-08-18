@@ -13,6 +13,13 @@ import {
 import type { RunModelResult, RunModelErrorMeta } from "@/lib/openrouter";
 import { isReasoningEffort, type ReasoningEffort } from "@/lib/reasoningEffort";
 import { isScriptModel, runScriptModel } from "@/lib/scriptModels";
+import {
+  assertBatchable,
+  describeResultError,
+  resultToRunModelResult,
+  type BatchRequestItem,
+  type BatchResultItem,
+} from "@/lib/openrouterBatch";
 
 // Shared persistence for "the first turn of an OpenRouter run finished".
 // Used by POST /api/runs (blocking) and POST /api/runs/stream (SSE) so the two
@@ -286,6 +293,8 @@ export type ExecuteRunOutcome =
       };
       /** The model's thinking, when the provider exposed any. */
       latestReasoning: string;
+      /** The model's written refusal, when it declined. Empty otherwise. */
+      latestRefusal: string;
       /** What the answer was actually given room for. */
       maxTokensUsed: number;
     }
@@ -301,19 +310,54 @@ export type ExecuteRunOutcome =
       runId: string | null;
     };
 
-export async function executeRun(input: ExecuteRunInput): Promise<ExecuteRunOutcome> {
-  const logTag = input.logTag ?? "executeRun";
+// ─── prepareRun: everything up to the moment money would be spent ───────────
+//
+// Resolve the challenge and the version, settle the effort and the token budget,
+// create the Run row, persist the inputs. What is left afterwards is exactly one
+// thing: make the call.
+//
+// It is its own function because there are now two ways to make that call, and
+// only one of them makes it today. `executeRun` calls the model and waits;
+// `prepareRunForBatch` (below) hands the request to the OpenRouter Batch API and
+// comes back hours later. Both must produce a run row that is identical in every
+// respect a reader can see — same version pinning, same recorded effort, same
+// input artifacts — because the promise this whole runner rests on is that a
+// round is a round no matter how it was produced. Splitting here is what makes
+// that structurally true instead of a thing two copies have to remember.
+
+type PreparedRun = {
+  run: { id: string; startedAt: Date | null };
+  challenge: { id: string; slug: string; type: string };
+  version: { id: string; majorVersion: number; minorVersion: number };
+  openingPrompt: string;
+  maxTokens: number;
+  reasoningEffort: ReasoningEffort | null;
+  media: RunInputMedia;
+};
+
+type PrepareOutcome =
+  | { ok: true; prepared: PreparedRun }
+  | { ok: false; outcome: ExecuteRunOutcome };
+
+async function prepareRun(
+  input: ExecuteRunInput,
+  opts: { status: "running" | "queued"; logTag: string }
+): Promise<PrepareOutcome> {
+  const { logTag } = opts;
   const { challengeId, model } = input;
 
-  const reject = (httpStatus: number, error: string): ExecuteRunOutcome => ({
+  const reject = (httpStatus: number, error: string): PrepareOutcome => ({
     ok: false,
-    kind: "rejected",
-    httpStatus,
-    error,
-    details: null,
-    upstreamStatus: null,
-    code: null,
-    runId: null,
+    outcome: {
+      ok: false,
+      kind: "rejected",
+      httpStatus,
+      error,
+      details: null,
+      upstreamStatus: null,
+      code: null,
+      runId: null,
+    },
   });
 
   const challenge = await prisma.challenge.findUnique({ where: { id: challengeId } });
@@ -378,7 +422,12 @@ export async function executeRun(input: ExecuteRunInput): Promise<ExecuteRunOutc
     data: {
       challengeId,
       model,
-      status: "running",
+      status: opts.status,
+      // For a queued run this is the SUBMISSION time, not the start of any
+      // inference. Recorded because "when did I send this" is the only useful
+      // clock on a batch — and deliberately not fed to persistFirstTurn later,
+      // which would otherwise report a 9-hour queue wait as the model's
+      // response time. See settleRunFromBatch.
       startedAt: new Date(),
       challengeVersionId: version.id,
       reasoningEffort,
@@ -386,15 +435,48 @@ export async function executeRun(input: ExecuteRunInput): Promise<ExecuteRunOutc
     },
   });
 
-  devLog.info(logTag, `run ${run.id} created → calling ${model}`, {
-    challenge: challenge.slug,
-    type: challenge.type,
-    version: `${version.majorVersion}.${version.minorVersion}`,
-    promptLength: openingPrompt.length,
-  });
+  devLog.info(
+    logTag,
+    opts.status === "queued"
+      ? `run ${run.id} created → queueing ${model} for the batch API`
+      : `run ${run.id} created → calling ${model}`,
+    {
+      challenge: challenge.slug,
+      type: challenge.type,
+      version: `${version.majorVersion}.${version.minorVersion}`,
+      promptLength: openingPrompt.length,
+    }
+  );
 
   const media = input.media ?? { imageUrls: [], videoUrls: [], audioUrls: [] };
   await persistInputMedia(run.id, media);
+
+  return {
+    ok: true,
+    prepared: {
+      run: { id: run.id, startedAt: run.startedAt },
+      challenge: { id: challenge.id, slug: challenge.slug, type: challenge.type },
+      version: {
+        id: version.id,
+        majorVersion: version.majorVersion,
+        minorVersion: version.minorVersion,
+      },
+      openingPrompt,
+      maxTokens,
+      reasoningEffort,
+      media,
+    },
+  };
+}
+
+export async function executeRun(input: ExecuteRunInput): Promise<ExecuteRunOutcome> {
+  const logTag = input.logTag ?? "executeRun";
+  const { model } = input;
+
+  const preparation = await prepareRun(input, { status: "running", logTag });
+  if (!preparation.ok) return preparation.outcome;
+  const { run, challenge, openingPrompt, maxTokens, reasoningEffort, media } =
+    preparation.prepared;
 
   try {
     // `script/…` ids are served by local CLIs, not OpenRouter — see
@@ -454,6 +536,7 @@ export async function executeRun(input: ExecuteRunInput): Promise<ExecuteRunOutc
         totalTokens: result.totalTokens,
       },
       latestReasoning: result.reasoningText,
+      latestRefusal: result.refusalText,
       maxTokensUsed: maxTokens,
     };
   } catch (error) {
@@ -478,4 +561,175 @@ export async function executeRun(input: ExecuteRunInput): Promise<ExecuteRunOutc
       runId: run.id,
     };
   }
+}
+
+// ─── The batch path: queue a run now, settle it hours later ─────────────────
+//
+// Same lifecycle as executeRun, cut in half at the point where the call happens.
+// `prepareRunForBatch` does everything up to and including the run row and hands
+// back the request body; `settleRunFromBatch` takes the result that eventually
+// comes back and finishes the run through the very same persistFirstTurn /
+// markRunFailed the synchronous path uses.
+//
+// Nothing in between needs a record of its own. Each request is submitted with
+// `custom_id` set to the run's id, so the batch's results address their rows
+// directly, and "what is still outstanding" is a query — `status: "queued"` —
+// rather than a table someone has to keep in sync with reality.
+
+export type PrepareBatchRunOutcome =
+  | {
+      ok: true;
+      runId: string;
+      /** Ready to drop into a batch submission's `requests` array. */
+      request: BatchRequestItem;
+      maxTokens: number;
+      reasoningEffort: ReasoningEffort | null;
+      /** Prompt length in characters, for the caller's cost estimate. */
+      promptChars: number;
+    }
+  | { ok: false; outcome: ExecuteRunOutcome };
+
+export async function prepareRunForBatch(
+  input: ExecuteRunInput
+): Promise<PrepareBatchRunOutcome> {
+  const logTag = input.logTag ?? "batch-api";
+
+  // Refuse before the row exists. The Batch API validates asynchronously, so a
+  // request it will not accept is not rejected at submission — it comes back
+  // hours later as a failed batch, which is the worst possible time to find out.
+  const modalities = await resolveModalities(input.model, "text");
+  const eligible = assertBatchable({
+    challengeType: "text",
+    mediaCount: countInputMedia(input.media ?? { imageUrls: [], videoUrls: [], audioUrls: [] }),
+    modalities,
+  });
+  if (!eligible.ok) {
+    return {
+      ok: false,
+      outcome: {
+        ok: false,
+        kind: "rejected",
+        httpStatus: 400,
+        error: `Not batchable: ${eligible.reason}`,
+        details: null,
+        upstreamStatus: null,
+        code: null,
+        runId: null,
+      },
+    };
+  }
+
+  const preparation = await prepareRun(input, { status: "queued", logTag });
+  if (!preparation.ok) return { ok: false, outcome: preparation.outcome };
+  const { run, openingPrompt, maxTokens, reasoningEffort } = preparation.prepared;
+
+  return {
+    ok: true,
+    runId: run.id,
+    request: {
+      custom_id: run.id,
+      body: {
+        messages: [{ role: "user", content: openingPrompt }],
+        max_tokens: maxTokens,
+        temperature: input.temperature ?? 0.7,
+        // Omitted entirely when unset, exactly as runModel does it: an absent
+        // `reasoning` field and an empty one are different requests, and only
+        // the absent one means "your default".
+        ...(reasoningEffort ? { reasoning: { effort: reasoningEffort } } : {}),
+      },
+    },
+    maxTokens,
+    reasoningEffort,
+    promptChars: openingPrompt.length,
+  };
+}
+
+/** Attach a submitted batch's id to the runs it carries. */
+export async function markRunsQueued(runIds: string[], batchId: string): Promise<void> {
+  await prisma.run.updateMany({
+    where: { id: { in: runIds } },
+    data: { batchId },
+  });
+}
+
+export type SettleOutcome =
+  | { ok: true; runId: string; model: string; costUsd: number; responseChars: number }
+  | { ok: false; runId: string; model: string; error: string };
+
+/**
+ * Finish one queued run from its batch result.
+ *
+ * Idempotent by design: a run that is no longer `queued` is left alone and
+ * reported as already settled. The poller is expected to be run repeatedly and
+ * carelessly — that is the whole point of it being a separate command — and a
+ * second sweep over a batch that was already collected must not write a second
+ * turn onto rows that have one.
+ */
+export async function settleRunFromBatch(opts: {
+  runId: string;
+  item: BatchResultItem;
+  /** Used when the result carries no `usage.cost` of its own. */
+  fallbackCostUsd: number;
+  logTag?: string;
+}): Promise<SettleOutcome | null> {
+  const logTag = opts.logTag ?? "batch-poll";
+
+  const run = await prisma.run.findUnique({
+    where: { id: opts.runId },
+    select: {
+      id: true,
+      model: true,
+      status: true,
+      challengeVersion: { select: { openingPrompt: true } },
+    },
+  });
+  if (!run) {
+    devLog.warn(logTag, "batch result names a run that no longer exists", { runId: opts.runId });
+    return null;
+  }
+  if (run.status !== "queued") return null;
+
+  if (opts.item.error || !opts.item.response) {
+    const message = describeResultError(opts.item);
+    // startedAt null: durationMs on a batched failure would be the queue wait,
+    // which says nothing about the model. See below.
+    await markRunFailed({
+      runId: run.id,
+      startedAt: null,
+      errMeta: { message },
+    });
+    devLog.warn(logTag, `run ${run.id} failed in the batch`, { model: run.model, message });
+    return { ok: false, runId: run.id, model: run.model, error: message };
+  }
+
+  const result = resultToRunModelResult(opts.item, { fallbackCostUsd: opts.fallbackCostUsd });
+
+  const { updatedRun } = await persistFirstTurn({
+    runId: run.id,
+    model: run.model,
+    openingPrompt: run.challengeVersion?.openingPrompt ?? "",
+    // Deliberately null rather than the row's submission time. persistFirstTurn
+    // derives durationMs from this, and for a batched run the interval between
+    // submission and collection is how long OpenRouter's queue was — not how
+    // long the model took. Reporting nine hours next to another column's nine
+    // seconds would invite exactly the wrong comparison, so a batched run
+    // reports no duration at all, which is the only true thing available.
+    startedAt: null,
+    result,
+    logTag,
+  });
+
+  devLog.info(logTag, `run ${run.id} settled from batch`, {
+    model: run.model,
+    responseChars: result.response.length,
+    costUsd: updatedRun.totalCostUsd,
+  });
+
+  return {
+    ok: true,
+    runId: run.id,
+    model: run.model,
+    costUsd: updatedRun.totalCostUsd,
+    responseChars: result.response.length,
+  };
 }

@@ -4,7 +4,7 @@ import { isAdminMode } from "@/lib/adminMode";
 import { ArenaView, type RestoredSession, type RunResult } from "./ArenaView";
 import { mediaFromTurnArtifacts } from "./arenaShared";
 import { resolveJudgeModel } from "@/lib/roundReview";
-import { reasoningFromRaw, usageFromRaw } from "@/lib/openrouter";
+import { reasoningFromRaw, refusalFromRaw, usageFromRaw } from "@/lib/openrouter";
 
 export const dynamic = "force-dynamic";
 
@@ -134,6 +134,28 @@ export default async function ArenaPage({
           // answer text. The live path gets these off the API response.
           const storedUsage = usageFromRaw(turn?.rawResponse);
           const storedReasoning = reasoningFromRaw(turn?.rawResponse);
+          // Recovered the same way, which means every refusal already recorded —
+          // including the ones that rendered as blank columns before this was
+          // read at all — shows up on a restored round with no re-run.
+          const storedRefusal = refusalFromRaw(turn?.rawResponse);
+          // A column still with the batch API. Deliberately checked BEFORE the
+          // completed/error split: falling through would put it in the error
+          // branch as "Run queued", which reads as a round that failed when it
+          // is a round that has not finished arriving.
+          if (r.status === "queued") {
+            return [
+              r.model,
+              {
+                status: "running",
+                queuedNote:
+                  "queued with the OpenRouter batch API — run `pnpm batch-poll` to collect it",
+                runId: r.id,
+                reasoningEffort: r.reasoningEffort,
+                visibility: r.visibility === "public" ? "public" : "private",
+              } satisfies RunResult,
+            ] as [string, RunResult];
+          }
+
           const result: RunResult =
             r.status === "completed"
               ? {
@@ -146,6 +168,7 @@ export default async function ArenaPage({
                   // reasoning and finish reason below to say something true.
                   text: storedText,
                   reasoningText: storedReasoning,
+                  refusalText: storedRefusal,
                   durationMs: r.durationMs,
                   costUsd: r.totalCostUsd,
                   provider: r.providerName,

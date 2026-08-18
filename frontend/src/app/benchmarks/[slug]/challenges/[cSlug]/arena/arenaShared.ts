@@ -240,6 +240,19 @@ export type RunResult = {
    */
   reasoningText?: string;
   /**
+   * The model's written refusal, when it declined to answer at all.
+   *
+   * A refusal is a RESULT and one of the more interesting ones a benchmark can
+   * record: the model understood the request and chose not to comply, on a
+   * prompt its rivals answered. It arrives as `message.refusal` with
+   * `content: null` and `finish_reason: "content_filter"`, and because only
+   * `content` was ever read it used to render as an empty column — the app had
+   * the explanation in hand and dropped it. See extractRefusal in lib/openrouter.
+   *
+   * Never merged into `text`: it must not be scored as the answer.
+   */
+  refusalText?: string;
+  /**
    * The output ceiling this run was actually given. Carried so a truncated column
    * can name the number to raise instead of leaving the operator to guess which
    * of the four places that set it was in force.
@@ -267,6 +280,20 @@ export type RunResult = {
   pages?: string[];
   error?: string;
   errorDetail?: string;
+  /**
+   * Why this column is still running when nothing in this browser is running it.
+   *
+   * A run sent to the OpenRouter Batch API is recorded `status: "queued"` and is
+   * answered within 24 hours by whatever process next runs `pnpm batch-poll` —
+   * so a restored round can legitimately hold a column that is neither finished
+   * nor failed nor being worked on here. It maps onto RunStatus "running",
+   * which is the truthful mapping (in flight, not done, not lost) and the one
+   * every existing `status === "done"` filter already handles correctly.
+   *
+   * What it must NOT do is render as "thinking…", which claims a model is
+   * composing an answer right now. This says what is actually true instead.
+   */
+  queuedNote?: string;
   durationMs?: number | null;
   costUsd?: number;
   provider?: string | null;

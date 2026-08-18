@@ -238,7 +238,17 @@ model Run {
   manualNotes String?   // long-form description of what was done in the manual session
 
   // Execution metadata
-  status      String   @default("pending") // "pending" | "running" | "completed" | "failed"
+  // "pending" | "running" | "queued" | "completed" | "failed"
+  //
+  // "queued" means: submitted to the OpenRouter Batch API and not answered yet.
+  // It is deliberately its OWN status rather than a long-lived "running", and
+  // the distinction is load-bearing in two places. The batch runner's orphan
+  // sweep sets any run left "running" for over an hour to "failed" — correct for
+  // a run whose process died, catastrophic for one legitimately waiting out a
+  // 24-hour completion window. And every screen in this app selects runs with
+  // `status: "completed"`, so a queued run is inert in leaderboards, reviews,
+  // head-to-head and the compare gallery until its answer actually lands.
+  status      String   @default("pending")
   startedAt   DateTime?
   completedAt DateTime?
   durationMs  Int?     // total wall-clock time
@@ -302,6 +312,18 @@ model Run {
   // Powers the arena history screen and session restore (?session=<id>).
   arenaSessionId String?
 
+  // The OpenRouter Batch API job this run was submitted to, when it was — null
+  // for every run answered synchronously. Set at submission alongside
+  // status: "queued", and kept afterwards as provenance: it is the only record
+  // that this answer came back at the batch endpoint's discounted rate, which is
+  // exactly the question a cost reconciliation asks months later.
+  //
+  // The reverse mapping needs nothing: each request is submitted with
+  // `custom_id` = this run's id, so a completed batch's results address their
+  // own rows directly. That is why waiting runs need no table of their own —
+  // "what is still outstanding" is `where: { status: "queued" }`.
+  batchId String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -312,6 +334,7 @@ model Run {
   headToHeadVotesB HeadToHeadVote[] @relation("headToHeadB")
 
   @@index([arenaSessionId])
+  @@index([batchId])
 }
 
 // ─── Turn: one conversation turn within a run (user message + model response) ─
