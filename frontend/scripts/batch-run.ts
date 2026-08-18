@@ -1110,8 +1110,13 @@ async function runItem(
   const costUsd = runs.reduce((sum, r) => sum + r.costUsd, 0);
   const finishedAt = new Date();
 
+  const answeredNow = runs.length - queued;
   console.log(
-    `      ${done}/${runs.length - queued} done` +
+    "      " +
+      // An item whose every column went to the batch API answered nothing yet,
+      // and "0/0 done" reads like a round that failed rather than one that has
+      // not come back. Say what actually happened instead.
+      (answeredNow > 0 ? `${done}/${answeredNow} done` : "nothing to answer yet") +
       (queued ? ` · ${queued} queued for the batch API` : "") +
       ` · ${money(costUsd)} · ${duration(finishedAt.getTime() - startedAt.getTime())}`
   );

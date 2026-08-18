@@ -49,6 +49,8 @@ export default async function ArenaHistoryPage({
     models: string[];
     done: number;
     failed: number;
+    /** Columns still with the OpenRouter batch API — neither done nor lost. */
+    queued: number;
     publicCount: number;
     frameUrl: string | null;
     // Clip sessions have no thumbnail to show (nothing renders a video frame
@@ -68,6 +70,7 @@ export default async function ArenaHistoryPage({
         models: [],
         done: 0,
         failed: 0,
+        queued: 0,
         publicCount: 0,
         frameUrl: null,
         clipKind: null,
@@ -79,7 +82,12 @@ export default async function ArenaHistoryPage({
     if (r.createdAt < s.createdAt) s.createdAt = r.createdAt; // batch start time
     if (!s.models.includes(r.model)) {
       s.models.push(r.model);
+      // A queued column is counted on its own. Folding it into `failed` — which
+      // is what an else-branch does — reports a round that has not finished
+      // arriving as a round that went wrong, and batch rounds would show up
+      // wrong here first because they are the only ones that sit in this state.
       if (r.status === "completed") s.done++;
+      else if (r.status === "queued") s.queued++;
       else s.failed++;
       if (r.visibility === "public") s.publicCount++;
     }
@@ -162,7 +170,8 @@ export default async function ArenaHistoryPage({
                     })}
                   </span>
                   <span className="text-[11px] text-zinc-500">
-                    {s.done} finished{s.failed > 0 && ` · ${s.failed} failed`} ·{" "}
+                    {s.done} finished{s.failed > 0 && ` · ${s.failed} failed`}
+                    {s.queued > 0 && ` · ${s.queued} queued`} ·{" "}
                     {s.publicCount}/{s.models.length} public
                   </span>
                 </div>
