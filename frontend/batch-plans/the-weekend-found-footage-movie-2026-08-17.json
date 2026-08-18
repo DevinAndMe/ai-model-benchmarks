@@ -1,6 +1,6 @@
 {
   "name": "The weekend found footage movie — add eight models to the first round",
-  "maxSpendUsd": 3,
+  "maxSpendUsd": 5,
   "retries": 1,
   "items": [
     {
@@ -11,7 +11,7 @@
         "z-ai/glm-5.2",
         "openai/gpt-5.6-sol-pro",
         "minimax/minimax-m3",
-        "anthropic/claude-sonnet-5",
+        "anthropic/claude-fable-5",
         "google/gemini-3.7-flash",
         "x-ai/grok-4.6",
         "nvidia/nemotron-3-ultra-550b-a55b:free"
