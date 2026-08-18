@@ -1,0 +1,21 @@
+{
+  "name": "The weekend found footage movie — add eight models to the first round",
+  "maxSpendUsd": 3,
+  "retries": 1,
+  "items": [
+    {
+      "label": "found-footage +8 models (joins the gpt-5.6-terra round, v1.0, challenge's own 32k budget)",
+      "extendSession": "4a088f8d-f0a2-4470-b863-f82ee744dfe0",
+      "add": [
+        "deepseek/deepseek-v4-flash-0731",
+        "z-ai/glm-5.2",
+        "openai/gpt-5.6-sol-pro",
+        "minimax/minimax-m3",
+        "anthropic/claude-sonnet-5",
+        "google/gemini-3.7-flash",
+        "x-ai/grok-4.6",
+        "nvidia/nemotron-3-ultra-550b-a55b:free"
+      ]
+    }
+  ]
+}
