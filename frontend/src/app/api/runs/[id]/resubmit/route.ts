@@ -4,6 +4,7 @@ import {
   runModel,
   resolveModalities,
   summarizeRunModelError,
+  formatRunModelError,
   DEFAULT_MAX_OUTPUT_TOKENS,
   type ChatMessage,
   type RunModelResult,
@@ -295,7 +296,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     const errMeta = summarizeRunModelError(error);
 
     return NextResponse.json(
-      { error: "Resubmit failed", details: errMeta.message },
+      { error: "Resubmit failed", details: formatRunModelError(errMeta) },
       { status: 500 }
     );
   } finally {

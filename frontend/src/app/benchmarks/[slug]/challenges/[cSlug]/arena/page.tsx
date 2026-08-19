@@ -4,7 +4,12 @@ import { isAdminMode } from "@/lib/adminMode";
 import { ArenaView, type RestoredSession, type RunResult } from "./ArenaView";
 import { mediaFromTurnArtifacts } from "./arenaShared";
 import { resolveJudgeModel } from "@/lib/roundReview";
-import { reasoningFromRaw, refusalFromRaw, usageFromRaw } from "@/lib/openrouter";
+import {
+  reasoningFromRaw,
+  refusalFromRaw,
+  storedRunError,
+  usageFromRaw,
+} from "@/lib/openrouter";
 
 export const dynamic = "force-dynamic";
 
@@ -138,6 +143,9 @@ export default async function ArenaPage({
           // including the ones that rendered as blank columns before this was
           // read at all — shows up on a restored round with no re-run.
           const storedRefusal = refusalFromRaw(turn?.rawResponse);
+          // The failure in full, rebuilt from externalMeta when the row only
+          // stored OpenRouter's one-liner — see storedRunError.
+          const storedError = storedRunError(r);
           // A column still with the batch API. Deliberately checked BEFORE the
           // completed/error split: falling through would put it in the error
           // branch as "Run queued", which reads as a round that failed when it
@@ -207,7 +215,15 @@ export default async function ArenaPage({
                 }
               : {
                   status: "error",
-                  error: r.errorMessage ?? `Run ${r.status}`,
+                  // Failures are multi-line (OpenRouter's line, then each
+                  // upstream provider message — see formatRunModelError), and
+                  // storedRunError rebuilds that from externalMeta for rows
+                  // that failed before it did. So a restored round shows the
+                  // same headline + raw block a live one does.
+                  error:
+                    (storedError ?? "").split("\n").find((l) => l.trim())?.trim() ||
+                    `Run ${r.status}`,
+                  errorDetail: storedError ?? undefined,
                   runId: r.id,
                   visibility: r.visibility === "public" ? "public" : "private",
                 };

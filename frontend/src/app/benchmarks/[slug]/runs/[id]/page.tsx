@@ -12,7 +12,7 @@ import { ContinueChainButtons } from "./ContinueChainButtons";
 import { ChainBadge } from "@/components/ChainBadge";
 import { AdminOnly } from "@/components/AdminOnly";
 import { Zoomable } from "@/components/Zoomable";
-import { usageFromRaw } from "@/lib/openrouter";
+import { storedRunError, usageFromRaw } from "@/lib/openrouter";
 import {
   REASONING_EFFORT_DEFAULT_HINT,
   formatReasoningEffort,
@@ -116,9 +116,11 @@ export default async function RunDetailPage({
         <div className="mb-6 rounded-lg border border-red-500/30 bg-red-500/5 p-4">
           <div className="text-sm font-semibold text-red-300 mb-1">Run failed</div>
           {/* For a failed run this message IS the result — same reading size as
-              a model answer, not the size of the metadata around it. */}
+              a model answer, not the size of the metadata around it. It is the
+              whole failure, upstream provider messages included, rebuilt from
+              externalMeta for rows that predate storedRunError. */}
           <div className="text-base leading-relaxed text-red-200/90 whitespace-pre-wrap break-words">
-            {run.errorMessage ?? "No error details recorded."}
+            {storedRunError(run) ?? "No error details recorded."}
           </div>
           <div className="text-xs text-red-300/60 mt-2">
             Failed runs are not scored and do not appear in leaderboards or comparisons.

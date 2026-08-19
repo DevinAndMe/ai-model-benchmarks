@@ -6,6 +6,8 @@ import {
   resolveModalities,
   resolveReasoningEffort,
   summarizeRunModelError,
+  formatRunModelError,
+  upstreamProviderName,
   DEFAULT_MAX_OUTPUT_TOKENS,
 } from "@/lib/openrouter";
 import { parseReasoningEffort, isReasoningEffort } from "@/lib/reasoningEffort";
@@ -30,7 +32,7 @@ export const dynamic = "force-dynamic";
 //   data: {"type":"start","runId":"…"}
 //   data: {"type":"delta","text":"…"}            (repeated)
 //   data: {"type":"done","run":{…},"latestUsage":{…}}
-//   data: {"type":"error","error":"…","details":"…","upstreamStatus":429}
+//   data: {"type":"error","error":"…","details":"…","upstreamStatus":429,"upstreamProvider":"Google"}
 //
 // Persistence is identical to /api/runs (shared via src/lib/runExecution.ts):
 // the run/turn/artifacts are stored even if the client disconnects mid-stream.
@@ -210,8 +212,10 @@ export async function POST(req: NextRequest) {
         send({
           type: "error",
           error: "Run failed",
-          details: errMeta.message,
+          // Full text, upstream messages included — see formatRunModelError.
+          details: formatRunModelError(errMeta),
           upstreamStatus: errMeta.status ?? null,
+          upstreamProvider: upstreamProviderName(errMeta),
           code: errMeta.code ?? null,
           runId: run.id,
         });

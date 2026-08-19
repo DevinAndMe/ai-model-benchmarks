@@ -8,6 +8,8 @@ import {
   resolveModalities,
   resolveReasoningEffort,
   summarizeRunModelError,
+  formatRunModelError,
+  upstreamProviderName,
   DEFAULT_MAX_OUTPUT_TOKENS,
 } from "@/lib/openrouter";
 import type { RunModelResult, RunModelErrorMeta } from "@/lib/openrouter";
@@ -236,7 +238,12 @@ export async function markRunFailed(opts: {
       status: "failed",
       completedAt: failedAt,
       durationMs: failedAt.getTime() - (opts.startedAt?.getTime() ?? failedAt.getTime()),
-      errorMessage: opts.errMeta.message,
+      // The full text — OpenRouter's line plus every upstream provider message
+      // it carried. `errMeta.message` alone is "400 Provider returned error",
+      // which is what a restored arena round and the run detail page used to
+      // show, and it never said what to fix. externalMeta still holds the
+      // untouched structure for anything that wants to parse it.
+      errorMessage: formatRunModelError(opts.errMeta),
       externalMeta: JSON.stringify(opts.errMeta),
     },
   });
@@ -304,8 +311,11 @@ export type ExecuteRunOutcome =
       kind: "rejected" | "failed";
       httpStatus: number;
       error: string;
+      /** Full failure text: OpenRouter's line plus each upstream message. */
       details: string | null;
       upstreamStatus: number | null;
+      /** The provider that actually rejected the call, when it named itself. */
+      upstreamProvider: string | null;
       code: string | null;
       runId: string | null;
     };
@@ -355,6 +365,7 @@ async function prepareRun(
       error,
       details: null,
       upstreamStatus: null,
+      upstreamProvider: null,
       code: null,
       runId: null,
     },
@@ -553,10 +564,11 @@ export async function executeRun(input: ExecuteRunInput): Promise<ExecuteRunOutc
       kind: "failed",
       httpStatus: 500,
       error: "Run failed",
-      details: errMeta.message,
+      details: formatRunModelError(errMeta),
       // Surface the upstream HTTP status / code so the UI can show a friendly,
       // actionable message (429 = overloaded, 404 = no endpoints, etc.).
       upstreamStatus: errMeta.status ?? null,
+      upstreamProvider: upstreamProviderName(errMeta),
       code: errMeta.code ?? null,
       runId: run.id,
     };
@@ -613,6 +625,7 @@ export async function prepareRunForBatch(
         error: `Not batchable: ${eligible.reason}`,
         details: null,
         upstreamStatus: null,
+        upstreamProvider: null,
         code: null,
         runId: null,
       },

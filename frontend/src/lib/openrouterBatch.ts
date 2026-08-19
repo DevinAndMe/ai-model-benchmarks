@@ -39,6 +39,7 @@ import { prisma } from "@/lib/db";
 import type { ReasoningEffort } from "@/lib/reasoningEffort";
 import {
   extractUsage,
+  formatRunModelError,
   type RunModelResult,
   OpenRouterHttpError,
 } from "@/lib/openrouter";
@@ -420,11 +421,15 @@ export function describeResultError(item: BatchResultItem): string {
   const e = item.error;
   if (typeof e === "string" && e) return e;
   if (e && typeof e === "object") {
-    const inner = (e as { error?: unknown; message?: unknown });
+    const inner = e as { error?: unknown; message?: unknown };
     const msg =
       pickString(inner.error, "message") ??
       (typeof inner.message === "string" ? inner.message : null);
-    if (msg) return msg;
+    // Same unwrapping the synchronous path uses: OpenRouter's line, then the
+    // provider's own message out of `metadata.raw`. A run that failed in a
+    // batch is read hours later, where "Provider returned error" is even less
+    // recoverable than it is live.
+    if (msg) return formatRunModelError({ message: msg, body: e });
     try {
       return JSON.stringify(e).slice(0, 300);
     } catch {

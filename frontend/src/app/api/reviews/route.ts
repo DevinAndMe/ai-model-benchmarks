@@ -3,7 +3,12 @@ import { prisma } from "@/lib/db";
 import { adminGate } from "@/lib/adminGuard";
 import { readJson, badRequest } from "@/lib/apiErrors";
 import { devLog } from "@/lib/devLog";
-import { runModel, resolveReasoningEffort, summarizeRunModelError } from "@/lib/openrouter";
+import {
+  runModel,
+  resolveReasoningEffort,
+  summarizeRunModelError,
+  formatRunModelError,
+} from "@/lib/openrouter";
 import { parseReasoningEffort, isReasoningEffort } from "@/lib/reasoningEffort";
 import { resolveInputMedia, type RunInputMedia } from "@/lib/runExecution";
 import {
@@ -529,11 +534,11 @@ export async function POST(req: NextRequest) {
 
     const failed = await prisma.sessionReview.update({
       where: { id: review.id },
-      data: { status: "failed", errorMessage: errMeta.message },
+      data: { status: "failed", errorMessage: formatRunModelError(errMeta) },
     });
 
     return NextResponse.json(
-      { ...failed, details: errMeta.message, upstreamStatus: errMeta.status },
+      { ...failed, details: formatRunModelError(errMeta), upstreamStatus: errMeta.status },
       { status: 500 }
     );
   }

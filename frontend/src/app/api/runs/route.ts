@@ -119,6 +119,7 @@ export async function POST(req: NextRequest) {
             // friendly, actionable message (429 = overloaded, 404 = no
             // endpoints, etc.).
             upstreamStatus: outcome.upstreamStatus,
+            upstreamProvider: outcome.upstreamProvider,
             code: outcome.code,
           },
       { status: outcome.httpStatus }

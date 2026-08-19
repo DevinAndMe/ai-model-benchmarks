@@ -308,6 +308,185 @@ export function summarizeRunModelError(err: unknown): RunModelErrorMeta {
   return { message: typeof err === "string" ? err : "Unknown error" };
 }
 
+// ─── What actually went wrong, in the provider's own words ─────────────────
+//
+// OpenRouter's own error body says almost nothing: `message: "Provider returned
+// error"` next to a status. The sentence that names the real problem belongs to
+// the upstream provider and rides one level down, in `error.metadata.raw` —
+// usually as a JSON *string* rather than an object. And when OpenRouter tried
+// more than one endpoint, the earlier failures are in
+// `metadata.previous_errors`, each with its own raw text: a 429 on Google AI
+// Studio followed by a 400 from Google is two different problems and the second
+// one alone is misleading.
+//
+// So: dig out every raw message there is, verbatim, and let the caller show
+// them. Prettifying is not the job — "File content exceeded the size limit.
+// max_bytes_fetched: 15728640" is ugly and it is also the whole answer.
+
+/** One upstream failure: which provider, what status, what it actually said. */
+export type UpstreamAttempt = {
+  provider: string | null;
+  status: number | null;
+  /** The provider's raw text, unwrapped from whatever JSON it arrived in. */
+  raw: string;
+};
+
+// metadata.raw is a string most of the time, an object sometimes, and a JSON
+// string holding {error:{message}} in Google's case. Unwrap one level of JSON
+// and pull a message out if there is one; otherwise hand back the text as-is.
+function unwrapRaw(raw: unknown): string {
+  if (raw == null) return "";
+  if (typeof raw === "string") {
+    const text = raw.trim();
+    if (!text.startsWith("{") && !text.startsWith("[")) return text;
+    try {
+      const inner = unwrapRaw(JSON.parse(text));
+      return inner || text;
+    } catch {
+      return text;
+    }
+  }
+  if (typeof raw === "object") {
+    const obj = raw as Record<string, unknown>;
+    const nested = obj.error;
+    if (nested && nested !== raw) {
+      const inner = unwrapRaw(nested);
+      if (inner) return inner;
+    }
+    const message = pickString(obj, "message") ?? pickString(obj, "detail");
+    if (message) return message;
+    try {
+      return JSON.stringify(raw);
+    } catch {
+      return "";
+    }
+  }
+  return String(raw);
+}
+
+// Status codes arrive as numbers in some fields and strings in others
+// (`provider_error_code: "400"`), so take either.
+function pickCode(obj: unknown, key: string): number | null {
+  if (!obj || typeof obj !== "object") return null;
+  const v = (obj as Record<string, unknown>)[key];
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  if (typeof v === "string" && /^\d+$/.test(v)) return Number(v);
+  return null;
+}
+
+/**
+ * Every upstream message carried by an error, newest attempt first.
+ *
+ * Empty when the error never reached a provider (a network failure, a bad
+ * request we built ourselves) — the caller still has `meta.message`.
+ */
+export function upstreamAttempts(meta: RunModelErrorMeta): UpstreamAttempt[] {
+  // Two shapes reach here. The OpenAI SDK hands us the body's inner `error`
+  // object ({ message, code, metadata }); our own fetch paths (images, batch)
+  // carry the whole response ({ error: { … } }). Take either.
+  const body = meta.body as
+    | { message?: unknown; metadata?: unknown; error?: { metadata?: unknown } }
+    | null
+    | undefined;
+  const metadata = ((body?.metadata ?? body?.error?.metadata) ?? null) as Record<
+    string,
+    unknown
+  > | null;
+  if (!metadata) return [];
+
+  const attempts: UpstreamAttempt[] = [];
+  const raw = unwrapRaw(metadata.raw);
+  // Moderation refusals carry `reasons` instead of a raw provider body.
+  const reasons = Array.isArray(metadata.reasons) ? metadata.reasons.join(", ") : "";
+  const first = raw || (reasons ? `flagged: ${reasons}` : "");
+  if (first) {
+    attempts.push({
+      provider: pickString(metadata, "provider_name"),
+      status: pickCode(metadata, "provider_error_code") ?? meta.status ?? null,
+      raw: first,
+    });
+  }
+
+  const previous = metadata.previous_errors;
+  if (Array.isArray(previous)) {
+    for (const entry of previous) {
+      if (!entry || typeof entry !== "object") continue;
+      const rec = entry as Record<string, unknown>;
+      const text = unwrapRaw(rec.raw) || pickString(rec, "message") || "";
+      if (!text) continue;
+      attempts.push({
+        provider: pickString(rec, "provider_name"),
+        status: pickCode(rec, "code"),
+        raw: text,
+      });
+    }
+  }
+  return attempts;
+}
+
+/**
+ * The full failure as one block of text: OpenRouter's line, then each upstream
+ * attempt verbatim. This is what gets stored on `Run.errorMessage` and returned
+ * as `details`, because "400 Provider returned error" on its own has never once
+ * been enough to fix anything.
+ */
+export function formatRunModelError(meta: RunModelErrorMeta): string {
+  const lines: string[] = [meta.message];
+  const attempts = upstreamAttempts(meta);
+  for (let i = 0; i < attempts.length; i++) {
+    const a = attempts[i];
+    const label = [
+      i === 0 ? "" : "earlier attempt — ",
+      a.provider ?? "provider",
+      a.status ? ` (${a.status})` : "",
+    ].join("");
+    lines.push(`${label}: ${a.raw}`);
+  }
+  if (attempts.length === 0 && meta.body) {
+    // No provider metadata — unwrap whatever the body does say, and append it
+    // only when it isn't already the message we're leading with. (JSON dump if
+    // it isn't a message at all: better ugly than swallowed.)
+    const text = unwrapRaw(meta.body);
+    if (text && !meta.message.includes(text)) lines.push(text);
+  }
+  return lines.join("\n\n");
+}
+
+/**
+ * The best failure text available for a run row already in the database.
+ *
+ * `errorMessage` is now written by formatRunModelError, but every run that
+ * failed before this existed stored only OpenRouter's one-liner — while
+ * `externalMeta` kept the whole structure. So re-derive from the meta when it is
+ * there, and fall back to the stored line when it isn't. Nothing to migrate: the
+ * information was always on the row, it just wasn't being read.
+ */
+export function storedRunError(run: {
+  errorMessage: string | null;
+  externalMeta: string | null;
+}): string | null {
+  if (run.externalMeta) {
+    try {
+      const meta = JSON.parse(run.externalMeta) as RunModelErrorMeta;
+      if (meta && typeof meta.message === "string" && meta.message) {
+        const full = formatRunModelError(meta);
+        // Only prefer it when it actually says more — an ingest row's
+        // externalMeta is something else entirely and must not overwrite a
+        // perfectly good message.
+        if (full.length >= (run.errorMessage?.length ?? 0)) return full;
+      }
+    } catch {
+      /* not our shape — the stored line stands */
+    }
+  }
+  return run.errorMessage;
+}
+
+/** Which provider actually rejected the call, when the error names one. */
+export function upstreamProviderName(meta: RunModelErrorMeta): string | null {
+  return upstreamAttempts(meta)[0]?.provider ?? null;
+}
+
 function pickString(obj: unknown, key: string): string | null {
   if (!obj || typeof obj !== "object") return null;
   const v = (obj as Record<string, unknown>)[key];

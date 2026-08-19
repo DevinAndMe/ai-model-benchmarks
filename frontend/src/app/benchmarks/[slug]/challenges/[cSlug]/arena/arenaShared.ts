@@ -279,7 +279,14 @@ export type RunResult = {
    */
   pages?: string[];
   error?: string;
+  /**
+   * The failure verbatim: OpenRouter's own line, then every upstream provider
+   * message it carried (see formatRunModelError). Shown raw under the friendly
+   * headline, because the headline is a guess and this is what happened.
+   */
   errorDetail?: string;
+  /** Which provider rejected the call, when the error named one. */
+  errorProvider?: string | null;
   /**
    * Why this column is still running when nothing in this browser is running it.
    *
@@ -423,6 +430,17 @@ export function newSessionId(): string {
 
 // Turn an upstream HTTP status into a short, stream-friendly explanation.
 export function friendlyError(status: number | null | undefined, details: string): string {
+  // `details` is multi-line now: OpenRouter's own line ("400 Provider returned
+  // error"), then each upstream provider message it carried. The second line is
+  // the one worth putting in a headline — it names the provider and says what
+  // actually went wrong. The column prints the whole thing underneath, raw.
+  const lines = (details ?? "")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const headline = lines.length > 1 ? lines[1] : (lines[0] ?? "");
+  const firstLine = headline.length > 220 ? `${headline.slice(0, 220)}…` : headline;
+
   // Whether thinking can be switched off is a property of the ENDPOINT, and
   // nothing in OpenRouter's `supported_parameters` predicts it: measured
   // 2026-08-14, `reasoning: { effort: "none" }` is served fine by GPT-5.6,
@@ -450,7 +468,13 @@ export function friendlyError(status: number | null | undefined, details: string
     default:
       if (typeof status === "number" && status >= 500)
         return `Provider error (${status}) — usually transient. Try again.`;
-      return details || "Request failed.";
+      // Everything else: the upstream text says it better than any label we
+      // could invent, so lead with its first line. The full text — including
+      // the earlier attempts OpenRouter made — is rendered underneath.
+      if (!firstLine) return status ? `Request failed (${status}).` : "Request failed.";
+      // When the upstream text is there it already names the provider and the
+      // code, so it stands on its own; otherwise say which status came back.
+      return lines.length > 1 ? firstLine : `${firstLine}${status ? ` (${status})` : ""}`;
   }
 }
 

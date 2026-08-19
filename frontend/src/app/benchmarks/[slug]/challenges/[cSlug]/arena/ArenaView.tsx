@@ -1030,11 +1030,15 @@ export function ArenaView({
       });
       const data = await res.json();
       if (!res.ok) {
+        // `details` is the whole failure: OpenRouter's line plus every upstream
+        // provider message behind it (a 429 fallback followed by a 400, say).
+        // The headline summarizes; the column prints this verbatim below it.
         const raw = data.details ?? data.error ?? `HTTP ${res.status}`;
         patch({
           status: "error",
           error: friendlyError(data.upstreamStatus, raw),
           errorDetail: raw,
+          errorProvider: typeof data.upstreamProvider === "string" ? data.upstreamProvider : null,
         });
         return;
       }
@@ -2876,9 +2880,23 @@ function ResultColumn({
         {result.status === "error" && (
           <div className="space-y-1.5">
             <div className="text-xs text-red-300 whitespace-pre-wrap">{result.error}</div>
+            {result.errorProvider && (
+              <div className="text-[10px] text-zinc-500">rejected by {result.errorProvider}</div>
+            )}
+            {/* The raw upstream text, in full and unedited — including the
+                attempts OpenRouter made before this one, which is often where
+                the real story is (rate-limited on one endpoint, then rejected
+                by the fallback for a different reason entirely). Scrolls rather
+                than truncates: a message this app decided to shorten is a
+                message someone has to go find in the server log. */}
             {result.errorDetail && result.errorDetail !== result.error && (
-              <div className="rounded bg-zinc-950/60 border border-zinc-800 p-1.5 font-mono text-[10px] text-zinc-500 whitespace-pre-wrap">
-                {result.errorDetail}
+              <div className="relative rounded bg-zinc-950/60 border border-zinc-800">
+                <div className="absolute right-1 top-1">
+                  <CopyButton text={result.errorDetail} title="Copy the full error" />
+                </div>
+                <div className="max-h-64 overflow-auto p-1.5 pr-7 font-mono text-[10px] text-zinc-400 whitespace-pre-wrap break-words select-text">
+                  {result.errorDetail}
+                </div>
               </div>
             )}
           </div>

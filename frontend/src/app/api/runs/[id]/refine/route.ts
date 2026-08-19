@@ -4,6 +4,7 @@ import {
   runModel,
   resolveModalities,
   summarizeRunModelError,
+  formatRunModelError,
   DEFAULT_MAX_OUTPUT_TOKENS,
   type ChatMessage,
 } from "@/lib/openrouter";
@@ -231,13 +232,13 @@ export async function POST(req: NextRequest, { params }: Params) {
       data: {
         status: "failed",
         completedAt: new Date(),
-        errorMessage: errMeta.message,
+        errorMessage: formatRunModelError(errMeta),
         externalMeta: JSON.stringify(errMeta),
       },
     });
 
     return NextResponse.json(
-      { error: "Refinement failed", details: errMeta.message },
+      { error: "Refinement failed", details: formatRunModelError(errMeta) },
       { status: 500 }
     );
   }
