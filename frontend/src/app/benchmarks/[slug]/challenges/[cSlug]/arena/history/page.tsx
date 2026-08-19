@@ -108,7 +108,10 @@ export default async function ArenaHistoryPage({
       }
     }
     if (!s.snippet && r.turns[0]?.response) {
-      s.snippet = r.turns[0].response.replace(/\s+/g, " ").trim().slice(0, 140);
+      // Long enough to actually identify the clip: the card clamps this to three
+      // lines, and a one-line blurb rarely says which ad or scene was shown.
+      const text = r.turns[0].response.replace(/\s+/g, " ").trim();
+      s.snippet = text.length > 360 ? `${text.slice(0, 360)}…` : text;
     }
   }
 
@@ -181,7 +184,9 @@ export default async function ArenaHistoryPage({
                   ))}
                 </div>
                 {s.snippet && (
-                  <p className="mt-1.5 truncate text-xs text-zinc-500">{s.snippet}…</p>
+                  <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-zinc-500">
+                    {s.snippet}
+                  </p>
                 )}
               </div>
               <div className="flex shrink-0 items-center">
