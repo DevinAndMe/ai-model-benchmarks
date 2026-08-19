@@ -297,6 +297,7 @@ Two-column grid `lg:grid-cols-[420px_1fr]`:
 - `clearResultsForNewInput()` — called from the `drawScaledToFrame` blob callback (the choke point both "grab frame" and "use an image" go through) and from `onClipFile`/`clearClip`. If results are on screen: bump `batchRef`, stash `{count, runIds}` into `prevBatch`, empty `results`, close `LargeResultModal`. Rationale: results always answer the *previous* input at that point, which reads as wrong data on stream — and clearing loses nothing because each column is saved as a `Run` the moment it finishes.
 - `onClipFile()` / `onClipMetadata()` / `clearClip()` — load a clip (kind from the MIME type, falling back to the extension, then to video), read its duration when the element reports one, and unload it.
 - `retryFailed()` — re-runs only the `error` columns, reusing `lastAttachRef` (no re-upload). Handy when a free endpoint 429s mid-recording.
+- `rerunOne(model)` — the same thing narrowed to **one** column, from the ⟳ button in that column's header. Offered on finished columns too, not just failed ones (§8v). Same session id, same batch token, same input, same pinned version, so the new answer replaces the old one *inside* the round rather than starting another.
 - `friendlyError(status, details)` — maps upstream HTTP status → stream-friendly copy (429 overloaded, 404 no endpoints, 402 out of credits, 401/403 auth, 408/504 timeout, ≥500 transient).
 
 ### `PRESET_LINEUP`, buckets, and the saved preset
@@ -1390,7 +1391,7 @@ column *says*, and the four cases are the point:
 |---|---|
 | `finish_reason: "length"` | "Ran out of room before it answered — the 8,000-token ceiling went on thinking", plus the reasoning-token count and "raise Max tokens" |
 | reasoning but a normal finish | "Thought, then returned an empty answer" — a provider fault, worth a retry |
-| nothing at all | "Returned nothing at all", with the finish reason quoted |
+| nothing at all | "Returned nothing at all", with the finish reason quoted. Since §8v this is a much rarer sentence: the most common cause of it — a payload that carried an error where the answer should have been — now fails the run instead |
 | media, no text | nothing — an image model answering with an image is not missing anything |
 
 `ReasoningFallback` renders the thinking, collapsed, labelled twice ("Reasoning,
@@ -1815,9 +1816,85 @@ a byte-budget challenge is half the scoring.
 
 ---
 
+## 8v. Recent changes (2026-08-18) — the error that was filed as an answer
+
+### The bug: OpenRouter says "aborted", the column says "returned nothing"
+
+A `gemini-3.7-flash` column on `stream-audit-consultant` came back in 10.9s with a
+green tick, `0 in / 0 out / 0 total`, `$0.0000`, `saved ✓`, and the sentence
+**"Returned nothing at all. No text, no media, 0 output tokens, finish reason
+'unknown'."** That reads as a model that produced nothing. It wasn't.
+
+`Turn.rawResponse` for that run held, in its entirety:
+
+```json
+{"error":{"message":"The operation was aborted","code":504}}
+```
+
+OpenRouter answers **HTTP 200 with an error body** when a generation dies after
+the response has been opened — an upstream timeout, a provider aborting
+mid-generation, a file the provider could not fetch. There is no `choices` array.
+The OpenAI SDK does not throw, because it was a 2xx. `runModel` then read
+`choices?.[0]?.message?.content ?? ""` → empty answer, `finish_reason` → null,
+`usage` → undefined, and `executeRun` filed the run as **completed**.
+
+Three rows in the local DB were like this. The other two are worth quoting,
+because they show what was being thrown away:
+
+- `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` — *"Failed to load video
+  from https://…/clip.mp4: Host 'johanna-benchmarks-assets.s3.amazonaws.com'
+  resolves to blocked IP '10.96.5.99'"*. The provider could not reach our S3
+  clip. Recorded as a model that said nothing.
+- a second `gemini-3.7-flash`, same 504.
+
+This is the same class of bug as the refusal that rendered as a blank column
+(§`refusalText`) and the reasoning that rendered as "(no text returned)" (§8q):
+**the app had the explanation in hand and dropped it.**
+
+### The fix — `throwIfErrorPayload()` in `lib/openrouter.ts`
+
+Any payload carrying an `error` is raised as the same `OpenRouterHttpError` a
+non-2xx raises, which puts it on the failure path that already exists:
+`summarizeRunModelError` → `markRunFailed` → an Arena column that prints
+`friendlyError` ("Upstream timeout — the provider took too long. Try again.")
+above the provider's own words, verbatim. Called from three places:
+
+| Path | What it catches |
+|---|---|
+| `runModel` (blocking chat) | the 200-with-`{error}` above, **and** a 200 with no `choices` at all |
+| `runModelStream` | an error chunk mid-stream, plus a stream that ends having produced no text, no reasoning, no refusal and no finish reason (a dropped connection, not an empty answer) |
+| `runImageModel` | the same shape from `POST /api/v1/images` |
+
+The streaming guard throws **even when some text already arrived**, deliberately:
+a half-written answer recorded as a finished one is a column that gets read out
+on camera and scored as the model's work.
+
+### The rows already on the record — `errorFromRaw()`
+
+Nothing was migrated. `errorFromRaw(turn.rawResponse)` pulls the error back out
+of the stored payload, and `page.tsx` restores a `completed` run that carries one
+as an **error column** — the same trick `usageFromRaw` / `reasoningFromRaw` /
+`refusalFromRaw` already use. Reopen one of those sessions and it now says
+"Upstream timeout" with the raw line under it, instead of blaming the model.
+
+### Why you couldn't re-run that column
+
+`retryFailed()` only ever picked columns with `status === "error"`, and this one
+was `done`. So the round had a dead column and the only remedies were re-running
+the whole lineup (paying for every other model again, and splitting the
+comparison across two sessions in the history) or living with the hole.
+
+Two things fix that. The error now *is* an error, so "Retry failed" catches it —
+and `rerunOne(model)` gives every column a ⟳ in its header, finished ones
+included. An empty answer, a truncated one, a verdict the model fumbled: one
+click puts that column back in flight inside the same round. Session restore
+already prefers the newest run per model, so the round reloads with the answer
+that replaced the old one.
+
+---
+
 ## 9. Ideas not yet built
 
-- Per-column "regenerate this one" (single-model re-run) alongside "Retry failed".
 - Keyboard nav between result columns / models in the large view.
 - Show the input frame's original vs. downscaled dimensions somewhere (recording
   transparency about `MAX_FRAME_EDGE`).

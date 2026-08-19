@@ -1241,6 +1241,41 @@ export function ArenaView({
     setRunning(false);
   }
 
+  /**
+   * Re-run ONE column, in place, into the same round.
+   *
+   * "Retry failed" only ever picked up columns with `status === "error"`, which
+   * left the most annoying case on camera with no way out: a column that came
+   * back *finished* and useless — an empty answer, a truncated one, a verdict
+   * the model clearly fumbled. Re-running the lineup meant paying for every
+   * other column again and splitting the comparison across two sessions in the
+   * history; the only alternative was living with the hole.
+   *
+   * Mechanically this is "Retry failed" narrowed to one model: same session id,
+   * same batch token, same already-uploaded input, same pinned challenge version
+   * — so the new answer joins the round it replaces instead of starting another
+   * one. Session restore already prefers the newest run per model, so the round
+   * reloads with this answer and not the one it replaced.
+   */
+  async function rerunOne(model: string) {
+    // Same guard runAdditional uses: a round whose input isn't loaded can't hand
+    // the same one to a re-run, and a column that answered the prompt bare is
+    // not comparable to the five beside it that got the frame.
+    if (needsInput && !lastAttachRef.current.imageUrl && !lastAttachRef.current.clipUrl) {
+      setError(
+        `This round's ${inputNoun} isn't loaded, so this column can't be re-run on the same one. Re-run the whole lineup instead.`
+      );
+      return;
+    }
+
+    setError(null);
+    setRunning(true);
+    const batch = batchRef.current; // the re-run belongs to the on-screen batch
+    setResults((prev) => new Map(prev).set(model, { status: "running" }));
+    await runOne(model, lastAttachRef.current, batch);
+    setRunning(false);
+  }
+
   const anyDone = Array.from(results.values()).some((r) => r.status === "done");
   const failedCount = Array.from(results.values()).filter((r) => r.status === "error").length;
   // Models ticked in the lineup that have no column in this round yet. Empty
@@ -2210,6 +2245,7 @@ export function ArenaView({
                     onExpand={() => setLargeResult(id)}
                     onOpenImage={setLightboxUrl}
                     onSetVisibility={(v) => setRunsVisibility([id], v)}
+                    onRerun={() => rerunOne(id)}
                   />
                 ))}
               </div>
@@ -2681,6 +2717,7 @@ function ResultColumn({
   onExpand,
   onOpenImage,
   onSetVisibility,
+  onRerun,
 }: {
   model: string;
   /** Names saved pages, so a folder of them says which challenge they answered. */
@@ -2692,6 +2729,8 @@ function ResultColumn({
   onExpand: () => void;
   onOpenImage: (url: string) => void;
   onSetVisibility: (v: Visibility) => Promise<void>;
+  /** Run this one model again into the same round — see rerunOne. */
+  onRerun: () => void;
 }) {
   const canExpand = result.status === "done";
   // Memoized because every column re-renders whenever any other column patches
@@ -2777,6 +2816,19 @@ function ResultColumn({
                 that land on a button. */}
             {result.runId && result.status === "done" && (
               <PublishToggle visibility={result.visibility ?? "private"} onSet={onSetVisibility} />
+            )}
+            {/* Re-run just this model. Offered on finished columns too, not only
+                failed ones: an empty or fumbled answer is exactly the column you
+                want back, and before this the only remedy was re-running the
+                whole lineup. */}
+            {result.status !== "running" && (
+              <button
+                onClick={onRerun}
+                title="Run this model again — replaces this column in the same round"
+                className="rounded p-1 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"
+              >
+                <RotateCcw className="h-4 w-4" />
+              </button>
             )}
             {canExpand && (
               <button

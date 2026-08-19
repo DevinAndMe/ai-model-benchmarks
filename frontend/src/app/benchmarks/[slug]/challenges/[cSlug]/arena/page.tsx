@@ -5,6 +5,7 @@ import { ArenaView, type RestoredSession, type RunResult } from "./ArenaView";
 import { mediaFromTurnArtifacts } from "./arenaShared";
 import { resolveJudgeModel } from "@/lib/roundReview";
 import {
+  errorFromRaw,
   reasoningFromRaw,
   refusalFromRaw,
   storedRunError,
@@ -146,6 +147,16 @@ export default async function ArenaPage({
           // The failure in full, rebuilt from externalMeta when the row only
           // stored OpenRouter's one-liner — see storedRunError.
           const storedError = storedRunError(r);
+          // A run on the record as `completed` whose stored payload is an error:
+          // the 200-with-`{error}` shape OpenRouter returns when a generation
+          // dies after the response opened. Runs made since throwIfErrorPayload
+          // landed fail properly, but the rows written before it are still filed
+          // as finished runs that returned nothing — with the provider's actual
+          // words ("The operation was aborted", "Failed to load video from …")
+          // sitting unread in Turn.rawResponse. Restore them as the failures they
+          // were, so a reopened round says what happened and offers the retry.
+          const payloadError = errorFromRaw(turn?.rawResponse);
+          const failure = storedError ?? (payloadError || null);
           // A column still with the batch API. Deliberately checked BEFORE the
           // completed/error split: falling through would put it in the error
           // branch as "Run queued", which reads as a round that failed when it
@@ -165,7 +176,7 @@ export default async function ArenaPage({
           }
 
           const result: RunResult =
-            r.status === "completed"
+            r.status === "completed" && !payloadError
               ? {
                   status: "done",
                   images: media.images,
@@ -221,9 +232,9 @@ export default async function ArenaPage({
                   // that failed before it did. So a restored round shows the
                   // same headline + raw block a live one does.
                   error:
-                    (storedError ?? "").split("\n").find((l) => l.trim())?.trim() ||
+                    (failure ?? "").split("\n").find((l) => l.trim())?.trim() ||
                     `Run ${r.status}`,
-                  errorDetail: storedError ?? undefined,
+                  errorDetail: failure ?? undefined,
                   runId: r.id,
                   visibility: r.visibility === "public" ? "public" : "private",
                 };

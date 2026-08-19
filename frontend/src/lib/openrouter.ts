@@ -274,6 +274,70 @@ export class OpenRouterHttpError extends Error {
   }
 }
 
+/**
+ * The error a stored completion payload carries, if it carries one.
+ *
+ * Same trick as usageFromRaw and refusalFromRaw: `Turn.rawResponse` is the whole
+ * payload, so a run recorded as `completed` back when a 200-with-`{error}` was
+ * read as an empty answer (see throwIfErrorPayload) can still say what actually
+ * happened, with nothing to migrate and no re-run. Empty for every ordinary
+ * completion.
+ */
+export function errorFromRaw(raw: unknown): string {
+  if (raw == null) return "";
+  let obj: unknown = raw;
+  if (typeof raw === "string") {
+    try {
+      obj = JSON.parse(raw);
+    } catch {
+      return "";
+    }
+  }
+  if (!obj || typeof obj !== "object") return "";
+  const err = (obj as { error?: unknown }).error;
+  if (err == null) return "";
+  if (typeof err === "object" && Object.keys(err as object).length === 0) return "";
+  return unwrapRaw(err);
+}
+
+/**
+ * Fail on a payload that carries an error where the answer should be.
+ *
+ * OpenRouter answers **HTTP 200 with `{ error: { message, code } }`** when a
+ * generation dies after the response has been opened — an upstream timeout, a
+ * provider aborting mid-generation, a file the provider could not fetch. There
+ * is no `choices` array, the SDK does not throw (it was a 2xx), and every field
+ * read off the completion below comes back empty: no text, no finish_reason, no
+ * usage. The run was then persisted as `completed`, and the Arena column said
+ * "Returned nothing at all — 0 output tokens, finish reason 'unknown'", blaming
+ * the model for something the provider had said out loud. Two gemini-3.7-flash
+ * columns on stream-audit-consultant recorded exactly that; `Turn.rawResponse`
+ * had held `The operation was aborted (504)` the whole time, and a third had the
+ * far more actionable "Failed to load video from … resolves to blocked IP".
+ *
+ * So an error payload is raised as the same OpenRouterHttpError a non-2xx
+ * raises. That puts it on the failure path that already exists —
+ * summarizeRunModelError → markRunFailed → an Arena column that prints the
+ * provider's words verbatim and is picked up by "Retry failed" — instead of into
+ * the record as an answer the model never gave.
+ */
+export function throwIfErrorPayload(payload: unknown): void {
+  if (!payload || typeof payload !== "object") return;
+  const err = (payload as { error?: unknown }).error;
+  if (err == null) return;
+  if (typeof err === "object" && Object.keys(err as object).length === 0) return;
+  if (typeof err !== "object" && typeof err !== "string") return;
+  // Non-numeric codes ("insufficient_quota") carry no status; 502 stands in, so
+  // friendlyError still says "provider error, usually transient" rather than
+  // inventing a client-side one.
+  const status = pickCode(err, "code") ?? 502;
+  throw new OpenRouterHttpError(
+    unwrapRaw(err) || "OpenRouter returned an error with no message",
+    status,
+    payload
+  );
+}
+
 // Produce a JSON-serializable summary of an error thrown from openrouter.chat.completions.create.
 // The OpenAI SDK wraps HTTP errors as APIError with `status`, `message`, and `error` (server body).
 // Anything else (network errors, JSON parse failures) gets a best-effort shape.
@@ -773,6 +837,10 @@ export async function runImageModel(params: RunModelParams): Promise<RunModelRes
     throw new OpenRouterHttpError(message, res.status, payload ?? text.slice(0, 2000));
   }
 
+  // The images endpoint reports a mid-generation failure the same way the chat
+  // one does: 200, with an error where the image should be.
+  throwIfErrorPayload(payload);
+
   const usage = (payload as { usage?: unknown })?.usage;
   const usageDetails = extractUsage(usage);
   const images = imagesFromImageApi((payload as { data?: unknown })?.data);
@@ -938,6 +1006,18 @@ export async function runModel(params: RunModelParams): Promise<RunModelResult> 
     request as unknown as OpenAI.Chat.ChatCompletionCreateParamsNonStreaming
   );
 
+  // A 2xx carrying an error instead of an answer — see throwIfErrorPayload.
+  throwIfErrorPayload(completion);
+  // …and a 2xx carrying neither. Nothing downstream can tell that apart from a
+  // model that chose to say nothing, so it has to be caught here.
+  if (!Array.isArray(completion.choices) || completion.choices.length === 0) {
+    throw new OpenRouterHttpError(
+      "OpenRouter returned a completion with no choices and no error",
+      502,
+      completion
+    );
+  }
+
   const durationMs = Date.now() - start;
   const choice = completion.choices?.[0];
   const usage = completion.usage;
@@ -1017,6 +1097,7 @@ export async function runModelStream(
   let openrouterId: string | null = null;
   let providerName: string | null = null;
   let resolvedModel: string | null = null;
+  let streamError: unknown = null;
 
   for await (const chunk of stream) {
     openrouterId = openrouterId ?? pickString(chunk, "id");
@@ -1049,6 +1130,25 @@ export async function runModelStream(
     if (choice?.finish_reason) finishReason = choice.finish_reason;
     // OpenRouter sends usage on the last chunk when usage.include is set.
     if ((chunk as { usage?: unknown }).usage) usage = (chunk as { usage?: unknown }).usage;
+    // A stream can die mid-flight, and says so in a chunk that has an `error`
+    // where the choices should be. Recorded here and thrown after the loop so
+    // the connection is drained rather than abandoned.
+    if ((chunk as { error?: unknown }).error) streamError = (chunk as { error?: unknown }).error;
+  }
+
+  // Thrown even when some text already arrived, and deliberately: a half-written
+  // answer recorded as a finished one is a column that gets read out and scored
+  // as the model's work. A failed column that can be re-run is the honest state.
+  if (streamError) throwIfErrorPayload({ error: streamError });
+  // Nothing arrived at all — no text, no thinking, no refusal, not even a finish
+  // reason. That is a dropped connection, not an empty answer, and the two must
+  // not land in the record looking the same.
+  if (!text && !reasoningText && !refusalText && !finishReason) {
+    throw new OpenRouterHttpError(
+      "The stream ended without returning anything — no text, no finish reason",
+      502,
+      { streamed: true, id: openrouterId, provider: providerName, model: resolvedModel }
+    );
   }
 
   const durationMs = Date.now() - start;
