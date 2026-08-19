@@ -68,3 +68,8 @@ prisma/dev.db-journal
 PRISMA_SETUP.txt
 
 **/node_modules/**
+# Staged Ren'Py projects from the-eve-protocol: model scripts, stub art, and
+# whatever the art pass generated over it. Reproducible from the runs in the
+# database via `pnpm stage-visual-novel`, and a single round of real art runs to
+# tens of megabytes.
+/_visual-novels/
