@@ -1,0 +1,12 @@
+{
+  "name": "GLM-5.3 — put it inside the-same-soldier's reviewed round, not beside it",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "items": [
+    {
+      "label": "the-same-soldier +glm-5.3 (v2.0, the reviewed 8-model round fc49fe6e — the 2026-08-19 solo run landed in its own session d73152af)",
+      "extendSession": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
+      "add": ["z-ai/glm-5.3"]
+    }
+  ]
+}

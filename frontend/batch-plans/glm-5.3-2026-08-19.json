@@ -1,0 +1,48 @@
+{
+  "name": "GLM-5.3 — join the eight recorded text-to-text rounds",
+  "maxSpendUsd": 4,
+  "retries": 1,
+  "items": [
+    {
+      "label": "two-kilobyte-wonder +glm-5.3 (v2.0, lighthouse-banned round, 64k budget)",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": ["z-ai/glm-5.3"]
+    },
+    {
+      "label": "the-queue-that-stopped +glm-5.3 (v1.0, the reviewed 8-model round)",
+      "extendSession": "0f16f7a8-c51d-4aab-8a3c-72887f10a53c",
+      "add": ["z-ai/glm-5.3"]
+    },
+    {
+      "label": "drop-the-slinky +glm-5.3 (v1.0, the reviewed 8-model round)",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": ["z-ai/glm-5.3"]
+    },
+    {
+      "label": "three-bugs-and-a-lie +glm-5.3 (v1.0)",
+      "extendSession": "427118d2-f8d2-4f6a-a1ff-33d9c072d27d",
+      "add": ["z-ai/glm-5.3"]
+    },
+    {
+      "label": "the-weekend-found-footage-movie +glm-5.3 (v1.0, joins glm-5.2 in the same round)",
+      "extendSession": "4a088f8d-f0a2-4470-b863-f82ee744dfe0",
+      "add": ["z-ai/glm-5.3"]
+    },
+    {
+      "label": "translate-video-titles +glm-5.3 (v2.1)",
+      "extendSession": "b773cc94-9838-443f-affa-15f1ef70fa51",
+      "add": ["z-ai/glm-5.3"]
+    },
+    {
+      "label": "worth-a-click +glm-5.3 (round answered v1.1; live is v1.2, the extend pins v1.1)",
+      "extendSession": "73b8a845-e894-45b8-a5b4-c0351a0f6a26",
+      "add": ["z-ai/glm-5.3"]
+    },
+    {
+      "label": "syllogism-chain +glm-5.3 (v1.0; challenge sets no budget, 32k so reasoning cannot eat the answer)",
+      "extendSession": "4d75e459-1ca3-45b5-9b49-2535a8f00d79",
+      "add": ["z-ai/glm-5.3"],
+      "maxTokens": 32000
+    }
+  ]
+}
