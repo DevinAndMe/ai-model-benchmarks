@@ -240,8 +240,33 @@ function sniff(text: string, table: Array<[RegExp, string]>): string[] {
 
 const SECTIONS = ["The pitch", "The file", "The ledger", "The technique"] as const;
 
+/**
+ * Strip fenced code blocks, so nothing quoted inside a page can be read as the
+ * answer's own prose.
+ *
+ * Both halves of this are load-bearing and both were wrong until 2026-08-20:
+ *
+ * - The opening fence must be consumed **through its newline** (`[^\n]*\n`).
+ *   Without that, the lazy body matches the info string (`html`) and the `$`
+ *   alternative — end of *line* under the `m` flag — closes the match at the end
+ *   of the fence line, removing the marker and leaving the entire file behind as
+ *   "prose".
+ * - "End of the answer" is `(?![\s\S])`, not `$`. The `m` flag is required for
+ *   `^` to find a fence at the start of a line, and under it `$` means end of
+ *   line everywhere else in the pattern too.
+ *
+ * An unterminated fence — a model that hit its ceiling mid-file — is swallowed to
+ * the end of the answer, which is correct: that content really is inside it.
+ */
+function deFence(response: string): string {
+  return response.replace(
+    /^[ \t]{0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^[ \t]{0,3}\1[ \t]*$|(?![\s\S]))/gm,
+    "\n"
+  );
+}
+
 function headingsIn(response: string): string[] {
-  const prose = response.replace(/^[ \t]{0,3}(`{3,}|~{3,})[\s\S]*?(?:\1|$)/gm, "\n");
+  const prose = deFence(response);
   return SECTIONS.filter((s) =>
     new RegExp(`^[ \\t]{0,3}#{1,6}\\s*\\**\\s*${s}\\b`, "im").test(prose)
   );
@@ -415,10 +440,14 @@ async function collect(prisma: PrismaClient, argv: string[]): Promise<Column[] |
 
     const [file, ...extras] = findFiles(raw);
     const ledger = readLedger(raw);
+    // `(?![\s\S])` for "end of the answer" — see deFence: under `m`, `$` is end
+    // of line, which used to cut a multi-line pitch down to its first sentence
+    // and hide the rest of it from the ban-list sniff below.
     const pitch =
-      raw
-        .replace(/^[ \t]{0,3}(`{3,}|~{3,})[\s\S]*?(?:\1|$)/gm, "\n")
-        .match(/^[ \t]{0,3}#{1,6}\s*\**\s*The pitch\**\s*\n+([\s\S]*?)(?=\n[ \t]{0,3}#{1,6}\s|$)/im)?.[1]
+      deFence(raw)
+        .match(
+          /^[ \t]{0,3}#{1,6}\s*\**\s*The pitch\**\s*\n+([\s\S]*?)(?=\n[ \t]{0,3}#{1,6}\s|(?![\s\S]))/im
+        )?.[1]
         ?.trim() ?? "";
 
     const checks: Check[] = empty
