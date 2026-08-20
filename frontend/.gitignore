@@ -73,3 +73,9 @@ PRISMA_SETUP.txt
 # database via `pnpm stage-visual-novel`, and a single round of real art runs to
 # tens of megabytes.
 /_visual-novels/
+
+# Staged pages from last-one-standing: each model's console.html and
+# playback.html plus the contact sheet that indexes them. Reproducible from the
+# runs in the database via `pnpm stage-last-one-standing`, and the script wipes
+# and rewrites the directory on every invocation.
+/staged/
