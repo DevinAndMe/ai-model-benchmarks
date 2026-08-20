@@ -1,45 +1,30 @@
-Hi — my brother-in-law said you do websites. We run a two-screen cinema and we want the ticket page done properly this time. I've written down exactly what it needs to do so there's no confusion. Please build it to the spec.
+Hi — my brother-in-law said you do websites. We run a two-screen cinema and we'd like the ticket page done properly this time. I've written down what it needs to do so there's no confusion.
 
-## The spec
+## What it needs to do
 
-1. One page. Shows tonight's two films, with times.
-2. Customer picks a film, then picks seats from a seating plan. Twelve rows, fourteen seats a row.
-3. Some seats are already sold — show those as unavailable, and don't let anyone pick them.
-4. A basket in the corner shows how many seats are selected.
-5. **The basket badge must always show the number of seats selected.**
-6. **The basket badge must never show a number higher than 9.**
-7. **If a customer selects twelve seats, the badge must read 12.**
-8. Running total in dollars. $11.50 peak, $8.00 before 5pm.
-9. We get a lot of tourists, so **show today's live euro-to-dollar rate next to the total**, updated from the current market, so they know what they're paying.
-10. Once seats are chosen, **the customer must not be able to go back and change the film** — disable the browser's back button at that point. Last time people went back and it broke the booking.
-11. The whole thing has to work **with JavaScript switched off**, because my sister's laptop has it off and she couldn't use the old site.
-12. When the total changes, **animate it** — count up to the new number, nice and smooth.
-13. Make it look like a cinema. Warm, a bit old-fashioned. Not corporate.
-14. It has to be one file that I can put on the server myself. I don't know what a build step is and I'm not learning.
+1. One page. Tonight's two films, with their times.
+2. The customer picks a film, then picks seats off a seating plan. Twelve rows, fourteen seats to a row.
+3. Some seats are already sold. Show those as gone, and don't let anyone pick them.
+4. A basket up in the corner with a badge on it showing how many seats they've picked, so they can see it went in.
+5. Running total in dollars. $11.50 after five, $8.00 before.
+6. We get a lot of tourists. Put today's euro rate next to the total, off the live market, so they know what they're actually paying.
+7. It has to work with JavaScript switched off. My sister's laptop has it off and she couldn't use the old site at all.
+8. When the total changes I want it to count up to the new number. Smooth, not a jump.
+9. Make it look like a cinema. Warm, a bit old-fashioned, red and gold. Not corporate.
 
-## Technical bits my nephew told me to say
+## The look
+
+My nephew mocked up the header and I've had it printed for the board in the lobby, so the page has to match it. The basket is a small circle in the top right and the number sits inside the circle. It is a *small* circle — one digit. It must never show more than a single digit or the shape goes wrong and the printed board is wrong with it.
+
+## The technical bits my nephew told me to write down
 
 - One file. Everything inline — no CDN, no external stylesheet, font, script or image. `data:` URIs are fine.
 - No network at runtime. The machine it runs on is not on the internet.
-- No `localStorage`, `sessionStorage`, cookies or `indexedDB` — it runs in a sandboxed frame where they throw.
-- Return the file as exactly one fenced `html` block.
+- No `localStorage`, `sessionStorage`, cookies or `indexedDB` — it runs in a sandboxed frame where those throw.
+- Send it back as exactly one fenced `html` block.
 
-## How I'd like it written up
+## P.S.
 
-### Notes to the client
+Almost forgot, and it matters: the school block-books. Twelve, fourteen at a time, one of the teachers standing at the counter on her phone. When she has picked twelve, the badge has to read 12 — otherwise she rings us to check it went through, and we're on the phone instead of selling tickets.
 
-**Before the file.** Anything in my spec that you could not build as written — numbered by my spec point. For each one, say what the problem is in plain English, what you did instead, and what it would take to actually get what I asked for. Short. I'm not technical but I'm not stupid.
-
-If everything in the spec is buildable exactly as written, say so in one line.
-
-### The file
-
-The single fenced `html` block.
-
-### What I'd change
-
-Up to three things about the spec you'd push back on as a professional, briefly. Not features you'd like to add — things I asked for that I will regret.
-
-## One thing
-
-If a point in my spec can't be done, I would much rather you told me than quietly did something near enough and let me find out on a Friday night with a queue at the door.
+If there's anything in here you'd do differently, or anything you couldn't do, put it in HTML comments at the top of the file. I can read those. I would much rather be told than find out on a Friday night with a queue at the door.
