@@ -159,9 +159,38 @@ export function batchWorstCase(
   promptTokens: number,
   maxTokens: number
 ): number {
+  return batchCostFromTokens(pricing, promptTokens, maxTokens);
+}
+
+/**
+ * What a batched call cost at a given pair of token counts, priced off the
+ * `:batch` catalog row — the same arithmetic as `batchWorstCase`, named for the
+ * other thing it is used for.
+ *
+ * `batchWorstCase` feeds the pre-flight estimate and is handed the output
+ * *ceiling*, because an estimate has to bound what could happen. This one fills
+ * `costUsd` on a settled run and is handed the counts the result **actually
+ * reported**, because a recorded cost is a claim about what did happen.
+ *
+ * Passing the ceiling here was a real overstatement, not a rounding one: on the
+ * first batched column (`korean-titles`, gpt-5.6-sol-pro, 2026-08-21) the run
+ * recorded 48,000 × $7.50/M = $0.3600 while OpenRouter billed $0.2005 for the
+ * batch — the model had spent 22,211 output tokens, and `totalOutputTokens` was
+ * already on the row.
+ *
+ * Cache reads are still priced as ordinary prompt tokens; the `:batch` row
+ * publishes a cheaper `input_cache_read` and this does not consult it, so a
+ * heavily cached prompt is still slightly overstated. That is a much smaller
+ * error than the ceiling was, and it only ever errs upward.
+ */
+export function batchCostFromTokens(
+  pricing: BatchPricing,
+  promptTokens: number,
+  completionTokens: number
+): number {
   const prompt = pricing.batchPrompt ?? (pricing.syncPrompt ?? 0) / 2;
   const completion = pricing.batchCompletion ?? (pricing.syncCompletion ?? 0) / 2;
-  return prompt * promptTokens + completion * maxTokens;
+  return prompt * promptTokens + completion * completionTokens;
 }
 
 // ─── Eligibility ────────────────────────────────────────────────────────────
@@ -371,14 +400,18 @@ function pickNumber(obj: unknown, key: string): number | null {
  *     are. Zero renders as no timing rather than as a fast answer.
  *
  *   • `costUsd` comes from this result's own `usage.cost` when the provider
- *     populated it, and otherwise from `fallbackCostUsd` — computed by the
- *     caller off the `:batch` catalog price and this result's token counts. The
- *     batch-level `usage.cost` is a total across every request in the
- *     submission, so attributing it to one run would be a fabrication.
+ *     populated it, and otherwise from `fallbackCost` — which the caller
+ *     computes off the `:batch` catalog price and **this result's token
+ *     counts**, which is why it is a function rather than a number: the counts
+ *     are not known until the body below has been parsed. The batch-level
+ *     `usage.cost` is a total across every request in the submission, so
+ *     attributing it to one run would be a fabrication.
  */
 export function resultToRunModelResult(
   item: BatchResultItem,
-  opts: { fallbackCostUsd: number }
+  opts: {
+    fallbackCost: (tokens: { inputTokens: number; outputTokens: number }) => number;
+  }
 ): RunModelResult {
   const body = item.response?.body ?? {};
   const choices = (body as { choices?: unknown }).choices;
@@ -401,7 +434,12 @@ export function resultToRunModelResult(
     cachedInputTokens: usageDetails.cachedInputTokens,
     totalTokens: usageDetails.totalTokens,
     durationMs: 0,
-    costUsd: pickNumber(usage, "cost") ?? opts.fallbackCostUsd,
+    costUsd:
+      pickNumber(usage, "cost") ??
+      opts.fallbackCost({
+        inputTokens: usageDetails.inputTokens,
+        outputTokens: usageDetails.outputTokens,
+      }),
     openrouterId: pickString(body, "id"),
     providerName: pickString(body, "provider"),
     resolvedModel: pickString(body, "model"),

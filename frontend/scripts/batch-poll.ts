@@ -32,7 +32,7 @@ import {
   fetchBatch,
   isTerminal,
   batchPricing,
-  batchWorstCase,
+  batchCostFromTokens,
   type BatchResultItem,
 } from "@/lib/openrouterBatch";
 
@@ -205,14 +205,22 @@ async function sweep(): Promise<SweepResult> {
 
       // Only used when the result carries no `usage.cost` of its own. The
       // batch-level total covers every request in the submission, so charging it
-      // to one run would be a fabrication — this prices the run's own ceiling
-      // off the `:batch` catalog row instead.
+      // to one run would be a fabrication — this prices the run off the `:batch`
+      // catalog row and the token counts this result actually reported.
+      //
+      // It used to price the challenge's whole output CEILING, which overstated
+      // every such run by however much of its budget the model did not spend.
+      // See batchCostFromTokens for the measurement that prompted the change.
       const p = pricing.get(run.model);
-      const fallbackCostUsd = p
-        ? batchWorstCase(p, 0, run.challenge.defaultMaxTokens ?? 0)
-        : 0;
+      const fallbackCost = ({
+        inputTokens,
+        outputTokens,
+      }: {
+        inputTokens: number;
+        outputTokens: number;
+      }) => (p ? batchCostFromTokens(p, inputTokens, outputTokens) : 0);
 
-      const outcome = await settleRunFromBatch({ runId: run.id, item, fallbackCostUsd });
+      const outcome = await settleRunFromBatch({ runId: run.id, item, fallbackCost });
       if (!outcome) continue;
 
       if (run.arenaSessionId) {

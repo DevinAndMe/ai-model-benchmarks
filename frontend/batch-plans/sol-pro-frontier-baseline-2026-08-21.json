@@ -1,0 +1,44 @@
+{
+  "name": "GPT-5.6 Sol Pro as the frontier baseline — four language rounds and the two coding rounds, all via the Batch API",
+  "maxSpendUsd": 4,
+  "retries": 1,
+  "batchApi": true,
+  "items": [
+    {
+      "label": "translate-video-titles +sol-pro (v2.1, the 12-entrant round)",
+      "extendSession": "b773cc94-9838-443f-affa-15f1ef70fa51",
+      "add": ["openai/gpt-5.6-sol-pro"],
+      "effort": "default"
+    },
+    {
+      "label": "say-it-in-korean +sol-pro (v1.0, the 3-entrant round with no frontier column)",
+      "extendSession": "12304b98-9f42-4ffb-bffc-3cba01f527fe",
+      "add": ["openai/gpt-5.6-sol-pro"],
+      "effort": "default"
+    },
+    {
+      "label": "the-thwarted-poet +sol-pro (v1.0; also the first frontier model to meet the attribution trap)",
+      "extendSession": "d9569c85-8810-4da7-957e-c95310619979",
+      "add": ["openai/gpt-5.6-sol-pro"],
+      "effort": "default"
+    },
+    {
+      "label": "handy-beamer-weltnetz +sol-pro (v1.0; the first frontier model to meet the Weltnetz row)",
+      "extendSession": "5abc1d24-b5c6-4ca3-8fd3-47ed4eb191c9",
+      "add": ["openai/gpt-5.6-sol-pro"],
+      "effort": "default"
+    },
+    {
+      "label": "the-same-soldier +sol-pro (v2.0, the 11-entrant round; round ran at the provider default)",
+      "extendSession": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
+      "add": ["openai/gpt-5.6-sol-pro"],
+      "effort": "default"
+    },
+    {
+      "label": "two-kilobyte-wonder +sol-pro (v2.0, the 13-entrant round; that round ran at medium, so this does too)",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": ["openai/gpt-5.6-sol-pro"],
+      "effort": "medium"
+    }
+  ]
+}

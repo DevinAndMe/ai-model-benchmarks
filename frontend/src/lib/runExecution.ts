@@ -681,8 +681,12 @@ export type SettleOutcome =
 export async function settleRunFromBatch(opts: {
   runId: string;
   item: BatchResultItem;
-  /** Used when the result carries no `usage.cost` of its own. */
-  fallbackCostUsd: number;
+  /**
+   * Used when the result carries no `usage.cost` of its own. Takes the token
+   * counts the result reported, so the recorded cost describes what the call
+   * actually spent rather than the ceiling it was allowed.
+   */
+  fallbackCost: (tokens: { inputTokens: number; outputTokens: number }) => number;
   logTag?: string;
 }): Promise<SettleOutcome | null> {
   const logTag = opts.logTag ?? "batch-poll";
@@ -715,7 +719,7 @@ export async function settleRunFromBatch(opts: {
     return { ok: false, runId: run.id, model: run.model, error: message };
   }
 
-  const result = resultToRunModelResult(opts.item, { fallbackCostUsd: opts.fallbackCostUsd });
+  const result = resultToRunModelResult(opts.item, { fallbackCost: opts.fallbackCost });
 
   const { updatedRun } = await persistFirstTurn({
     runId: run.id,
