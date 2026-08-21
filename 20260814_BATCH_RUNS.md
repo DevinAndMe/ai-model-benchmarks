@@ -311,10 +311,23 @@ than counted as zero.
 
 `maxSpendUsd` is **required** unless `--yes` is passed. The ceiling that actually
 binds is the **per-item** one: before each item, `spent-so-far + that item's
-worst case` must fit under the cap. Since an item's real cost can never exceed
-its own worst case, that is a genuine guarantee rather than a hope. A resumed
-plan carries its earlier spend into the sum, because a budget for a plan means
-the plan.
+worst case` must fit under the cap. A resumed plan carries its earlier spend into
+the sum, because a budget for a plan means the plan.
+
+**It is a strong bound, not a guarantee, and the batch path is where it broke.**
+The estimate assumes a column cannot spend more than `maxTokens` of output. On
+2026-08-21 `the-same-soldier +gpt-5.6-sol-pro` was submitted with
+`max_tokens: 40000` and came back reporting `completion_tokens: 43998` —
+`finish_reason: "stop"`, not `"length"`, and only 10,237 of it reasoning. The
+item's worst case was $0.3017; it cost $0.3899, 29% over the number the gate had
+cleared it against.
+
+So `maxSpendUsd` bounds what a plan is *allowed to attempt*, and it is still the
+right control for that. It does not bound what a batched plan *spends*. Two
+mechanisms are now on record pushing real cost away from the estimate in opposite
+directions — OpenRouter's routing coming in *under* the catalog price on the
+synchronous path, and output overrun coming in *over* it here — so treat the
+printed worst case as a planning figure and read the ledger afterwards.
 
 The plan-wide total printed up front is **information, not enforcement**. It
 assumes every model fills its entire output ceiling on every challenge, which
