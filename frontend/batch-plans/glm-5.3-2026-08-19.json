@@ -2,6 +2,7 @@
   "name": "GLM-5.3 — join the eight recorded text-to-text rounds",
   "maxSpendUsd": 4,
   "retries": 1,
+  "effort": "medium",
   "items": [
     {
       "label": "two-kilobyte-wonder +glm-5.3 (v2.0, lighthouse-banned round, 64k budget)",

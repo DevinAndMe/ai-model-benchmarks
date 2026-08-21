@@ -1,0 +1,13 @@
+{
+  "name": "Hy-MT2 on the challenge it was built for — translate-video-titles",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "items": [
+    {
+      "label": "translate-video-titles +hy-mt2 1.8b and 30b-a3b (v2.1, the 10-entrant round)",
+      "extendSession": "b773cc94-9838-443f-affa-15f1ef70fa51",
+      "add": ["tencent/hy-mt2-1.8b", "tencent/hy-mt2-30b-a3b"],
+      "maxTokens": 4096
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "name": "Ox Alpha + Hy-MT2-30B-A3B — join the eight recorded coding rounds, and Ox Alpha alone joins the car frame",
+  "maxSpendUsd": 3,
+  "retries": 1,
+  "items": [
+    {
+      "label": "two-kilobyte-wonder (v2.0, the 9-entrant lighthouse-banned round)",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": ["stealth/ox-alpha", "tencent/hy-mt2-30b-a3b"],
+      "effort": "medium"
+    },
+    {
+      "label": "the-queue-that-stopped (v1.0, the reviewed 9-entrant round)",
+      "extendSession": "0f16f7a8-c51d-4aab-8a3c-72887f10a53c",
+      "add": ["stealth/ox-alpha", "tencent/hy-mt2-30b-a3b"],
+      "effort": "medium"
+    },
+    {
+      "label": "drop-the-slinky (v1.0, the reviewed 9-entrant round)",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": ["stealth/ox-alpha", "tencent/hy-mt2-30b-a3b"],
+      "effort": "medium"
+    },
+    {
+      "label": "three-bugs-and-a-lie (v1.0, 7 entrants)",
+      "extendSession": "427118d2-f8d2-4f6a-a1ff-33d9c072d27d",
+      "add": ["stealth/ox-alpha", "tencent/hy-mt2-30b-a3b"],
+      "effort": "medium"
+    },
+    {
+      "label": "the-same-soldier (v2.0, the reviewed 8-entrant round fc49fe6e — NOT the glm-5.3 solo session d73152af)",
+      "extendSession": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
+      "add": ["stealth/ox-alpha", "tencent/hy-mt2-30b-a3b"],
+      "effort": "default"
+    },
+    {
+      "label": "page-two-again (v1.0, 5 entrants; round ran at the provider default, so this does too)",
+      "extendSession": "e7d7e966-b442-4f08-90a3-9ae79734966e",
+      "add": ["stealth/ox-alpha", "tencent/hy-mt2-30b-a3b"],
+      "effort": "default"
+    },
+    {
+      "label": "the-eve-protocol (v1.0, 3 entrants)",
+      "extendSession": "88b44a95-ac5d-4b3c-bad9-10304783b731",
+      "add": ["stealth/ox-alpha", "tencent/hy-mt2-30b-a3b"],
+      "effort": "medium"
+    },
+    {
+      "label": "last-one-standing (v1.0, 3 entrants)",
+      "extendSession": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
+      "add": ["stealth/ox-alpha", "tencent/hy-mt2-30b-a3b"],
+      "effort": "medium"
+    },
+    {
+      "label": "car-identification (v1.0, the 4-entrant 2026-08-14 frame) — ox-alpha only, hy-mt2 is text-in",
+      "extendSession": "b23a4ad5-f7ba-4918-b3f3-36dc239013af",
+      "add": ["stealth/ox-alpha"],
+      "effort": "medium"
+    }
+  ]
+}

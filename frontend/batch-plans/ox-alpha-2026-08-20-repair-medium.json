@@ -1,0 +1,13 @@
+{
+  "name": "Ox Alpha repair — the-same-soldier, where the provider default (max effort) spent all 40k tokens thinking and returned nothing",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "items": [
+    {
+      "label": "the-same-soldier +ox-alpha at medium (v2.0; the default-effort attempt returned 0 chars at finish_reason length, and medium is what ox-alpha answered the other six coding rounds at)",
+      "extendSession": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
+      "add": ["stealth/ox-alpha"],
+      "effort": "medium"
+    }
+  ]
+}

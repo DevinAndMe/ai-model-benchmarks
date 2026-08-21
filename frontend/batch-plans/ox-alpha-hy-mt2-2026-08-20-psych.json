@@ -1,0 +1,19 @@
+{
+  "name": "Ox Alpha — the two psychology-business rounds (Hy-MT2 dropped: it is a translation model, not a fit for these)",
+  "maxSpendUsd": 2,
+  "retries": 1,
+  "items": [
+    {
+      "label": "the-weekend-found-footage-movie (v1.0, the 10-entrant round; entrants ran at the provider default, so this does too)",
+      "extendSession": "4a088f8d-f0a2-4470-b863-f82ee744dfe0",
+      "add": ["stealth/ox-alpha"],
+      "effort": "medium"
+    },
+    {
+      "label": "the-email-you-dont-want-to-send (v1.0, the 9-entrant round, all at the provider default)",
+      "extendSession": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
+      "add": ["stealth/ox-alpha"],
+      "effort": "medium"
+    }
+  ]
+}
