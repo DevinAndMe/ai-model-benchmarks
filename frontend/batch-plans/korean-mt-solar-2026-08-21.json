@@ -1,0 +1,17 @@
+{
+  "name": "Korean home-turf — Hy-MT2 (1.8b, 30b-a3b) and Solar Pro 4, the first recorded rounds for both challenges",
+  "maxSpendUsd": 2,
+  "retries": 1,
+  "items": [
+    {
+      "label": "korean-titles — fresh round (no prior session existed)",
+      "challenge": "korean-titles",
+      "lineup": ["tencent/hy-mt2-1.8b", "tencent/hy-mt2-30b-a3b", "upstage/solar-pro4"]
+    },
+    {
+      "label": "say-it-in-korean — fresh round (no prior session existed)",
+      "challenge": "say-it-in-korean",
+      "lineup": ["tencent/hy-mt2-1.8b", "tencent/hy-mt2-30b-a3b", "upstage/solar-pro4"]
+    }
+  ]
+}
