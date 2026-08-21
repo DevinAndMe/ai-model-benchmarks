@@ -388,13 +388,29 @@ both in `shouldBatch`:
 2. the model's standard output price is ≥ `batchMinPricePerM` (default `$3`/M).
 
 The first is the load-bearing one. `pnpm db:sync-models` has been storing
-`:batch` variants all along — 60 of 413 available models have one, priced at
-exactly half — so the existence of that row is OpenRouter itself saying the
-discount is real for this model, which a price threshold alone cannot tell you.
+`:batch` variants all along — 60 of 413 available models have one, nearly all
+priced at exactly half — so the existence of that row is OpenRouter saying the
+endpoint will take this model, which a price threshold alone cannot tell you.
 `x-ai/grok-4.6` costs $6/M out and does **not** batch, because it has no variant.
 
 The second gate is why cheap models keep answering now: halving two cents saves
 a cent and delays the round until tomorrow.
+
+### A `:batch` row is not always a discount
+
+Checked while adding four newcomers to three coding rounds on 2026-08-21:
+`thinkingmachines/inkling` **has** a `:batch` row, and it is priced at
+`$4.05`/M out — *the same* as its synchronous endpoint — with input at `$1.00`/M
+against `$0.95` synchronous. Batching it buys a 24-hour wait for slightly more
+money. Its output price clears the default `$3` gate, so `shouldBatch` returns
+true and the plan batches it unless told otherwise.
+
+So gate 1 says the *endpoint* accepts this model, not that the *price* is
+better. Until `shouldBatch` compares the two prices, the workaround is
+`batchMinPricePerM` set above the model's output price — `5` on that plan, which
+kept Inkling synchronous while leaving Sol Pro (`$15`→`$7.50`) and Fable 5
+(`$50`→`$25`) on the batch endpoint. Worth a look at the `:batch` row's actual
+pricing before trusting a saving the dry run reports.
 
 Worth knowing that this concentrates almost perfectly. On the first
 `the-weekend-found-footage-movie` round, the columns clearing both gates were
