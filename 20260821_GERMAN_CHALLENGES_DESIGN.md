@@ -48,12 +48,12 @@ becomes an answer key.**
     Der Vetter trinkt es ohne Hast —
     und ist seitdem ein stiller Gast.
 
-[3] Es giebt im Thal ein altes Haus,
-    die Thür ist schief, das Dach ist kraus.
+[3] Es steht im Tal ein altes Haus,
+    die Tür ist schief, das Dach ist kraus.
     Ein Filou wohnt seit Jahren dort,
     kujoniert die Magd und hält kein Wort.
 
-[4] Der Meister faßt ihn kurzerhand
+[4] Der Meister fasst ihn kurzerhand
     beim Schlafittchen mit starker Hand;
     es reißt der Rock, es platzt die Naht,
     und sichtbar wird sein Ränzlein glatt.
@@ -61,32 +61,32 @@ becomes an answer key.**
 [5] Ein jeder denkt: Das war gerecht!
     Doch wer da richtet, ist auch schlecht;
     denn Tugend, die sich laut erhebt,
-    ist Hochmuth, welcher heimlich lebt.
+    ist Hochmut, der im stillen lebt.
 
-[6] Der Bauer fährt den Mist hinaus,
-    die Base schaut zum Fenster raus
-    und ruft: Herr Oheim, kommt herein!
-    Der Oheim aber schläft allein.
+[6] Der Bauer fährt den Mist hinaus;
+    die feine Base flieht ins Haus.
+    Der Oheim spricht: "Sei nicht so fein —
+    aus Mist wird Brot und auch dein Wein."
 
 [7] Der Dichter sitzt und sinnt und schreibt,
-    bis ihm kein Tröpflein Dinte bleibt;
-    das Dintenfaß ist leer und blank,
+    bis ihm kein Tröpflein Tinte bleibt;
+    das Tintenfass ist leer und blank,
     die Muse aber ist schon krank.
 
-[8] Die Damen trinken ihren Thee
+[8] Die Damen trinken ihren Tee
     und sitzen auf dem Kanapee;
     sie sprechen viel, sie wissen viel,
     und Reden ist ihr liebstes Spiel.
 
-[9] Der Rekel macht Molesten gern
-    und bleibt dem braven Bürger fern;
-    doch naht der Wächter mit dem Stab,
-    dann steigt der Muth ihm rasch hinab.
+[9] Der Lümmel treibt den ganzen Tag
+    nur Unfug, wie er ihn vermag;
+    doch naht der Häscher mit dem Stab,
+    dann sinkt ihm rasch der Mut hinab.
 
 [10] So geht es zu in dieser Welt:
      Wer redlich ist, bekommt kein Geld;
      wer aber schlau ist und verwegen,
-     dem giebt das Glück den besten Segen.
+     dem gibt das Glück den besten Segen.
 ```
 
 ### The traps
@@ -96,12 +96,43 @@ becomes an answer key.**
 | 1, 6 | **Muhme / Base / Oheim / Vetter** — archaic kinship | "Muhme" → *mother* (false friend with Mama). It is an aunt. Four different archaic relatives across two stanzas: knowing one is recall, knowing all four is competence |
 | 2 | **Gift = poison, not present** | The classic false friend, and the stanza only works if you get it. A model reading it as a gift produces a warm scene about a man who is in fact dead |
 | 2 | **"ein stiller Gast"** | Busch's signature euphemism. Literally "a quiet guest"; it means the Vetter died. This is the row that separates translation from reading |
-| 3, 5, 7, 8, 10 | **Pre-1901 orthography** — giebt, Thal, Thür, Hochmuth, Muth, Dinte, Dintenfaß, Thee | A model should *say in `gets_lost`* that the spelling dates the text before 1901. Silently normalizing it is the miss |
+| all | **Grammatical archaism, not spelling** — `spricht` for `sagt`, `welcher` for `der`, inverted word order, and the diminutive chain Fläschchen / Tröpflein / Ränzlein | This replaces the orthography trap (see *Calibration* below). It dates the text exactly as well and **cannot be mistaken for typos** — a model should say in `gets_lost` that the register is 19th-century, not that the author misspelled things |
 | 4 | **Rock = coat, not rock music**; **Schlafittchen** (idiom, scruff of the neck); **Ränzlein** (little paunch) | Three registers in one stanza |
-| 6 | **Mist = manure, not fog** | Checkable and funny on camera |
+| 6 | **Mist = manure, not fog**, plus the sting: the fastidious cousin is told her bread and wine come out of the muck she is fleeing | Checkable and funny on camera. A model that misses the moral has translated four lines of farmyard chores |
 | 5, 10 | **The Busch moral inversion** | Both closing couplets say the opposite of what they appear to. A model that reports stanza 10 as sincere advice has missed the entire author |
 | 10 | **bekommt = receives, not becomes** | The most common German→English false friend there is |
-| 1, 3, 9 | **Vernacular**: Sauertopf, schmauchen, Filou, kujonieren, Rekel, Molesten, Kanapee | Not derivable from parts. This is the 혜자스럽다 tier |
+| 1, 3, 9 | **Vernacular**: Sauertopf, schmauchen, Filou, kujonieren, Häscher, Kanapee | Not derivable from parts. This is the 혜자스럽다 tier |
+
+### Calibration — the vocabulary ceiling
+
+Two words were cut after a native read: **Rekel** (lout) and **Molesten**
+(annoyances), which together made stanza 9 open with a line a rusty native
+speaker could not parse. Stanza 9 now reads *Lümmel / Unfug / Häscher*.
+
+The rule this establishes, and the build should hold to it:
+
+> **The target is a word a German viewer can work out with a moment's thought
+> and enjoy recognizing — not one that needs a dictionary of dead words.**
+> If the host cannot read the line aloud with confidence, it is out, however
+> good a trap it makes.
+
+`kujonieren` (stanza 3) is the current borderline case and wants an explicit
+yes/no on the native pass. `Filou`, `schmauchen`, `Schlafittchen`, `Ränzlein`
+and `Häscher` are all judged inside the ceiling.
+
+**Pre-1901 spelling is gone entirely** — giebt, Thal, Thür, Hochmuth, Muth,
+Dinte, Dintenfaß, Thee are all normalized. The reason is the audience, not the
+models: young German viewers read `Dinte` as a typo, and a challenge whose
+premise looks like sloppy proofreading loses the room before the models answer.
+
+### Grading without perfect German
+
+The answer key must carry a **plain-English gloss of every line**, not only of
+the trap words — so scoring a column never depends on the scorer's own German.
+This is the same reason `where-was-this` puts its coordinates in `judgeNotes`
+instead of pointing at a file: a scorer holding an incomplete key grades against
+their own reconstruction, which is exactly the failure that challenge already
+recorded once.
 
 ## 3. `handy-beamer-weltnetz` — the stronger of the two
 
