@@ -1,0 +1,15 @@
+{
+  "name": "Coding 2026-08-21 — Claude Opus 5 takes the pool round Fable 5 refused",
+  "maxSpendUsd": 2,
+  "retries": 1,
+  "batchApi": true,
+  "batchMinPricePerM": 5,
+  "items": [
+    {
+      "label": "last-one-standing +claude-opus-5 (v1.0, medium like the rest of the round; Fable 5 refused this prompt as \"violative cyber content\")",
+      "extendSession": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
+      "add": ["anthropic/claude-opus-5"],
+      "effort": "medium"
+    }
+  ]
+}
