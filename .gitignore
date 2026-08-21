@@ -19,3 +19,8 @@ node_modules/**
 # sources live beside them in _admin/brand/ and are tracked; the candidates are
 # throwaway and there can be dozens of them.
 frontend/_admin/brand/candidates/
+
+# model-watch: credentials, runtime state and logs stay on this machine
+model-watch/.env
+model-watch/state/
+model-watch/logs/

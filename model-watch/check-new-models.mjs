@@ -1,0 +1,376 @@
+#!/usr/bin/env node
+// Watch OpenRouter for models that just appeared, and say so out loud.
+//
+//   node model-watch/check-new-models.mjs
+//
+// This is the low-latency half of `pnpm db:sync-models`. It touches no database
+// and writes no changelog — it only answers "is there an id in the feed that
+// wasn't there last time?" and, if so, pushes the ids to the phone (Pushover)
+// and to this desktop (Windows toast). Seeing the notification is the cue to go
+// run `pnpm db:sync-models`, which is still the thing that records anything.
+//
+// Scheduled every 15 minutes by install-task.ps1. See README.md.
+//
+// Flags:
+//   --test      send a sample notification through both channels and exit
+//   --seed      re-seed the known-model list from the feed without notifying
+//   --dry-run   do the check and print the result, but notify nothing and
+//               leave the state file untouched
+//   --quiet     no stdout (the log file is written either way)
+
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { fileURLToPath } from "node:url";
+import { spawn } from "node:child_process";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const STATE_FILE = path.join(HERE, "state", "known-models.json");
+const LOG_FILE = path.join(HERE, "logs", "watch.log");
+const CONFIG_FILE = path.join(HERE, "config.json");
+const TOAST_SCRIPT = path.join(HERE, "toast.ps1");
+const TOAST_PAYLOAD = path.join(HERE, "state", "pending-toast.json");
+const LOG_MAX_BYTES = 512 * 1024;
+
+const args = new Set(process.argv.slice(2));
+const QUIET = args.has("--quiet");
+
+const DEFAULT_CONFIG = {
+  // Pushover priority: -1 quiet, 0 normal, 1 high (bypasses the phone's quiet
+  // hours), 2 emergency (re-alerts until acknowledged — too much for this).
+  pushoverPriority: 1,
+  // Only alert on models that generate something (text/image/audio/video), the
+  // same filter db:sync-models applies. Embedding and rerank models are noise.
+  generativeOnly: true,
+  // How many ids to spell out in the notification before "…and N more".
+  maxListed: 8,
+  // Alert once when the feed has been unreachable this many checks in a row —
+  // a watcher that quietly died is the exact failure this tool exists to avoid.
+  failureAlertAfter: 6,
+  fetchTimeoutMs: 20000,
+  windowsToast: true,
+  // On-demand task that draws the toast on the interactive desktop. Empty
+  // string = call toast.ps1 directly instead. Set up by install-task.ps1.
+  toastTask: String.raw`\Johanna Benchmarks\OpenRouter Model Watch Toast`,
+};
+
+const GENERATIVE_OUTPUTS = new Set(["text", "image", "audio", "video"]);
+const MODELS_URL = "https://openrouter.ai/api/v1/models?output_modalities=all";
+
+function log(line, { toStdout = true } = {}) {
+  const stamp = new Date().toISOString().replace("T", " ").slice(0, 19);
+  const entry = `[${stamp}] ${line}`;
+  if (toStdout && !QUIET) console.log(line);
+  try {
+    fs.mkdirSync(path.dirname(LOG_FILE), { recursive: true });
+    if (fs.existsSync(LOG_FILE) && fs.statSync(LOG_FILE).size > LOG_MAX_BYTES) {
+      fs.renameSync(LOG_FILE, `${LOG_FILE}.1`);
+    }
+    fs.appendFileSync(LOG_FILE, entry + os.EOL, "utf8");
+  } catch {
+    // A log we cannot write must never take the check down with it.
+  }
+}
+
+function readConfig() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8"));
+    return { ...DEFAULT_CONFIG, ...raw };
+  } catch {
+    return { ...DEFAULT_CONFIG };
+  }
+}
+
+// Minimal .env reader — this script deliberately has no dependencies, so it can
+// run from a scheduled task without a node_modules directory anywhere.
+function readEnvFile(file) {
+  const out = {};
+  let raw;
+  try {
+    raw = fs.readFileSync(file, "utf8");
+  } catch {
+    return out;
+  }
+  for (const line of raw.split(/\r?\n/)) {
+    const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(line);
+    if (!m) continue;
+    let value = m[2].trim();
+    const quoted =
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"));
+    if (quoted && value.length >= 2) value = value.slice(1, -1);
+    out[m[1]] = value;
+  }
+  return out;
+}
+
+function loadSecrets() {
+  // model-watch/.env wins; frontend/.env is the fallback so the OpenRouter key
+  // does not have to be duplicated.
+  const local = readEnvFile(path.join(HERE, ".env"));
+  const frontend = readEnvFile(path.join(HERE, "..", "frontend", ".env"));
+  return { ...frontend, ...local, ...process.env };
+}
+
+function readState() {
+  try {
+    const raw = JSON.parse(fs.readFileSync(STATE_FILE, "utf8"));
+    return {
+      modelIds: Array.isArray(raw.modelIds) ? raw.modelIds : [],
+      consecutiveFailures: Number(raw.consecutiveFailures) || 0,
+      lastCheckAt: raw.lastCheckAt ?? null,
+      lastNewAt: raw.lastNewAt ?? null,
+      seededAt: raw.seededAt ?? null,
+      failureAlertedAt: raw.failureAlertedAt ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeState(state) {
+  fs.mkdirSync(path.dirname(STATE_FILE), { recursive: true });
+  fs.writeFileSync(STATE_FILE, JSON.stringify(state, null, 2) + os.EOL, "utf8");
+}
+
+async function fetchModels(apiKey, timeoutMs) {
+  const headers = { "User-Agent": "johanna-benchmarks-model-watch" };
+  if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
+
+  let lastError;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(MODELS_URL, { headers, signal: controller.signal });
+      if (!res.ok) throw new Error(`OpenRouter responded ${res.status}`);
+      const body = await res.json();
+      if (!Array.isArray(body?.data)) throw new Error("feed had no data array");
+      return body.data;
+    } catch (err) {
+      lastError = err;
+      if (attempt < 3) await new Promise((r) => setTimeout(r, attempt * 3000));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw lastError;
+}
+
+function isGenerative(m) {
+  const outputs = m?.architecture?.output_modalities ?? [];
+  return outputs.some((o) => GENERATIVE_OUTPUTS.has(o));
+}
+
+async function sendPushover(secrets, config, { title, message, url, urlTitle, priority }) {
+  const token = secrets.PUSHOVER_TOKEN || secrets.PUSHOVER_API_TOKEN;
+  const user = secrets.PUSHOVER_USER || secrets.PUSHOVER_USER_KEY;
+  if (!token || !user) {
+    log("  · Pushover skipped — PUSHOVER_TOKEN / PUSHOVER_USER not set in model-watch/.env");
+    return false;
+  }
+  const form = new URLSearchParams({
+    token,
+    user,
+    title,
+    message,
+    priority: String(priority ?? config.pushoverPriority),
+  });
+  if (url) form.set("url", url);
+  if (urlTitle) form.set("url_title", urlTitle);
+
+  const res = await fetch("https://api.pushover.net/1/messages.json", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: form,
+    signal: AbortSignal.timeout(15000),
+  });
+  const body = await res.text();
+  if (!res.ok) throw new Error(`Pushover responded ${res.status}: ${body.slice(0, 200)}`);
+  return true;
+}
+
+// Run a command to completion. Resolves to its exit code and stderr; never
+// rejects, because no notification channel is allowed to take the check down.
+function run(exe, argv) {
+  return new Promise((resolve) => {
+    const child = spawn(exe, argv, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    let stderr = "";
+    child.stderr.on("data", (d) => (stderr += d.toString()));
+    child.on("error", (err) => resolve({ code: -1, stderr: err.message }));
+    child.on("close", (code) => resolve({ code, stderr: stderr.trim() }));
+  });
+}
+
+async function sendWindowsToast(config, { title, message }) {
+  if (process.platform !== "win32") return false;
+
+  // The scheduled check runs in session 0, which has no desktop to draw a toast
+  // on. So hand the text to the small on-demand task instead: Task Scheduler
+  // starts it in whatever session is logged on, and the toast appears there.
+  // Running the script directly is the fallback for when that task isn't
+  // registered (someone running this by hand from a terminal).
+  if (config.toastTask) {
+    try {
+      fs.mkdirSync(path.dirname(TOAST_PAYLOAD), { recursive: true });
+      fs.writeFileSync(TOAST_PAYLOAD, JSON.stringify({ title, message }), "utf8");
+      const { code } = await run("schtasks.exe", ["/run", "/tn", config.toastTask]);
+      if (code === 0) return true;
+      log(`  · Toast task ${config.toastTask} would not start (exit ${code}) — trying directly`);
+    } catch (err) {
+      log(`  · Could not hand off the toast: ${err.message} — trying directly`);
+    }
+  }
+
+  const { code, stderr } = await run("powershell.exe", [
+    "-NoProfile",
+    "-NonInteractive",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    TOAST_SCRIPT,
+    "-Title",
+    title,
+    "-Message",
+    message,
+  ]);
+  if (code !== 0) log(`  · Windows toast exited ${code}: ${stderr.slice(0, 200)}`);
+  return code === 0;
+}
+
+async function notify(secrets, config, payload) {
+  const [push, toast] = await Promise.allSettled([
+    sendPushover(secrets, config, payload),
+    config.windowsToast ? sendWindowsToast(config, payload) : Promise.resolve(false),
+  ]);
+  if (push.status === "rejected") log(`  · Pushover failed: ${push.reason?.message ?? push.reason}`);
+  else if (push.value) log("  · Pushover sent");
+  if (toast.status === "fulfilled" && toast.value) log("  · Windows toast shown");
+  return [push, toast].some((r) => r.status === "fulfilled" && r.value);
+}
+
+function describe(models, max) {
+  const lines = models.slice(0, max).map((m) => `${m.id}${m.name ? `  (${m.name})` : ""}`);
+  if (models.length > max) lines.push(`…and ${models.length - max} more`);
+  return lines.join("\n");
+}
+
+async function main() {
+  const config = readConfig();
+  const secrets = loadSecrets();
+
+  if (args.has("--test")) {
+    log("Sending a test notification through both channels…");
+    const ok = await notify(secrets, config, {
+      title: "Model watch is alive",
+      message:
+        "This is the test notification.\nA real one lists the ids that just showed up on OpenRouter.",
+      url: "https://openrouter.ai/models?order=newest",
+      urlTitle: "OpenRouter — newest models",
+    });
+    log(ok ? "Test notification sent." : "Test notification reached nobody — see above.");
+    return ok ? 0 : 1;
+  }
+
+  const state = readState();
+  const dryRun = args.has("--dry-run");
+  const now = new Date().toISOString();
+
+  let feed;
+  try {
+    feed = await fetchModels(secrets.OPENROUTER_API_KEY, config.fetchTimeoutMs);
+  } catch (err) {
+    const failures = (state?.consecutiveFailures ?? 0) + 1;
+    const message = err?.message ?? String(err);
+    log(`Feed unreachable (${failures} in a row): ${message}`);
+    if (!dryRun) {
+      const next = {
+        ...(state ?? { modelIds: [] }),
+        lastCheckAt: now,
+        consecutiveFailures: failures,
+      };
+      // Say something once when the watch has been blind for a while, then stay
+      // quiet until it recovers — a silent watcher is worse than a noisy one.
+      if (failures === config.failureAlertAfter) {
+        await notify(secrets, config, {
+          title: "Model watch can't reach OpenRouter",
+          message: `${failures} checks in a row have failed.\nLast error: ${message}`,
+          priority: 0,
+        });
+        next.failureAlertedAt = now;
+      }
+      writeState(next);
+    }
+    return 0;
+  }
+
+  const candidates = config.generativeOnly ? feed.filter(isGenerative) : feed;
+  const seenIds = candidates.map((m) => m.id);
+
+  if (!state || args.has("--seed")) {
+    if (dryRun) {
+      log(`Dry run: would seed ${seenIds.length} known model ids.`);
+      return 0;
+    }
+    writeState({
+      modelIds: [...seenIds].sort(),
+      consecutiveFailures: 0,
+      lastCheckAt: now,
+      lastNewAt: null,
+      seededAt: now,
+      failureAlertedAt: null,
+    });
+    log(`Seeded ${seenIds.length} known model ids — a first run never notifies.`);
+    return 0;
+  }
+
+  const known = new Set(state.modelIds);
+  const fresh = candidates.filter((m) => !known.has(m.id));
+
+  if (fresh.length === 0) {
+    log(`No new models (${seenIds.length} in the feed).`);
+    if (!dryRun) {
+      writeState({ ...state, lastCheckAt: now, consecutiveFailures: 0, failureAlertedAt: null });
+    }
+    return 0;
+  }
+
+  log(`${fresh.length} new model(s) on OpenRouter:`);
+  for (const m of fresh) log(`    ${m.id}  (${m.name || "unnamed"})`);
+
+  if (dryRun) {
+    log("Dry run — nothing notified, state untouched.");
+    return 0;
+  }
+
+  await notify(secrets, config, {
+    title:
+      fresh.length === 1 ? "New model on OpenRouter" : `${fresh.length} new models on OpenRouter`,
+    message: `${describe(fresh, config.maxListed)}\n\nRun pnpm db:sync-models to record them.`,
+    url: "https://openrouter.ai/models?order=newest",
+    urlTitle: "OpenRouter — newest models",
+  });
+
+  // The known set only grows. A model that drops out of the feed for a check or
+  // two (or is retired and later returns) must not read as new next time.
+  writeState({
+    modelIds: [...new Set([...state.modelIds, ...seenIds])].sort(),
+    consecutiveFailures: 0,
+    lastCheckAt: now,
+    lastNewAt: now,
+    seededAt: state.seededAt,
+    failureAlertedAt: null,
+  });
+}
+
+// Set an exit code and let the process end on its own. Calling process.exit()
+// here kills the run while fetch's keep-alive socket is still open, which trips
+// a libuv assertion on Windows and turns a clean check into a crash.
+main()
+  .then((code) => {
+    process.exitCode = code ?? 0;
+  })
+  .catch((err) => {
+    log(`Unexpected failure: ${err?.stack ?? err}`);
+    process.exitCode = 1;
+  });

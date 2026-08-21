@@ -23,6 +23,11 @@
 // After syncing, run `pnpm db:publish-snapshot` to push the refreshed catalog
 // to the public Turso DB.
 //
+// This script is the record keeper, not the lookout: it only sees what changed
+// the moment you happen to run it. ../model-watch/ polls the same feed every 15
+// minutes and pushes a notification when an unfamiliar id appears, which is the
+// cue to come back here and run this.
+//
 // Requires OPENROUTER_API_KEY in .env.
 
 import fs from "node:fs";

@@ -1,0 +1,21 @@
+{
+  "_comment": "Behavior of check-new-models.mjs. Secrets live in .env (gitignored), not here. The check interval is not here either — it belongs to the scheduled task; re-run install-task.ps1 -IntervalMinutes N to change it.",
+
+  "pushoverPriority": 1,
+  "_pushoverPriority": "-1 quiet, 0 normal, 1 high (bypasses the phone's quiet hours), 2 emergency (re-alerts until acknowledged). 1 is the point of this tool: a new model is worth interrupting for, but not worth screaming about.",
+
+  "generativeOnly": true,
+  "_generativeOnly": "Only alert on models that output text/image/audio/video — the same filter db:sync-models applies. Otherwise a new embedding model wakes the phone.",
+
+  "maxListed": 8,
+  "_maxListed": "Ids spelled out in the notification before it says '…and N more'.",
+
+  "failureAlertAfter": 6,
+  "_failureAlertAfter": "Consecutive unreachable checks before the watcher reports itself broken — 6 is 90 minutes at a 15-minute interval.",
+
+  "fetchTimeoutMs": 20000,
+
+  "windowsToast": true,
+  "toastTask": "\\Johanna Benchmarks\\OpenRouter Model Watch Toast",
+  "_toastTask": "On-demand task that draws the toast on the logged-on desktop, because the check itself runs in session 0 where nothing can be drawn. Set to \"\" to call toast.ps1 directly instead. Registered by install-task.ps1."
+}
