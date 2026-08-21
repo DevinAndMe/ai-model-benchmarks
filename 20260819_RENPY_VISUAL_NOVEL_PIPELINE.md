@@ -62,7 +62,7 @@ Writes one directory per model under `frontend/_visual-novels/<round>/`:
   game/images/*.png        flat-color stubs, correct aspect, correct filenames
   _art/<id>.json           one request file per asset, style already appended
   art-manifest.json
-  art-pass.ps1             generated, in manifest order
+  art-pass.ps1             generated, in manifest order (-Draft draws it cheap)
   NOTES.md                 pitch, ledger, stub legend, the three commands
 ```
 
@@ -119,10 +119,73 @@ _art/<id>.json`; the result is renamed to `<id>.png` and moved over the stub.
   picture came back wrong.
 - Re-running is safe: an image larger than 256 KB is real art and gets skipped,
   because a stub never reaches that size.
+- A failed asset is retried (`-Attempts`, default 4) on a growing wait. See
+  *The 429 you will actually hit*, below.
 
 The generator lives at
 `[local path]`.
 Override with `NANO_BANANA_SCRIPT` before staging if it moves.
+
+### 5a. The draft pass, first
+
+```powershell
+& "S:\...\_visual-novels\<round>\<model>\art-pass.ps1" -Draft
+& "S:\...\art-pass.ps1" -Draft -Via fal      # fal.ai instead of Replicate
+```
+
+Same loop, same request files, drawn by **Z-Image Turbo** instead: a few seconds
+and about a fifth of a cent a frame, against nano-banana's several cents. Twelve
+images cost roughly two cents and two minutes.
+
+This is the pass to run first, every time. It answers everything mechanical —
+does every prompt survive a round trip, does every file land on the name the
+script declares, is each frame the shape the manifest asked for, does the film
+read in real color rather than flat rectangles — and it answers it before you
+have decided which of five models is worth paying to draw properly.
+
+**What it cannot answer is `ref`.** Z-Image Turbo is text-to-image only, so a
+reference image is dropped with a warning printed on the spot. A draft pass is
+therefore *exactly* the run where the protagonist changes person between panels,
+no matter how good the model's consistency plan was. Judging that plan on a
+draft pass would be scoring a model for something the tooling refused to do.
+Only the real pass tests it — and testing it is half of what this challenge is.
+
+Drafts are recorded in `_art/<id>.draft`, which is what keeps the two passes out
+of each other's way: the real pass draws over a draft rather than mistaking a
+megabyte of Z-Image for finished art, a second draft pass leaves drafts alone,
+and neither overwrites the other's work without `-Force`. Re-staging clears the
+markers along with the images they described.
+
+Two generators sit behind `-Via`, and both are Z-Image Turbo:
+
+| `-Via` | script | key |
+|---|---|---|
+| `replicate` (default) | `generate_image_via_replicate_z_image_turbo.py` | `REPLICATE_API_TOKEN` |
+| `fal` | `generate_image.py` | `FAL_KEY` |
+
+Override either path with `Z_IMAGE_REPLICATE_SCRIPT` / `Z_IMAGE_FAL_SCRIPT`
+before staging, the same way `NANO_BANANA_SCRIPT` overrides the real one.
+
+Neither draft model reads the `aspect_ratio` key that nano-banana takes — on the
+Replicate one it is an accepted-and-ignored compatibility field, which would
+hand you 1024×1024 squares and no error — so the stager computes pixel
+dimensions from the manifest's aspect and passes them explicitly. That is why
+there is a `generate_image_via_replicate_z_image_turbo.py` at all rather than a
+`--replicate-model` flag on the nano-banana script.
+
+### The 429 you will actually hit
+
+Replicate throttles an account holding less than $5 of credit to **six
+predictions a minute with a burst of one**. A loop over a dozen prompts then
+fails on its *second* call, with a 429 that the old art pass reported as "no
+image came back for bg_desk" — the wrong problem entirely.
+
+Both halves now handle it. The Replicate generators read the reset hint out of
+the 429 body and wait exactly that long; the art pass retries a failed asset up
+to `-Attempts` times on a growing wait, which covers a generator that fails for
+some other reason. Neither costs anything on a funded account. If you can see a
+retry at every single asset, `-DelaySeconds 11` pays the toll up front instead
+of by round trip.
 
 ## 6. Watch it for real
 
@@ -148,9 +211,16 @@ aspect ratio — different pixel dimensions, same shape, so composition survives
 If one comes back visibly wrong-sized, `ffmpeg -i in.png -vf scale=-1:1080
 out.png` and move on; it is not worth a pipeline step.
 
+Do not expect the number you asked for even when you ask in pixels. A 16:9 draft
+is requested at 1280x720 and comes back 1344x768, because the endpoint snaps to
+its own 64-pixel grid: 1.75 where you wanted 1.778. That is a percent and a half
+of drift, it is invisible on screen, and chasing it is not worth a line of code.
+
 **The art bill.** 8–16 images per model, four or five models. Budget for one
 full pass plus a handful of `-Only` retries. Watching with stubs first is what
-keeps that number from doubling.
+keeps that number from doubling, and a `-Draft` pass over the whole round costs
+about two cents a model — cheap enough that deciding *which* films to draw
+properly should never be done off the rectangles alone.
 
 **Two turns, if you want them.** `the-eve-protocol` is `chainMode: "single"`
 today. Flipping it to `"chat"` with `maxTurns: 2` in `code-probes.json` gets you

@@ -1,0 +1,18 @@
+{
+  "name": "Eve Protocol + Last one standing — grok-4.6 alone, to prove the two rounds work",
+  "maxSpendUsd": 1.5,
+  "retries": 1,
+  "effort": "medium",
+  "items": [
+    {
+      "label": "the-eve-protocol on grok-4.6 (v1.0, first round, challenge's own 64k budget)",
+      "challenge": "the-eve-protocol",
+      "lineup": ["x-ai/grok-4.6"]
+    },
+    {
+      "label": "last-one-standing on grok-4.6 (v1.0, first round, challenge's own 64k budget)",
+      "challenge": "last-one-standing",
+      "lineup": ["x-ai/grok-4.6"]
+    }
+  ]
+}
