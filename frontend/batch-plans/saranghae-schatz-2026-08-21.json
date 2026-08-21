@@ -1,0 +1,17 @@
+{
+  "name": "Saranghae, Schatz — first round. The Korean model has to write German and everybody else has to write Korean",
+  "maxSpendUsd": 3,
+  "retries": 1,
+  "items": [
+    {
+      "label": "saranghae-schatz — fresh round (challenge created today)",
+      "challenge": "saranghae-schatz",
+      "lineup": [
+        "upstage/solar-pro4",
+        "openai/gpt-5.6-sol-pro",
+        "anthropic/claude-opus-5",
+        "google/gemini-3.7-flash"
+      ]
+    }
+  ]
+}

@@ -28,6 +28,8 @@
     "check-qa-pass": "tsx scripts/check-qa-pass.ts",
     "check-korean-titles": "tsx scripts/check-korean-titles.ts",
     "check-hot-take": "tsx scripts/check-hot-take.ts",
+    "check-saranghae-schatz": "tsx scripts/check-saranghae-schatz.ts",
+    "check-saranghae-schatz__comment": "The duet's arithmetic: envelope and running order, the three syllable counts per Korean line (Hangul blocks = hyphens in `say` = the model's own claim), the rule-1 grep for Revised Romanization, `Sie` in the German, and whether there is exactly one code-switch. Decides nothing that needs an ear.",
     "check-where-was-this": "tsx scripts/check-where-was-this.ts",
     "check-where-was-this--html-report": "tsx scripts/check-where-was-this.ts --html",
     "check-two-kilobyte-wonder": "tsx scripts/check-two-kilobyte-wonder.ts",
