@@ -158,10 +158,10 @@ markers along with the images they described.
 
 Two generators sit behind `-Via`, and both are Z-Image Turbo:
 
-| `-Via` | script | key |
-|---|---|---|
-| `replicate` (default) | `generate_image_via_replicate_z_image_turbo.py` | `REPLICATE_API_TOKEN` |
-| `fal` | `generate_image.py` | `FAL_KEY` |
+| `-Via` | script | key | notes |
+|---|---|---|---|
+| `replicate` (default) | `generate_image_via_replicate_z_image_turbo.py` | `REPLICATE_API_TOKEN` | same token as the real pass; throttled under $5 credit |
+| `fal` | `generate_image.py` | `FAL_KEY` | honors the exact pixel size asked for |
 
 Override either path with `Z_IMAGE_REPLICATE_SCRIPT` / `Z_IMAGE_FAL_SCRIPT`
 before staging, the same way `NANO_BANANA_SCRIPT` overrides the real one.
@@ -211,10 +211,12 @@ aspect ratio — different pixel dimensions, same shape, so composition survives
 If one comes back visibly wrong-sized, `ffmpeg -i in.png -vf scale=-1:1080
 out.png` and move on; it is not worth a pipeline step.
 
-Do not expect the number you asked for even when you ask in pixels. A 16:9 draft
-is requested at 1280x720 and comes back 1344x768, because the endpoint snaps to
-its own 64-pixel grid: 1.75 where you wanted 1.778. That is a percent and a half
-of drift, it is invisible on screen, and chasing it is not worth a line of code.
+Do not expect the number you asked for even when you ask in pixels, and expect
+the two draft routes to disagree. A 16:9 frame is requested at 1280×720 both
+ways; fal returns exactly that, and Replicate returns 1344×768 because it snaps
+to its own 64-pixel grid — 1.75 where you asked for 1.778. A percent and a half
+of drift is invisible on screen and chasing it is not worth a line of code, but
+it is worth knowing which route did it before you go looking for a bug.
 
 **The art bill.** 8–16 images per model, four or five models. Budget for one
 full pass plus a handful of `-Only` retries. Watching with stubs first is what
