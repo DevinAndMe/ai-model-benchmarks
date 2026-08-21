@@ -237,6 +237,44 @@ too, §5 still applies: a `changeNote`, and an honest counter.
   description, pinned comment, notes. A rename after the video is out costs a dead
   link; before it costs nothing.
 
+## 8. A prompt has two homes. Check which one is newer, first
+
+`challenge-defs/prompts/<slug>.md` is in git. `Challenge.openingPrompt` is not —
+and the challenge edit form writes straight to it. Editing a prompt in the app is
+a good thing to do; it is where a prompt gets fixed between takes. What it leaves
+behind is a markdown file that is now the **older** copy, with nothing on any
+screen saying so.
+
+`create-challenges --update` reads the markdown file and files any difference as
+a new version. Against a stale file it therefore **reverts the UI edit** — and
+prints `prompt bumped to vX.Y` while doing it, which reads like progress.
+
+That is not hypothetical. On 2026-08-21 one `--update` on `clip-audits.json`
+reverted `stream-audit-consultant` from its v1.3 UI edit and `ad-teardown` from
+v1.5 and v1.6 — a deliberate "less whimsical prompt" pass — filing both old texts
+as new versions. They came back only because `ChallengeVersion` snapshots the
+prompt and nothing had answered the bad versions yet. An hour later, a recorded
+round would have been asked a question its author had already retired.
+
+**`--dry-run --update` does not catch this.** It prints "would update" for every
+row and never says which prompts it is about to bump.
+
+```sh
+pnpm check-prompt-drift                      # all defs files, read-only
+pnpm check-prompt-drift clip-audits.json     # one of them
+pnpm check-prompt-drift --sync               # write the app's text down to the markdown
+```
+
+On a `DRIFT` finding: sync down, **commit that on its own**, and only then make
+the edit you came to make — on top of what the app actually holds. The back-sync
+diff is the record of what was changed in the UI and is worth reading before it
+disappears into a larger commit.
+
+One thing the checker cannot cover: `details`, `description` and the token
+budgets are **not versioned**, so there is no snapshot to recover them from. A
+stale defs file overwrites those silently and permanently. Only `openingPrompt`
+has a safety net.
+
 ---
 
 ## The defs file, in full

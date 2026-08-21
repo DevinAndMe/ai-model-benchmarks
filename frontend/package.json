@@ -42,6 +42,8 @@
     "stage-last-one-standing__comment": "Writes each last-one-standing answer to disk as two openable pages (console.html, playback.html) plus a contact sheet that links every model's pair side by side, and answer.md with the two prose sections pulled out. Envelope check only on the way past: two pages present, neither truncated mid-fence, house rules held. Decides nothing about the challenge itself. Defaults to the latest arena round; --all for every run.",
     "create-benchmark": "tsx scripts/create-benchmark.ts",
     "create-challenges": "tsx scripts/create-challenges.ts",
+    "check-prompt-drift": "tsx scripts/check-prompt-drift.ts",
+    "check-prompt-drift__comment": "Has a prompt been edited in the app UI since its defs file was last synced? Run BEFORE create-challenges --update: that command reads the markdown file, so a stale file makes it file the OLD text as a NEW version (it did, on 2026-08-21, to stream-audit-consultant and ad-teardown). --sync writes the app text back down to the markdown; commit that on its own.",
     "publish-deploy": "node scripts/publish-deploy.mjs",
     "list-recent-models": "pnpm exec tsx scripts/_recent-models.ts"
   },
