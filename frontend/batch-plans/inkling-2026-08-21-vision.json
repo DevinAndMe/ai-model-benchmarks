@@ -1,0 +1,25 @@
+{
+  "name": "Inkling + Inkling Small — the three recorded vision frames (both take image input)",
+  "maxSpendUsd": 2,
+  "retries": 2,
+  "items": [
+    {
+      "label": "car-identification frame 2 (2026-07-06, v1.0) +inkling, +inkling-small",
+      "extendSession": "4f8d3328-f085-4fff-9988-3076f1a6bf8e",
+      "add": ["thinkingmachines/inkling", "thinkingmachines/inkling-small"],
+      "effort": "default"
+    },
+    {
+      "label": "car-identification frame 3 (2026-07-11, v1.0) +inkling, +inkling-small",
+      "extendSession": "c310cbfd-7fd1-4ebd-ad6c-064d76cb0ef8",
+      "add": ["thinkingmachines/inkling", "thinkingmachines/inkling-small"],
+      "effort": "default"
+    },
+    {
+      "label": "the-scroll-test (v1.0, the 2-entrant round) +inkling, +inkling-small",
+      "extendSession": "d930461b-4980-4407-9e20-ca223d388972",
+      "add": ["thinkingmachines/inkling", "thinkingmachines/inkling-small"],
+      "effort": "default"
+    }
+  ]
+}

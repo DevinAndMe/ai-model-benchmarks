@@ -1,0 +1,19 @@
+{
+  "name": "Inkling + Inkling Small — coding lane A (two-kilobyte-wonder, page-two-again)",
+  "maxSpendUsd": 2,
+  "retries": 2,
+  "items": [
+    {
+      "label": "page-two-again (v1.0, the 7-entrant round; everyone ran at the provider default, so these do too)",
+      "extendSession": "e7d7e966-b442-4f08-90a3-9ae79734966e",
+      "add": ["thinkingmachines/inkling", "thinkingmachines/inkling-small"],
+      "effort": "default"
+    },
+    {
+      "label": "two-kilobyte-wonder (v2.0, the lighthouse-banned round, 64k budget; recent joiners ran at medium)",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": ["thinkingmachines/inkling", "thinkingmachines/inkling-small"],
+      "effort": "medium"
+    }
+  ]
+}

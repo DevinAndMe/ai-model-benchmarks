@@ -1,0 +1,19 @@
+{
+  "name": "Inkling + Inkling Small — coding lane B (the-same-soldier, drop-the-slinky)",
+  "maxSpendUsd": 2,
+  "retries": 2,
+  "items": [
+    {
+      "label": "the-same-soldier (v2.0, the reviewed round fc49fe6e — NOT the glm-5.3 solo session d73152af; round ran at the provider default)",
+      "extendSession": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
+      "add": ["thinkingmachines/inkling", "thinkingmachines/inkling-small"],
+      "effort": "default"
+    },
+    {
+      "label": "drop-the-slinky (v1.0, the reviewed round; recent joiners ran at medium)",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": ["thinkingmachines/inkling", "thinkingmachines/inkling-small"],
+      "effort": "medium"
+    }
+  ]
+}

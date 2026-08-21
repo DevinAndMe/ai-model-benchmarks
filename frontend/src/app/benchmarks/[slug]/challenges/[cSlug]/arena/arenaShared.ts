@@ -503,8 +503,21 @@ export function friendlyError(status: number | null | undefined, details: string
     case 402:
       return "Out of credits (402) — top up your OpenRouter balance.";
     case 401:
-    case 403:
       return "Auth error — check OPENROUTER_API_KEY.";
+    // 403 is NOT a key problem, and saying it is sends you to the one place the
+    // answer isn't. Measured 2026-08-21: both `thinkingmachines/inkling:free`
+    // and `…inkling-small:free` return 403 "only available on agentic harnesses
+    // — try plugging it into a coding agent or productivity app listed on
+    // https://openrouter.ai/apps". A working key, a servable model, and an
+    // account rule that this app does not satisfy. Batch plans against those
+    // slugs printed "check OPENROUTER_API_KEY" sixteen times over.
+    //
+    // The body text always names the actual restriction, so lead with it and
+    // only fall back to a label when there is nothing to quote.
+    case 403:
+      return firstLine
+        ? `Access denied (403) — ${firstLine}`
+        : "Access denied (403) — the key is fine, but your account may not be allowed to use this model.";
     case 408:
     case 504:
       return "Upstream timeout — the provider took too long. Try again.";
