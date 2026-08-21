@@ -329,8 +329,9 @@ as `arenaCatalogQuery`, so the preset is always a subset of what the picker
 offers. `clip` is its own bucket rather than sharing `vision` precisely because
 the vision lineup is *image*-input models, most of which cannot take a video at
 all — inheriting it would preselect models that must fail.
-`PRESET_BUCKETS` seeds `text` and `vision` with `PRESET_LINEUP`, `clip` with
-`CLIP_LINEUP`, and leaves `image` and `audio` **empty**. The five in
+`PRESET_BUCKETS` seeds `text` with `PRESET_LINEUP`, `vision` with
+`VISION_LINEUP`, `clip` with `CLIP_LINEUP`, and leaves `image` and `audio`
+**empty**. The five in
 `PRESET_LINEUP` are text-output models, and preselecting them on an image/tts
 challenge opened the Arena with a lineup that physically could not answer it
 *and* could not be unticked from the list below (the catalog list is
@@ -1890,6 +1891,40 @@ included. An empty answer, a truncated one, a verdict the model fumbled: one
 click puts that column back in flight inside the same round. Session restore
 already prefers the newest run per model, so the round reloads with the answer
 that replaced the old one.
+
+---
+
+## 8w. Recent changes (2026-08-21) — the vision bucket gets its own lineup
+
+`PRESET_BUCKETS.vision` pointed at `PRESET_LINEUP` from the day buckets existed.
+That was never a decision, only an absence of one: image input is the *widest*
+catalog in the app — the opposite of the clip problem in §8j — so the text
+lineup's five names can all answer a still, and nothing ever forced the question.
+
+What forced it was the hand-ticking. The 2026-08-14 car-ID round ran five
+columns, and two of them (`x-ai/grok-4.6`, `bytedance-seed/seed-2-1-turbo`) were
+selected by hand because the preset did not carry them. A preselected lineup
+exists precisely so that the lineup a round is recorded on is a decision made in
+advance rather than under a running camera; a bucket where two of five columns
+are typed in each time is not getting that.
+
+So `VISION_LINEUP` (in `arenaShared.ts`, beside `PRESET_LINEUP` and
+`CLIP_LINEUP`) is the text five plus three:
+
+| Added | Why |
+|---|---|
+| `x-ai/grok-4.6` | already hand-ticked on car-ID rounds |
+| `bytedance-seed/seed-2-1-turbo` | same, and it is already in `CLIP_LINEUP` |
+| `deepseek/deepseek-v4-flash-vision-exp` | listed 2026-08-21; DeepSeek's only image-input model in the catalog, and $0.22/M in — the floor of the lineup's price range |
+
+Eight columns rather than five, which the bucket can afford in a way the text
+one cannot: a still costs `IMAGE_TOKENS_ESTIMATE` once per column and nothing
+else. Price now spans ~23× end to end. That is not a designed axis the way
+`CLIP_LINEUP`'s two are — it is a spread worth not collapsing, because "the
+$0.22/M answer is nearly the $5/M answer" is only visible if both are in the row.
+
+`text` keeps `PRESET_LINEUP` unchanged. `pnpm check-presets` now covers 13 ids
+rather than 11 and reports zero behind the catalog.
 
 ---
 

@@ -1,0 +1,52 @@
+{
+  "name": "Car identification 2026-08-21 — add DeepSeek V4 Flash Vision Exp to all nine recorded frames",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "items": [
+    {
+      "label": "car-id frame 1 (2026-06-20) +deepseek-v4-flash-vision-exp",
+      "extendSession": "b487c022-203a-4226-bb1c-fafce4d0e02b",
+      "add": ["deepseek/deepseek-v4-flash-vision-exp"]
+    },
+    {
+      "label": "car-id frame 2 (2026-07-06) +deepseek-v4-flash-vision-exp",
+      "extendSession": "4f8d3328-f085-4fff-9988-3076f1a6bf8e",
+      "add": ["deepseek/deepseek-v4-flash-vision-exp"]
+    },
+    {
+      "label": "car-id frame 3 (2026-07-11) +deepseek-v4-flash-vision-exp",
+      "extendSession": "c310cbfd-7fd1-4ebd-ad6c-064d76cb0ef8",
+      "add": ["deepseek/deepseek-v4-flash-vision-exp"]
+    },
+    {
+      "label": "car-id frame 4 (2026-07-12) +deepseek-v4-flash-vision-exp",
+      "extendSession": "1ed73dec-2acc-4634-896c-1ba6bd811d50",
+      "add": ["deepseek/deepseek-v4-flash-vision-exp"]
+    },
+    {
+      "label": "car-id frame 5 (2026-07-12) +deepseek-v4-flash-vision-exp",
+      "extendSession": "ccc17815-5dbd-4106-b230-d67a0c593c61",
+      "add": ["deepseek/deepseek-v4-flash-vision-exp"]
+    },
+    {
+      "label": "car-id frame 6 (2026-07-12) +deepseek-v4-flash-vision-exp",
+      "extendSession": "8ddb9be3-e36c-41d9-810c-fe373d8d4a96",
+      "add": ["deepseek/deepseek-v4-flash-vision-exp"]
+    },
+    {
+      "label": "car-id frame 7 (2026-07-12) +deepseek-v4-flash-vision-exp",
+      "extendSession": "f4d2a324-d987-498e-907d-3d52418e8dc6",
+      "add": ["deepseek/deepseek-v4-flash-vision-exp"]
+    },
+    {
+      "label": "car-id frame 8 (2026-07-12) +deepseek-v4-flash-vision-exp",
+      "extendSession": "dae4620e-49e5-406c-89b8-4f118b22fa75",
+      "add": ["deepseek/deepseek-v4-flash-vision-exp"]
+    },
+    {
+      "label": "car-id frame 9 (2026-08-14) +deepseek-v4-flash-vision-exp",
+      "extendSession": "b23a4ad5-f7ba-4918-b3f3-36dc239013af",
+      "add": ["deepseek/deepseek-v4-flash-vision-exp"]
+    }
+  ]
+}

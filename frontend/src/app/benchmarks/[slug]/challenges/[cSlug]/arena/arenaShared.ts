@@ -11,8 +11,9 @@ import type { AudioVerdict } from "@/lib/models";
 // exists. The preset just selects these ids; if one isn't in the synced catalog
 // it's still selectable and runnable.
 //
-// These are all text-output models, so they only make sense for the text and
-// vision buckets — see PRESET_BUCKETS below.
+// These are all text-output models, so this is the *text* bucket's lineup — see
+// PRESET_BUCKETS below. Vision has its own superset (VISION_LINEUP); it used to
+// share this constant, and the comment used to say so.
 //
 // Every id here must be the current generation of its family. A round opened on
 // a preselected lineup is a round that gets recorded, and a model one generation
@@ -55,6 +56,48 @@ export function presetBucketFor(challengeType: string): PresetBucket {
       return "text";
   }
 }
+
+// The vision lineup — image in, text out — and why it is no longer PRESET_LINEUP.
+//
+// Image input is the *widest* catalog in the app, the opposite problem to clips
+// below: nearly everything that emits text now takes a picture, so for a long
+// time "the text lineup" and "the vision lineup" had the same right answer and
+// vision rode along on PRESET_LINEUP. They have stopped having the same answer.
+// The five in PRESET_LINEUP are chosen as *text* frontier models; the models
+// worth a vision column include ones that are only interesting here, and every
+// one of them had to be ticked by hand on every round. That is precisely the
+// failure a preselected lineup exists to prevent, one bucket over.
+//
+// So: the five text names, kept, plus three that the car-identification rounds
+// were already reaching for manually.
+//   • x-ai/grok-4.6 and bytedance-seed/seed-2-1-turbo — two of the five columns
+//     in the 2026-08-14 car-ID round, hand-ticked every time until now.
+//   • deepseek/deepseek-v4-flash-vision-exp — listed 2026-08-21 and DeepSeek's
+//     only image-input model in the catalog. Being experimental is the reason to
+//     run it, not a reason to leave it out: a lab's first vision model is the
+//     single most interesting column a still can have.
+//
+// Eight columns is a wider round than five, and deliberately so — a still is the
+// cheapest input in the app (IMAGE_TOKENS_ESTIMATE, once, per column), so the
+// vision bucket can afford a bench the text one cannot.
+//
+// Price spans $0.22/M to $5/M in — ~23× — with deepseek-v4-flash-vision-exp at
+// the floor. Not designed the way CLIP_LINEUP's axes are, but worth not
+// collapsing: an answer that costs a fifth of Opus's and is nearly as good is a
+// result, and you can only see it if both are in the row.
+//
+// Same rule as PRESET_LINEUP: every id is the current generation of its family,
+// and `pnpm check-presets` reports when one falls behind the catalog.
+export const VISION_LINEUP = [
+  "openai/gpt-5.6-terra",
+  "anthropic/claude-opus-5",
+  "google/gemini-3.7-flash",
+  "qwen/qwen3.8-max",
+  "minimax/minimax-m3",
+  "x-ai/grok-4.6",
+  "bytedance-seed/seed-2-1-turbo",
+  "deepseek/deepseek-v4-flash-vision-exp",
+];
 
 // The clip lineup, and why it isn't PRESET_LINEUP.
 //
@@ -119,7 +162,7 @@ export const PRESET_PINS: Record<string, string> = {
 // Select a lineup once and hit Save — it persists per bucket from then on.
 export const PRESET_BUCKETS: Record<PresetBucket, string[]> = {
   text: PRESET_LINEUP,
-  vision: PRESET_LINEUP,
+  vision: VISION_LINEUP,
   clip: CLIP_LINEUP,
   image: [],
   audio: [],
