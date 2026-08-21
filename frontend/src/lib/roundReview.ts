@@ -259,11 +259,11 @@ Rules for each part:
 - \`faceplants\`: only genuine failures — ignored the task, broke a stated rule, contradicted itself, stopped halfway, asserted something the evidence contradicts. Being merely worse than the others is not a failure. **Empty array is expected and good** on a clean round. At most three entries, and never more than half the entrants: if most of them made the *same* mistake, that is one fact about the round, not a failure each — say it once in \`howItWent\` and name whoever avoided it, which is far more useful than six identical entries. Reserve an entry for an entrant that failed in a way the others did not.
 
   State each one as the smallest accurate description of what the entrant did. Name the specific claim and what it should have been. Do not editorialise, do not rank how bad it was, and do not use failure as an occasion for a verdict on the model as a whole.
-- \`defects\`: the round's full error tally, most serious first. Five to eight entries. **This is the opposite of \`faceplants\` in every way that matters**: it is not a highlight reel, there is no cap per entrant, and the same entrant appears once for every defect it earned. One defect per entry, attributed to exactly one entrant — never "B and D both", which is two entries.
+- \`defects\`: the round's full error tally, most serious first. **There is no upper limit and you must not impose one** — report every defect you found, however many that is. Five is a floor to aim for on a normal round, not a target to stop at: a twelve-entrant round that genuinely earned twenty-five entries gets twenty-five. Do not merge two defects into one entry to shorten the list, do not drop the least serious ones because the list is getting long, and never end it with "and others" or "several entrants also…". The deck pages a long list across as many slides as it needs, so length costs nothing and every entry you leave out is a model getting away with something. **This is the opposite of \`faceplants\` in every way that matters**: it is not a highlight reel, there is no cap per entrant, and the same entrant appears once for every defect it earned. One defect per entry, attributed to exactly one entrant — never "B and D both", which is two entries.
 
   A defect is anything that makes an answer wrong or incomplete against the task: a false claim, a fix that would not work, a required element missing, an instruction not followed, a rule broken. **An omission counts and is often the most important kind** — a required section that never arrived, a cause named in the triage but never patched, a fix that is stated but whose mechanism was never wired up. Set \`quote\` to the empty string for those; do not stretch for a passage that "sort of" shows it.
 
-  Where the marking scheme states ground truth, judge against the scheme, not against what the other entrants happened to say. Five entrants making the same mistake is five entries here, even though it is one sentence in \`howItWent\` — this list is where a viewer finds out *which* models, and the same defect landing five times is the single most useful thing it can show. If the round genuinely holds fewer than five defects, return the ones that are real and say so in \`howItWent\`. Never pad it to five with quibbles about style, length or tone.
+  Where the marking scheme states ground truth, judge against the scheme, not against what the other entrants happened to say. Five entrants making the same mistake is five entries here, even though it is one sentence in \`howItWent\` — this list is where a viewer finds out *which* models, and the same defect landing five times is the single most useful thing it can show. If the round genuinely holds fewer than five defects, return the ones that are real and say so in \`howItWent\`. Never pad it to five with quibbles about style, length or tone, and never trim below what you found for the sake of a round number.
 - \`ranking\`: every entrant, best first. If two are genuinely level, put them in either order and say so in the note. Nobody is left out: an entrant that produced nothing still places last with a note saying so.
 - Every \`entrant\` field takes the bare letter and nothing else — \`"B"\`, not \`"Entrant B"\`. The two-word form is for your sentences; the field is a key.
 - \`slides\`: six to nine, ordered as the presenter should page through them. Each slide covers exactly one point — it is shown full-screen and read one at a time, so never crowd two findings onto one. Every slide needs an \`aside\`: one short neutral sentence the presenter can say aloud to introduce it. It adds context or states the takeaway; it is not a joke, a catchphrase or a character line.
@@ -276,7 +276,7 @@ Allowed slide types, and the fields each takes beyond \`aside\`:
 - \`quote\` — \`entrant\`, \`quote\` (verbatim), \`heading\`
 - \`faceplant\` — \`entrant\`, \`what\`, \`quote\` (may be empty)
 - \`watchout\` — \`heading\`, \`points\` (array of 2-3 short strings)
-- \`defects\` — \`heading\` only. The list is filled in automatically from \`defects\`, with each entrant's real model name resolved for the audience. Do not restate the defects in \`points\`.
+- \`defects\` — \`heading\` only. Send exactly one, however long the list is: the deck fills it in from \`defects\` with each entrant's real model name resolved, and pages it across further slides by itself. Do not restate the defects in \`points\` and do not try to split them yourself.
 - \`podium\` — \`heading\` only. The ranking is filled in automatically.
 - \`verdict\` — \`heading\`, \`sub\`
 
@@ -558,7 +558,41 @@ export type DeckStat = {
   ranAt: string | null;
   /** This entrant came from an earlier fan-out, not the round just run. */
   fromEarlierRound: boolean;
+  /**
+   * This entrant joined *this* round after its original fan-out — a
+   * `batch-run --extendSession` addition, or an Arena "run additional".
+   *
+   * Not the same fact as `fromEarlierRound`, and the two must not be merged.
+   * That one says the answer came from a different session; this one says the
+   * answer is in the session under review but arrived later, which is the
+   * ordinary case when a model launches after a round was recorded.
+   *
+   * It exists for the defect list. When the reason to reopen a round is "three
+   * models launched this week", the question the deck is being asked is what
+   * *they* did — and burying their defects at position nine because the judge
+   * ranked them less serious makes the segment answer a question nobody asked.
+   * See LATE_JOINER_WINDOW_MS for where the line falls.
+   */
+  joinedLate: boolean;
 };
+
+/**
+ * How long after a round's first run a run still counts as part of that round.
+ *
+ * An Arena fan-out creates every column's row within seconds, so any single
+ * threshold in the minutes-to-hours range separates the original wave from a
+ * later addition. One hour is borrowed from the batch runner's orphan sweep,
+ * which uses it for the same underlying claim — that an hour is far longer than
+ * any fan-out takes to get its rows down — so the two stay consistent.
+ *
+ * Deliberately generous rather than tight: a same-sitting repair belongs to the
+ * round it repaired. On `two-kilobyte-wonder` the grok-4.6 column failed and was
+ * re-run twenty minutes later, in the same sitting, and calling that a late
+ * joiner would put a re-run of an original entrant at the top of the defect
+ * list. A day-later `extendSession` — the case this is actually for — clears an
+ * hour by a wide margin.
+ */
+export const LATE_JOINER_WINDOW_MS = 60 * 60 * 1000;
 
 /**
  * Parse a JSON column, falling back rather than throwing.
@@ -598,6 +632,42 @@ export type ReviewRankEntry = { entrant: string; note: string };
  * per defect per entrant, and rendered against real model names.
  */
 export type ReviewDefect = { entrant: string; what: string; quote: string };
+
+/**
+ * Runaway guard on the defect list. See the parser for why it is this high and
+ * why it is not a cap on the tally.
+ */
+export const MAX_DEFECTS = 60;
+
+/**
+ * Put the defects of entrants that joined the round late at the top of the list.
+ *
+ * When a recorded round is reopened because models launched after it ran, what
+ * those models did is the reason the segment exists — so their defects should
+ * not sit at position nine because the judge, correctly, ordered by severity.
+ *
+ * The judge cannot do this itself and must not be asked to: it is never told
+ * which entrants arrived later, because "this one is new" is a cue a judge would
+ * read as "this one is better" (the same argument the reviews route makes for
+ * withholding the dates on a cross-round review). So severity is its job and
+ * this promotion is the deck's, applied after the fact.
+ *
+ * Both partitions keep the judge's ordering — this is a stable partition, not a
+ * re-rank — and nothing is dropped: every defect that went in comes out.
+ *
+ * @param defects   the judge's list, already filtered to entrants that resolve
+ * @param blindMap  entrant letter → model id
+ * @param lateJoiners model ids that joined this round after its original fan-out
+ */
+export function promoteLateJoiners(
+  defects: ReviewDefect[],
+  blindMap: Record<string, string>,
+  lateJoiners: ReadonlySet<string>
+): ReviewDefect[] {
+  if (lateJoiners.size === 0) return defects;
+  const isLate = (d: ReviewDefect) => lateJoiners.has(blindMap[d.entrant]);
+  return [...defects.filter(isLate), ...defects.filter((d) => !isLate(d))];
+}
 
 export type ReviewPayload = {
   hookLine: string;
@@ -723,8 +793,16 @@ export function validateReviewPayload(parsed: unknown): ReviewPayload | null {
         };
       })
       .filter((f) => f.entrant && f.what),
-    // Ten is a ceiling on runaway output, not a target — the prompt asks for
-    // five to eight and an honest round may hold fewer. Nothing here pads.
+    // A guard against runaway output, not a cap on the tally. It was ten while
+    // the prompt asked for five to eight; the prompt now asks for every defect
+    // in the round, and ten silently deleted the surplus — on a twelve-entrant
+    // round the honest answer is routinely past it, and what got dropped was
+    // the *least* serious end of a list the judge had ordered by severity, with
+    // nothing on any screen saying so.
+    //
+    // Sixty is set where no real round reaches it: fourteen entrants averaging
+    // four defects each is fifty-six. A reply past sixty is a judge that has
+    // started enumerating typography, and truncating that is the right call.
     defects: arr(src.defects)
       .map((raw) => {
         const d = (raw ?? {}) as Record<string, unknown>;
@@ -735,7 +813,7 @@ export function validateReviewPayload(parsed: unknown): ReviewPayload | null {
         };
       })
       .filter((d) => d.entrant && d.what)
-      .slice(0, 10),
+      .slice(0, MAX_DEFECTS),
     ranking: arr(src.ranking)
       .map((raw) => {
         const r = (raw ?? {}) as Record<string, unknown>;

@@ -11,6 +11,7 @@ import {
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Maximize2, Minimize2, ArrowLeft } from "lucide-react";
 import {
+  promoteLateJoiners,
   unblindProse,
   type DeckStat,
   type ReviewDefect,
@@ -530,7 +531,26 @@ function TokenBars({ stats }: { stats: DeckStat[] }) {
  */
 type DeckSlide = Omit<ReviewSlide, "type"> & {
   type: ReviewSlide["type"] | "tokens" | "lineup";
+  /**
+   * Which slice of the defect list this sheet shows (0-based). Only on
+   * `defects` slides, and set by buildDeck rather than by the judge — how many
+   * rows fit on a sheet is a layout fact the judge has no way to know.
+   */
+  defectPage?: number;
 };
+
+/**
+ * Defect rows per sheet.
+ *
+ * Eight is what the type scale below is built for: the body is a centred flex
+ * child cropped at both ends, so a ninth row does not overflow politely off the
+ * bottom — it pushes the *most serious* defect off the top of the screen. The
+ * list pages instead of truncating, so this number decides sheet count and
+ * never decides what the audience is allowed to see.
+ */
+const DEFECTS_PER_SLIDE = 8;
+
+const DEFECTS_HEADING = "What went wrong, and in whose answer";
 
 /**
  * Normalise the judge's slides into what actually gets shown.
@@ -548,24 +568,44 @@ function buildDeck(judgeSlides: ReviewSlide[], defectCount: number): DeckSlide[]
   const title = narrative.find((s) => s.type === "title");
   let rest: DeckSlide[] = narrative.filter((s) => s !== title);
 
-  // The defect list is data, so its slide is ours to guarantee the same way the
-  // stat slides are. A judge that fills the list and forgets the slide would
+  // The defect list is data, so its slides are ours to guarantee the same way
+  // the stat slides are. A judge that fills the list and forgets the slide would
   // otherwise strand the round's whole error tally in the database — which is
-  // the failure this feature exists to fix, reappearing one level up. If it
-  // sent more than one, keep the first.
+  // the failure this feature exists to fix, reappearing one level up.
+  //
+  // How MANY sheets is ours too. The judge is asked for exactly one `defects`
+  // slide however long its list is, because the tally is now uncapped and the
+  // row budget is a layout fact it cannot see. A twenty-two-defect round pages
+  // across three sheets here rather than showing eight and quietly dropping
+  // fourteen, which is what the old single slide did.
   if (defectCount > 0) {
-    const existing = rest.filter((s) => s.type === "defects");
-    if (existing.length !== 1) {
-      rest = rest.filter((s) => s.type !== "defects");
-      // Before the podium, so the audience sees what went wrong before who won.
-      const at = rest.findIndex((s) => s.type === "podium");
-      const slide: DeckSlide = {
-        type: "defects",
-        aside: "",
-        heading: "What went wrong, and in whose answer",
-      };
-      rest = at === -1 ? [...rest, slide] : [...rest.slice(0, at), slide, ...rest.slice(at)];
+    const pages = Math.ceil(defectCount / DEFECTS_PER_SLIDE);
+    // Keep whatever the judge sent — its heading and aside are written for this
+    // round — and keep its position in the running order. If it sent none, the
+    // run goes before the podium, so the audience sees what went wrong before
+    // they see who won. If it sent several, the first one wins.
+    const sentAt = rest.findIndex((s) => s.type === "defects");
+    const sent = sentAt === -1 ? null : rest[sentAt];
+    const others = rest.filter((s) => s.type !== "defects");
+    let at: number;
+    if (sentAt === -1) {
+      const podium = others.findIndex((s) => s.type === "podium");
+      at = podium === -1 ? others.length : podium;
+    } else {
+      // Slides before the judge's own defects slide keep their indices when the
+      // defects slides are filtered out, so this is where the run reinserts.
+      at = rest.slice(0, sentAt).filter((s) => s.type !== "defects").length;
     }
+    const sheets: DeckSlide[] = Array.from({ length: pages }, (_, page) => ({
+      type: "defects" as const,
+      // The aside is read aloud to introduce the point; on a continuation sheet
+      // the point has already been introduced, so repeating it would have the
+      // presenter say the same sentence three times.
+      aside: page === 0 ? (sent?.aside ?? "") : "",
+      heading: sent?.heading || DEFECTS_HEADING,
+      defectPage: page,
+    }));
+    rest = [...others.slice(0, at), ...sheets, ...others.slice(at)];
   } else {
     // No defects found is a real result, but an empty slide is not a way to say
     // it — `howItWent` carries that sentence instead.
@@ -678,9 +718,27 @@ export function ReviewDeck({
   //
   // Counted before the deck is built, so a list that resolves to nothing takes
   // its slide with it rather than leaving an empty sheet in the running order.
+  //
+  // Then the newcomers go to the top. When a round is reopened because models
+  // launched after it was recorded, what those models did is the reason the
+  // segment exists — and the judge cannot order for that, because it is never
+  // told which entrants are new (the route withholds it deliberately, so that
+  // "this one arrived later" cannot be read as "this one is better"). So the
+  // judge orders by severity, as it should, and the deck promotes the late
+  // joiners afterwards. Both partitions keep the judge's severity ordering
+  // intact: filter is stable, and nothing is dropped or re-ranked.
+  const lateJoiners = useMemo(
+    () => new Set(stats.filter((s) => s.joinedLate).map((s) => s.model)),
+    [stats]
+  );
   const namedDefects = useMemo(
-    () => defects.filter((d) => blindMap[d.entrant]),
-    [defects, blindMap]
+    () =>
+      promoteLateJoiners(
+        defects.filter((d) => blindMap[d.entrant]),
+        blindMap,
+        lateJoiners
+      ),
+    [defects, blindMap, lateJoiners]
   );
   const deck = useMemo(
     () => buildDeck(judgeSlides, namedDefects.length),
@@ -1249,10 +1307,14 @@ export function ReviewDeck({
         // same clipping trap applies: the body is a centred flex child cropped
         // at both ends, so an overlong list removes the *most serious* defect
         // from the top of the screen rather than dropping the least serious off
-        // the bottom. Eight rows is the ceiling the type scale below is built
-        // for; the parser caps the list at ten, so trim to what fits and say so.
-        const shown = namedDefects.slice(0, 8);
-        const hidden = namedDefects.length - shown.length;
+        // the bottom. So the sheet still shows at most DEFECTS_PER_SLIDE rows —
+        // but the rest now follow on the next sheet instead of being thrown
+        // away with a footnote. buildDeck sized the run; this just reads its
+        // slice off the same list.
+        const page = slide.defectPage ?? 0;
+        const start = page * DEFECTS_PER_SLIDE;
+        const shown = namedDefects.slice(start, start + DEFECTS_PER_SLIDE);
+        const pages = Math.ceil(namedDefects.length / DEFECTS_PER_SLIDE);
         const tight = shown.length > 5;
         const mark = tight ? 44 : 54;
         return (
@@ -1286,8 +1348,15 @@ export function ReviewDeck({
                       color: COLORS.series2,
                     }}
                   >
-                    <InkCircleNum size={mark} seed={`defect-${n}`} color={COLORS.series2} />
-                    {n + 1}
+                    {/* Numbering runs across the whole tally, not per sheet:
+                        "9" on the second sheet is how a viewer knows this is
+                        one list continuing rather than a new one starting. */}
+                    <InkCircleNum
+                      size={mark}
+                      seed={`defect-${start + n}`}
+                      color={COLORS.series2}
+                    />
+                    {start + n + 1}
                   </span>
                   <div style={{ minWidth: 0, paddingTop: tight ? 2 : 4 }}>
                     {/* The model name leads the row and is the whole point of
@@ -1323,7 +1392,10 @@ export function ReviewDeck({
                 </li>
               ))}
             </ol>
-            {hidden > 0 && (
+            {/* Nothing is hidden any more, so this says where you are in the
+                tally rather than what was dropped. Only when it pages: on a
+                one-sheet round it would be a counter reading "1 of 1". */}
+            {pages > 1 && (
               <p
                 style={{
                   fontFamily: "var(--deck-body)",
@@ -1332,7 +1404,8 @@ export function ReviewDeck({
                   margin: "22px 0 0",
                 }}
               >
-                {hidden} further {hidden === 1 ? "defect" : "defects"} recorded, not shown here.
+                {start + 1}&ndash;{start + shown.length} of {namedDefects.length} defects
+                {page + 1 < pages ? " — continues" : ""}
               </p>
             )}
           </div>

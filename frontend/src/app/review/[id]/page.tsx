@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { isAdminMode } from "@/lib/adminMode";
 import {
   safeParseJson,
+  LATE_JOINER_WINDOW_MS,
   type DeckStat,
   type ReviewDefect,
   type ReviewRankEntry,
@@ -126,6 +127,15 @@ export default async function ReviewDeckPage({
         .filter(Boolean) as (typeof runs)[number][])
     : [...byModel.values()];
 
+  // When this round's original fan-out went out. Read off the runs that are
+  // actually in the reviewed session — an entrant pulled in from an earlier
+  // round (§12) has an older timestamp by definition and would drag the origin
+  // backwards, making every real entrant look like a late joiner.
+  const ownRunTimes = latest
+    .filter((r) => r.arenaSessionId === review.arenaSessionId)
+    .map((r) => r.createdAt.getTime());
+  const roundStartedAt = ownRunTimes.length ? Math.min(...ownRunTimes) : null;
+
   const stats: DeckStat[] = latest.map((run) => ({
     model: run.model,
     durationMs: run.durationMs,
@@ -135,6 +145,10 @@ export default async function ReviewDeckPage({
     score: run.finalScore,
     ranAt: run.createdAt.toISOString(),
     fromEarlierRound: run.arenaSessionId !== review.arenaSessionId,
+    joinedLate:
+      run.arenaSessionId === review.arenaSessionId &&
+      roundStartedAt !== null &&
+      run.createdAt.getTime() - roundStartedAt > LATE_JOINER_WINDOW_MS,
   }));
 
   // The judge's own commentary. Both the ranking and the defect list live in
