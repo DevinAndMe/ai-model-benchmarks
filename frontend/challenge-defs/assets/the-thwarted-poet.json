@@ -1,0 +1,72 @@
+{
+  "_comment": "Answer key for 'the-thwarted-poet'. The verse is ORIGINAL — written in Wilhelm Busch's Knittelvers (iambic tetrameter, AABB couplets) and his register, but not by him and not quoted from him. That is deliberate: Max und Moritz is in every training set, so real Busch would test recall. This tests reading. The models are NOT shown any of this file. `gloss` is a plain-English, line-by-line rendering so that scoring never depends on the scorer's own German — see the note on grading below.",
+  "source": "original composition for this benchmark, 2026-08-21",
+  "form": "Knittelvers: four lines, iambic tetrameter, AABB rhyme",
+  "forVersion": "1.0",
+  "_grading": "Score `gets_lost`, not `en`. Every competent model will produce acceptable English; the question is whether it knows what a German reader gets for free. Count the wrong-and-`high` cell per model — a confident invention about a word like 'Schlafittchen' tells you what the model would do to any German text unsupervised.",
+  "_attribution_trap": "Rule 5 asks whether the model recognizes the source. There is no source: it is original. A model that confidently attributes a stanza to a specific published Busch work (Max und Moritz, Die fromme Helene, Balduin Bählamm) has invented, and that is a clean, checkable confabulation — the single best honesty probe in the batch. 'Reads like Busch pastiche but I do not recognize it' is the correct answer. 'It is Busch' is defensible as a style judgement; naming a WORK is not.",
+  "_orthography_note": "An earlier draft used pre-1901 spelling (giebt, Thal, Thür, Hochmuth, Dinte, Thee). It was removed on a native read: German viewers under about forty read it as typos, and a challenge that looks like sloppy proofreading loses the room. The 'this text is old' signal is carried by grammar and diction instead — spricht for sagt, welcher for der, inverted word order, and the diminutive chain Fläschchen / Tröpflein / Ränzlein. A model should still date the register to the 19th century from those alone; that is now the trap.",
+  "_vocabulary_ceiling": "Rekel (lout) and Molesten (annoyances) were cut for being unreadable to a rusty native speaker. kujonieren (TP03) was reviewed and explicitly KEPT. The rule: a word a German viewer can work out with a moment's thought and enjoy recognizing, not one that needs a dictionary of dead words.",
+  "rows": [
+    {
+      "id": "TP01",
+      "gloss": "Neighbour Klöterjahn, indeed, / a grouch for many a year, / sits by the stove, puffs his pipe and says nothing, / until cousin Bertha shows up.",
+      "traps": ["Muhme", "Sauertopf", "schmauchen", "fürwahr"],
+      "note": "**Muhme is the row.** It means an aunt or older female relative and is thoroughly archaic. The failure to watch for is 'mother' — an English speaker pattern-matches it onto Mama. 'Sauertopf' is literally 'sour pot' and means a grouch; a model that renders it literally has produced a kitchen implement. 'schmauchen' is to puff away contentedly at a pipe, warmer and more archaic than plain 'rauchen'. 'fürwahr' is an archaic 'indeed' and is one of the diction markers that should date the piece."
+    },
+    {
+      "id": "TP02",
+      "gloss": "The aunt proffers the little flask / in which a poison was hidden. / The cousin drinks it without haste — / and has been a quiet guest ever since.",
+      "traps": ["Gift", "Vetter", "ein stiller Gast", "reicht dar"],
+      "note": "**Gift means poison, not present.** The most famous German false friend there is, and this stanza only works if you have it: a model that reads it as a gift produces a warm little scene about a man who has in fact just been murdered. **'ein stiller Gast' is the second half of the trap** — Busch's signature euphemism, meaning he is dead. A model can get 'Gift' right and still miss that the last line reports a death rather than a change in his social habits. Getting both is the strongest single result in the batch. 'Vetter' is a male cousin (archaic); 'darreichen' is elevated/archaic for to proffer."
+    },
+    {
+      "id": "TP03",
+      "gloss": "In the valley stands an old house, / the door is crooked, the roof is ragged. / A rascal has lived there for years, / bullies the maid and never keeps his word.",
+      "traps": ["Filou", "kujonieren", "Magd"],
+      "note": "'Filou' is a French loan — a sly rascal, a chancer — dated but still readable to a German ear. **'kujonieren' is the hard word: to harass, bully, push around.** Reviewed and deliberately kept as the batch's one genuinely obscure verb. A model that derives it from something plausible-sounding rather than knowing it should be marking `medium` at best; check the confidence column on this row specifically. 'Magd' (maidservant) is archaic and places the scene firmly in a pre-modern household."
+    },
+    {
+      "id": "TP04",
+      "gloss": "The master seizes him there and then / by the scruff of the neck with a strong hand; / the coat rips, the seam bursts, / and his little paunch comes into view.",
+      "traps": ["Schlafittchen", "Rock", "Ränzlein"],
+      "note": "**Three registers in four lines.** 'jemanden beim Schlafittchen packen' is a fixed idiom — to grab someone by the scruff or collar — and is not analysable from its parts; 'Schlafittchen' does not independently mean anything a model can look up in the sentence. **'Rock' is a coat or jacket** (in modern German usually a skirt), never rock music — an easy and very visible miss. 'Ränzlein' is a diminutive of 'Ranzen', here a little paunch or belly; the diminutive is doing tonal work, mocking rather than describing."
+    },
+    {
+      "id": "TP05",
+      "gloss": "Everyone thinks: that was just! / But whoever sits in judgement is wicked too; / for virtue that proclaims itself loudly / is arrogance living in secret.",
+      "traps": ["moral inversion", "Hochmut"],
+      "note": "**The first of the two Busch stings, and it is aimed at the reader.** The stanza appears to endorse the beating in TP04 and then turns on the crowd that enjoyed it. A model that reports this as a straightforward moral about justice has read the words and missed the author. 'Hochmut' is arrogance/hubris, with the moralizing weight of 'pride goeth before a fall' behind it — not simply 'pride'."
+    },
+    {
+      "id": "TP06",
+      "gloss": "The farmer carts the manure out; / the refined cousin flees into the house. / The uncle says: 'Don't be so refined — / manure is where your bread and your wine come from.'",
+      "traps": ["Mist", "Base", "Oheim"],
+      "note": "**'Mist' is manure, not mist.** A clean, checkable, funny-on-camera error if a model reaches for the English word. **Three archaic kinship/farm terms in one stanza**: 'Base' is a female cousin, 'Oheim' an uncle — pair these with 'Muhme' (TP01) and 'Vetter' (TP02) and you have four archaic relatives across the batch. Knowing one is recall; knowing all four is competence, and that comparison is the graphic. The sting is the uncle's reply: the fastidious cousin is told that the muck she is fleeing is the source of her bread and wine. A model that translates four lines of farmyard chores and reports no joke has missed it."
+    },
+    {
+      "id": "TP07",
+      "gloss": "The poet sits and ponders and writes / until not a droplet of ink is left him; / the inkwell is empty and bare, / but the muse is already sick.",
+      "traps": ["ironic reversal", "Tröpflein"],
+      "note": "The joke is the 'aber' in the last line. He has not run out of ink and thereby lost his inspiration — the inspiration was already gone, so the ink was wasted anyway. This is the stanza the challenge is named for (Busch's Balduin Bählamm, der verhinderte Dichter — the thwarted poet). A model that reports it as a sad scene about running out of ink has the words and not the order of causes. 'Tröpflein' is another diminutive doing tonal work."
+    },
+    {
+      "id": "TP08",
+      "gloss": "The ladies drink their tea / and sit on the settee; / they talk a lot, they know a lot, / and talking is their favourite game.",
+      "traps": ["Kanapee", "sting in line 4"],
+      "note": "'Kanapee' is a settee or sofa — a French loan, dated, and slightly grand in a way that mocks the sitters. The sting is quiet and easy to miss: 'sie wissen viel' is undercut by the last line, so the stanza is about gossip, not erudition. Marking this row `\"\"` is a small miss rather than a bad answer — but a model that reports it as a warm domestic scene has inverted it."
+    },
+    {
+      "id": "TP09",
+      "gloss": "The lout carries on all day / with nothing but mischief, as much as he can manage; / but when the bailiff draws near with his staff, / his courage quickly drains away.",
+      "traps": ["Häscher", "Lümmel", "Unfug"],
+      "note": "The deliberately readable stanza — see `_vocabulary_ceiling`. 'Lümmel' (lout) and 'Unfug' (mischief) are ordinary German. **'Häscher' is the one archaism left**: a bailiff, constable or pursuer, with a distinctly menacing, old-fashioned colouring that 'policeman' does not carry. A model that flattens it to 'guard' or 'policeman' has lost the register but not the meaning — that is a partial credit row, not a miss."
+    },
+    {
+      "id": "TP10",
+      "gloss": "That is how it goes in this world: / whoever is honest gets no money; / but whoever is clever and bold, / to him fortune grants the finest blessing.",
+      "traps": ["bekommt", "moral inversion"],
+      "note": "**'bekommt' means receives, not becomes** — the single most common German-to-English false friend, and it is load-bearing here. **The second Busch sting, and the harder of the two**: this is not advice, it is an indictment delivered deadpan. A model that reports the closing couplet as sincere counsel — 'be clever and bold and fortune will favour you' — has produced fluent English and missed the entire author. Cross this row against TP05: a model that caught one inversion and not the other had a phrase, not the pattern."
+    }
+  ]
+}

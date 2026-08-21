@@ -1,0 +1,17 @@
+{
+  "name": "The two German challenges, first rounds — Solar Pro 4 and both Hy-MT2 sizes",
+  "maxSpendUsd": 2,
+  "retries": 1,
+  "items": [
+    {
+      "label": "the-thwarted-poet — fresh round (challenge created today)",
+      "challenge": "the-thwarted-poet",
+      "lineup": ["upstage/solar-pro4", "tencent/hy-mt2-1.8b", "tencent/hy-mt2-30b-a3b"]
+    },
+    {
+      "label": "handy-beamer-weltnetz — fresh round (challenge created today)",
+      "challenge": "handy-beamer-weltnetz",
+      "lineup": ["upstage/solar-pro4", "tencent/hy-mt2-1.8b", "tencent/hy-mt2-30b-a3b"]
+    }
+  ]
+}

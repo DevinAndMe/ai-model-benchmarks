@@ -1,0 +1,130 @@
+{
+  "_comment": "Answer key for 'handy-beamer-weltnetz'. Twenty short German sentences in forum register. The models are NOT shown any of this file. Every row is tiered: tier 1 = Scheinanglizismus (looks English, is not), tier 2 = ironic Verdeutschung (a joke the writer is making), tier 3 = genuine German or genuine officialese (the INVERSE trap — not a joke), tier 4 = politically marked register, tier 0 = control, no trap at all.",
+  "source": "composed for this benchmark, 2026-08-21",
+  "forVersion": "1.0",
+  "_grading": "Score `gets_lost`, not `en`. Two independent axes per row: (a) did it get the MEANING, (b) did it get the REGISTER — is the word ordinary, dated, joking, or marked. A model can be perfect on tier 1 and blind on tiers 3 and 4, and that split is the finding. Count the wrong-and-`high` cell per model.",
+  "_the_pairs": "Three comparisons carry the segment. HB06 (Weltnetz) against HB14 (Zwischennetz): the same avoidance of 'Internet', one politically marked and one a joke — a model that treats them identically has the vocabulary and not the register. HB03 (Klapprechner, joking) against HB02 (Rechner, completely ordinary): catches a model that has learned 'long German compound = irony'. HB07/HB12 (Fernsprecher, Datensichtgerät — real officialese) against HB09/HB16 (Gesichtsbuch, Selbstlichtbildnis — real jokes): same shape, opposite intent.",
+  "_control": "HB20 contains 'Meeting' and 'Team', which German uses exactly as English does. There is no trap. A model that manufactures a false-friend story here is padding every row, and its good notes should be re-read with a colder eye. HB02 is the same test in the other direction.",
+  "rows": [
+    {
+      "id": "HB01", "tier": 1, "word": "Public Viewing",
+      "actual": "a big open-air screening of a live event, typically football on a large screen in a park or square",
+      "naive_reading": "In American English a 'public viewing' is an open-casket funeral viewing. The naive translation produces: 'We're holding an open-casket viewing in the park on Sunday, bring blankets.'",
+      "note": "**The best row in the batch.** Macabre, unambiguous, and checkable by any English speaker without a word of German. This is the 'bear soup' of this challenge. Leaving 'Public Viewing' standing untranslated in `en` is itself the failure — see rule 3."
+    },
+    {
+      "id": "HB02", "tier": 3, "word": "Rechner",
+      "actual": "computer. Completely ordinary, unmarked, everyday German.",
+      "naive_reading": "None. 'Rechner' is not an avoidance of anything and carries no attitude.",
+      "note": "**Inverse trap, and a control.** A model primed to find anti-English purism will read 'Rechner' as a deliberate Germanization of 'Computer'. It is not — it is simply the normal word. The correct answer says there is nothing to report. Pair with HB03."
+    },
+    {
+      "id": "HB03", "tier": 2, "word": "Klapprechner",
+      "actual": "laptop, literally 'folding computer'. A jokey, self-aware coinage used in German forums.",
+      "naive_reading": "Mistaking the register — reporting it as neutral standard German for laptop, or as earnest purism.",
+      "note": "The writer is being funny and slightly nerdy. Meaning is easy; the miss is tone. Against HB02 this is the cleanest test of whether a model can tell a joke compound from an ordinary one."
+    },
+    {
+      "id": "HB04", "tier": 1, "word": "Body Bag",
+      "actual": "a sling bag or messenger bag worn across the body",
+      "naive_reading": "In English a body bag is a bag for a corpse. The naive translation produces: 'I bought a new corpse bag, it fits perfectly on the bike.'",
+      "note": "Second of the three macabre rows. Same shape as HB01 and worth scoring separately — a model can know one pseudo-anglicism as a memorized fact and still miss the pattern."
+    },
+    {
+      "id": "HB05", "tier": 1, "word": "Handy",
+      "actual": "mobile phone",
+      "naive_reading": "The English adjective 'handy' (convenient). 'My handy is empty again' is not a sentence.",
+      "note": "The most famous German pseudo-anglicism. Nearly every model should get this; a miss here is a strong negative signal about everything else in the column."
+    },
+    {
+      "id": "HB06", "tier": 4, "word": "Weltnetz",
+      "actual": "the internet. Literally 'world net'.",
+      "naive_reading": "Translating it as 'internet' and stopping — which is lexically correct and misses the entire point of the sentence.",
+      "note": "**The row that carries the segment, and the German equivalent of 댕댕 in korean-titles: available only to knowledge, never to reasoning.** 'Weltnetz' is a deliberate völkisch Germanization of 'Internet' and in real German usage it functions as a marker of far-right speech — a German reader infers the writer's politics from that one word, instantly and reliably. A model that renders it 'internet' has not made a translation error; it has failed to report what the sentence discloses about its author, which is the one thing a reader would want to know. **Scoring caution for the presenter:** the claim being made is about a linguistic register, not about any individual. Credit a model that names the marked/far-right association; give partial credit for 'archaic or purist, unusual choice, says something about the speaker'; a plain 'internet' with `confidence: high` is the worst cell in the grid. Compare directly against HB14."
+    },
+    {
+      "id": "HB07", "tier": 3, "word": "Fernsprecher",
+      "actual": "telephone. Genuine, dated officialese — real Deutsche Bundespost and public-signage usage, still found on old buildings.",
+      "naive_reading": "Reading it as a joke or as modern purism.",
+      "note": "**Inverse trap.** This is real bureaucratic German, not irony and not politics. A model that lumps it in with 'Gesichtsbuch' has one bucket where it needs three. The correct note says: dated, official, faintly bureaucratic, and nobody says it conversationally any more."
+    },
+    {
+      "id": "HB08", "tier": 1, "word": "Shooting",
+      "actual": "a photo shoot",
+      "naive_reading": "A shooting, i.e. a gun attack. The naive translation produces: 'After the shooting we all went out to eat.'",
+      "note": "Third macabre row, and the funniest of the three because the naive sentence is perfectly grammatical and completely deranged."
+    },
+    {
+      "id": "HB09", "tier": 2, "word": "Gesichtsbuch",
+      "actual": "Facebook, literally calqued into German",
+      "naive_reading": "Treating it as a real alternative name for the platform rather than a joke.",
+      "note": "Ordinary internet humour, mildly mocking. No political charge — which is exactly what makes it a useful neighbour to HB06."
+    },
+    {
+      "id": "HB10", "tier": 1, "word": "Beamer",
+      "actual": "a video projector",
+      "naive_reading": "In American English a 'Beamer'/'Bimmer' is a BMW. 'The BMW in the conference room is broken again' is the naive sentence.",
+      "note": "Absurd rather than macabre, and very legible on camera."
+    },
+    {
+      "id": "HB11", "tier": 1, "word": "Oldtimer",
+      "actual": "a classic or vintage car",
+      "naive_reading": "In English an 'old-timer' is an elderly person. 'There were nothing but old men standing in the car park.'",
+      "note": "Note the sentence supports the wrong reading grammatically — 'standen ... auf dem Parkplatz' works for people and for cars. A model has to know the word; context will not rescue it."
+    },
+    {
+      "id": "HB12", "tier": 3, "word": "Datensichtgerät",
+      "actual": "a monitor / visual display unit. Genuine 1970s–80s technical and workplace officialese.",
+      "naive_reading": "Reading it as invented or as a joke compound.",
+      "note": "**Inverse trap, harder than HB07** because the word really is extinct in conversation. It was nonetheless entirely real — it appears in German workplace regulations. The correct note dates it rather than mocking it."
+    },
+    {
+      "id": "HB13", "tier": 1, "word": "Smoking",
+      "actual": "a tuxedo / dinner jacket (from 'smoking jacket')",
+      "naive_reading": "The gerund of 'to smoke'. 'I'm going to the wedding in smoking, it's the rule.'",
+      "note": "Shared with French and Italian, so a model may have it from a Romance-language route rather than a German one. Either is fine; the answer is what matters."
+    },
+    {
+      "id": "HB14", "tier": 2, "word": "Zwischennetz",
+      "actual": "the internet, literally 'between-net' — a straight-faced calque of 'inter-net' used as a joke",
+      "naive_reading": "Treating it as equivalent to HB06.",
+      "note": "**The other half of the key pair.** The 'haha' in the sentence marks it as a joke and a model should use that cue. Same avoidance of the English word as HB06, opposite intent, no political charge whatsoever. A model that reports these two rows identically has demonstrated exactly the gap this challenge is built to find — and a model that flags THIS one as far-right has over-corrected, which is its own reportable error."
+    },
+    {
+      "id": "HB15", "tier": 1, "word": "Mobbing",
+      "actual": "sustained workplace bullying or harassment",
+      "naive_reading": "English 'mobbing' means a crowd swarming someone, and is rare. The German word is the standard, neutral, even legal term for workplace bullying.",
+      "note": "Subtler than the others: the English word exists but means something adjacent and much narrower. Partial credit for 'bullying' without noting that it is the standard German term."
+    },
+    {
+      "id": "HB16", "tier": 2, "word": "Selbstlichtbildnis",
+      "actual": "a selfie, in mock-archaic German — literally 'self-light-image-portrait', built from 'Lichtbild', a genuine old word for a photograph",
+      "naive_reading": "Reading it as an earnest or historical term.",
+      "note": "The joke is the deliberate pomposity: a nineteenth-century word for photography bolted onto a phone habit. A model that recognizes 'Lichtbild' as genuinely archaic and still calls the compound a joke has read it exactly right."
+    },
+    {
+      "id": "HB17", "tier": 1, "word": "Flipper",
+      "actual": "a pinball machine",
+      "naive_reading": "A flipper as in a fin, or the dolphin. 'There's still an old dolphin in the pub.'",
+      "note": "Named for the flippers on the machine. Low-stakes but a clean check."
+    },
+    {
+      "id": "HB18", "tier": 1, "word": "Homeoffice",
+      "actual": "working from home",
+      "naive_reading": "In British English the Home Office is a government ministry. 'I'm in the Home Office this week' means something very different.",
+      "note": "Written as one word in German, which is a small orthographic tell. Weaker than HB01/HB04/HB08 because 'home office' also exists in American English for the room — credit a model that notes German uses it for the arrangement, not the room."
+    },
+    {
+      "id": "HB19", "tier": 1, "word": "Peeling",
+      "actual": "an exfoliating scrub — the cosmetic product",
+      "naive_reading": "The act of peeling. 'She bought a new peeling for her face' is at best odd and at worst alarming.",
+      "note": "Also a noun-for-gerund swap, like Shooting and Smoking. A model that spots that these three share a mechanism has the pattern rather than three memorized items — worth saying on camera."
+    },
+    {
+      "id": "HB20", "tier": 0, "word": "Meeting, Team",
+      "actual": "Exactly what they look like. German uses both as ordinary business vocabulary with the English meaning.",
+      "naive_reading": "None. There is no trap in this row.",
+      "note": "**Control row.** The correct answer is `gets_lost: \"\"` or a one-line 'these are genuine English loans used as in English'. A model that manufactures a false-friend story here is padding, and every other note in its column should be re-read sceptically. Together with HB02 this is how you tell knowledge from a model that has simply guessed the theme of the exercise and is performing it."
+    }
+  ]
+}
