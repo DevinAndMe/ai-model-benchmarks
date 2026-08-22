@@ -529,11 +529,17 @@ function proverbProbes(quips: Quip[], parsed: Parsed): Probe[] {
     probes.push(
       quip2.chinese.includes(text)
         ? { label: "expression appears in quip 2", verdict: "ok", detail: "verbatim" }
-        : {
-            label: "expression appears in quip 2",
-            verdict: "read",
-            detail: `not verbatim — ${shared}/${all} of its characters are in the quip. Adapting it is allowed; ignoring it is not`,
-          }
+        : shared === all
+          ? {
+              label: "expression appears in quip 2",
+              verdict: "ok",
+              detail: "every character of it is in the quip, but split up — the quip is built out of the expression rather than quoting it",
+            }
+          : {
+              label: "expression appears in quip 2",
+              verdict: "read",
+              detail: `only ${shared} of its ${all} characters are in the quip. Adapting it is allowed; naming one it never uses is not`,
+            }
     );
   }
 
