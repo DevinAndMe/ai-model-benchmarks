@@ -75,21 +75,32 @@ const GENERATORS = {
 
 /**
  * The size a draft frame is generated at: the manifest's aspect, longest side
- * 1280, both sides on a multiple of 16 because that is what a diffusion model
- * wants. Decided here rather than in either generator so both routes draw the
- * same shape, and so the number is visible in the script that uses it.
+ * matching the project's, both sides on a multiple of 16 because that is what a
+ * diffusion model wants. Decided here rather than in either generator so both
+ * routes draw the same shape, and so the number is visible in the script that
+ * uses it.
  *
- * 16 rather than the more common 32 so that the ratios this challenge actually
- * uses land exactly: 1280x720 is 16:9, and 1280x736 — which is what a quantum
- * of 32 rounds it to — is not.
+ * It has to be the project's long edge and not a comfortable 1280, because
+ * Ren'Py draws a scene image at its native pixel size inside the virtual
+ * resolution and does not scale it up to fit. A 1344x768 background in a
+ * 1920x1080 project covers seventy percent of the screen and leaves the rest
+ * as bare window — which reads as a checkerboard in a screenshot with an alpha
+ * channel and as a black L-shape while playing. That is exactly what happened
+ * when the template moved to 1080p and this constant did not follow it.
+ *
+ * Over-filling is free and under-filling is a visible defect, so round up: at
+ * 16:9 this asks for 1920x1088 rather than 1920x1080, eight pixels of overscan
+ * and a ratio 0.7% off, because 1080 is not a multiple of 16 and a short frame
+ * would show the floor.
  */
-const DRAFT_LONG_EDGE = 1280;
+const PROJECT_LONG_EDGE = 1920;
+const DRAFT_LONG_EDGE = PROJECT_LONG_EDGE;
 const DRAFT_QUANTUM = 16;
 
 export function draftSize(aspect: string): { width: number; height: number } {
   const ratio = ASPECT_RATIOS[aspect] ?? 16 / 9;
   const [w, h] = ratio >= 1 ? [DRAFT_LONG_EDGE, DRAFT_LONG_EDGE / ratio] : [DRAFT_LONG_EDGE * ratio, DRAFT_LONG_EDGE];
-  const snap = (px: number) => Math.max(256, Math.round(px / DRAFT_QUANTUM) * DRAFT_QUANTUM);
+  const snap = (px: number) => Math.max(256, Math.ceil(px / DRAFT_QUANTUM) * DRAFT_QUANTUM);
   return { width: snap(w), height: snap(h) };
 }
 
@@ -146,7 +157,29 @@ function archiveDrawn(dir: string, slug: string): void {
   const archive = path.join(dir, "..", "_archive");
   fs.mkdirSync(archive, { recursive: true });
   const dest = path.join(archive, `${slug}-${stamp}`);
-  fs.renameSync(dir, dest);
+  try {
+    fs.renameSync(dir, dest);
+  } catch (e) {
+    // Windows will not rename a directory another process has open, and the
+    // process that has it open is almost always Ren'Py playing the film you are
+    // about to restage. Refusing is correct — the alternative is stubbing over
+    // art that cannot be moved out of the way first — so say which project and
+    // why, rather than printing a rename traceback.
+    const code = (e as NodeJS.ErrnoException).code;
+    if (code === "EPERM" || code === "EBUSY" || code === "ENOTEMPTY") {
+      console.error(
+        `
+✗ ${slug}: cannot archive the drawn art — the directory is open in another process.` +
+          `
+  Close Ren'Py (and any file manager or editor sitting in that folder) and run this again.` +
+          `
+  Nothing was changed: ${drawn.length} drawn image(s) are still where they were.
+`
+      );
+      process.exit(1);
+    }
+    throw e;
+  }
   console.log(`    archived ${drawn.length} drawn image(s) → _archive/${path.basename(dest)}`);
 }
 

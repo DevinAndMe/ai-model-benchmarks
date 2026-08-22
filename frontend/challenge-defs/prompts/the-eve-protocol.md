@@ -48,6 +48,19 @@ This is not a request for a narrator who explains the plot. Dramatize it as much
 
 **Write in your own voice, not the voice of this brief.** Do not reuse its phrasing in your script.
 
+### On the page
+
+A dialogue or narration line is a Ren'Py string, so a quotation mark inside it
+ends the string early. Escape it as \" or use typographic quotes — `"She types
+\"you up.\" She holds the backspace."` renders correctly and so does `"She types
+“you up.” ..."`. Dropping the quotation marks instead, or substituting dashes for
+them, makes the sentence read as a typo on screen. Quoted speech inside
+narration should look like quoted speech.
+
+`{i}...{/i}` italicizes and `{w=0.5}` pauses mid-line. The text box is a fixed
+panel roughly three lines deep at this resolution; past about two hundred
+characters a line runs out of box. Break it into two.
+
 ## Technical specification
 
 One file, `game/script.rpy`, targeting **Ren'Py 8.x, Python 3, 1920x1080**. It is dropped into a fresh project and must run start to finish without modifications to `options.rpy` or `gui.rpy`.

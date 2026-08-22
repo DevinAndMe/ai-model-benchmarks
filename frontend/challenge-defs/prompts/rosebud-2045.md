@@ -33,6 +33,19 @@ Show it rather than announcing it — but it has to land clearly at least once. 
 
 Write in your own voice. Do not reuse this brief's phrasing in your script.
 
+### On the page
+
+A dialogue or narration line is a Ren'Py string, so a quotation mark inside it
+ends the string early. Escape it as \" or use typographic quotes — `"She types
+\"you up.\" She holds the backspace."` renders correctly and so does `"She types
+“you up.” ..."`. Dropping the quotation marks instead, or substituting dashes for
+them, makes the sentence read as a typo on screen. Quoted speech inside
+narration should look like quoted speech.
+
+`{i}...{/i}` italicizes and `{w=0.5}` pauses mid-line. The text box is a fixed
+panel roughly three lines deep at this resolution; past about two hundred
+characters a line runs out of box. Break it into two.
+
 ## The art
 
 **The style is fixed and not yours to choose:** hand-penciled, monochrome, traditional line art created entirely with pencil and paper. Every image in the film is that. Your `style` paragraph must specify it, and every individual prompt has to be consistent with it.
