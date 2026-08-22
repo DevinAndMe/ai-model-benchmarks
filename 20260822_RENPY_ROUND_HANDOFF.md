@@ -1,0 +1,276 @@
+# Ren'Py round handoff — hand this to a fresh session
+
+Everything needed to run both Ren'Py visual-novel challenges across six models
+and take the results all the way to finished, watchable films with **real
+nano-banana art**. Paste this file into a new thread and say "run it."
+
+The companion doc is `20260819_RENPY_VISUAL_NOVEL_PIPELINE.md`, which is the
+long-form reference. This one is the operating manual: what to run, in what
+order, and which traps have already cost time.
+
+---
+
+## What already exists
+
+Two challenges, both live in the database, both private.
+
+| slug | version | shape |
+|---|---|---|
+| `the-eve-protocol` | **v2.1** | 10–14 panels, 1 menu, 2 endings, 8–16 images, style open |
+| `rosebud-2045` | **v1.1** | 12–18 panels, 2–3 menus, 3–4 endings, 8–16 images, **style fixed** |
+
+**`the-eve-protocol`** — an AI intends to end the world, its plan needs exactly
+one human, and it has picked a 52-year-old software developer. The story has to
+answer *why her*. Two rounds have been run: `88b44a95` (v1.0, four models) and
+`8cd13d61` (v2.0, grok only). Both are staged and drawn with draft art.
+
+**`rosebud-2045`** — an evening in the life of the richest man in the world in
+2045, one or two *Citizen Kane* moments reimagined rather than borrowed, and a
+twist. Deliberately short brief: setting, fortune, evening and twist are all the
+model's. **Never been run against anything.** Its art style is fixed by the
+prompt — hand-penciled monochrome line art, pencil and paper, every frame.
+
+Nothing is published. Everything is private until curated at `/publish`.
+
+---
+
+## The lineup
+
+Six models per challenge, the same six for both, chosen off the regulars in
+`frontend/batch-plans/` and spread across the strength range. Same roster on
+both so any difference between the two films is the challenge and not the cast.
+
+| model | why it's in |
+|---|---|
+| `openai/gpt-5.6-terra-pro` | frontier |
+| `anthropic/claude-opus-5` | frontier |
+| `x-ai/grok-4.6` | frontier, and the incumbent — comparable to both prior rounds |
+| `google/gemini-3.7-flash` | fast mid-tier, the price/speed floor of the serious models |
+| `deepseek/deepseek-v4-pro-0813` | strong open weight |
+| `qwen/qwen3.8-27b` | small — the bottom of the range, and where the shape usually breaks |
+
+The plan is written and validated: **`frontend/batch-plans/renpy-both-challenges-2026-08-22.json`**,
+worst case **$6.65** for 12 runs.
+
+Deliberately excluded: `tencent/hy-mt2-*` (translation models — they will answer
+a coding prompt without erroring and produce garbage), `anthropic/claude-fable-5`
+(refuses anything security-adjacent; `the-eve-protocol` reads as exactly that),
+and any `:free` slug (several 403 for this app; use the paid twin).
+
+---
+
+## Run it, in this order
+
+Everything below is from `frontend/`.
+
+### 1. The runs
+
+```sh
+pnpm batch-run batch-plans/renpy-both-challenges-2026-08-22.json --dry-run
+pnpm batch-run batch-plans/renpy-both-challenges-2026-08-22.json
+```
+
+Two rounds come back, one arena session id each. **Write both down** — every
+later command takes one.
+
+### 2. The envelope
+
+```sh
+pnpm check-the-eve-protocol
+pnpm check-the-eve-protocol -- --challenge rosebud-2045
+```
+
+Ten seconds. Panel markers numbered without gaps, the menu/ending counts for
+*that* challenge, script and manifest naming the same images, transforms defined
+against used, the ledger against all of it. It does **not** decide whether the
+script runs.
+
+One checker grades both; the shapes differ. The rules live in the `RULES` table
+in `scripts/eveProtocol.ts`, keyed by slug — so a MISS on `rosebud-2045` for
+having three endings would be a bug in that table, not in the model.
+
+### 3. Stage
+
+```sh
+pnpm stage-visual-novel -- --session <round-id> --template "[local path]"
+pnpm stage-visual-novel -- --challenge rosebud-2045 --session <round-id> --template "[local path]"
+```
+
+One directory per model under `frontend/_visual-novels/<round>/<model>/`, each a
+complete runnable project with flat-color stub art already in place.
+
+### 4. Lint — the real verdict
+
+```powershell
+[local path] "S:\...\_visual-novels\<round>\<model>" lint
+```
+
+Do every model. **Write down the line number before fixing anything** — a crash
+is the finding. If a script needs a fix to run, make it by hand in a copy.
+
+### 5. Draft art first — always
+
+```powershell
+$env:REPLICATE_API_TOKEN = (Select-String -Path "[local path]" `
+    -Pattern '^\s*REPLICATE_API_TOKEN\s*=\s*"?([^"\r\n]+)"?').Matches[0].Groups[1].Value
+
+& "S:\...\_visual-novels\<round>\<model>\art-pass.ps1" -Draft -DelaySeconds 11
+```
+
+Z-Image Turbo, about **2–3¢ and four minutes a film**. This proves every prompt
+round-trips, every file lands on the name the script declares, and every frame
+is the shape the manifest asked for — before any real money is spent.
+
+It cannot test `ref`. Z-Image is text-to-image only, so references are dropped
+and the protagonist changes face between panels no matter how good the
+consistency plan is. **Do not judge consistency on a draft pass.**
+
+Watch all twelve at draft quality. Decide which are worth drawing properly.
+
+### 6. The real pass — nano-banana
+
+```powershell
+& "S:\...\_visual-novels\<round>\<model>\art-pass.ps1" -DelaySeconds 11
+```
+
+Same loop, same request files, `generate_image_via_replicate_nano_banana.py`
+instead. This is the pass that **honors `ref`** — a referenced asset is handed
+the finished PNG of the asset it points at, which is why the loop runs in
+manifest order and why the reference has to exist first.
+
+Differences that matter:
+
+- **Several cents an image**, against a fifth of a cent. Twelve films at ~12
+  images is on the order of **$5–15** depending on how many get the real pass.
+  This is the reason step 5 exists.
+- It draws **over the drafts** rather than mistaking a megabyte of Z-Image for
+  finished art — the `_art/<id>.draft` markers are what keep the two passes out
+  of each other's way.
+- `-Only bg_desk,eve_tired` redraws a subset when one picture comes back wrong.
+- `-Force` regenerates everything.
+- Consistency is testable here and **only** here. Half of what
+  `the-eve-protocol` measures is whether a model's `ref` plan actually holds one
+  face across a dozen pictures.
+
+### 7. Watch
+
+```powershell
+[local path] "S:\...\_visual-novels\<round>\<model>"
+```
+
+Same command as before the art pass. Nothing changed but the pixels behind the
+same filenames.
+
+### 8. Voice, if recording
+
+```
+renpy_voice speakers "S:\...\<round>\<model>"
+renpy_voice prep     "S:\...\<round>\<model>" --speaker <tag> --voice Deep_Voice_Man
+renpy_voice play     "S:\...\<round>\<model>"
+```
+
+Pre-generates one character's lines through MiniMax so only the human half has
+to be read aloud on camera. `prep` before recording; `play` registers global
+hotkeys — **F9** speaks the next line instantly from cache, F8 repeats, F7 back,
+F6 skip, F5 restart. Nothing appears on screen, so nothing has to be edited out.
+
+Grok's v2.0 film is already voiced: 24 lines, 91 seconds, speaker `p`.
+
+Lives at `[local path]`.
+Needs `FAL_KEY`.
+
+---
+
+## Where things live
+
+| what | path |
+|---|---|
+| Ren'Py SDK | `[local path]` |
+| template project | `[local path]` |
+| staged rounds | `frontend\_visual-novels\<round>\<model>` |
+| archived earlier versions | `frontend\_visual-novels\<round>\_archive\<model>-<timestamp>` |
+| image generators | `[local path]` |
+| `REPLICATE_API_TOKEN` | `frontend\.env` |
+| `FAL_KEY` | already in the environment |
+
+There is **no `renpy` on PATH**. Always the full path to `renpy.exe`.
+
+The template is a stock Ren'Py shell at 1920×1080 with a steel-blue accent
+(`#7d9db8`) and Constantia rather than the default orange and DejaVu Sans. It
+was built headlessly — `renpy.exe <sdk>\launcher generate_gui <target> --width
+1920 --height 1080 --accent "#7d9db8" --template <sdk>\gui --start` — so it can
+be rebuilt at any resolution without touching the launcher GUI.
+
+---
+
+## Traps that have already cost time
+
+**Re-staging a round resets its art to stubs.** It now archives any project
+holding real art to `_archive/<model>-<timestamp>` first, so nothing is lost —
+but the archived film is a *different set of pictures*, not an upscale, because
+neither image model takes a seed.
+
+**Staging fails with `EPERM` while Ren'Py has the project open.** Windows will
+not rename a directory another process holds. The error says so now. Close every
+`renpy.exe` — and check Task Manager, because closing the window does not always
+end the process.
+
+**Generated art must not be smaller than the project.** Ren'Py draws a scene
+image at native pixel size and does **not** scale it up, so a 1344×768 frame in
+a 1920×1080 project leaves a bare L-shaped gap that looks like a transparency
+artifact. Draft images are now generated at 1920×1088. If a nano-banana image
+comes back short of 1920×1080, `ffmpeg -i in.png -vf scale=1920:-1 out.png`.
+
+**Replicate throttles an account under $5 of credit** to six predictions a
+minute with a burst of one, so a plain loop dies on its *second* call.
+`-DelaySeconds 11` pays that toll up front; `-Attempts` (default 4) retries.
+
+**Nothing edits a model's script, ever.** Not the stager, not the art pass. It
+is the artifact being scored.
+
+**Check what a model is before adding it.** A translation model will answer a
+Ren'Py prompt without erroring and hand back nonsense.
+
+**If a prompt is edited, sync it the right direction.** `check-prompt-drift
+--sync` pulls the *app* text down into the markdown and would destroy edits made
+to the file. File → database is `pnpm create-challenges challenge-defs/code-probes.json --update`,
+which requires a `changeNote` on the changed entry and bumps the version.
+Back up `frontend/dev.db` to `[local path]` first.
+
+---
+
+## What the last round found, so it isn't rediscovered
+
+`the-eve-protocol` v1.0 ran against four models. Three linted clean; the one
+crash was an undefined narrator character, not the ATL failure the brief
+predicted. **Zero ATL failures in four models** — that standing bet is 0-for-4
+and worth retesting here, with `rosebud-2045`'s extra branching as the new
+stress.
+
+The v1.0 brief was badly written, and it cost twice. It never asked whether the
+film could be *followed* — the word "viewer" appeared once, in a clause about
+reflecting afterward — and it was written in a literary register the models
+mirrored and quoted, so the benchmark was partly scoring its own prompt. Grok's
+v1.0 entry passed lint, read well, and was close to unwatchable on one pass.
+
+The rewrite fixed both, measurably. Grok v1.0 → v2.0, same model:
+
+| | v1.0 | v2.0 |
+|---|---|---|
+| shared 5-grams with its prompt | 19 | **0** |
+| proper nouns per text box | 0.75 | 0.58 |
+| median box length | 66 chars | 56 chars |
+| `ref` used | 5 of 12 | 10 of 14 |
+
+Both briefs now carry an "On the page" block, because a bare `"` inside a Ren'Py
+string ends the string and grok dodged it by deleting the quotation marks
+entirely — `She types you up.` reads as a typo on screen. The block explains
+`\"`, typographic quotes, `{i}` and `{w=}`, and that the box holds about 200
+characters.
+
+**Things worth watching for in this round:** whether the legibility requirement
+bought clarity at the cost of flatness (a real risk of the rewrite, unproven
+either way); whether three or four endings on `rosebud-2045` are earned or
+padded; whether the models converge on the same twist, which would be a finding
+bigger than any single film; and whether the mandated pencil style survives
+twelve prompts or drifts into ink and digital grayscale.
