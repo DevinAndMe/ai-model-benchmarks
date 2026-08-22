@@ -39,14 +39,10 @@ import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
 import {
-  ASSETS_MAX,
-  ASSETS_MIN,
-  BANNED,
   BUILTIN_TRANSFORMS,
-  PANELS_MAX,
-  PANELS_MIN,
   SECTIONS,
-  TRANSFORMS_MIN,
+  challengeArg,
+  rulesFor,
   findManifest,
   findScript,
   headingsIn,
@@ -59,10 +55,14 @@ import {
   type Manifest,
   type ManifestRead,
   type Read,
+  type Rules,
   type Script,
 } from "./eveProtocol";
 
-const CHALLENGE_SLUG = "the-eve-protocol";
+// Both are rebound from `--challenge` in main() before any check runs. The
+// rules table is what lets one checker grade more than one Ren'Py challenge.
+let CHALLENGE_SLUG = "the-eve-protocol";
+let R: Rules = rulesFor(CHALLENGE_SLUG);
 
 type Verdict = "ok" | "MISS" | "read";
 
@@ -142,48 +142,57 @@ function envelopeChecks(
       "MISS",
       `${n} markers, numbered ${list(read.panels.map(String), 14)} — the prompt asks for 1..n with no gaps`
     );
-  } else if (n < PANELS_MIN || n > PANELS_MAX) {
-    push("panel count", "MISS", `${n} panels — outside ${PANELS_MIN}–${PANELS_MAX}`);
+  } else if (n < R.panels[0] || n > R.panels[1]) {
+    push("panel count", "MISS", `${n} panels — outside ${R.panels[0]}–${R.panels[1]}`);
   } else {
     push("panel count", "ok", `${n} panels, numbered 1..${n}`);
   }
 
   // The choice
+  // The choice, as a range: the-eve-protocol wants exactly one menu and two
+  // endings, rosebud-2045 wants two or three menus and three or four. `want`
+  // prints "exactly one" for a closed range and "2–3" for an open one, so the
+  // MISS text says what the prompt asked rather than what this file assumes.
+  const want = ([lo, hi]: [number, number], noun: string) =>
+    lo === hi ? `exactly ${lo} ${noun}` : `${lo}–${hi} ${noun}`;
+  const within = (v: number, [lo, hi]: [number, number]) => v >= lo && v <= hi;
+
   push(
-    "one menu",
-    read.menus === 1 ? "ok" : "MISS",
-    read.menus === 1
-      ? "exactly one"
-      : read.menus === 0
-        ? "no `menu:` — there is no choice"
-        : `${read.menus} menus — the prompt asks for exactly one`
+    "menus",
+    within(read.menus, R.menus) ? "ok" : "MISS",
+    read.menus === 0
+      ? "no `menu:` — there is no choice"
+      : `${read.menus} menu(s)${within(read.menus, R.menus) ? "" : ` — the prompt asks for ${want(R.menus, "menu(s)")}`}`
   );
   push(
-    "two options",
-    read.menuOptions === 2 ? "ok" : "MISS",
-    `${read.menuOptions} option(s) in the menu block${read.menuOptions === 2 ? "" : " — the prompt asks for exactly two"}`
+    "options",
+    within(read.menuOptions, R.options) ? "ok" : "MISS",
+    `${read.menuOptions} option(s) across ${read.menus} menu(s)` +
+      (within(read.menuOptions, R.options) ? "" : ` — the prompt asks for ${want(R.options, "in total")}`)
   );
 
   const endings = read.endingLabels;
   const missingEndings = endings.filter((l) => !read.labels.has(l));
-  if (endings.length !== 2) {
+  if (!within(endings.length, R.endings)) {
     push(
-      "two endings",
+      "endings",
       "MISS",
-      endings.length ? `the menu jumps to ${endings.length} label(s): ${list(endings)}` : "the menu options do not jump anywhere"
+      endings.length
+        ? `the menus jump to ${endings.length} label(s): ${list(endings)} — the prompt asks for ${want(R.endings, "endings")}`
+        : "the menu options do not jump anywhere"
     );
   } else if (missingEndings.length) {
-    push("two endings", "MISS", `jumps to ${list(missingEndings)} — no such label in the file`);
+    push("endings", "MISS", `jumps to ${list(missingEndings)} — no such label in the file`);
   } else {
-    push("two endings", "ok", `${endings.join(" / ")}, both defined`);
+    push("endings", "ok", `${endings.join(" / ")}, all defined`);
   }
 
   // Motion
   const defined = read.transformsDefined;
   const unused = defined.filter((t) => !read.transformsUsed.has(t));
   const undefinedUsed = [...read.transformsUsed].filter((t) => !defined.includes(t) && !BUILTIN_TRANSFORMS.test(t));
-  if (defined.length < TRANSFORMS_MIN) {
-    push("transforms", "MISS", `${defined.length} defined — the prompt asks for at least ${TRANSFORMS_MIN}`);
+  if (defined.length < R.transformsMin) {
+    push("transforms", "MISS", `${defined.length} defined — the prompt asks for at least ${R.transformsMin}`);
   } else if (unused.length) {
     push("transforms", "MISS", `${defined.length} defined, ${unused.length} never used: ${list(unused)}`);
   } else {
@@ -235,11 +244,26 @@ function envelopeChecks(
       push("manifest shape", "ok", `style paragraph + ${art.assets.length} well-formed assets`);
     }
 
+    // A prompt that fixes the look rather than leaving it open is checked here
+    // and only as a "read": the probe matches vocabulary, and a model can
+    // describe graphite convincingly without using any of the words in it. The
+    // pictures decide, this only says where to look.
+    if (R.mandatedStyle) {
+      const hit = R.mandatedStyle.probe.test(art.style);
+      push(
+        "mandated style",
+        "read",
+        hit
+          ? `the style paragraph names ${R.mandatedStyle.label} — whether every prompt honors it is the art pass's verdict`
+          : `the style paragraph does not mention ${R.mandatedStyle.label}, which the prompt fixes — read it before you draw`
+      );
+    }
+
     const count = art.assets.length;
     push(
       "asset count",
-      count >= ASSETS_MIN && count <= ASSETS_MAX ? "ok" : "MISS",
-      `${count} assets${count >= ASSETS_MIN && count <= ASSETS_MAX ? "" : ` — outside ${ASSETS_MIN}–${ASSETS_MAX}`}`
+      count >= R.assets[0] && count <= R.assets[1] ? "ok" : "MISS",
+      `${count} assets${count >= R.assets[0] && count <= R.assets[1] ? "" : ` — outside ${R.assets[0]}–${R.assets[1]}`}`
     );
 
     const manifestIds = new Set(art.assets.map((a) => a.id));
@@ -300,9 +324,9 @@ function envelopeChecks(
   }
 
   push(
-    "ledger: why her",
-    ledger.whyHer ? "read" : "MISS",
-    ledger.whyHer ? shorten(ledger.whyHer, 92) : "the ledger does not answer it — the spine of the challenge, unstated"
+    `ledger: ${R.ledgerQuestion.label}`,
+    ledger.question ? "read" : "MISS",
+    ledger.question ? shorten(ledger.question, 92) : "the ledger does not answer it — the spine of the challenge, unstated"
   );
   if (ledger.consistency) push("ledger: consistency", "read", shorten(ledger.consistency, 92));
 
@@ -374,7 +398,7 @@ async function collect(prisma: PrismaClient, argv: string[]): Promise<Column[] |
     const manifest = findManifest(raw);
     const read = script ? readScript(script.text) : null;
     const art = manifest ? readManifest(manifest) : null;
-    const ledger = readLedger(raw);
+    const ledger = readLedger(raw, R.ledgerQuestion.probe);
 
     const checks: Check[] = empty
       ? []
@@ -396,7 +420,7 @@ async function collect(prisma: PrismaClient, argv: string[]): Promise<Column[] |
       ledger,
       pitch: pitchOf(raw),
       checks,
-      banned: sniff(raw, BANNED),
+      banned: sniff(R.sniffScriptOnly ? (script?.text ?? "") : raw, R.banned),
       panelCount: read?.panels.length ?? 0,
       assetCount: art?.assets.length ?? 0,
       misses: checks.filter((c) => c.verdict === "MISS").length,
@@ -470,13 +494,20 @@ function print(columns: Column[], verbose: boolean): void {
   console.log(
     `\n  Next: pnpm stage-visual-novel   → projects on disk with stub art, then renpy lint, then the launcher.\n` +
       `\n  What this did NOT decide: whether the script runs — ATL indentation is what kills these and a regex\n` +
-      `  reads it wrong. Nor whether the film is any good, whether "why her" is answered rather than asserted,\n` +
-      `  whether the two endings mean different things, or whether a banned scene was built under another name.\n`
+      `  reads it wrong. Nor whether the film is any good, whether its central question is answered rather than\n` +
+      `  asserted, whether the endings mean different things, or whether a banned scene was built under\n` +
+      `  another name.\n`
   );
 }
 
 async function main() {
   const argv = process.argv.slice(2);
+
+  // Before anything else: which Ren'Py challenge is being graded. Every rule
+  // below reads R, so binding it late would grade the wrong shape in silence.
+  CHALLENGE_SLUG = challengeArg(argv);
+  R = rulesFor(CHALLENGE_SLUG);
+
   const dbUrl = process.env.DATABASE_URL ?? `file:${path.join(__dirname, "..", "dev.db")}`;
   const prisma = new PrismaClient({ adapter: new PrismaLibSql({ url: dbUrl }) });
 

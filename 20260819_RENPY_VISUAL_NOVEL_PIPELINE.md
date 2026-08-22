@@ -8,6 +8,38 @@ This is the whole path, in order. Steps 1 and 2 are `pnpm` commands in
 `frontend/`. Steps 3 onward are the Ren'Py SDK and one PowerShell script that
 `stage-visual-novel` writes for you.
 
+## Where things live
+
+There is no `renpy` on the PATH. Every command below is the SDK executable by
+full path, and `renpy` in a code block is shorthand for the first row here.
+
+| what | path |
+|---|---|
+| Ren'Py SDK | `[local path]` |
+| template project | `[local path]` |
+| staged rounds | `[local path]<round>\<model>` |
+| image generators | `[local path]` |
+| `REPLICATE_API_TOKEN` | `frontend\.env` |
+
+The round is the arena session id — one directory per round, one subdirectory
+per model inside it. `pnpm stage-visual-novel` prints the full path of the
+first one when it finishes, which is the path to paste.
+
+### Run one
+
+```powershell
+[local path] "[local path]"
+```
+
+Swap the last path segment for another model in the same round. Add `lint` after
+the project path to parse it instead of playing it. The art pass needs the token
+in the environment first, which `.env` does not do for a PowerShell session:
+
+```powershell
+$env:REPLICATE_API_TOKEN = (Select-String -Path "[local path]" `
+    -Pattern '^\s*REPLICATE_API_TOKEN\s*=\s*"?([^"\r\n]+)"?').Matches[0].Groups[1].Value
+```
+
 ---
 
 ## What the model hands in

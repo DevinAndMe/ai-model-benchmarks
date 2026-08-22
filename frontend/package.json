@@ -45,7 +45,8 @@
     "check-prompt-drift": "tsx scripts/check-prompt-drift.ts",
     "check-prompt-drift__comment": "Has a prompt been edited in the app UI since its defs file was last synced? Run BEFORE create-challenges --update: that command reads the markdown file, so a stale file makes it file the OLD text as a NEW version (it did, on 2026-08-21, to stream-audit-consultant and ad-teardown). --sync writes the app text back down to the markdown; commit that on its own.",
     "publish-deploy": "node scripts/publish-deploy.mjs",
-    "list-recent-models": "pnpm exec tsx scripts/_recent-models.ts"
+    "list-recent-models": "pnpm exec tsx scripts/_recent-models.ts",
+    "renpy-play": "[local path] [local path]"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1033.0",

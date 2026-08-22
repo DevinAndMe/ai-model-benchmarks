@@ -7,6 +7,7 @@
 //   pnpm stage-visual-novel -- --all               # every completed run
 //   pnpm stage-visual-novel -- --out <dir>         # where to write (default _visual-novels/)
 //   pnpm stage-visual-novel -- --template <dir>    # a Ren'Py project to copy as the shell
+//   pnpm stage-visual-novel -- --challenge <slug>  # which Ren'Py challenge (default the-eve-protocol)
 //
 // ─── Why this exists ────────────────────────────────────────────────────────
 //
@@ -43,10 +44,12 @@ import path from "path";
 import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
-import { findScript, findManifest, readManifest, type Asset } from "./eveProtocol";
+import { findScript, findManifest, readManifest, challengeArg, type Asset } from "./eveProtocol";
 import { stubPng, stubSize, ASPECT_RATIOS } from "./stubImage";
 
-const CHALLENGE_SLUG = "the-eve-protocol";
+// Rebound from `--challenge` in main(): the staging is identical for any
+// Ren'Py challenge, only the rows it pulls out of the database differ.
+let CHALLENGE_SLUG = "the-eve-protocol";
 
 const UTILITIES = "[local path]";
 
@@ -113,6 +116,38 @@ function copyTree(from: string, to: string, skip: (rel: string) => boolean, rel 
       fs.copyFileSync(src, dst);
     }
   }
+}
+
+/**
+ * Move a finished film out of the way instead of stubbing over it.
+ *
+ * Re-staging rewrites every image as a flat stub, which is correct for a
+ * project that has never been drawn and destructive for one that has: an art
+ * pass costs money and minutes, and the second staging of a round silently
+ * spent both. Any project holding real art is renamed into `_archive/` first,
+ * so restaging the same round as many times as you like never loses a version.
+ *
+ * Real art is anything over the stub ceiling. A stub is a few hundred bytes of
+ * flat color; nothing a generator returns comes close.
+ */
+const STUB_CEILING = 256 * 1024;
+
+function archiveDrawn(dir: string, slug: string): void {
+  const imagesDir = path.join(dir, "game", "images");
+  if (!fs.existsSync(imagesDir)) return;
+
+  const drawn = fs
+    .readdirSync(imagesDir)
+    .filter((f) => f.endsWith(".png"))
+    .filter((f) => fs.statSync(path.join(imagesDir, f)).size > STUB_CEILING);
+  if (!drawn.length) return;
+
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+$/, "").replace("T", "-");
+  const archive = path.join(dir, "..", "_archive");
+  fs.mkdirSync(archive, { recursive: true });
+  const dest = path.join(archive, `${slug}-${stamp}`);
+  fs.renameSync(dir, dest);
+  console.log(`    archived ${drawn.length} drawn image(s) → _archive/${path.basename(dest)}`);
 }
 
 /**
@@ -336,6 +371,8 @@ function stage(
   const imagesDir = path.join(gameDir, "images");
   const stageDir = path.join(dir, "_art");
 
+  archiveDrawn(dir, slug);
+
   if (template) {
     // Everything the launcher generated — options.rpy, gui.rpy, the fonts — minus
     // anything we are about to write ourselves.
@@ -419,6 +456,8 @@ async function main() {
     const i = argv.indexOf(flag);
     return i >= 0 ? argv[i + 1] : undefined;
   };
+
+  CHALLENGE_SLUG = challengeArg(argv);
 
   const dbUrl = process.env.DATABASE_URL ?? `file:${path.join(__dirname, "..", "dev.db")}`;
   const prisma = new PrismaClient({ adapter: new PrismaLibSql({ url: dbUrl }) });

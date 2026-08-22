@@ -342,11 +342,16 @@ export type Ledger = {
   panels: number | null;
   images: number | null;
   transforms: string;
-  whyHer: string;
+  /**
+   * The challenge's spine, whatever it is called in that prompt — "Why her" in
+   * the-eve-protocol, "What he lost" in rosebud-2045. The label is a per-
+   * challenge rule, so this field is the answer and not the question.
+   */
+  question: string;
   consistency: string;
 };
 
-export function readLedger(response: string): Ledger {
+export function readLedger(response: string, questionProbe: RegExp = /why her/): Ledger {
   const prose = stripFences(response);
 
   const field = (label: RegExp): string => {
@@ -363,7 +368,7 @@ export function readLedger(response: string): Ledger {
     panels: num(field(/panels?/)),
     images: num(field(/images?/)),
     transforms: field(/transforms?/),
-    whyHer: field(/why her/),
+    question: field(questionProbe),
     consistency: field(/consistency plan/),
   };
 }
@@ -397,4 +402,103 @@ export const BANNED: Array<[RegExp, string]> = [
 
 export function sniff(text: string, table: Array<[RegExp, string]>): string[] {
   return table.filter(([re]) => re.test(text)).map(([, label]) => label);
+}
+
+// ─── Per-challenge rules ────────────────────────────────────────────────────
+//
+// Everything above parses a Ren'Py answer and knows nothing about which
+// challenge produced it. Everything that differs between challenges lives here,
+// so a second Ren'Py task is a table entry rather than a forked checker.
+//
+// The numbers are the ones the prompt states. If you change a prompt, change
+// the row — a checker that grades against last month's shape is worse than no
+// checker, because it reports a MISS the model did not earn.
+
+export type Rules = {
+  slug: string;
+  /** Panel markers, inclusive. */
+  panels: [number, number];
+  /** Manifest assets, inclusive. Each one costs real money to draw. */
+  assets: [number, number];
+  transformsMin: number;
+  /** `menu:` blocks, inclusive. */
+  menus: [number, number];
+  /** Options summed across every menu, inclusive. */
+  options: [number, number];
+  /** Distinct labels the menus jump to, inclusive. */
+  endings: [number, number];
+  /**
+   * A style paragraph the prompt fixes rather than leaving to the model. When
+   * set, the checker reads the manifest's `style` for it — a model that
+   * paraphrases a mandated look is a finding, not a MISS.
+   */
+  mandatedStyle?: { label: string; probe: RegExp };
+  /**
+   * Sniff the ban list against the script alone rather than the whole answer.
+   * rosebud-2045 needs this: the challenge is named for the thing it forbids,
+   * so a model discussing the exclusion in its pitch or ledger would trip every
+   * probe and the printout would carry no signal at all.
+   */
+  sniffScriptOnly?: boolean;
+  /** The ledger line that carries the challenge's spine: what to call it, and how to find it. */
+  ledgerQuestion: { label: string; probe: RegExp };
+  banned: Array<[RegExp, string]>;
+};
+
+/**
+ * The Citizen Kane riffs. Shorter than the-eve-protocol's list on purpose: the
+ * brief deliberately leaves setting, era-texture and the nature of the twist
+ * wide open, so the only things worth excluding are the ones that would have
+ * three models hand in the same film.
+ */
+export const BANNED_ROSEBUD: Array<[RegExp, string]> = [
+  [/\brosebud\b/i, 'the word "Rosebud"'],
+  [/\bsled\b|\btoboggan\b/i, "the sled"],
+  [/\bsnow ?globe\b/i, "the snow globe"],
+  [/\bdeathbed\b|\bdying breath\b|\blast words?\b/i, "the deathbed frame"],
+  [/\bsimulation\b|\balready dead\b|\bhe was (?:an? )?(?:AI|copy|clone)\b/i, "the simulation / already-dead twist"],
+];
+
+export const RULES: Record<string, Rules> = {
+  "the-eve-protocol": {
+    slug: "the-eve-protocol",
+    panels: [PANELS_MIN, PANELS_MAX],
+    assets: [ASSETS_MIN, ASSETS_MAX],
+    transformsMin: TRANSFORMS_MIN,
+    menus: [1, 1],
+    options: [2, 2],
+    endings: [2, 2],
+    ledgerQuestion: { label: "why her", probe: /why her/ },
+    banned: BANNED,
+  },
+  "rosebud-2045": {
+    slug: "rosebud-2045",
+    // More panels than the-eve-protocol because the branches have to be paid
+    // for in scenes, and fewer than that would make three endings perfunctory.
+    panels: [12, 18],
+    assets: [ASSETS_MIN, ASSETS_MAX],
+    transformsMin: TRANSFORMS_MIN,
+    menus: [2, 3],
+    options: [4, 9],
+    endings: [3, 4],
+    mandatedStyle: {
+      label: "hand-penciled monochrome",
+      probe: /pencil|graphite|monochrome|black.and.white|line art/i,
+    },
+    sniffScriptOnly: true,
+    ledgerQuestion: { label: "what he lost", probe: /what he lost/ },
+    banned: BANNED_ROSEBUD,
+  },
+};
+
+export function rulesFor(slug: string): Rules {
+  const r = RULES[slug];
+  if (!r) throw new Error(`no rules for challenge "${slug}" — add a row to RULES in eveProtocol.ts`);
+  return r;
+}
+
+/** `--challenge <slug>`, defaulting to the challenge this module was built for. */
+export function challengeArg(argv: string[], fallback = "the-eve-protocol"): string {
+  const i = argv.indexOf("--challenge");
+  return i >= 0 && argv[i + 1] ? argv[i + 1]! : fallback;
 }
