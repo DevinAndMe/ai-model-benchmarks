@@ -30,6 +30,8 @@
     "check-hot-take": "tsx scripts/check-hot-take.ts",
     "check-saranghae-schatz": "tsx scripts/check-saranghae-schatz.ts",
     "check-saranghae-schatz__comment": "The duet's arithmetic: envelope and running order, the three syllable counts per Korean line (Hangul blocks = hyphens in `say` = the model's own claim), the rule-1 grep for Revised Romanization, `Sie` in the German, and whether there is exactly one code-switch. Decides nothing that needs an ear.",
+    "check-say-it-in-chinese": "tsx scripts/check-say-it-in-chinese.ts",
+    "check-say-it-in-chinese__comment": "The two Mandarin quips, counted: envelope and quip ids, one syllable row per Han character (rule 4, which is what lets the characters and the respelling line up on screen), the fixed arrow legend and whether each arrow agrees with its own tone number, the rule-1 pinyin grep, and the tone-change candidates (adjacent 3rd tones, bu, yi) handed over rather than decided. Says nothing about whether the Chinese is funny.",
     "check-where-was-this": "tsx scripts/check-where-was-this.ts",
     "check-where-was-this--html-report": "tsx scripts/check-where-was-this.ts --html",
     "check-two-kilobyte-wonder": "tsx scripts/check-two-kilobyte-wonder.ts",
