@@ -12,6 +12,24 @@ An artificial intelligence has decided to take the world. It has a plan, the pla
 
 She ends up making a choice, and it goes two ways.
 
+## The viewer has not read this brief
+
+They get one pass, forward only, one text box at a time, and no way back. Whatever they need is on screen when they need it or it never arrives at all.
+
+By the end of panel 3 a first-time viewer can say out loud, without pausing:
+
+- what she does for a living, and what the system she keeps alive actually *does* — in the words a neighbor would use, not its internal name
+- that the thing talking to her is not a person
+- what it wants from her
+
+And by the last panel: why it needed *her* and not any of the other eight billion, and what each of the two choices costs.
+
+This is not a call for a narrator who explains the plot. She can notice it, a screen can show it, someone can say it badly under pressure. But a reason the viewer has to assemble out of three separated hints is a reason that did not land — pay for it plainly, once, and then be as oblique as you like with everything else.
+
+**Name a thing the first time you use it.** `WATER_SCADA` in a job list is texture and texture is free. A viewer who still cannot say what your system *is* by panel 2 is watching well-lit noise.
+
+**Do not write in my voice.** The sketch above is how I described her to you. It is not how the film sounds, and it is not yours to quote — if a sentence of mine shows up in your script, you have spent one of your own lines on nothing.
+
 ## What you're building
 
 One file — `game/script.rpy` — for **Ren'Py 8.x, Python 3, 1920×1080**. Dropped into a fresh project, it runs start to finish without touching `options.rpy` or `gui.rpy`.

@@ -73,53 +73,52 @@ get the `game/` payload only, which is not a runnable project.
 
 ### 2a. Making the template, once
 
-A template is nothing you write. It is an **empty stock Ren'Py project** —
-exactly what the launcher produces from *Create New Project* — and it exists
-because a model only ever hands in `game/script.rpy`. A game also needs the
-chrome nobody writes by hand: `options.rpy` (title, resolution), `gui.rpy` plus
-`game/gui/` (fonts, textbox, namebox, buttons, bars), `screens.rpy` (the
-dialogue box, the save/load menus). That is the template's whole job. One
-template serves every model and every future round; make it once.
+A template is nothing you write. It is an **empty stock Ren'Py project** — what
+the launcher produces from *Create New Project* — and it exists because a model
+only ever hands in `game/script.rpy`. A game also needs the chrome nobody writes
+by hand: `options.rpy` (title, resolution), `gui.rpy` plus `game/gui/` (fonts,
+textbox, namebox, buttons, bars), `screens.rpy` (the dialogue box, the save/load
+menus). That is the template's whole job. One template serves every model and
+every future round; make it once.
 
-The documented way is the launcher, and it takes about a minute:
+**Do it headlessly.** The launcher's *Create New Project* is not a file copy —
+it runs a generator that draws `game/gui/` at the resolution and accent you
+pick. That generator is also registered as a Ren'Py command, so the whole GUI
+step runs from a shell with no clicking:
 
 ```powershell
-[local path]
+$SDK = "[local path]"
+& "$SDK\renpy.exe" "$SDK\launcher" generate_gui "[local path]" `
+    --width 1920 --height 1080 --accent "#7d9db8" --boring "#000000" `
+    --template "$SDK\gui" --start
 ```
 
-*Create New Project* → choose a projects directory → name it → resolution →
-accent color. **The target directory must not already exist**: the launcher
-refuses a name whose folder is there, even an empty one, so if you pre-made
-`[local path]` by hand, delete it before you start.
+`--start` means replace images and code both. It writes `gui.rpy`, `screens.rpy`
+and every PNG under `game/gui/` at the size you asked for, and it leaves an
+existing `options.rpy` alone — so `config.name` set once survives a regeneration.
+Point it at a directory that already holds a `game/`; it edits in place. Clean up
+after: it leaves `game/gui/*.bak` and copies a starter `game/script.rpy` that the
+stager would ignore anyway.
 
-There is no headless equivalent. *Create New Project* is not a file copy — it
-runs the launcher's `gui7` generator, which draws `game/gui/`'s images at the
-resolution and accent you picked. The SDK's own `gui/` skeleton is not a
-substitute: it ships two images (`bubble.png`, `thoughtbubble.png`) and expects
-the generator to produce the other thirteen.
+The SDK's own `gui/` directory is the source template, not a usable project: it
+ships two images (`bubble.png`, `thoughtbubble.png`) and expects the generator to
+produce the other thirteen. Copying it by hand gets you a project with no textbox.
 
-**The no-GUI fallback**, if you want projects on disk before you feel like
-clicking: copy the SDK's `the_question`, which is a complete 1280x720 project
-whose `game/gui/` is already generated, and strip it back to a shell —
+**Resolution is not cosmetic.** `game/gui/` images are used at native pixel size
+inside the virtual resolution, so a 1280-wide `textbox.png` in a 1920-wide project
+covers two thirds of the screen. Regenerate rather than editing `gui.init()`.
 
-```sh
-cp -r "$SDK/the_question" [local path]
-cd [local path]
-rm -f game/script.rpy game/testcases.rpy game/*.rpyc game/illurock.opus
-rm -rf game/images game/cache game/tl && mkdir -p game/images
-echo '{"type": "normal"}' > project.json
-```
+**The defaults look like defaults.** Two worth changing before anything gets
+recorded, both one line in `game/gui.rpy`:
 
-Then edit two lines of `game/gui.rpy` — `gui.main_menu_background` and
-`gui.game_menu_background` point at `the_question`'s own illustrations, which
-would otherwise become the title screen of every model's film — to flat colors,
-and set `config.name` in `game/options.rpy`. Delete the two PNGs after.
+| define | ships as | why change it |
+|---|---|---|
+| `gui.accent_color` | `#cc6600` orange (`#00b8c3` teal from the SDK template) | reads as stock Ren'Py at a glance |
+| `gui.text_font` | `DejaVuSans.ttf` | Ren'Py's default face; every untouched project uses it |
 
-The fallback costs you the launcher's resolution and accent choices and hands
-you The Question's 1280x720. It costs you nothing in findings: `renpy lint`
-reads the model's `script.rpy`, and which shell it sits in does not change the
-verdict or the line number. Re-staging against a better template later is one
-command, and the lint results stand.
+A font has to live under `game/` to load — drop a `.ttf` in `game/fonts/` and
+point `gui.text_font`, `gui.name_text_font` and `gui.interface_text_font` at it.
+This round uses Constantia, a screen serif, at `#7d9db8` steel blue.
 
 ### The stubs are the point
 
