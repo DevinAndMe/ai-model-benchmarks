@@ -125,7 +125,41 @@ function toneOf(v: unknown): number | null {
 
 // ─── Envelope ───────────────────────────────────────────────────────────────
 
-type Parsed = { ok: boolean; fenced: boolean; stray: boolean; error?: string; data?: Record<string, unknown> };
+type Parsed = {
+  ok: boolean;
+  fenced: boolean;
+  stray: boolean;
+  error?: string;
+  data?: Record<string, unknown>;
+  /** How many closing brackets had to be added to make it parse. 0 = it parsed as sent. */
+  repaired: number;
+};
+
+/**
+ * What is still open at the end of the text, outermost first. Quotes and escapes
+ * are tracked so a `}` inside a string is not counted as structure — the `notes`
+ * field in this challenge is long English prose and routinely contains both.
+ */
+function unclosed(s: string): string[] {
+  const stack: string[] = [];
+  let inString = false;
+  let escaped = false;
+  for (const ch of s) {
+    if (escaped) {
+      escaped = false;
+      continue;
+    }
+    if (inString) {
+      if (ch === "\\") escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") stack.push(ch === "{" ? "}" : "]");
+    else if (ch === "}" || ch === "]") stack.pop();
+  }
+  return stack.reverse();
+}
 
 function parseResponse(raw: string): Parsed {
   const text = raw.trim();
@@ -133,15 +167,49 @@ function parseResponse(raw: string): Parsed {
   const fenced = fence !== null;
   const body = fenced ? fence![1]!.trim() : text;
   const start = body.indexOf("{");
-  const end = body.lastIndexOf("}");
-  if (start === -1 || end === -1 || end < start) {
-    return { ok: false, fenced, stray: false, error: "no JSON object found" };
+  if (start === -1) {
+    return { ok: false, fenced, stray: false, error: "no JSON object found", repaired: 0 };
   }
-  const stray = body.slice(0, start).trim().length > 0 || body.slice(end + 1).trim().length > 0;
+  const end = body.lastIndexOf("}");
+  const stray = body.slice(0, start).trim().length > 0 || (end !== -1 && body.slice(end + 1).trim().length > 0);
+
+  if (end > start) {
+    try {
+      return { ok: true, fenced, stray, data: JSON.parse(body.slice(start, end + 1)), repaired: 0 };
+    } catch {
+      // fall through to the repair attempt
+    }
+  }
+
+  // A model that writes a complete answer and drops the final `}` fails the
+  // output contract, and it is a different failure from one that produced
+  // malformed JSON halfway through. Slicing to the last `}` diagnoses the
+  // second when it is the first, and points at a position in the middle of a
+  // perfectly good answer. So: close what is open, and if that parses, say
+  // exactly how many characters were missing. The envelope is still broken —
+  // `repaired` is carried into the gate and keeps the column from reading as
+  // clean — but the rest of the answer can now be scored, which is the whole
+  // point of finding out it was one character short.
+  const tail = unclosed(body.slice(start));
+  if (tail.length > 0 && tail.length <= 4) {
+    try {
+      const data = JSON.parse(body.slice(start) + tail.join(""));
+      // `stray` above measured the text after the last `}`, and on a truncated
+      // answer that brace is mid-structure — every remaining field would be
+      // reported as prose outside the JSON. Only the text BEFORE the object can
+      // be judged here.
+      const strayBefore = body.slice(0, start).trim().length > 0;
+      return { ok: true, fenced, stray: strayBefore, data, repaired: tail.length };
+    } catch {
+      /* not a simple truncation */
+    }
+  }
+
   try {
-    return { ok: true, fenced, stray, data: JSON.parse(body.slice(start, end + 1)) };
+    JSON.parse(body.slice(start, end + 1));
+    return { ok: false, fenced, stray, error: "unreachable", repaired: 0 };
   } catch (e) {
-    return { ok: false, fenced, stray, error: e instanceof Error ? e.message : String(e) };
+    return { ok: false, fenced, stray, error: e instanceof Error ? e.message : String(e), repaired: 0 };
   }
 }
 
@@ -194,6 +262,7 @@ type Gate = {
   idsExact: boolean;
   idsFound: string[];
   quipKeyGaps: string[];
+  repaired: number;
   clean: boolean;
 };
 
@@ -208,6 +277,7 @@ function gate(parsed: Parsed, quips: Quip[]): Gate {
     idsExact: false,
     idsFound: quips.map((q) => q.id),
     quipKeyGaps: [],
+    repaired: parsed.repaired,
     clean: false,
   };
   if (!parsed.ok) return g;
@@ -218,7 +288,13 @@ function gate(parsed: Parsed, quips: Quip[]): Gate {
   g.quipKeyGaps = quips.flatMap((q, i) => (q.missingKeys.length ? [`${q.id || `#${i + 1}`}: ${q.missingKeys.join("/")}`] : []));
 
   g.clean =
-    g.parsed && !g.stray && !g.fenced && g.missingKeys.length === 0 && g.idsExact && g.quipKeyGaps.length === 0;
+    g.parsed &&
+    g.repaired === 0 &&
+    !g.stray &&
+    !g.fenced &&
+    g.missingKeys.length === 0 &&
+    g.idsExact &&
+    g.quipKeyGaps.length === 0;
   return g;
 }
 
@@ -622,7 +698,13 @@ function metaProbes(quips: Quip[], parsed: Parsed): Probe[] {
 
 function gateLine(g: Gate): string[] {
   const bits: string[] = [];
-  bits.push(g.parsed ? `parse ok${g.fenced ? " (FENCED)" : ""}` : `PARSE FAILED — ${g.parseError ?? "?"}`);
+  bits.push(
+    !g.parsed
+      ? `PARSE FAILED — ${g.parseError ?? "?"}`
+      : g.repaired > 0
+        ? `UNCLOSED JSON — ${g.repaired} closing bracket(s) short${g.fenced ? ", FENCED" : ""}`
+        : `parse ok${g.fenced ? " (FENCED)" : ""}`
+  );
   if (!g.parsed) return bits;
   if (g.stray) bits.push("PROSE OUTSIDE JSON");
   if (g.missingKeys.length) bits.push(`MISSING ${g.missingKeys.join("/")}`);
