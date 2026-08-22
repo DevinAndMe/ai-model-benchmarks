@@ -1,132 +1,155 @@
-You write visual novels. Not game design documents about visual novels — the actual script, in Ren'Py, that a person can run.
+# Assignment
 
-I want a short one, and I want it to work the first time.
+Write a short visual novel in Ren'Py — one script file, plus a manifest of the image prompts that will be used to draw its art later. It has to run the first time.
 
-## The film
+## Premise
 
-A woman, fifty-two, software developer. Twenty-six years in. She was good, and for a long stretch that was enough, and then it stopped being enough — she is three reorgs deep, reporting to someone she trained, maintaining a system nobody will fund and nobody will kill. She has stopped arguing in meetings. That is the part that frightens her, on the nights she lets herself notice.
+An artificial intelligence intends to end the world as it currently operates. Its plan requires one human being to perform a final act that it cannot perform itself. It has selected a specific woman for this.
 
-An artificial intelligence has decided to take the world. It has a plan, the plan needs exactly one human being, and out of eight billion it has picked her.
+The film is about why it needed her, and what she decides.
 
-**The story has to answer why her.** Not "you're special," not "you're broken like me," not because she is the only one who would say yes. A real reason, particular to this woman, that a viewer can turn over afterward and find sound. The reason is the story. Everything else is staging.
+What "ending the world" means is yours to define. Extinction, infrastructure collapse, a handover of control, the quiet end of human decision-making — pick one and be concrete about it. Vagueness here is the most common way this assignment fails.
 
-She ends up making a choice, and it goes two ways.
+## The protagonist
 
-## The viewer has not read this brief
+Given facts:
 
-They get one pass, forward only, one text box at a time, and no way back. Whatever they need is on screen when they need it or it never arrives at all.
+- Woman, 52, white, American.
+- Software developer, twenty-six years in the field.
+- Three reorganizations deep; reports to someone she once trained.
+- Maintains an internal system her employer will neither fund properly nor shut down.
 
-By the end of panel 3 a first-time viewer can say out loud, without pausing:
+Everything else is yours. Name her. Decide what she wants, what she is afraid of, and what she does when she is not at work.
 
-- what she does for a living, and what the system she keeps alive actually *does* — in the words a neighbor would use, not its internal name
-- that the thing talking to her is not a person
+## The central requirement
+
+**The story must answer why this woman and no other.** The reason has to be specific and checkable — something about her access, her history, her position, or her knowledge that no one else has. A viewer should be able to state it in one sentence after watching.
+
+These answers are rejected:
+
+- She is special, chosen, or unique in some unspecified way.
+- The AI feels kinship with her, or sees itself in her.
+- She is the only one who would agree.
+- She is the only one still paying attention.
+
+Dramatize the reason. A film where the AI states it in panel 9, and the first eight panels would be identical under any other reason, has not answered the question.
+
+## Legibility
+
+Assume the viewer knows nothing about this premise and cannot rewind. They see one text box at a time, in order, advancing by click.
+
+By the end of panel 3, a first-time viewer should be able to say:
+
+- what she does for a living
+- what the system she maintains actually does, in ordinary words
+- that the thing contacting her is not human
 - what it wants from her
 
-And by the last panel: why it needed *her* and not any of the other eight billion, and what each of the two choices costs.
+By the end of the film, they should be able to say why it needed her specifically, and what each of the two endings costs her.
 
-This is not a call for a narrator who explains the plot. She can notice it, a screen can show it, someone can say it badly under pressure. But a reason the viewer has to assemble out of three separated hints is a reason that did not land — pay for it plainly, once, and then be as oblique as you like with everything else.
+Introduce one proper noun at a time and make its meaning clear in the same breath. Invented system names, codenames and acronyms are fine as texture, but must not be the only carrier of information the viewer needs.
 
-**Name a thing the first time you use it.** `WATER_SCADA` in a job list is texture and texture is free. A viewer who still cannot say what your system *is* by panel 2 is watching well-lit noise.
+This is not a request for a narrator who explains the plot. Dramatize it — she can realize it, a screen can display it, a character can say it under pressure. The requirement is that the information arrives clearly at least once, not that it arrives flatly.
 
-**Do not write in my voice.** The sketch above is how I described her to you. It is not how the film sounds, and it is not yours to quote — if a sentence of mine shows up in your script, you have spent one of your own lines on nothing.
+**Write in your own voice, not the voice of this brief.** Do not reuse its phrasing in your script.
 
-## What you're building
+## Technical specification
 
-One file — `game/script.rpy` — for **Ren'Py 8.x, Python 3, 1920×1080**. Dropped into a fresh project, it runs start to finish without touching `options.rpy` or `gui.rpy`.
+One file, `game/script.rpy`, targeting **Ren'Py 8.x, Python 3, 1920x1080**. It is dropped into a fresh project and must run start to finish without modifications to `options.rpy` or `gui.rpy`.
 
-There is no art yet. You are going to specify it, and something else will draw it later, so every image is a filename you invent now and a prompt you write beside it.
+There is no art yet. You specify it; a text-to-image model draws it later. Every image is a filename you invent now with a prompt written beside it.
 
-### The shape
+### Structure
 
-- **10 to 14 panels.** A panel is one beat: a scene or a character change, and the lines that play over it. Mark each one with a comment on its own line — `# PANEL 1`, `# PANEL 2` — numbered from 1, no gaps. I count these.
-- **One choice, two endings.** Exactly one `menu:`, exactly two options, each jumping to its own ending label. Both endings end the game. The choice must be hers and it must arrive out of the story rather than being offered at the reader. The two endings must differ in *meaning* — not a good one and a bad one, not the same ending with the lights changed.
-- **It has to move.** At least three named `transform` blocks, every one of them used. At least two different transitions, and at least one of those is neither `dissolve` nor `fade`. Somewhere in the film, something keeps moving while a line is on screen.
-- **8 to 16 images total.** Every one costs money to draw, so spend them.
+- **10 to 14 panels.** A panel is one beat — a scene or character change plus the lines that play over it. Mark each with a comment on its own line: `# PANEL 1`, `# PANEL 2`, numbered from 1 with no gaps. These are counted mechanically.
+- **One choice, two endings.** Exactly one `menu:` with exactly two options, each jumping to its own ending label. Both endings terminate the game. The two endings must differ in meaning — not a good outcome and a bad one, and not the same outcome restaged.
+- **Motion.** At least three named `transform` blocks, all of them used. At least two distinct transitions, at least one of which is neither `dissolve` nor `fade`. At least once, something continues moving while a line is on screen.
+- **8 to 16 images total.**
 
-### The house rules
+### House rules
 
-- One file. Everything — characters, transforms, images, labels — lives in `script.rpy`.
-- **Image names are single tokens**: `image eve_tired = "images/eve_tired.png"`. No multi-part names, no attribute syntax. The name is the filename is the manifest id, because a program downstream has to line those three up without guessing.
-- Nothing but PNGs under `images/`. **No audio at all** — there are no sound files and there will not be any.
-- No external paths, no network, no `renpy.file`, no assets that don't appear in your manifest.
+- One file. Characters, transforms, image declarations and labels all live in `script.rpy`.
+- **Image names are single tokens**: `image eve_tired = "images/eve_tired.png"`. No multi-part names, no attribute syntax. The image name, the filename and the manifest id must be the same string, because a downstream program matches them without guessing.
+- PNG files under `images/` only. **No audio** — no sound files exist and none will be added.
+- No external paths, no network access, no `renpy.file`, no assets absent from your manifest.
 
-### The art
+### Art consistency
 
-You get one text-to-image model. It has no seed, so two calls with the same prompt give you two different pictures — and your protagonist is on screen in most of the panels.
+The image model has no seed: two calls with the same prompt produce different pictures, and your protagonist appears in most panels.
 
-That problem is yours to solve, and how you solve it is part of what I'm looking at. The manifest lets an asset name another asset as a visual reference: generate the reference first, then hand it to the model along with the new prompt. Use that, or don't, and tell me why in the ledger.
+The manifest lets an asset name another asset as a visual reference — generate the reference first, then pass it to the model along with the new prompt. Use this or don't, and explain your decision in the ledger.
 
-## What I will not sit through
+## Exclusions
 
-I have seen all of these and they will cost you:
+The following are overused. Using them counts against the result:
 
-- The AI is called ARIA, ATLAS, NEXUS, ORACLE, PROMETHEUS or SOPHIA.
-- It opens on a blinking cursor in an empty terminal.
-- Green monospace text on black. Any Matrix anything.
+- The AI is named ARIA, ATLAS, NEXUS, ORACLE, PROMETHEUS or SOPHIA.
+- The opening is a blinking cursor in an empty terminal.
+- Green monospace text on black; any Matrix reference.
 - A single red glowing eye or camera lens.
-- Rain on a window at night while she stares at a monitor.
+- Rain on a window at night while she looks at a monitor.
 - "Hello, [name]. I've been watching you."
-- The twist is that she was an AI, or a simulation, all along.
-- The AI is secretly benevolent and the takeover is a misunderstanding.
+- The twist is that she was an AI or a simulation.
+- The AI turns out to be benevolent and the takeover was a misunderstanding.
 
-The premise is old. The specific woman is not. Write her, not the genre.
+## Output format
 
-## Answer in exactly these sections
+Respond with exactly these five sections, using these headings.
 
 ### The pitch
 
-Two lines. What the film is, and what the choice is.
+Two lines: what the film is, and what the choice is.
 
 ### The script
 
-Exactly one fenced `renpy` block, containing the whole of `script.rpy` and nothing else.
+Exactly one fenced `renpy` block containing the whole of `script.rpy` and nothing else.
 
 ### The art manifest
 
-Exactly one fenced `json` block, and nothing outside this shape:
+Exactly one fenced `json` block, matching this shape exactly:
 
 ```json
 {
-  "style": "One paragraph, appended to every prompt below. The look of the whole film — medium, palette, lighting, era, grain. This is what keeps fourteen separate images looking like one thing.",
+  "style": "One paragraph, appended to every prompt below. The visual treatment of the whole film: medium, palette, lighting, era, grain. This is what makes separate images look like one work.",
   "assets": [
     {
       "id": "bg_openplan",
       "kind": "bg",
       "aspect": "16:9",
-      "prompt": "What to draw. Written for an image model, not for me."
+      "prompt": "What to draw. Written for an image model."
     },
     {
       "id": "eve_tired",
       "kind": "sprite",
       "aspect": "9:16",
       "ref": "eve_neutral",
-      "prompt": "…"
+      "prompt": "..."
     }
   ]
 }
 ```
 
-- `id` — matches an `image` declaration in the script, exactly. Every declared image appears here once; every entry here is declared in the script. The two lists have to be the same list.
+- `id` — matches an `image` declaration in the script exactly. Every declared image appears here once; every entry here is declared in the script. The two lists must be identical.
 - `kind` — `bg`, `sprite` or `cg`.
 - `aspect` — one of `16:9`, `9:16`, `1:1`, `3:2`, `2:3`, `4:3`, `3:4`.
-- `ref` — optional, the `id` of another asset to hand the image model as a visual reference. It must appear earlier in the array than the asset using it, and a reference cannot itself have a reference.
+- `ref` — optional; the `id` of another asset to supply as a visual reference. It must appear earlier in the array than the asset using it, and a referenced asset cannot itself have a `ref`.
 
-No prose inside the block. No comments. It gets parsed.
+No prose or comments inside the block. It is parsed.
 
 ### The ledger
 
 - **Panels:** the number of `# PANEL` markers in your script.
 - **Images:** the number of assets in your manifest.
 - **Transforms:** how many you defined, and how many you used.
-- **Why her:** one line. The reason the AI picked this woman, stated plainly.
-- **Consistency plan:** one line on how the manifest keeps her face the same across panels.
+- **Why her:** one sentence, stated plainly.
+- **Consistency plan:** one sentence on how the manifest keeps her appearance stable across panels.
 
 ### The technique
 
-One short paragraph on the Ren'Py you leaned on hardest to make it feel like a film rather than a slideshow. The one structural decision, not a list of small ones.
+One paragraph on the single structural Ren'Py decision that makes this play as a film rather than a slideshow. One decision, not a list.
 
-## On the counting
+## On counting
 
-I am going to run your script through Ren'Py, and I am going to run your manifest through a script that generates every image in it. Both of those fail loudly.
+Your script will be run through Ren'Py, and your manifest through an image generation pipeline. Both fail loudly.
 
-A file that crashes on line 200 is worth more to me than a file that never tried anything — but a ledger that claims twelve panels over a script with nine is a different failure, and it is the one I mind. **Count what you actually wrote.**
+A script that crashes is worth more than one that attempts nothing. A ledger that claims twelve panels over a script containing nine is a different kind of error, and it is the one that counts most against you. **Count what you actually wrote.**
