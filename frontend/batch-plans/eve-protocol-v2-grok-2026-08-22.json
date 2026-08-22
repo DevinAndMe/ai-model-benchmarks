@@ -1,0 +1,13 @@
+{
+  "name": "The Eve Protocol v2.0 — grok-4.6 again, to see what the rewritten brief changes",
+  "maxSpendUsd": 1.5,
+  "retries": 1,
+  "effort": "medium",
+  "items": [
+    {
+      "label": "the-eve-protocol on grok-4.6 (v2.0: legibility section, protagonist as facts, no quoting the brief)",
+      "challenge": "the-eve-protocol",
+      "lineup": ["x-ai/grok-4.6"]
+    }
+  ]
+}
