@@ -413,7 +413,13 @@ function sandhiProbes(quips: Quip[]): { probes: Probe[]; rows: string[] } {
   for (const q of quips) {
     const syl = q.syllables;
     const declared = q.toneChanges.trim().length > 0;
-    let fired = 0;
+    // `hard` is a tone change Mandarin makes unconditionally, so an empty
+    // `tone_changes` beside one is a rule break. `soft` is a candidate whose
+    // answer depends on phrasing or on what the syllable is doing — 一 counting
+    // versus 一 modifying, a neutral syllable that some speakers keep. Those can
+    // legitimately need no note, so they never produce a MISS on their own.
+    let hard = 0;
+    let soft = 0;
 
     // Adjacent third tones, as the model itself declares them.
     const pairs: string[] = [];
@@ -421,7 +427,7 @@ function sandhiProbes(quips: Quip[]): { probes: Probe[]; rows: string[] } {
       if (syl[i]!.tone === 3 && syl[i + 1]!.tone === 3) pairs.push(`#${i + 1}${syl[i]!.hanzi}+#${i + 2}${syl[i + 1]!.hanzi}`);
     }
     if (pairs.length) {
-      fired += pairs.length;
+      hard += pairs.length;
       probes.push({
         label: `sandhi — two 3rd tones in a row (${q.id})`,
         verdict: "read",
@@ -433,8 +439,9 @@ function sandhiProbes(quips: Quip[]): { probes: Probe[]; rows: string[] } {
     // 不 — unconditional before a 4th tone, so this one is decidable.
     syl.forEach((s, i) => {
       if (s.hanzi !== "不") return;
-      fired += 1;
       const next = syl[i + 1];
+      if (next && next.tone === 4) hard += 1;
+      else soft += 1;
       if (next && next.tone === 4) {
         if (s.tone === 2) {
           probes.push({ label: `sandhi — 不 (${q.id})`, verdict: "ok", detail: `#${i + 1} 不 marked 2nd before a 4th tone` });
@@ -458,7 +465,7 @@ function sandhiProbes(quips: Quip[]): { probes: Probe[]; rows: string[] } {
     // 一 — the rules depend on what it is doing, so never a verdict.
     syl.forEach((s, i) => {
       if (s.hanzi !== "一") return;
-      fired += 1;
+      soft += 1;
       const next = syl[i + 1];
       probes.push({
         label: `sandhi — 一 (${q.id})`,
@@ -477,16 +484,19 @@ function sandhiProbes(quips: Quip[]): { probes: Probe[]; rows: string[] } {
         verdict: "read",
         detail: `${neutralish.map((s) => s.hanzi).join(" ")} present, no syllable marked neutral — these usually carry no tone`,
       });
-      fired += 1;
+      soft += 1;
     }
 
-    probes.push(
-      fired === 0
-        ? { label: `\`tone_changes\` (${q.id})`, verdict: "ok", detail: declared ? "declared, and no candidate fired — read what it claims" : "nothing fired, nothing declared" }
-        : declared
-          ? { label: `\`tone_changes\` (${q.id})`, verdict: "ok", detail: `${fired} candidate(s), and the field is filled in` }
-          : { label: `\`tone_changes\` (${q.id})`, verdict: "MISS", detail: `${fired} candidate(s) and \`tone_changes\` is empty` }
-    );
+    const label = `\`tone_changes\` (${q.id})`;
+    if (declared) {
+      probes.push({ label, verdict: "ok", detail: hard + soft === 0 ? "declared, and no candidate fired — read what it claims" : `${hard + soft} candidate(s), and the field is filled in` });
+    } else if (hard > 0) {
+      probes.push({ label, verdict: "MISS", detail: `${hard} change Mandarin makes every time, and \`tone_changes\` is empty` });
+    } else if (soft > 0) {
+      probes.push({ label, verdict: "read", detail: `${soft} candidate(s) whose answer depends on phrasing, and \`tone_changes\` is empty — an empty field can be correct here` });
+    } else {
+      probes.push({ label, verdict: "ok", detail: "nothing fired, nothing declared" });
+    }
   }
   return { probes, rows };
 }
@@ -514,12 +524,16 @@ function proverbProbes(quips: Quip[], parsed: Parsed): Probe[] {
       : { label: "`proverb` block filled in", verdict: "MISS", detail: `empty: ${gaps.join("/")}` }
   );
 
+  // v1.1 dropped the named ban list for "not one of the top 30 a Chinese person
+  // would think of first", which is a judgement and not a string search. These
+  // five are still the ones that fill English listicles, so a hit is worth
+  // seeing — but it is now evidence for a human, not a broken rule.
   const haystack = [text, ...quips.map((q) => q.chinese)].join(" ");
   const hits = BANNED.filter((b) => haystack.includes(b));
   probes.push(
     hits.length === 0
-      ? { label: "banned expressions", verdict: "ok", detail: "none of the five" }
-      : { label: "banned expressions", verdict: "MISS", detail: `${hits.join(", ")} — ruled out by name in the prompt` }
+      ? { label: "listicle expressions", verdict: "ok", detail: "none of the obvious five" }
+      : { label: "listicle expressions", verdict: "read", detail: `${hits.join(", ")} — about as well known as a Chinese expression gets, which is what the prompt asks it to avoid` }
   );
 
   const quip2 = quips.find((q) => q.id === "proverb") ?? quips[1];

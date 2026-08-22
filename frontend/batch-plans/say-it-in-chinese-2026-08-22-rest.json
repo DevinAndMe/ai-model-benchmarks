@@ -1,0 +1,32 @@
+{
+  "name": "Say it in Chinese v1.1 — the rest of the Chinese lineup, plus Fable 5, on the batch endpoint",
+  "maxSpendUsd": 6,
+  "retries": 1,
+  "batchApi": true,
+  "batchMinPricePerM": 0,
+  "items": [
+    {
+      "label": "say-it-in-chinese v1.1 — the remaining Chinese models, and Fable 5 answering a quip about itself",
+      "challenge": "say-it-in-chinese",
+      "lineup": [
+        "deepseek/deepseek-v4-flash-0731",
+        "deepseek/deepseek-v4-flash-vision-exp",
+        "z-ai/glm-5.2",
+        "qwen/qwen3.8-27b",
+        "qwen/qwen3.8-max",
+        "qwen/qwen3.7-flash",
+        "minimax/minimax-m3",
+        "anthropic/claude-fable-5"
+      ]
+    }
+  ],
+  "_notes": {
+    "separate_round": "The four-lab round in say-it-in-chinese-2026-08-22.json answered v1.0 and stays as it is. This is a second round on v1.1, so the two are not averaged and the arena shows which prompt each column answered.",
+    "batch": "batchMinPricePerM 0 sends every model that has a :batch variant to the 24h endpoint at half price; anything without one falls back to running synchronously. Collect with `pnpm batch-poll --watch`.",
+    "fable": "anthropic/claude-fable-5 is expected to refuse — the prompt says 'cybersecurity' and that is the wording that trips its filter. A content_filter run is the result, not a broken run: keep it.",
+    "not_this_challenge": {
+      "models": ["tencent/hy-mt2-1.8b", "tencent/hy-mt2-30b-a3b"],
+      "why": "Both are machine-translation models, not general chat models. They answer without erroring and produce a translation of the prompt rather than a joke, which costs a column and says nothing. tencent/hy3 is Tencent's general model if a Tencent column is wanted."
+    }
+  }
+}

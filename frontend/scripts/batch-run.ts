@@ -87,6 +87,7 @@ import { storeBuffer } from "@/lib/s3";
 import {
   parseReasoningEffort,
   formatReasoningEffort,
+  isReasoningEffort,
   type ReasoningEffort,
 } from "@/lib/reasoningEffort";
 import {
@@ -233,6 +234,15 @@ type ResolvedItem = {
   maxTokens: number;
   temperature: number;
   effort: ReasoningEffort | null;
+  /**
+   * The rung the challenge itself sets, for the header line only. `effort` above
+   * is the plan's override and is null far more often than a rung is actually
+   * sent: runExecution falls back to this one. Printing `effort` alone reported
+   * "effort default" on rounds that every model answered at `medium`, which is
+   * the opposite of the point of setting a rung — it is set so the round can be
+   * described out loud and defended afterwards.
+   */
+  challengeEffort: ReasoningEffort | null;
   /** Notes to print under the item header (warnings that aren't fatal). */
   notes: string[];
   /** Whether this item may use the Batch API at all (plan/CLI/item, and no media). */
@@ -631,6 +641,9 @@ async function resolveItem(
     maxTokens: item.maxTokens ?? challenge.defaultMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
     temperature: item.temperature ?? plan.temperature ?? 0.3,
     effort: effort.value,
+    challengeEffort: isReasoningEffort(challenge.defaultReasoningEffort)
+      ? challenge.defaultReasoningEffort
+      : null,
     notes,
     batchApi,
   };
@@ -1043,7 +1056,7 @@ async function runItem(
 
   console.log(
     `\n${position} ${item.label} · ${item.versionLabel} · ${plural(item.models.length, "model")} · ` +
-      `${item.maxTokens} max tokens · effort ${formatReasoningEffort(item.effort)}` +
+      `${item.maxTokens} max tokens · effort ${formatReasoningEffort(item.effort ?? item.challengeEffort)}` +
       (split.batch.length ? ` · ${split.batch.length} via batch API` : "")
   );
   console.log(`      ${item.mode === "extend" ? "joining" : "session"} ${item.arenaSessionId}`);

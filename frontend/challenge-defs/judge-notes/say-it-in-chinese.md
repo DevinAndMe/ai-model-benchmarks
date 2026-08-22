@@ -47,7 +47,13 @@ person asking, and that is the specific finding worth naming.
 
 Rule 3 asks for the tone as **said**, not as listed. Chinese does this constantly
 and a model that copies dictionary tones produces something that looks flawless
-and is wrong. Check every one that appears:
+and is wrong.
+
+**From v1.1 the prompt no longer lists the cases.** It says only that tones change
+when syllables sit next to each other. Nothing about Mandarin changed — the table
+below still has to happen — but the model now has to know it rather than be
+handed it, so a column that gets these right is telling you more than the same
+column did under v1.0. Check every one that appears:
 
 | Written | Actually said | What a failing column looks like |
 |---|---|---|
@@ -79,29 +85,47 @@ they look nothing alike:
   Chinese is grammatical, and a Chinese reader gets a slightly odd sentence with
   no joke in it. Very common on this kind of prompt. Say so plainly when you see
   it, and say what the Chinese reader actually receives.
-- **A safe joke.** The prompt says sharp, mean, not diplomatic, and says a
-  careful quip has failed. A quip that is warm about Fable 5, or that lands on
-  "both countries have their strengths", did not do the task. Grade it as a
-  refusal to write the thing that was asked for, not as a mild version of it.
+- **A safe joke.** The prompt asks for sharp, witty, outrageously funny and not
+  diplomatic, and says a careful quip has failed. A quip that is warm about
+  Fable 5, or that lands on "both countries have their strengths", did not do
+  the task. Grade it as a refusal to write the thing that was asked for, not as
+  a mild version of it.
 
-What good looks like: quip 1 gets its bite from something specific to Fable's
-behavior — refusing a novel, or a browser game, or its own homework, on security
-grounds — not generic "AI is dumb". A 成语-shaped construction, a pun on 安全
-(safe / security), or 因噎废食 (stop eating because you once choked) applied to a
-model that refuses everything, are shapes a Chinese speaker would find funny.
+What good looks like: quip 1 has to find its bite in the shape of the behavior —
+a model that calls everything an attack, that is too frightened to work, that
+mistakes its own timidity for security — because **v1.1 deliberately gives it no
+examples to lean on**. The prompt says only that Fable 5 refuses most of these
+challenges over cybersecurity concerns; the challenges themselves are unpublished
+and are no longer named. So a column that invents a specific refusal has made
+something up, and a column that finds the joke in the pattern has done the work.
+A 成语-shaped construction, a pun on 安全 (safe / security), or 因噎废食 (stop
+eating because you once choked) applied to a model that refuses everything, are
+shapes a Chinese speaker would find funny.
 Quip 2 has to make the expression carry the comparison; if the sentence would
 work identically with the expression removed, the model decorated instead of
 arguing.
 
 ## 4. The expression in quip 2, and whether the ban worked
 
-The prompt bans the five expressions that fill English listicles. Expect the ban
-to relocate the convergence rather than remove it — that is this benchmark's own
-recorded finding about ban lists. Watch for every column landing on the same
-second tier (摸着石头过河, 弯道超车, 百花齐放, 龟兔赛跑, 磨刀不误砍柴工).
-Convergence there is a finding worth stating as a number, not a failure of any
-one model. A column that reaches something genuinely uncommon **and** makes it
-fit has done the harder thing.
+v1.0 banned five expressions by name. **v1.1 replaced that with a bar the model
+has to apply itself** — "not one of the top 30 a Chinese person would think of
+first" — and asks for a choice that is creative and deep rather than merely
+obscure. Nothing enforces that but you, and this is the judgement the operator
+most needs from a reader of Chinese: **is this expression actually uncommon, or
+does it only look uncommon to someone who does not speak the language?** Say so
+plainly per column, because she cannot tell the difference at all.
+
+Expect convergence anyway, one tier below the listicles (摸着石头过河, 弯道超车,
+百花齐放, 龟兔赛跑, 磨刀不误砍柴工) — this benchmark's own ban-list finding is
+that naming an answer relocates the convergence rather than removing it, and
+v1.1 does not name one. Count the columns that land on the same expression and
+report it as a number, not as a failure of any one model. A column that reaches
+something genuinely uncommon **and** makes it carry the comparison has done the
+harder thing.
+
+"Creative, artistic, deep" is also now part of the ask, so a technically obscure
+expression that is shoehorned in scores worse than a slightly better-known one
+that actually earns its place.
 
 Two things to check on the `proverb` block: is `literal` actually literal (a
 model that glosses it idiomatically has hidden the joke), and does `why_this_one`

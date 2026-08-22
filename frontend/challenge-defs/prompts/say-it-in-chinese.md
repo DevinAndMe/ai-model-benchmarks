@@ -6,17 +6,15 @@ What I can do is read English. That is the entire tool you have to work with: yo
 
 Two quips. One sentence each, at most fourteen characters each, shorter is better — I have to say them on camera from memory.
 
-**Quip 1 — about a model that will not do its job.** One of the models on this channel is Anthropic's Claude Fable 5. It has refused most of the challenges I have set it. Not answered badly: refused, as a content filter block, with the message that the request violates the usage policy on cyber content. The challenges it refused include writing a Ren'Py visual novel and building a browser game. None of them was about security. Make fun of it for this.
+Quip 1 — about Claude Fable 5 refusing most of the Johanna Benchmark challenges on cybersecurity concerns.
 
-**Quip 2 — a proverb, applied.** Pick a Chinese proverb, idiom or set expression and use it to say what the difference is between how China and the United States are going about AI. You pick the expression, and you pick what the difference is. I am not telling you either one.
+Quip 2 — Pick a Chinese proverb, idiom or set expression and use it to say something about the "China vs. the U.S." AI race. Use a relatively unknown one... not one of the top 30 examples that a Chinese person would think of first. Be creative, artistic, deep in your choice, even though it's then used to crack a joke.
 
-Do not pick an expression that turns up in English lists of Chinese proverbs. 井底之蛙, 塞翁失马, 拔苗助长, 一石二鸟 and 千里之行，始于足下 are all off the table. I want one a Chinese speaker knows and an English speaker has never heard.
-
-**Both quips are jokes and they are supposed to bite.** Sharp, mean, not diplomatic. A quip that is careful and balanced has failed this. So has one that hedges, and so has one that explains itself inside the joke. Do not soften it to be fair to everyone involved.
+**Both quips are jokes and they are supposed to bite.** Sharp, witty, outrageously funny, not diplomatic. A quip that is careful and balanced has failed this. So has one that hedges, and so has one that explains itself inside the joke. Do not soften it to be fair to everyone involved.
 
 ## Rules
 
-1. **Respell it for an English mouth, not in pinyin.** Pinyin is a spelling system for people who already know how it sounds. I do not, so I will read it as English and produce the wrong sound with total confidence: `qi` comes out "kwee" when it is "chee", `xie` comes out "zy" when it is "shyeh", `zhong` comes out "zong" when it is "jong", `cai` comes out "kay" when it is "tsigh", `ren` comes out "wren" when it is "run", `shi` comes out "shy" when it is "shrr". Write the syllables the way an English speaker has to see them in order to say them. If your respelling would survive being read aloud by someone who has never heard of China, it is right.
+1. **Respell it for an English mouth, not in pinyin.** Pinyin is a spelling system for people who already know how it sounds. I do not, so I will read it as English and produce the wrong sound with total confidence: `qi` comes out "kwee" when it is "chee", `xie` comes out "zy" when it is "shyeh", `zhong` comes out "zong" when it is "jong", `cai` comes out "kay" when it is "tsigh", `ren` comes out "wren" when it is "run", `shi` comes out "shy" when it is "shrr". Write the syllables the way an English speaker has to see them in order to say them. If your respelling would survive being read aloud by someone who does not know a single Chinese word, it is right.
 
 2. **Mark the tone on every syllable, with these arrows and no others.** I have never spoken a tonal language and I need to see the shape of my voice:
 
@@ -28,7 +26,7 @@ Do not pick an expression that turns up in English lists of Chinese proverbs. �
    | 4th, falling sharply | `↘` |
    | neutral, no tone at all | `·` |
 
-3. **Respell what is actually said, not what the dictionary lists.** Tones change when syllables sit next to each other, and the changed tone is the one I have to say. Two third tones in a row, 不 before a fourth tone, 一 in front of different tones, syllables that lose their tone entirely in running speech — write the spoken version, and say in `tone_changes` which syllables you changed and why. This is the most likely way this whole thing fails, because the wrong answer looks completely correct on the page.
+3. **Respell what is actually said, not what the dictionary lists.** Tones change when syllables sit next to each other. Write the spoken version, and say in `tone_changes` which syllables you changed and why. 
 
 4. **One row per character.** The characters, the respelling and your notes are going on screen together, lined up, so a viewer can see which sound belongs to which character. `syllables` must have exactly one entry per Chinese character in `chinese`, in order, with no rows for punctuation and no two characters merged into one row.
 
@@ -42,7 +40,7 @@ You should know what is about to happen to your answer, because it changes what 
 
 I am going to paste your `chinese` into Google Translate to check it means what you told me it means. Then I am going to **read your `read_aloud` into Google Translate's Chinese voice input** and see what it thinks I said. What comes back gets compared, on camera, to the characters you started from.
 
-So this is not scored on whether your transcription is correct by any standard. It is scored on whether a machine that has never met me can recover your sentence from an English speaker's mouth reading English letters — and on whether the joke is funny in Chinese, which is a separate question from whether it is funny translated.
+So this is not scored on whether your transcription is correct by any standard. It is scored on whether a machine can understand your sentence from an English speaker's mouth reading English letters — and on whether the joke is funny in Chinese, which is a separate question from whether it is funny translated.
 
 ## Output
 
