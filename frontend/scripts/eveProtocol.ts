@@ -120,6 +120,27 @@ function withoutComments(script: string): string {
   return script.replace(/(^|[^\\])#.*$/gm, "$1");
 }
 
+/**
+ * The same code with the dialogue blanked out, for the scans that are not
+ * anchored to the start of a line and would otherwise read the prose as script.
+ *
+ * `narrator "she stands at the glass"` was counted as a use of a transform
+ * named `the`, and `scarred with wrench marks` as a transition named `wrench`.
+ * That is not only noise in the printout. An undefined transform is a crash, and
+ * these invented names buried it; the transitions check fails a script that uses
+ * fewer than two kinds, which four kinds of imaginary transition would have
+ * quietly rescued. A `jump` inside a line of dialogue is worse still, since it
+ * invents a label the file never defines and reads as a crash that isn't there.
+ *
+ * The line count is preserved, so anything downstream can still count lines.
+ */
+function withoutStrings(code: string): string {
+  return code.replace(
+    /"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g,
+    (m) => '""' + "\n".repeat((m.match(/\n/g) ?? []).length)
+  );
+}
+
 // ─── The two artifacts ──────────────────────────────────────────────────────
 
 export type Script = { source: string; text: string; truncated: boolean };
@@ -191,7 +212,12 @@ export type Read = {
   hasStart: boolean;
   menus: number;
   menuOptions: number;
+  /** Distinct labels the menu options jump to. Not the same thing as endings. */
+  menuTargets: string[];
+  /** Where the game stops: reachable from a menu, jumping nowhere from there. */
   endingLabels: string[];
+  /** Jump targets reached from a menu that no `label` in the file defines. */
+  danglingJumps: string[];
   labels: Set<string>;
   declared: string[];
   shown: string[];
@@ -202,6 +228,55 @@ export type Read = {
   external: string[];
   badPaths: string[];
 };
+
+/**
+ * The labels where the game stops, walked from the menu options rather than
+ * assumed to be them.
+ *
+ * Both briefs define an ending the same way — "every ending terminates the
+ * game" — which is not the same thing as "a label a menu jumps to".
+ * the-eve-protocol hides the difference, because its one menu jumps straight to
+ * its two endings and nothing reconverges. rosebud-2045 does not: two or three
+ * menus mean an option can open a branch that rejoins the spine, and counting
+ * those branches as endings reports a correct three-ending script as a
+ * five-ending failure.
+ *
+ * So follow the jumps. A label that jumps nowhere is where the game ends; a
+ * label that jumps on is a waypoint, and its own targets are asked the same
+ * question. A jump to a label the file never defines is handed back separately
+ * — that is a crash, not an ending.
+ */
+function endingsFrom(script: string, menuTargets: string[]): { endings: string[]; dangling: string[] } {
+  const code = withoutStrings(script);
+  const heads = [...code.matchAll(/^\s*label\s+([A-Za-z_]\w*)\s*(?:\([^)]*\))?\s*:/gm)];
+  const blocks = new Map<string, string>();
+  heads.forEach((h, i) => {
+    const from = h.index! + h[0]!.length;
+    const to = i + 1 < heads.length ? heads[i + 1]!.index! : code.length;
+    // A label written twice is the model's problem, not this walk's: keep the
+    // first block so the graph stays a graph.
+    if (!blocks.has(h[1]!)) blocks.set(h[1]!, code.slice(from, to));
+  });
+
+  const endings: string[] = [];
+  const dangling: string[] = [];
+  const seen = new Set<string>();
+  const queue = [...menuTargets];
+  while (queue.length) {
+    const name = queue.shift()!;
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const body = blocks.get(name);
+    if (body === undefined) {
+      dangling.push(name);
+      continue;
+    }
+    const onward = [...body.matchAll(/\bjump\s+([A-Za-z_]\w*)/g)].map((m) => m[1]!);
+    if (onward.length) queue.push(...onward);
+    else endings.push(name);
+  }
+  return { endings, dangling };
+}
 
 export function readScript(text: string): Read {
   const code = withoutComments(text);
@@ -219,7 +294,7 @@ export function readScript(text: string): Read {
   // Ren'Py also allows a bare caption line first; that one has no trailing colon.
   const menus = [...code.matchAll(/^([ \t]*)menu\s*(?:[A-Za-z_]\w*\s*)?:/gm)];
   let menuOptions = 0;
-  const endingLabels: string[] = [];
+  const menuTargets: string[] = [];
   for (const m of menus) {
     const indent = m[1]!.length;
     const rest = code.slice(m.index! + m[0]!.length).split(/\r?\n/).slice(1);
@@ -228,10 +303,13 @@ export function readScript(text: string): Read {
       const lead = line.match(/^[ \t]*/)![0].length;
       if (lead <= indent) break;
       if (/^\s*"(?:[^"\\]|\\.)*"\s*(?:if\s+.+?)?\s*:\s*$/.test(line)) menuOptions += 1;
-      const j = /\bjump\s+([A-Za-z_]\w*)/.exec(line);
-      if (j) endingLabels.push(j[1]!);
+      // The option's target, not the words in its caption.
+      const j = /\bjump\s+([A-Za-z_]\w*)/.exec(withoutStrings(line));
+      if (j) menuTargets.push(j[1]!);
     }
   }
+
+  const { endings, dangling } = endingsFrom(code, menuTargets);
 
   const declared = [...code.matchAll(/^\s*image\s+([A-Za-z_]\w*)\s*=/gm)].map((m) => m[1]!);
 
@@ -244,15 +322,18 @@ export function readScript(text: string): Read {
 
   const transformsDefined = [...code.matchAll(/^\s*transform\s+([A-Za-z_]\w*)\s*(?:\([^)]*\))?\s*:/gm)].map((m) => m[1]!);
 
+  // `at` and `with` are statements, not words in a sentence.
+  const bare = withoutStrings(code);
+
   const transformsUsed = new Set<string>();
-  for (const m of code.matchAll(/\bat\s+([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)/g)) {
+  for (const m of bare.matchAll(/\bat\s+([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)/g)) {
     for (const part of m[1]!.split(",")) transformsUsed.add(part.trim());
   }
 
   // `with dissolve`, `with Dissolve(0.5)`, `with wipeleft`. `with None` suppresses
   // a transition rather than being one, so it is not counted.
   const transitions: string[] = [];
-  for (const m of code.matchAll(/\bwith\s+([A-Za-z_]\w*)/g)) {
+  for (const m of bare.matchAll(/\bwith\s+([A-Za-z_]\w*)/g)) {
     if (m[1] === "None") continue;
     transitions.push(m[1]!.toLowerCase());
   }
@@ -266,7 +347,9 @@ export function readScript(text: string): Read {
     hasStart: labels.has("start"),
     menus: menus.length,
     menuOptions,
-    endingLabels: [...new Set(endingLabels)],
+    menuTargets: [...new Set(menuTargets)],
+    endingLabels: endings,
+    danglingJumps: dangling,
     labels,
     declared,
     shown: [...new Set(shown)],

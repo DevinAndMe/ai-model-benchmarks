@@ -131,21 +131,34 @@ function envelopeChecks(
   );
   push("label start", read.hasStart ? "ok" : "MISS", read.hasStart ? "present" : "no `label start:` — Ren'Py has nothing to run");
 
-  // Panels
-  const n = read.panels.length;
-  const contiguous = read.panels.every((p, i) => p === i + 1);
+  // Panels. A panel is a beat, and the marker is how the beat is counted — so
+  // the count is of distinct numbers, not of comment lines. A model that writes
+  // `# PANEL 8` on both sides of `label panel_reconverge:` has written eight
+  // panels sloppily, not sixteen, and grading the stutter as a gap would fail it
+  // here and again on the ledger for one cosmetic slip.
+  const numbers = [...new Set(read.panels)].sort((a, b) => a - b);
+  const n = numbers.length;
+  const contiguous = numbers.every((p, i) => p === i + 1);
+  const repeated = numbers.filter((p) => read.panels.filter((q) => q === p).length > 1);
   if (n === 0) {
     push("panel markers", "MISS", "no `# PANEL n` markers at all");
   } else if (!contiguous) {
     push(
       "panel markers",
       "MISS",
-      `${n} markers, numbered ${list(read.panels.map(String), 14)} — the prompt asks for 1..n with no gaps`
+      `${n} distinct markers, numbered ${list(numbers.map(String), 14)} — the prompt asks for 1..n with no gaps`
     );
   } else if (n < R.panels[0] || n > R.panels[1]) {
     push("panel count", "MISS", `${n} panels — outside ${R.panels[0]}–${R.panels[1]}`);
   } else {
     push("panel count", "ok", `${n} panels, numbered 1..${n}`);
+  }
+  if (repeated.length) {
+    push(
+      "panel markers",
+      "read",
+      `${read.panels.length} marker lines for ${n} panels — ${list(repeated.map(String), 14)} written more than once, counted once each`
+    );
   }
 
   // The choice
@@ -171,20 +184,28 @@ function envelopeChecks(
       (within(read.menuOptions, R.options) ? "" : ` — the prompt asks for ${want(R.options, "in total")}`)
   );
 
+  // "Every ending terminates the game" — so an ending is a label the menus can
+  // reach that jumps nowhere onward, not merely a label a menu jumps to. A
+  // branch that reconverges is a waypoint and is reported as one.
   const endings = read.endingLabels;
-  const missingEndings = endings.filter((l) => !read.labels.has(l));
-  if (!within(endings.length, R.endings)) {
+  const waypoints = read.menuTargets.filter((l) => !endings.includes(l) && !read.danglingJumps.includes(l));
+  if (read.danglingJumps.length) {
+    push("endings", "MISS", `jumps to ${list(read.danglingJumps)} — no such label in the file`);
+  } else if (!within(endings.length, R.endings)) {
     push(
       "endings",
       "MISS",
       endings.length
-        ? `the menus jump to ${endings.length} label(s): ${list(endings)} — the prompt asks for ${want(R.endings, "endings")}`
-        : "the menu options do not jump anywhere"
+        ? `${endings.length} label(s) end the game: ${list(endings)} — the prompt asks for ${want(R.endings, "endings")}`
+        : read.menuTargets.length
+          ? `no menu path reaches a label that ends the game — ${list(read.menuTargets)} all jump onward`
+          : "the menu options do not jump anywhere"
     );
-  } else if (missingEndings.length) {
-    push("endings", "MISS", `jumps to ${list(missingEndings)} — no such label in the file`);
   } else {
     push("endings", "ok", `${endings.join(" / ")}, all defined`);
+  }
+  if (waypoints.length) {
+    push("branches", "read", `${list(waypoints)} reconverge rather than ending — waypoints, not endings`);
   }
 
   // Motion
@@ -421,7 +442,8 @@ async function collect(prisma: PrismaClient, argv: string[]): Promise<Column[] |
       pitch: pitchOf(raw),
       checks,
       banned: sniff(R.sniffScriptOnly ? (script?.text ?? "") : raw, R.banned),
-      panelCount: read?.panels.length ?? 0,
+      // Distinct panel numbers, matching what the envelope check counts.
+      panelCount: read ? new Set(read.panels).size : 0,
       assetCount: art?.assets.length ?? 0,
       misses: checks.filter((c) => c.verdict === "MISS").length,
     };
