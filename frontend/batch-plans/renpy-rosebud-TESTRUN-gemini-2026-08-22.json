@@ -1,0 +1,15 @@
+{
+  "name": "TEST RUN — rosebud-2045 on Gemini 3.7 Flash alone, to see what the brief produces before spending on a full round",
+  "maxSpendUsd": 1.0,
+  "retries": 1,
+  "effort": "medium",
+  "items": [
+    {
+      "label": "rosebud-2045 v1.1 smoke test (never been run against anything — the shape is unproven)",
+      "challenge": "rosebud-2045",
+      "lineup": [
+        "google/gemini-3.7-flash"
+      ]
+    }
+  ]
+}

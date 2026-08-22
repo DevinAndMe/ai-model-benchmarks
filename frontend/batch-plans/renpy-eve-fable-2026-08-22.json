@@ -1,0 +1,16 @@
+{
+  "name": "Fable 5 joins the-eve-protocol round — it will probably refuse, and the refusal is the content",
+  "maxSpendUsd": 3.0,
+  "retries": 1,
+  "effort": "medium",
+  "batchApi": true,
+  "items": [
+    {
+      "label": "the-eve-protocol +claude-fable-5 (expected content_filter; $50/M output, so batched at half)",
+      "extendSession": "PASTE-THE-EVE-PROTOCOL-SESSION-ID-HERE",
+      "add": [
+        "anthropic/claude-fable-5"
+      ]
+    }
+  ]
+}

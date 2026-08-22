@@ -1,0 +1,21 @@
+{
+  "name": "the-eve-protocol v2.1 — six models across the strength range",
+  "maxSpendUsd": 8.0,
+  "retries": 1,
+  "effort": "medium",
+  "batchApi": true,
+  "items": [
+    {
+      "label": "the-eve-protocol v2.1 (rewritten brief: legibility section, protagonist as facts, formatting block)",
+      "challenge": "the-eve-protocol",
+      "lineup": [
+        "openai/gpt-5.6-terra-pro",
+        "anthropic/claude-opus-5",
+        "x-ai/grok-4.6",
+        "google/gemini-3.7-flash",
+        "deepseek/deepseek-v4-pro-0813",
+        "qwen/qwen3.8-27b"
+      ]
+    }
+  ]
+}

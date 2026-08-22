@@ -4,6 +4,11 @@ Everything needed to run both Ren'Py visual-novel challenges across six models
 and take the results all the way to finished, watchable films with **real
 nano-banana art**. Paste this file into a new thread and say "run it."
 
+**Read step 1 before starting anything.** The first job is a single-model test
+run of `rosebud-2045`, which has never been run against anything. Take that one
+result all the way through, show it to Johanna, and stop. The full rounds do not
+begin until she says so.
+
 The companion doc is `20260819_RENPY_VISUAL_NOVEL_PIPELINE.md`, which is the
 long-form reference. This one is the operating manual: what to run, in what
 order, and which traps have already cost time.
@@ -40,22 +45,54 @@ Six models per challenge, the same six for both, chosen off the regulars in
 `frontend/batch-plans/` and spread across the strength range. Same roster on
 both so any difference between the two films is the challenge and not the cast.
 
-| model | why it's in |
-|---|---|
-| `openai/gpt-5.6-terra-pro` | frontier |
-| `anthropic/claude-opus-5` | frontier |
-| `x-ai/grok-4.6` | frontier, and the incumbent — comparable to both prior rounds |
-| `google/gemini-3.7-flash` | fast mid-tier, the price/speed floor of the serious models |
-| `deepseek/deepseek-v4-pro-0813` | strong open weight |
-| `qwen/qwen3.8-27b` | small — the bottom of the range, and where the shape usually breaks |
+| model | why it's in | on the batch API? |
+|---|---|---|
+| `openai/gpt-5.6-terra-pro` | frontier | **yes** — $12/M out |
+| `anthropic/claude-opus-5` | frontier | **yes** — $25/M out |
+| `x-ai/grok-4.6` | frontier, and the incumbent — comparable to both prior rounds | no `:batch` row |
+| `google/gemini-3.7-flash` | fast mid-tier | under the gate, runs now |
+| `deepseek/deepseek-v4-pro-0813` | strong open weight | no `:batch` row |
+| `qwen/qwen3.8-27b` | small — where the shape usually breaks | no `:batch` row |
 
-The plan is written and validated: **`frontend/batch-plans/renpy-both-challenges-2026-08-22.json`**,
-worst case **$6.65** for 12 runs.
+Plus **`anthropic/claude-fable-5`** on `the-eve-protocol` only, added after the
+fact. It will very likely refuse — it has returned `content_filter` on every
+security-adjacent challenge so far, and an AI seizing control of the world reads
+as exactly that. The refusal is the point: it is good video. At $50/M output it
+is the most expensive model here, so it goes on the batch API and gets its own
+$3 ceiling.
 
 Deliberately excluded: `tencent/hy-mt2-*` (translation models — they will answer
-a coding prompt without erroring and produce garbage), `anthropic/claude-fable-5`
-(refuses anything security-adjacent; `the-eve-protocol` reads as exactly that),
-and any `:free` slug (several 403 for this app; use the paid twin).
+a Ren'Py prompt without erroring and produce garbage) and any `:free` slug
+(several 403 for this app; use the paid twin).
+
+---
+
+## The Batch API
+
+Every full-round plan sets `"batchApi": true`. That does **not** batch
+everything — the runner checks each model for a real `:batch` catalog row and an
+output price at or above $3/M, because halving two cents is not worth a day of
+waiting. Of the seven models here, exactly three qualify: terra-pro, opus-5 and
+fable-5. The rest run synchronously and come back immediately.
+
+Batched columns are **half price, answered within 24 hours**, and priced off the
+published `:batch` row rather than an assumed 50% cut. Per round that is $1.19
+of $2.14 batched, saving $1.19.
+
+So a full round returns in two parts: four columns land in minutes, two arrive
+later. Collect them with:
+
+```sh
+pnpm batch-poll              # sweep once
+pnpm batch-poll --watch      # keep sweeping until they land
+```
+
+**Nothing downstream can run on a half-complete round.** Wait for `batch-poll`
+to report every column home before the envelope check, or the round gets staged
+with two models missing.
+
+The 24 hours is a ceiling, not a typical wait — off-peak submissions have
+historically come back much sooner.
 
 ---
 
@@ -63,17 +100,54 @@ and any `:free` slug (several 403 for this app; use the paid twin).
 
 Everything below is from `frontend/`.
 
-### 1. The runs
+### 1. THE TEST RUN — do this first, then STOP
+
+`rosebud-2045` has never been run against anything. Its shape is unproven: 2–3
+menus and 3–4 endings is meaningfully harder to hold together than one menu and
+two, and branching is where `jump` targets go missing. Prove the brief on one
+cheap model before paying for twelve columns.
 
 ```sh
-pnpm batch-run batch-plans/renpy-both-challenges-2026-08-22.json --dry-run
-pnpm batch-run batch-plans/renpy-both-challenges-2026-08-22.json
+pnpm batch-run batch-plans/renpy-rosebud-TESTRUN-gemini-2026-08-22.json --dry-run
+pnpm batch-run batch-plans/renpy-rosebud-TESTRUN-gemini-2026-08-22.json
 ```
 
-Two rounds come back, one arena session id each. **Write both down** — every
-later command takes one.
+One model, no batch API, **≤ $0.12**, back in a couple of minutes. Then take it
+all the way through — envelope, stage, lint, draft art — and **show Johanna the
+result and stop**. Do not start the full rounds until she gives the go-ahead.
 
-### 2. The envelope
+What the test is actually asking: does the short brief produce a coherent
+evening, do three or four endings come back earned rather than padded, does the
+mandated pencil style survive the manifest, and does the checker's
+`rosebud-2045` rule row grade it correctly rather than reporting misses the
+model did not earn.
+
+### 2. THE FULL ROUNDS — only after the go-ahead
+
+Two separate plans, run one at a time. **Write down each round's arena session
+id** — every later command takes one.
+
+```sh
+pnpm batch-run batch-plans/renpy-eve-protocol-2026-08-22.json
+pnpm batch-run batch-plans/renpy-rosebud-2045-2026-08-22.json
+```
+
+Roughly $2.14 each worst case, of which $1.19 is batched.
+
+### 3. FABLE, into the eve-protocol round
+
+Open `batch-plans/renpy-eve-fable-2026-08-22.json` and replace
+`PASTE-THE-EVE-PROTOCOL-SESSION-ID-HERE` with the session id step 2 printed for
+`the-eve-protocol`. It fails loudly and harmlessly if you forget.
+
+```sh
+pnpm batch-run batch-plans/renpy-eve-fable-2026-08-22.json
+```
+
+`extendSession` adds a seventh column to the round that already exists rather
+than starting a new one, so the refusal sits next to the six answers.
+
+### 4. The envelope
 
 ```sh
 pnpm check-the-eve-protocol
@@ -89,7 +163,7 @@ One checker grades both; the shapes differ. The rules live in the `RULES` table
 in `scripts/eveProtocol.ts`, keyed by slug — so a MISS on `rosebud-2045` for
 having three endings would be a bug in that table, not in the model.
 
-### 3. Stage
+### 5. Stage
 
 ```sh
 pnpm stage-visual-novel -- --session <round-id> --template "[local path]"
@@ -99,7 +173,7 @@ pnpm stage-visual-novel -- --challenge rosebud-2045 --session <round-id> --templ
 One directory per model under `frontend/_visual-novels/<round>/<model>/`, each a
 complete runnable project with flat-color stub art already in place.
 
-### 4. Lint — the real verdict
+### 6. Lint — the real verdict
 
 ```powershell
 [local path] "S:\...\_visual-novels\<round>\<model>" lint
@@ -108,7 +182,7 @@ complete runnable project with flat-color stub art already in place.
 Do every model. **Write down the line number before fixing anything** — a crash
 is the finding. If a script needs a fix to run, make it by hand in a copy.
 
-### 5. Draft art first — always
+### 7. Draft art first — always
 
 ```powershell
 $env:REPLICATE_API_TOKEN = (Select-String -Path "[local path]" `
@@ -127,7 +201,7 @@ consistency plan is. **Do not judge consistency on a draft pass.**
 
 Watch all twelve at draft quality. Decide which are worth drawing properly.
 
-### 6. The real pass — nano-banana
+### 8. The real pass — nano-banana
 
 ```powershell
 & "S:\...\_visual-novels\<round>\<model>\art-pass.ps1" -DelaySeconds 11
@@ -152,7 +226,7 @@ Differences that matter:
   `the-eve-protocol` measures is whether a model's `ref` plan actually holds one
   face across a dozen pictures.
 
-### 7. Watch
+### 9. Watch
 
 ```powershell
 [local path] "S:\...\_visual-novels\<round>\<model>"
@@ -161,7 +235,7 @@ Differences that matter:
 Same command as before the art pass. Nothing changed but the pixels behind the
 same filenames.
 
-### 8. Voice, if recording
+### 10. Voice, if recording
 
 ```
 renpy_voice speakers "S:\...\<round>\<model>"
