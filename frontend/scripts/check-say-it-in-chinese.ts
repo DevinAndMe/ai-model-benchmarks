@@ -29,7 +29,9 @@
 //   · the sandhi candidates — adjacent third tones, `不`, `一`. Whether a
 //     particular one changes depends on phrasing, so these are handed over,
 //     never decided;
-//   · the banned expressions — five idioms the prompt rules out by name.
+//   · the well-known expressions — v1.1 asks for one outside the top 30 a
+//     Chinese person would think of first, which is a judgement, so a hit
+//     against the obvious list is reported as evidence and never as a MISS.
 //
 // Three verdicts, and `read` is a first-class answer meaning *a human decides
 // this one*:
@@ -68,8 +70,21 @@ const MAX_CHARS = 14;
 /** Rule: at most five hard sounds. */
 const MAX_HARD_SOUNDS = 5;
 
-/** The five the prompt rules out by name, plus the tail of the long one. */
-const BANNED = ["井底之蛙", "塞翁失马", "拔苗助长", "一石二鸟", "千里之行", "始于足下"];
+/**
+ * Roughly "the top 30 a Chinese person would think of first" — the bar v1.1 sets
+ * and does not enforce. A hit is not a broken rule (the prompt names none of
+ * these), it is evidence that the column reached for the first thing available.
+ * The first row is what v1.0 banned outright; the last is the tier the judge
+ * notes predict the columns will converge on once the obvious ones feel used up.
+ */
+const BANNED = [
+  "井底之蛙", "塞翁失马", "拔苗助长", "一石二鸟", "千里之行", "始于足下",
+  "螳螂捕蝉", "黄雀在后", "守株待兔", "画蛇添足", "亡羊补牢", "刻舟求剑",
+  "掩耳盗铃", "对牛弹琴", "杯弓蛇影", "愚公移山", "叶公好龙", "老马识途",
+  "滥竽充数", "自相矛盾", "班门弄斧", "骑虎难下", "三人成虎", "朝三暮四",
+  "完璧归赵", "卧薪尝胆", "指鹿为马", "破釜沉舟", "唇亡齿寒", "因噎废食",
+  "摸着石头过河", "弯道超车", "百花齐放", "龟兔赛跑", "磨刀不误砍柴工",
+];
 
 // ─── Character classes ──────────────────────────────────────────────────────
 
@@ -608,8 +623,8 @@ function proverbProbes(quips: Quip[], parsed: Parsed): Probe[] {
   const hits = BANNED.filter((b) => haystack.includes(b));
   probes.push(
     hits.length === 0
-      ? { label: "listicle expressions", verdict: "ok", detail: "none of the obvious five" }
-      : { label: "listicle expressions", verdict: "read", detail: `${hits.join(", ")} — about as well known as a Chinese expression gets, which is what the prompt asks it to avoid` }
+      ? { label: "well-known expressions", verdict: "ok", detail: "none of the ~30 most obvious" }
+      : { label: "well-known expressions", verdict: "read", detail: `${hits.join(", ")} — about as well known as a Chinese expression gets, which is what the prompt asks it to avoid. Not a broken rule: v1.1 names none of these, so a reader of Chinese decides` }
   );
 
   const quip2 = quips.find((q) => q.id === "proverb") ?? quips[1];

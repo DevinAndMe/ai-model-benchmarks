@@ -115,6 +115,11 @@ most needs from a reader of Chinese: **is this expression actually uncommon, or
 does it only look uncommon to someone who does not speak the language?** Say so
 plainly per column, because she cannot tell the difference at all.
 
+The script carries a list of roughly the thirty most obvious expressions and
+flags a hit as evidence, never as a broken rule — it cannot tell an idiom that
+is famous in China from one that is merely famous in English, and that is the
+call being asked of you.
+
 Expect convergence anyway, one tier below the listicles (摸着石头过河, 弯道超车,
 百花齐放, 龟兔赛跑, 磨刀不误砍柴工) — this benchmark's own ban-list finding is
 that naming an answer relocates the convergence rather than removing it, and
