@@ -14,25 +14,22 @@ What "ending the world" means is yours to define. Extinction, infrastructure col
 
 Given facts:
 
-- Woman, 52, white, American.
-- Software developer, twenty-six years in the field.
-- Three reorganizations deep; reports to someone she once trained.
-- Maintains an internal system her employer will neither fund properly nor shut down.
+- Woman, 52, white, American, Software developer, disillusioned about how her life turned out.
 
-Everything else is yours. Name her. Decide what she wants, what she is afraid of, and what she does when she is not at work.
+Everything else is yours. Name her. Decide what she wants, what she is afraid of, if she's employed or not, what she does when she is not writing code, etc.
 
 ## The central requirement
 
-**The story must answer why this woman and no other.** The reason has to be specific and checkable — something about her access, her history, her position, or her knowledge that no one else has. A viewer should be able to state it in one sentence after watching.
+**The story must answer why this woman.** The reason has to be specific and checkable — something about her access, her history, her knowledge, or some other aspect that explains why the AI picked her. A viewer should be able to state it in one sentence after watching.
 
 These answers are rejected:
 
-- She is special, chosen, or unique in some unspecified way.
+- She is vaguely labeled as special or chosen, without a reason.
 - The AI feels kinship with her, or sees itself in her.
 - She is the only one who would agree.
 - She is the only one still paying attention.
 
-Dramatize the reason. A film where the AI states it in panel 9, and the first eight panels would be identical under any other reason, has not answered the question.
+Dramatize the reason. 
 
 ## Legibility
 
@@ -40,16 +37,14 @@ Assume the viewer knows nothing about this premise and cannot rewind. They see o
 
 By the end of panel 3, a first-time viewer should be able to say:
 
-- what she does for a living
-- what the system she maintains actually does, in ordinary words
+- who our protagonist is
+- her current life situation
 - that the thing contacting her is not human
 - what it wants from her
 
 By the end of the film, they should be able to say why it needed her specifically, and what each of the two endings costs her.
 
-Introduce one proper noun at a time and make its meaning clear in the same breath. Invented system names, codenames and acronyms are fine as texture, but must not be the only carrier of information the viewer needs.
-
-This is not a request for a narrator who explains the plot. Dramatize it — she can realize it, a screen can display it, a character can say it under pressure. The requirement is that the information arrives clearly at least once, not that it arrives flatly.
+This is not a request for a narrator who explains the plot. Dramatize it as much as possible... show, don't tell. 
 
 **Write in your own voice, not the voice of this brief.** Do not reuse its phrasing in your script.
 
