@@ -71,6 +71,56 @@ gets copied as the shell — `options.rpy`, `gui.rpy`, the fonts — with
 `game/script.rpy` and `game/images/` left for the model's own. Without it you
 get the `game/` payload only, which is not a runnable project.
 
+### 2a. Making the template, once
+
+A template is nothing you write. It is an **empty stock Ren'Py project** —
+exactly what the launcher produces from *Create New Project* — and it exists
+because a model only ever hands in `game/script.rpy`. A game also needs the
+chrome nobody writes by hand: `options.rpy` (title, resolution), `gui.rpy` plus
+`game/gui/` (fonts, textbox, namebox, buttons, bars), `screens.rpy` (the
+dialogue box, the save/load menus). That is the template's whole job. One
+template serves every model and every future round; make it once.
+
+The documented way is the launcher, and it takes about a minute:
+
+```powershell
+[local path]
+```
+
+*Create New Project* → choose a projects directory → name it → resolution →
+accent color. **The target directory must not already exist**: the launcher
+refuses a name whose folder is there, even an empty one, so if you pre-made
+`[local path]` by hand, delete it before you start.
+
+There is no headless equivalent. *Create New Project* is not a file copy — it
+runs the launcher's `gui7` generator, which draws `game/gui/`'s images at the
+resolution and accent you picked. The SDK's own `gui/` skeleton is not a
+substitute: it ships two images (`bubble.png`, `thoughtbubble.png`) and expects
+the generator to produce the other thirteen.
+
+**The no-GUI fallback**, if you want projects on disk before you feel like
+clicking: copy the SDK's `the_question`, which is a complete 1280x720 project
+whose `game/gui/` is already generated, and strip it back to a shell —
+
+```sh
+cp -r "$SDK/the_question" [local path]
+cd [local path]
+rm -f game/script.rpy game/testcases.rpy game/*.rpyc game/illurock.opus
+rm -rf game/images game/cache game/tl && mkdir -p game/images
+echo '{"type": "normal"}' > project.json
+```
+
+Then edit two lines of `game/gui.rpy` — `gui.main_menu_background` and
+`gui.game_menu_background` point at `the_question`'s own illustrations, which
+would otherwise become the title screen of every model's film — to flat colors,
+and set `config.name` in `game/options.rpy`. Delete the two PNGs after.
+
+The fallback costs you the launcher's resolution and accent choices and hands
+you The Question's 1280x720. It costs you nothing in findings: `renpy lint`
+reads the model's `script.rpy`, and which shell it sits in does not change the
+verdict or the line number. Re-staging against a better template later is one
+command, and the lint results stand.
+
 ### The stubs are the point
 
 Every asset is written as a flat colored PNG at the aspect the manifest asked
@@ -95,6 +145,19 @@ transform, `parallel` misnested — because dialogue and `label` handling is the
 part every model has memorized. If a model gets through fourteen panels of
 dialogue and dies on a four-line transform, **that is the finding**: write down
 the line number before you fix anything.
+
+**The first full round says the bet was wrong.** Four models through lint on
+round `88b44a95`, and the ATL count is zero — no transform indentation, no
+stray `linear`, nothing. Three lint clean outright. The single failure is
+banal: `stealth/ox-alpha` defines `e` and `m` and then narrates nine times with
+an undefined `n` (lines 91, 97, 107, 121, 127, 129, 138, 144, 146), which is a
+missing `define`, not an animation bug. Worth re-testing on the next round
+before the bet is retired, but one round of evidence points the other way.
+
+Lint's blind spot showed up in the same pass and it is worth more than the
+crash: `deepseek/deepseek-v4-pro-0813` passes clean at 15 dialogue blocks and
+304 words, against ~1,000 words from the other three across a comparable panel
+count. Nothing mechanical catches a film that is a third the size. Step 4 does.
 
 ## 4. Watch it with stubs
 
