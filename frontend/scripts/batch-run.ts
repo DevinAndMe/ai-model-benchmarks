@@ -366,6 +366,11 @@ async function readSession(arenaSessionId: string): Promise<SessionFacts> {
       status: true,
       challengeId: true,
       challengeVersionId: true,
+      // Whether anything actually came back. A run that spends its whole token
+      // ceiling on reasoning and emits nothing is recorded `completed` — the
+      // call succeeded, the answer is empty — so status alone would call it
+      // answered and refuse the repair this file says it allows.
+      turns: { select: { response: true }, orderBy: { turnNumber: "asc" }, take: 1 },
       artifacts: {
         select: { id: true, type: true, url: true, metadata: true, label: true },
         orderBy: { id: "asc" },
@@ -408,7 +413,9 @@ async function readSession(arenaSessionId: string): Promise<SessionFacts> {
     challengeId: runs[0].challengeId,
     challengeVersionId: runs.find((r) => r.challengeVersionId)?.challengeVersionId ?? null,
     media,
-    answered: dedupe(runs.filter((r) => r.status === "completed").map((r) => r.model)),
+    answered: dedupe(
+      runs.filter((r) => r.status === "completed" && (r.turns[0]?.response ?? "").trim() !== "").map((r) => r.model)
+    ),
     attempted: dedupe(runs.map((r) => r.model)),
   };
 }

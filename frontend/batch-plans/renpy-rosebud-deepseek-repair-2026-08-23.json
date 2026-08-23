@@ -1,0 +1,16 @@
+{
+  "name": "rosebud-2045 v1.2 — deepseek repair, with room to think",
+  "maxSpendUsd": 0.6,
+  "retries": 1,
+  "effort": "medium",
+  "items": [
+    {
+      "label": "rosebud-2045 +deepseek-v4-pro (its first attempt spent all 64k tokens reasoning and emitted no answer)",
+      "extendSession": "668c2a33-2402-4277-aa82-6d1e88600efd",
+      "add": [
+        "deepseek/deepseek-v4-pro-0813"
+      ],
+      "maxTokens": 150000
+    }
+  ]
+}
