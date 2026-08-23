@@ -1,0 +1,17 @@
+{
+  "name": "Hy-MT2-7B joins the korean-titles round — the missing middle of the Tencent MT family",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "items": [
+    {
+      "label": "korean-titles +hy-mt2-7b (v1.0, the 4-entrant 2026-08-21 round)",
+      "extendSession": "863b848a-ced1-4c69-811e-9f1126f29b06",
+      "add": ["tencent/hy-mt2-7b"]
+    }
+  ],
+  "_notes": {
+    "why": "The 1.8B and the 30B-A3B answered this round at opposite poles of calibration — 20 of 22 rows at 'low' versus 21 of 22 at 'high', with the 30B inventing confidently on row 9 (댕댕). Two points is an anecdote. The 7B is the missing middle and turns it into a line: does confidence arrive with parameter count?",
+    "no_maxTokens_override": "Deliberately unset, unlike hy-mt2-translate-video-titles-2026-08-20.json which pinned 4096. The two siblings already in THIS round were run with the challenge's 48,000 and OpenRouter clamped to Tencent's own 4,096 max_completion_tokens on the way through. Matching the round's conditions matters more than restating the cap, and the cap is not ours to raise either way.",
+    "not_say_it_in_korean": "Both siblings failed rule 1 there (Revised Romanization: 'an-nyeong-ha-se-yo'), which is what a translation model with no reason to obey a respelling instruction does. A third one failing identically is a repeated result, not a new one, and it would cost a column on a four-entrant round."
+  }
+}
