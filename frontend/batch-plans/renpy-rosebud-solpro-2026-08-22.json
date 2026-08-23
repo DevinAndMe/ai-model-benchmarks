@@ -1,0 +1,16 @@
+{
+  "name": "rosebud-2045 v1.2 — GPT-5.6 Sol Pro alone, the first run of the reopened brief",
+  "maxSpendUsd": 2.0,
+  "retries": 1,
+  "effort": "medium",
+  "batchApi": true,
+  "items": [
+    {
+      "label": "rosebud-2045 v1.2 (premise reopened: optional twist, uniqueness graded, penthouse named as the cliche)",
+      "challenge": "rosebud-2045",
+      "lineup": [
+        "openai/gpt-5.6-sol-pro"
+      ]
+    }
+  ]
+}
