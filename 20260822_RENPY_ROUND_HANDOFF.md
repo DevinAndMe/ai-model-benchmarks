@@ -292,8 +292,17 @@ end the process.
 **Generated art must not be smaller than the project.** Ren'Py draws a scene
 image at native pixel size and does **not** scale it up, so a 1344×768 frame in
 a 1920×1080 project leaves a bare L-shaped gap that looks like a transparency
-artifact. Draft images are now generated at 1920×1088. If a nano-banana image
-comes back short of 1920×1080, `ffmpeg -i in.png -vf scale=1920:-1 out.png`.
+artifact. Draft images are now generated at 1920×1088. **Nano-banana always comes back
+short** — it has no resolution parameter, only `aspect_ratio`, and a 16:9 call
+returns 1376×768. Every real pass therefore needs rescaling, and
+`scale=1920:-1` is *not* enough: 1376×768 widened to 1920 gives 1920×1072, still
+eight pixels under. Scale to cover and crop instead:
+
+```sh
+ffmpeg -y -i in.png -vf "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080" out.png
+```
+
+The originals stay in `_art/<id>_<timestamp>_1.png`, so this is safe to redo.
 
 **Replicate throttles an account under $5 of credit** to six predictions a
 minute with a burst of one, so a plain loop dies on its *second* call.
