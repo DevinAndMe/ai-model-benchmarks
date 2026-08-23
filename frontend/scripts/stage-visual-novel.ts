@@ -50,6 +50,7 @@ import { stubPng, stubSize, ASPECT_RATIOS } from "./stubImage";
 // Rebound from `--challenge` in main(): the staging is identical for any
 // Ren'Py challenge, only the rows it pulls out of the database differ.
 let CHALLENGE_SLUG = "the-eve-protocol";
+let CHALLENGE_TITLE = "The Eve Protocol";
 
 const UTILITIES = "[local path]";
 
@@ -384,6 +385,37 @@ type Staged = {
   problems: string[];
 };
 
+/**
+ * Take the template's name off the copy.
+ *
+ * The template is an eve-protocol project cloned wholesale, so every staged
+ * film inherited its identity — and `config.name` is what Ren'Py puts in the
+ * window title and across the main menu. A rosebud-2045 round therefore said
+ * "The Eve Protocol" on screen, which is wrong in the one place it is most
+ * visible: a recording.
+ *
+ * The viewing note has the same cause and is worse, because it is a path rather
+ * than a name: the template's copy pointed at the grok film it was made from,
+ * so every model in every round handed you the same wrong project to open. Keep
+ * the SDK path it was written with, repoint it at this one.
+ */
+export function rebrand(dir: string, title: string, slug: string): void {
+  const options = path.join(dir, "game", "options.rpy");
+  if (fs.existsSync(options)) {
+    const before = fs.readFileSync(options, "utf8");
+    const after = before
+      .replace(/^(\s*define\s+config\.name\s*=\s*_\()"(?:[^"\\]|\\.)*"(\s*\))/m, `$1${JSON.stringify(title)}$2`)
+      .replace(/^(\s*define\s+build\.name\s*=\s*)"(?:[^"\\]|\\.)*"/m, `$1${JSON.stringify(slug)}`);
+    if (after !== before) fs.writeFileSync(options, after, "utf8");
+  }
+
+  const note = path.join(dir, "view-finished-novel.txt");
+  if (fs.existsSync(note)) {
+    const exe = /^\s*(\S.*?renpy\.exe)\s/i.exec(fs.readFileSync(note, "utf8"))?.[1];
+    if (exe) fs.writeFileSync(note, `${exe} "${dir}"\n`, "utf8");
+  }
+}
+
 function stage(
   outDir: string,
   model: string,
@@ -411,6 +443,7 @@ function stage(
     // anything we are about to write ourselves.
     fs.mkdirSync(dir, { recursive: true });
     copyTree(template, dir, (rel) => rel === "game/script.rpy" || rel.startsWith("game/images") || rel.startsWith("game/cache"));
+    rebrand(dir, CHALLENGE_TITLE, CHALLENGE_SLUG);
   }
 
   fs.mkdirSync(imagesDir, { recursive: true });
@@ -491,6 +524,7 @@ async function main() {
   };
 
   CHALLENGE_SLUG = challengeArg(argv);
+  CHALLENGE_TITLE = CHALLENGE_SLUG;
 
   const dbUrl = process.env.DATABASE_URL ?? `file:${path.join(__dirname, "..", "dev.db")}`;
   const prisma = new PrismaClient({ adapter: new PrismaLibSql({ url: dbUrl }) });
@@ -501,6 +535,7 @@ async function main() {
     await prisma.$disconnect();
     process.exit(1);
   }
+  CHALLENGE_TITLE = challenge.title;
 
   const wantRun = arg("--run");
   let wantSession = arg("--session");
