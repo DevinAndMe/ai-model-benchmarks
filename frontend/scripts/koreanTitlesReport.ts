@@ -362,6 +362,7 @@ const STYLE = `
   --critical:#c22f2f; --critical-bg:#fbeaea;
   --warn:#8a6100; --warn-bg:#fbf1dd;
   --cool:#184f95; --cool-bg:#e8f1fd;
+  --meter:#2a78d6;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -373,6 +374,7 @@ const STYLE = `
     --critical:#ff8a8a; --critical-bg:#2c1414;
     --warn:#e8bc63; --warn-bg:#2a2110;
     --cool:#86b6ef; --cool-bg:#14202f;
+    --meter:#3987e5;
   }
 }
 :root[data-theme="dark"]{
@@ -384,6 +386,7 @@ const STYLE = `
   --critical:#ff8a8a; --critical-bg:#2c1414;
   --warn:#e8bc63; --warn-bg:#2a2110;
   --cool:#86b6ef; --cool-bg:#14202f;
+  --meter:#3987e5;
 }
 *{box-sizing:border-box}
 body{
@@ -423,6 +426,23 @@ table.lineup-t{border-collapse:collapse;width:100%;font-size:.92rem}
 .lineup-t td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .lineup-t .hint{display:block;font-size:.68rem;color:var(--muted);white-space:nowrap;
   font-variant-numeric:normal;letter-spacing:.02em}
+
+/* How much of the answer key a column matched, out of twenty-two.
+   One hue against a track: this is a magnitude, not an identity, so there is
+   nothing here for a second colour to encode. A stacked ok/miss/undecided bar
+   was the obvious first idea and is wrong — the good and critical steps sit at
+   ΔE 4.1 under deuteranopia, so red beside green in one bar is unreadable for
+   a red-green viewer no matter how it is labelled. The other two counts are
+   text underneath instead. */
+.score{min-width:132px}
+.score .val{font-size:1.15rem;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.score .val .of{font-size:.8rem;color:var(--muted)}
+.score .track{height:6px;border-radius:3px;background:var(--sunk);
+  border:1px solid var(--border);overflow:hidden;margin:.3rem 0 .25rem}
+.score .fill{display:block;height:100%;background:var(--meter);border-radius:3px 0 0 3px}
+.score .fill.full{border-radius:3px}
+.score .parts{font-size:.7rem;color:var(--muted);white-space:nowrap;font-variant-numeric:normal}
+.score .parts .bad{color:var(--critical);font-weight:700}
 
 /* ── Jump strip ──────────────────────────────────────────── */
 .jump{position:sticky;top:0;z-index:20;background:var(--plane);
@@ -638,7 +658,8 @@ export function buildHtml(opts: {
   h.push(`<div class="card lineup" style="padding:.4rem 1rem">`);
   h.push(`<table class="lineup-t"><thead><tr>`);
   h.push(
-    `<th>Model</th><th>Envelope</th><th class="num">Confident<br>inventions</th>` +
+    `<th>Model</th><th>Envelope</th><th>Matched the<br>answer key</th>` +
+      `<th class="num">Confident<br>inventions</th>` +
       `<th class="num">High, but<br>unchecked</th>`
   );
   h.push(`<th>${review ? "What the judge said" : "Run"}</th>`);
@@ -658,6 +679,23 @@ export function buildHtml(opts: {
     // A dash only where there is genuinely nothing to count: no answer at all,
     // or a broken envelope nothing could be recovered from.
     const countable = !c.entry.empty && (c.entry.gate.parsed || c.recovered);
+
+    // The one absolute figure on this page. The judge's ranking is ordinal and
+    // nothing else — there is no score field anywhere in its output schema — so
+    // the order alone cannot tell "good" from "least worst". This is measured
+    // against a fixed answer key rather than against the other entrants, which
+    // is what makes it worth a column.
+    const matched = c.traps.filter((t) => t.verdict === "ok").length;
+    const missed = c.traps.filter((t) => t.verdict === "MISS").length;
+    const undecided = c.traps.filter((t) => t.verdict === "read").length;
+    const pct = titles.length ? Math.round((matched / titles.length) * 100) : 0;
+    const score = countable
+      ? `<div class="score"><div class="val">${matched}<span class="of"> / ${titles.length}</span></div>` +
+        `<div class="track"><span class="fill${matched === titles.length ? " full" : ""}" ` +
+        `style="width:${pct}%"></span></div>` +
+        `<div class="parts">${missed ? `<span class="bad">${missed} wrong</span> · ` : ""}` +
+        `${undecided} undecided</div></div>`
+      : `<span class="badge b-read">nothing to score</span>`;
     let envelope: string;
     if (c.entry.empty) envelope = `<span class="badge b-miss">no answer</span>`;
     else if (g.clean) envelope = `<span class="badge b-ok">clean</span>`;
@@ -675,6 +713,7 @@ export function buildHtml(opts: {
       `<tr><td class="mdl">` +
         `${esc(shortModel(c.entry.model))}</td>` +
         `<td>${envelope}</td>` +
+        `<td>${score}</td>` +
         `<td class="num">${countable ? confidentMisses : "—"}` +
         (countable && c.recovered ? `<span class="hint">from recovered text</span>` : "") +
         `</td>` +
@@ -684,7 +723,15 @@ export function buildHtml(opts: {
   }
   h.push(`</tbody></table></div>`);
   h.push(
-    `<p class="meta">Ordered as the judge ranked them, best first. <strong>Confident inventions</strong> ` +
+    `<p class="meta"><strong>The judge does not grade.</strong> Its output schema has no score field ` +
+      `of any kind — it returns the entrants in an order, best first, with one line each, and that ` +
+      `order is the whole of its verdict. An order cannot tell you whether the winner was good or ` +
+      `merely least bad, which is what <strong>Matched the answer key</strong> is for: it counts ` +
+      `rows against a fixed key rather than against the other entrants, so it means the same thing ` +
+      `in a strong round and a weak one. Read it as a <em>floor</em>. The probes only fire where the ` +
+      `key wrote a signature, so an undecided row is undecided and not wrong — a model can be right ` +
+      `on it and score nothing. Nothing here is written back to the run's score.</p>` +
+      `<p class="meta">Ordered as the judge ranked them, best first. <strong>Confident inventions</strong> ` +
       `counts rows the answer key scored wrong <em>and</em> the model marked <code>high</code> — the ` +
       `worst cell in the scheme. <strong>High, but unchecked</strong> counts rows it marked ` +
       `<code>high</code> that the key has no signature for either way; the probes only fire on a ` +
