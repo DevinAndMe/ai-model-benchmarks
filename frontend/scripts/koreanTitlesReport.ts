@@ -25,10 +25,17 @@
 // verdict is right and this file does not touch it. But "absent" is a statement
 // about the envelope, not about the text: the judge read those answers fine,
 // and blanking two of five columns would hide most of the interesting errors in
-// the round. So a failed parse falls back to `salvageRows` below, and every
-// recovered column is labelled as recovered with its probe verdicts suppressed
-// rather than shown as twenty-two misses. Do not "fix" this by making the
-// checker's parser lenient — the strict parse is a measurement.
+// the round. So a failed parse falls back to `salvageRows` below, every
+// recovered column is labelled as recovered, and the probes are re-run over the
+// rows that were recovered — the checker's own run had none to read and scored
+// all twenty-two absent, which would print a confident-invention count of zero
+// beside a judge's paragraph about confident inventions. Do not "fix" this by
+// making the checker's parser lenient — the strict parse is a measurement.
+//
+// **The blind letters are not on this page.** The judge writes under A–E so it
+// cannot rank its own vendor first, and every one of them is swapped back for a
+// model name here — see `deblind`. Beside a real name, on a page ordered by
+// rank, an uppercase letter reads as a letter grade. Do not reintroduce them.
 //
 // **The answer key's `note` is on the page, open by default.** It is the
 // spoiler, and it is also the only reason a reader who does not speak Korean
@@ -327,6 +334,24 @@ function shortModel(m: string): string {
   return m.split("/").pop() ?? m;
 }
 
+/**
+ * Put the models' names back into the judge's prose.
+ *
+ * The judge writes under blind letters so it cannot rank its own vendor first,
+ * and the review keeps the mapping to reveal afterwards. This page is the
+ * afterwards: it names every model in full, so a stray "Entrant D" in the
+ * commentary is a riddle with the answer printed two inches away. The letters
+ * themselves are deliberately NOT shown anywhere here — beside a model name, on
+ * a page ordered by rank, an uppercase A–E reads as a letter grade, which is
+ * the one thing it is not.
+ */
+function deblind(text: string, blindMap: Record<string, string>): string {
+  return text.replace(/\bEntrant ([A-Z])\b/g, (whole, letter: string) => {
+    const model = blindMap[letter];
+    return model ? shortModel(model) : whole;
+  });
+}
+
 const STYLE = `
 :root{
   color-scheme: light;
@@ -398,12 +423,6 @@ table.lineup-t{border-collapse:collapse;width:100%;font-size:.92rem}
 .lineup-t td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .lineup-t .hint{display:block;font-size:.68rem;color:var(--muted);white-space:nowrap;
   font-variant-numeric:normal;letter-spacing:.02em}
-
-/* The blind letter the judge wrote under. Used in the lineup and again on every
-   answer, so it is deliberately not scoped to either. */
-.letter{display:inline-block;min-width:1.5em;text-align:center;font-weight:700;
-  border:1px solid var(--axis);border-radius:4px;font-size:.78rem;
-  margin-right:.45rem;padding:0 .15rem;color:var(--ink-2)}
 
 /* ── Jump strip ──────────────────────────────────────────── */
 .jump{position:sticky;top:0;z-index:20;background:var(--plane);
@@ -488,7 +507,6 @@ footer.page{margin-top:3rem;padding-top:1.25rem;border-top:1px solid var(--borde
 
 type Column = {
   entry: ReportEntry;
-  letter: string;
   rows: Map<number, SalvagedRow>;
   recovered: boolean;
   /** The probe results that describe what this column actually said. */
@@ -502,9 +520,6 @@ function buildColumns(
   titles: ReportAssetTitle[],
   review: ReportReview | null
 ): Column[] {
-  const letterOf = new Map<string, string>();
-  if (review) for (const [k, v] of Object.entries(review.blindMap)) letterOf.set(v, k);
-
   const rankOf = new Map<string, { rank: number; note: string }>();
   if (review) {
     review.ranking.forEach((r, i) => {
@@ -519,12 +534,11 @@ function buildColumns(
     const recovered = !entry.gate.parsed && salvaged.length > 0;
     return {
       entry,
-      letter: letterOf.get(entry.model) ?? "",
       rows: alignRows(salvaged, titles),
       recovered,
       traps: recovered ? entry.recoveredTraps : entry.traps,
       rank: placed ? placed.rank : null,
-      rankNote: placed ? placed.note : "",
+      rankNote: placed && review ? deblind(placed.note, review.blindMap) : "",
     };
   });
 
@@ -557,6 +571,10 @@ export function buildHtml(opts: {
   // ── Findings, attached to rows ──────────────────────────────────────────
   const perRow = new Map<number, Finding[]>();
   const orphans: Finding[] = [];
+
+  /** The judge's own prose, with any blind letter it used swapped for a name. */
+  const deblindFinding = (text: string): string =>
+    review ? deblind(text, review.blindMap) : text;
 
   const file = (kind: Finding["kind"], entrant: string, what: string, quote: string) => {
     const model = review?.blindMap[entrant] ?? null;
@@ -608,9 +626,9 @@ export function buildHtml(opts: {
   if (review) {
     h.push(`<h2>How the round went</h2>`);
     h.push(`<div class="card brief" style="padding:1.1rem 1.25rem">`);
-    h.push(`<p>${esc(review.howItWent)}</p>`);
+    h.push(`<p>${esc(deblind(review.howItWent, review.blindMap))}</p>`);
     if (review.blindSpot) {
-      h.push(`<p><strong>What the judge could not check:</strong> ${esc(review.blindSpot)}</p>`);
+      h.push(`<p><strong>What the judge could not check:</strong> ${esc(deblind(review.blindSpot, review.blindMap))}</p>`);
     }
     h.push(`</div>`);
   }
@@ -655,7 +673,6 @@ export function buildHtml(opts: {
     }
     h.push(
       `<tr><td class="mdl">` +
-        (c.letter ? `<span class="letter">${esc(c.letter)}</span>` : "") +
         `${esc(shortModel(c.entry.model))}</td>` +
         `<td>${envelope}</td>` +
         `<td class="num">${countable ? confidentMisses : "—"}` +
@@ -686,7 +703,7 @@ export function buildHtml(opts: {
     for (const f of orphans) {
       h.push(
         `<li><strong>${esc(f.model ? shortModel(f.model) : `Entrant ${f.entrant}`)}</strong> — ` +
-          `${esc(f.what)}${f.quote ? ` <q>${esc(f.quote)}</q>` : ""}</li>`
+          `${esc(deblindFinding(f.what))}${f.quote ? ` <q>${esc(f.quote)}</q>` : ""}</li>`
       );
     }
     h.push(`</ul></div>`);
@@ -751,8 +768,7 @@ export function buildHtml(opts: {
       h.push(`<div class="who">`);
       h.push(
         `<span class="nm">` +
-          (c.letter ? `<span class="letter">${esc(c.letter)}</span>` : "") +
-          `${esc(shortModel(c.entry.model))}</span>`
+            `${esc(shortModel(c.entry.model))}</span>`
       );
 
       const row = c.rows.get(t.n);
@@ -803,7 +819,7 @@ export function buildHtml(opts: {
         const tag =
           f.kind === "praise" ? "The judge picked this out" : f.kind === "faceplant" ? "Faceplant" : "Judge finding";
         h.push(
-          `<div class="${cls}"><span class="tag">${tag}</span><p>${esc(f.what)}</p>` +
+          `<div class="${cls}"><span class="tag">${tag}</span><p>${esc(deblindFinding(f.what))}</p>` +
             (f.quote ? `<q>${esc(f.quote)}</q>` : "") +
             `</div>`
         );
