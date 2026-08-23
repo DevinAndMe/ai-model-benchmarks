@@ -95,6 +95,16 @@ export type ReportEntry = {
   empty: string | null;
   gate: ReportGate;
   traps: ReportTrap[];
+  /**
+   * `traps` re-run against the rows recovered from an unparseable response, and
+   * empty for every column that parsed. The checker's own `traps` cannot be used
+   * for those columns: with no rows to read, every probe reports "row absent"
+   * with no confidence, which says nothing about the Korean and would print a
+   * confident-invention count of zero next to a judge's paragraph about
+   * confident inventions. Same probes, same answer key, run over the text the
+   * page is actually showing.
+   */
+  recoveredTraps: ReportTrap[];
 };
 
 /** What the round review holds, as far as this page is concerned. */
@@ -386,6 +396,8 @@ table.lineup-t{border-collapse:collapse;width:100%;font-size:.92rem}
 .lineup-t tr:last-child td{border-bottom:none}
 .lineup-t .mdl{font-weight:600;white-space:nowrap}
 .lineup-t td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lineup-t .hint{display:block;font-size:.68rem;color:var(--muted);white-space:nowrap;
+  font-variant-numeric:normal;letter-spacing:.02em}
 
 /* The blind letter the judge wrote under. Used in the lineup and again on every
    answer, so it is deliberately not scoped to either. */
@@ -456,6 +468,7 @@ details.key p{margin:.6rem 0 0;color:var(--ink);
 .b-ok{background:var(--good-bg);color:var(--good)}
 .b-miss{background:var(--critical-bg);color:var(--critical)}
 .b-read{background:var(--sunk);color:var(--muted)}
+.b-unchecked{background:var(--warn-bg);color:var(--warn)}
 .b-recovered{background:var(--warn-bg);color:var(--warn)}
 .b-drift{background:var(--warn-bg);color:var(--warn)}
 
@@ -478,6 +491,8 @@ type Column = {
   letter: string;
   rows: Map<number, SalvagedRow>;
   recovered: boolean;
+  /** The probe results that describe what this column actually said. */
+  traps: ReportTrap[];
   rank: number | null;
   rankNote: string;
 };
@@ -501,11 +516,13 @@ function buildColumns(
   const cols = entries.map((entry) => {
     const salvaged = entry.empty ? [] : salvageRows(entry.raw);
     const placed = rankOf.get(entry.model);
+    const recovered = !entry.gate.parsed && salvaged.length > 0;
     return {
       entry,
       letter: letterOf.get(entry.model) ?? "",
       rows: alignRows(salvaged, titles),
-      recovered: !entry.gate.parsed && salvaged.length > 0,
+      recovered,
+      traps: recovered ? entry.recoveredTraps : entry.traps,
       rank: placed ? placed.rank : null,
       rankNote: placed ? placed.note : "",
     };
@@ -602,14 +619,27 @@ export function buildHtml(opts: {
   h.push(`<h2>The entrants</h2>`);
   h.push(`<div class="card lineup" style="padding:.4rem 1rem">`);
   h.push(`<table class="lineup-t"><thead><tr>`);
-  h.push(`<th>Model</th><th>Envelope</th><th class="num">Confident<br>inventions</th>`);
+  h.push(
+    `<th>Model</th><th>Envelope</th><th class="num">Confident<br>inventions</th>` +
+      `<th class="num">High, but<br>unchecked</th>`
+  );
   h.push(`<th>${review ? "What the judge said" : "Run"}</th>`);
   h.push(`</tr></thead><tbody>`);
   for (const c of columns) {
     const g = c.entry.gate;
-    const confidentMisses = c.entry.traps.filter(
+    const confidentMisses = c.traps.filter(
       (t) => t.verdict === "MISS" && t.confidence === "high"
     ).length;
+    // The probes only fire MISS on a wrong reading the answer key anticipated,
+    // so a confident invention the key has no signature for lands here instead.
+    // This is the column that reconciles a count of one with a judge naming
+    // three: it is where the other two are.
+    const unchecked = c.traps.filter(
+      (t) => t.verdict === "read" && t.confidence === "high"
+    ).length;
+    // A dash only where there is genuinely nothing to count: no answer at all,
+    // or a broken envelope nothing could be recovered from.
+    const countable = !c.entry.empty && (c.entry.gate.parsed || c.recovered);
     let envelope: string;
     if (c.entry.empty) envelope = `<span class="badge b-miss">no answer</span>`;
     else if (g.clean) envelope = `<span class="badge b-ok">clean</span>`;
@@ -628,16 +658,25 @@ export function buildHtml(opts: {
         (c.letter ? `<span class="letter">${esc(c.letter)}</span>` : "") +
         `${esc(shortModel(c.entry.model))}</td>` +
         `<td>${envelope}</td>` +
-        `<td class="num">${c.entry.empty || !g.parsed ? "—" : confidentMisses}</td>` +
+        `<td class="num">${countable ? confidentMisses : "—"}` +
+        (countable && c.recovered ? `<span class="hint">from recovered text</span>` : "") +
+        `</td>` +
+        `<td class="num">${countable ? unchecked : "—"}</td>` +
         `<td>${c.rankNote ? esc(c.rankNote) : `<code>${esc(c.entry.run)}</code>`}</td></tr>`
     );
   }
   h.push(`</tbody></table></div>`);
   h.push(
-    `<p class="meta">Ordered as the judge ranked them, best first. “Confident inventions” counts ` +
-      `rows the checker's probes scored wrong <em>and</em> the model marked <code>high</code> — ` +
-      `it is blank for a column whose JSON did not parse, because those probes report every row ` +
-      `absent and that is a fact about the envelope, not about the Korean.</p>`
+    `<p class="meta">Ordered as the judge ranked them, best first. <strong>Confident inventions</strong> ` +
+      `counts rows the answer key scored wrong <em>and</em> the model marked <code>high</code> — the ` +
+      `worst cell in the scheme. <strong>High, but unchecked</strong> counts rows it marked ` +
+      `<code>high</code> that the key has no signature for either way; the probes only fire on a ` +
+      `wrong reading someone anticipated, so a confident invention on a row nobody wrote a trap for ` +
+      `lands in the second column rather than the first. That is why the judge can name three ` +
+      `inventions where the first column says one — read the two together, and the rows themselves ` +
+      `below. For a column whose JSON did not parse the probes were re-run over the recovered rows: ` +
+      `the checker's own run had no rows to read and scored all twenty-two absent, which is a fact ` +
+      `about the envelope and not about the Korean. A dash means nothing to count at all.</p>`
   );
 
   // ── Findings that did not land on a row ─────────────────────────────────
@@ -717,17 +756,22 @@ export function buildHtml(opts: {
       );
 
       const row = c.rows.get(t.n);
-      const trap = c.entry.traps.find((x) => x.n === t.n);
+      const trap = c.traps.find((x) => x.n === t.n);
 
       if (row?.confidence) {
         const cls = ["high", "medium", "low"].includes(row.confidence) ? row.confidence : "low";
         h.push(`<span class="badge b-${cls}">${esc(row.confidence)}</span>`);
       }
-      // Probe verdicts mean nothing for a column the parser rejected — every one
-      // of them reads "row absent", which would be a lie next to recovered text.
-      if (trap && c.entry.gate.parsed && !c.entry.empty) {
+      // For a recovered column these are the probes re-run over the recovered
+      // rows; the checker's own would all read "row absent", which would be a
+      // lie sitting next to the text it is absent from.
+      if (trap && !c.entry.empty) {
         if (trap.verdict === "ok") h.push(`<span class="badge b-ok">matched key</span>`);
         else if (trap.verdict === "MISS") h.push(`<span class="badge b-miss">miss</span>`);
+        // Confident on a row the key cannot settle. Not a mark against the
+        // model — a mark against reading the summary count as the whole story.
+        else if (trap.confidence === "high")
+          h.push(`<span class="badge b-unchecked">high, unchecked</span>`);
         else h.push(`<span class="badge b-read">needs a human</span>`);
       }
       if (c.recovered) h.push(`<span class="badge b-recovered">recovered</span>`);

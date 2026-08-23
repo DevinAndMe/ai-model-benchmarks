@@ -63,7 +63,13 @@
 import path from "path";
 import fs from "fs";
 import "dotenv/config";
-import { writeReport, type ReportEntry, type ReportReview } from "./koreanTitlesReport";
+import {
+  alignRows,
+  salvageRows,
+  writeReport,
+  type ReportEntry,
+  type ReportReview,
+} from "./koreanTitlesReport";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
 
@@ -510,6 +516,28 @@ async function loadReview(
   };
 }
 
+/**
+ * The probes, run over the rows recovered from a response that is not valid
+ * JSON. For the terminal this changes nothing — a broken envelope is still a
+ * broken envelope, and that verdict is a measurement this file will not soften.
+ * It is for the --html page, which shows the recovered answers and would
+ * otherwise have to print a confident-invention count of zero beside them.
+ *
+ * The rows are keyed back to the ANSWER KEY's id rather than the one the model
+ * echoed, because two entrants mangled an id (`10] id=-OBuVY9xVi0`) and the
+ * probes look their row up by id. `alignRows` has already worked out which row
+ * each one is; re-echoing the model's version here would lose that.
+ */
+function probeRecovered(raw: string, expected: AssetTitle[]): TrapResult[] {
+  const aligned = alignRows(salvageRows(raw), expected);
+  if (aligned.size === 0) return [];
+  const rows: ModelRow[] = expected.flatMap((t) => {
+    const r = aligned.get(t.n);
+    return r ? [{ id: t.id, orig: r.orig, en: r.en, gets_lost: r.getsLost, confidence: r.confidence }] : [];
+  });
+  return runProbes(rows);
+}
+
 function main() {
   const argv = process.argv.slice(2);
   const wantRun = argv[argv.indexOf("--run") + 1];
@@ -587,6 +615,8 @@ function main() {
         empty,
         gate: g,
         traps: empty ? [] : runProbes(rows),
+        // --html only, and only where the strict parse failed. See probeRecovered.
+        recoveredTraps: empty || g.parsed ? [] : probeRecovered(raw, expected),
         row5: empty ? { got: [], missed: [] } : scoreRow5(rows),
         padding: empty ? [] : paddingCheck(rows),
       };
