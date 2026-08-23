@@ -5,6 +5,16 @@
 //   pnpm check-korean-titles -- --run <runId>    # one run
 //   pnpm check-korean-titles -- --verbose        # every probe, not just the interesting ones
 //   pnpm check-korean-titles -- --json           # machine-readable
+//   pnpm check-korean-titles -- --html [path]    # the page you actually read the results on
+//   pnpm check-korean-titles -- --review <id>    # fold in a specific round review
+//
+// `--html` is not a convenience. The terminal can print "row 9: MISS" but it
+// cannot show you the title, the video it came from, or the five answers next
+// to each other, and a reader who does not speak Korean needs all three at once
+// to tell knowledge from a fluent invention. The page it writes groups by title
+// rather than by model and hangs the round review's findings off the rows they
+// are about. Default output: data/reports/korean-titles.html — see
+// scripts/koreanTitlesReport.ts for why it is shaped the way it is.
 //
 // ─── Why this script exists, and what it refuses to do ──────────────────────
 //
@@ -53,13 +63,24 @@
 import path from "path";
 import fs from "fs";
 import "dotenv/config";
+import { writeReport, type ReportEntry, type ReportReview } from "./koreanTitlesReport";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
 
 const CHALLENGE_SLUG = "korean-titles";
 const ASSET = path.join(__dirname, "..", "challenge-defs", "assets", "korean-titles.json");
 
-type AssetTitle = { n: number; id: string; title: string; url: string; traps: string[]; note: string };
+type AssetTitle = {
+  n: number;
+  id: string;
+  title: string;
+  url: string;
+  /** Carried for the --html page, which shows where each title came from. */
+  channel?: string;
+  published?: string;
+  traps: string[];
+  note: string;
+};
 type ModelRow = { id?: unknown; orig?: unknown; en?: unknown; gets_lost?: unknown; confidence?: unknown };
 
 function shorten(s: string, n = 76): string {
@@ -417,13 +438,102 @@ function gateLine(g: Gate, expectedCount: number): string[] {
   return bits;
 }
 
+// ─── The round review, for --html ───────────────────────────────────────────
+//
+// The judge's findings are the half of this challenge a script cannot produce:
+// it read the Korean, and it wrote a paragraph per error. Those are stored as
+// one flat list for the whole round, which is why the page re-attaches them to
+// rows rather than printing the list again.
+//
+// Which review: the one named with --review, or else the newest completed
+// review that actually covers the runs on the page. "Covers" is checked against
+// `entrantRunIds` rather than the session id, because a cross-round review can
+// reach back into earlier fan-outs and a session query would then hand the page
+// findings about models it is not showing.
+
+async function loadReview(
+  prisma: PrismaClient,
+  challengeId: string,
+  runIds: string[],
+  wantId: string | undefined
+): Promise<ReportReview | null> {
+  const rows = await prisma.sessionReview.findMany({
+    where: {
+      challengeId,
+      status: "completed",
+      ...(wantId && !wantId.startsWith("--") ? { id: wantId } : {}),
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  const shown = new Set(runIds);
+  const match = rows.find((r) => {
+    if (wantId && !wantId.startsWith("--")) return true;
+    if (!r.entrantRunIds) return false;
+    try {
+      const ids = JSON.parse(r.entrantRunIds) as string[];
+      return ids.length > 0 && ids.some((id) => shown.has(id));
+    } catch {
+      return false;
+    }
+  });
+  if (!match) return null;
+
+  const sections = (() => {
+    try {
+      return JSON.parse(match.sections ?? "{}") as Record<string, unknown>;
+    } catch {
+      return {};
+    }
+  })();
+  const blindMap = (() => {
+    try {
+      return JSON.parse(match.blindMap ?? "{}") as Record<string, string>;
+    } catch {
+      return {};
+    }
+  })();
+  const list = <T>(key: string): T[] => (Array.isArray(sections[key]) ? (sections[key] as T[]) : []);
+
+  return {
+    id: match.id,
+    judgeModel: match.judgeModel,
+    createdAt: match.createdAt,
+    hookLine: match.hookLine,
+    blindMap,
+    howItWent: typeof sections.howItWent === "string" ? sections.howItWent : "",
+    blindSpot: typeof sections.blindSpot === "string" ? sections.blindSpot : "",
+    lookAtThis: list<{ entrant: string; quote: string; why: string }>("lookAtThis"),
+    faceplants: list<{ entrant: string; what: string; quote: string }>("faceplants"),
+    defects: list<{ entrant: string; what: string; quote: string }>("defects"),
+    ranking: list<{ entrant: string; note: string }>("ranking"),
+  };
+}
+
 function main() {
   const argv = process.argv.slice(2);
   const wantRun = argv[argv.indexOf("--run") + 1];
   const verbose = argv.includes("--verbose");
   const asJson = argv.includes("--json");
 
-  const asset = JSON.parse(fs.readFileSync(ASSET, "utf8")) as { titles: AssetTitle[]; forVersion?: string };
+  // --html [path]. The terminal cannot show a thumbnail, and it cannot put five
+  // answers to the same title next to each other; see the module header.
+  const wantHtml = argv.includes("--html");
+  const htmlArg = argv[argv.indexOf("--html") + 1];
+  const htmlPath = path.resolve(
+    __dirname,
+    "..",
+    htmlArg && !htmlArg.startsWith("--")
+      ? htmlArg
+      : path.join("data", "reports", "korean-titles.html")
+  );
+  const wantReview = argv[argv.indexOf("--review") + 1];
+
+  const asset = JSON.parse(fs.readFileSync(ASSET, "utf8")) as {
+    titles: AssetTitle[];
+    forVersion?: string;
+    harvested?: string;
+  };
   const expected = asset.titles;
 
   const dbUrl = process.env.DATABASE_URL ?? `file:${path.join(__dirname, "..", "dev.db")}`;
@@ -471,6 +581,9 @@ function main() {
         version: run.challengeVersion
           ? `${run.challengeVersion.majorVersion}.${run.challengeVersion.minorVersion}`
           : "?",
+        // Kept for --html only: a response the strict parser rejected still has
+        // twenty-two readable answers in it, and the page shows them.
+        raw,
         empty,
         gate: g,
         traps: empty ? [] : runProbes(rows),
@@ -480,7 +593,9 @@ function main() {
     });
 
     if (asJson) {
-      console.log(JSON.stringify(report, null, 2));
+      // The raw response is on every entry for the page's benefit and would
+      // triple this payload for no reader's benefit.
+      console.log(JSON.stringify(report.map(({ raw: _raw, ...rest }) => rest), null, 2));
       await prisma.$disconnect();
       return;
     }
@@ -558,6 +673,32 @@ function main() {
         `the model — it means look at that cell yourself. The answer key's \`note\` field is the\n` +
         `long-form version of every probe above.\n`
     );
+
+    // ─── The page ─────────────────────────────────────────────────────────
+    if (wantHtml) {
+      const review = await loadReview(prisma, challenge.id, report.map((r) => r.run), wantReview);
+      const written = writeReport({
+        asset: { ...asset, titles: expected },
+        entries: report as ReportEntry[],
+        review,
+        outPath: htmlPath,
+      });
+      console.log(`Wrote ${path.relative(path.join(__dirname, ".."), written.path)}`);
+      if (written.backup) {
+        console.log(`  (the page that was there is now ${path.basename(written.backup)})`);
+      }
+      if (review) {
+        console.log(`  with the round review ${review.id} folded in, judged by ${review.judgeModel}`);
+      } else {
+        console.log(
+          `  no completed round review covers these runs, so the page carries the answers alone.\n` +
+            `  Run one in the Arena, or name one with --review <id>.`
+        );
+      }
+      console.log(`  file:///${written.path.replace(/\\/g, "/")}\n`);
+    } else {
+      console.log(`Re-run with --html for a page with the thumbnails, the videos and every answer\n`);
+    }
 
     await prisma.$disconnect();
   })();

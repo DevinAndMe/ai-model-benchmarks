@@ -27,6 +27,8 @@
     "check-video-titles": "tsx scripts/check-video-titles.ts",
     "check-qa-pass": "tsx scripts/check-qa-pass.ts",
     "check-korean-titles": "tsx scripts/check-korean-titles.ts",
+    "check-korean-titles--html-report": "tsx scripts/check-korean-titles.ts --html",
+    "check-korean-titles--html-report__comment": "The page you actually read this challenge on: every title with its thumbnail and a link to the video, the answer key underneath it, and all five models' translations side by side with the round review's findings hung off the rows they are about. Add --review <id> to pin a specific review.",
     "check-hot-take": "tsx scripts/check-hot-take.ts",
     "check-saranghae-schatz": "tsx scripts/check-saranghae-schatz.ts",
     "check-saranghae-schatz__comment": "The duet's arithmetic: envelope and running order, the three syllable counts per Korean line (Hangul blocks = hyphens in `say` = the model's own claim), the rule-1 grep for Revised Romanization, `Sie` in the German, and whether there is exactly one code-switch. Decides nothing that needs an ear.",
