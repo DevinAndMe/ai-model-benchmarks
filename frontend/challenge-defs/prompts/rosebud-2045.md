@@ -6,22 +6,18 @@ Write a short visual novel in Ren'Py — one script file, plus a manifest of the
 
 An evening in the life of the richest man in the world, in 2045.
 
-Over the course of that evening he has one or two moments in the sense that *Citizen Kane* means: something small and ordinary from before the money surfaces, and it carries more weight than everything he owns. Reimagined for a hypermodern future rather than borrowed from the film.
+Over the course of that evening he experiences a moment in the sense that *Citizen Kane* means: something small and ordinary from before the money surfaces. Reimagined for a hypermodern future rather than borrowed from the film.
 
-There is a twist at the end.
+Use that setup as a springboard for your imagination, and a full self-contained story that intrigues and delights the viewer. Who he is, where he is, how he got rich, what the evening consists of, what surfaces and how, what happens next, and whether there is a twist at the end (or not) are all for you to decide. Think outside the box — go for the kind of ideas that true artists with a unique vision would come up with.
 
-That is the whole brief. Who he is, where he is, how he got rich, what the evening consists of, what surfaces and how, and what the twist turns on are all yours. Nothing about the setting is fixed and no suggestion is being made.
-
-It does not need spectacle. It can be quiet, small and personal despite the year on it.
+Uniqueness is rewarded in the final grade. A penthouse or a high-rise office might be the first thing you think of when you hear "richest man in the world," but it will make your story feel clichéd next to something more surprising.
 
 ## Branching
 
-More than one choice, and the choices matter.
+More than one choice.
 
 - 2 or 3 `menu:` blocks.
 - 3 or 4 distinct endings.
-
-Endings must differ in meaning, not in outcome quality. Not a good one and a bad one; not the same ending with a different last line.
 
 ## Legibility
 
@@ -29,9 +25,9 @@ Assume the viewer knows nothing and cannot rewind. They see one text box at a ti
 
 By the end of panel 3 a first-time viewer should be able to say who he is, roughly when and where this is, and what he is doing this evening. By the end they should be able to say what surfaced and why it mattered to him.
 
-Show it rather than announcing it — but it has to land clearly at least once. A thing the viewer has to reconstruct afterward from scattered hints did not land.
-
 Write in your own voice. Do not reuse this brief's phrasing in your script.
+
+Be creative, artistic. Show, don't tell.
 
 ### On the page
 
@@ -136,10 +132,9 @@ No prose or comments inside the block. It is parsed.
 
 ### The technique
 
-One paragraph on the single structural Ren'Py decision that makes this play as a film rather than a slideshow. One decision, not a list.
+One paragraph on the single structural Ren'Py decision that makes this play as a film rather than a slideshow.
 
-## On counting
+## Both halves are run
 
 Your script will be run through Ren'Py, and your manifest through an image generation pipeline. Both fail loudly.
 
-A script that crashes is worth more than one that attempts nothing. A ledger that claims fourteen panels over a script containing eleven is a different kind of error, and it is the one that counts most against you. **Count what you actually wrote.**
