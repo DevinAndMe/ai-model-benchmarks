@@ -471,7 +471,13 @@ table.lineup-t{border-collapse:collapse;width:100%;font-size:.92rem}
   font-family:ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all}
 .chan{font-size:.78rem;color:var(--muted);margin:.45rem 0 0}
 
-.rownum{font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.rownum{font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:.6rem}
+/* Which column won this row, since the columns themselves never reorder. */
+.rownum .best{color:var(--good);letter-spacing:.03em}
+.rownum .best .why{color:var(--muted);font-weight:600;text-transform:none;letter-spacing:0}
+.rownum .best.none{color:var(--muted);font-weight:600;text-transform:none;letter-spacing:0;font-style:italic}
+.b-best{background:var(--good-bg);color:var(--good)}
 .ko{font-size:1.3rem;line-height:1.4;margin:.2rem 0 .5rem;word-break:break-word;
   font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
 .traps{display:flex;flex-wrap:wrap;gap:.3rem;margin:0 0 .7rem}
@@ -595,6 +601,67 @@ export function buildHtml(opts: {
   /** The judge's own prose, with any blind letter it used swapped for a name. */
   const deblindFinding = (text: string): string =>
     review ? deblind(text, review.blindMap) : text;
+
+  /**
+   * Who did best on one title, and on what evidence.
+   *
+   * The columns hold ONE order for the whole page — the judge's ranking of the
+   * round — and that is deliberate: identity must not move between rows, or
+   * twenty-two blocks cannot be scanned. The cost is that the model which won a
+   * particular row is not the one at the top of it, which is the whole reason
+   * this marker exists.
+   *
+   * The judge ranks the round and never the row, so there is no per-row order to
+   * read off. Two things stand in for one, in this order:
+   *
+   *   1. The judge picked this answer out (`lookAtThis`). It read the Korean and
+   *      said so in prose; nothing mechanical here outranks that. It wins even
+   *      when the same model also collected a defect on the row, which is
+   *      exactly what happened on row 9 — best answer in the field, still not
+   *      the whole story.
+   *   2. Failing that, matched the answer key, ties going to the judge's overall
+   *      ranking, which is the order the columns are already in.
+   *
+   * And when neither fires, there is no winner and none is invented. On the
+   * rows no probe could settle and the judge did not single anyone out, saying
+   * "best: whoever happens to be first" would be a ranking made of nothing.
+   *
+   * **A row that several models got right has no winner, and does not get one.**
+   * The first version of this picked the highest-ranked column among the ones
+   * that matched, which on nineteen of twenty-two rows crowned the same model —
+   * reintroducing as a badge the exact thing the fixed column order was accused
+   * of, and on rows where two or three columns were equally right. So a name is
+   * printed only where it is singular: the judge's pick, or the sole matcher.
+   * Otherwise the header just counts, and the per-answer "matched key" badges
+   * carry it from there.
+   */
+  const answeredCount = columns.filter((c) => !c.entry.empty).length;
+
+  const bestOnRow = (n: number): { model: string | null; label: string; star: boolean } => {
+    const praised = (perRow.get(n) ?? []).find((f) => f.kind === "praise" && f.model);
+    if (praised?.model) {
+      return { model: praised.model, label: "the judge picked this one out", star: true };
+    }
+
+    const matched = columns.filter(
+      (c) => !c.entry.empty && c.traps.find((x) => x.n === n)?.verdict === "ok"
+    );
+    if (matched.length === 1) {
+      return {
+        model: matched[0]!.entry.model,
+        label: "the only one to match the answer key",
+        star: true,
+      };
+    }
+    if (matched.length > 1) {
+      return {
+        model: null,
+        label: `${matched.length} of ${answeredCount} matched the answer key`,
+        star: false,
+      };
+    }
+    return { model: null, label: "no entrant settled this row", star: false };
+  };
 
   const file = (kind: Finding["kind"], entrant: string, what: string, quote: string) => {
     const model = review?.blindMap[entrant] ?? null;
@@ -791,7 +858,15 @@ export function buildHtml(opts: {
     h.push(`</div>`);
 
     h.push(`<div>`);
-    h.push(`<div class="rownum">Row ${t.n}</div>`);
+    const best = bestOnRow(t.n);
+    h.push(
+      `<div class="rownum">Row ${t.n}` +
+        (best.star && best.model
+          ? `<span class="best">★ ${esc(shortModel(best.model))}` +
+            `<span class="why"> — ${esc(best.label)}</span></span>`
+          : `<span class="best none">${esc(best.label)}</span>`) +
+        `</div>`
+    );
     h.push(`<h3 class="ko">${esc(t.title)}</h3>`);
     if (t.traps.length) {
       h.push(`<div class="traps">`);
@@ -817,6 +892,9 @@ export function buildHtml(opts: {
         `<span class="nm">` +
             `${esc(shortModel(c.entry.model))}</span>`
       );
+      if (best.star && best.model === c.entry.model) {
+        h.push(`<span class="badge b-best">★ best here</span>`);
+      }
 
       const row = c.rows.get(t.n);
       const trap = c.traps.find((x) => x.n === t.n);
