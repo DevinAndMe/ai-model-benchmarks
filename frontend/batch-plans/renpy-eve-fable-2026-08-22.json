@@ -7,7 +7,7 @@
   "items": [
     {
       "label": "the-eve-protocol +claude-fable-5 (expected content_filter; $50/M output, so batched at half)",
-      "extendSession": "PASTE-THE-EVE-PROTOCOL-SESSION-ID-HERE",
+      "extendSession": "203d9009-2aa2-4f06-a7d1-3e2dc50638d8",
       "add": [
         "anthropic/claude-fable-5"
       ]
