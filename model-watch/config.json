@@ -10,6 +10,12 @@
   "maxListed": 8,
   "_maxListed": "Ids spelled out in the notification before it says '…and N more'.",
 
+  "returningPriority": 0,
+  "_returningPriority": "Priority for the 'back on OpenRouter' notification. A model that was delisted while its provider was down and has now returned is worth knowing about, but not worth bypassing quiet hours for — so 0, not 1.",
+
+  "returningGraceHours": 24,
+  "_returningGraceHours": "How much older than the seed a model must be before a comeback counts as a comeback. Without the margin, a model listed shortly before the seed but not yet in the feed would be announced as returning on its actual debut.",
+
   "failureAlertAfter": 6,
   "_failureAlertAfter": "Consecutive unreachable checks before the watcher reports itself broken — 6 is 90 minutes at a 15-minute interval.",
 

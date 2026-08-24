@@ -14,8 +14,10 @@ Every 15 minutes a scheduled task runs `check-new-models.mjs`, which:
 2. Keeps the generative models (text / image / audio / video output) — the same
    filter `db:sync-models` applies, so a new embedding model never wakes you.
 3. Compares the ids against `state/known-models.json`.
-4. If anything is new: pushes the ids to your phone via Pushover **and** raises a
-   Windows toast on this desktop, then records the ids so it never says it twice.
+4. Sorts anything unfamiliar into two piles by its OpenRouter listing date:
+   genuinely **new**, or merely **back** after a spell out of the feed.
+5. Pushes the ids to your phone via Pushover **and** raises a Windows toast on
+   this desktop, then records the ids so it never says it twice.
 
 It writes no markdown, touches no database, and reads nothing but the feed. When
 the notification arrives, running `pnpm db:sync-models` is still what records the
@@ -30,6 +32,32 @@ The notification looks like:
 > Run pnpm db:sync-models to record them.
 
 Tapping it opens <https://openrouter.ai/models?order=newest>.
+
+## New versus back
+
+A model can vanish from the feed and reappear — OpenRouter delists one while no
+provider can serve it. To a set comparison that comeback is indistinguishable
+from a debut, so the listing date settles it: anything listed more than
+`returningGraceHours` before this watcher was seeded is a comeback, not a drop.
+
+Comebacks go out under their own title, at `returningPriority` (0 by default, so
+they do not bypass the phone's quiet hours):
+
+> **Model back on OpenRouter**
+> mistralai/devstral-2512 (Mistral: Devstral 2 2512) · listed 2025-12-09
+>
+> Not new — delisted while a provider was down, and now back. Check the
+> Providers tab before planning a run.
+
+That last line is not boilerplate: the model is listed again because OpenRouter
+is willing to route to it, which is not the same as the provider working. On
+2026-08-24 devstral came back into the feed and still answered every request with
+`Provider returned error / Invalid API Key`.
+
+**This is why the distinction exists.** That exact comeback was announced as a
+new model on 2026-08-24 — it had been out of the feed since before the Aug 21
+seed, so it was not in the known set, so it read as new. It had in fact been on
+OpenRouter since 2025-12-09.
 
 ## Setup
 
@@ -67,7 +95,11 @@ Start-ScheduledTask -TaskName 'OpenRouter Model Watch' -TaskPath '\Johanna Bench
 ```
 
 To rehearse a real find, delete a couple of ids from `state/known-models.json`
-and run the check — it will report them as new, notify, and put them back.
+and run the check — it will report them, notify, and put them back. Pick ids of
+models listed *recently* if you want to see the "new" path; delete an old one
+and you will correctly get the quieter "back on OpenRouter" notification
+instead. `--dry-run` does the same classification and reports it without
+notifying anyone or touching the state file.
 
 ## The two scheduled tasks
 
@@ -117,6 +149,11 @@ The failure this tool must not have is dying quietly, so:
   stays quiet until the feed comes back.
 - Nothing is ever removed from the known-id list. A model that drops out of the
   feed for one check and returns is not "new" again.
+- A model that was *already* out of the feed when the list was seeded is the one
+  case that guard cannot cover — it was never in the set to begin with. The
+  listing-date check catches it instead, and calls it a comeback rather than a
+  drop. Reseeding on a day when a single-provider model is down would otherwise
+  reproduce the false alarm every time.
 - A first run — and any run after `state/` is deleted — seeds the list silently
   rather than announcing all 477 models as new.
 - Pushover and the toast are independent: either can fail without stopping the

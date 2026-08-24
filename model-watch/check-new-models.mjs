@@ -9,6 +9,10 @@
 // and to this desktop (Windows toast). Seeing the notification is the cue to go
 // run `pnpm db:sync-models`, which is still the thing that records anything.
 //
+// A returning id looks exactly like a new one to a set comparison, so the two
+// are told apart by the model's listing date and announced separately — see
+// splitByAge().
+//
 // Scheduled every 15 minutes by install-task.ps1. See README.md.
 //
 // Flags:
@@ -44,6 +48,14 @@ const DEFAULT_CONFIG = {
   generativeOnly: true,
   // How many ids to spell out in the notification before "…and N more".
   maxListed: 8,
+  // An id can be missing from the feed and come back — OpenRouter delists a
+  // model while no provider can serve it. That is worth knowing about, but it is
+  // not a drop, so it goes out quieter and under a different title.
+  returningPriority: 0,
+  // How much older than the seed a model must be to count as returning rather
+  // than new. Without this margin, a model created shortly before the seed but
+  // not yet in the feed would be announced as a comeback on its actual debut.
+  returningGraceHours: 24,
   // Alert once when the feed has been unreachable this many checks in a row —
   // a watcher that quietly died is the exact failure this tool exists to avoid.
   failureAlertAfter: 6,
@@ -120,6 +132,7 @@ function readState() {
       consecutiveFailures: Number(raw.consecutiveFailures) || 0,
       lastCheckAt: raw.lastCheckAt ?? null,
       lastNewAt: raw.lastNewAt ?? null,
+      lastReturningAt: raw.lastReturningAt ?? null,
       seededAt: raw.seededAt ?? null,
       failureAlertedAt: raw.failureAlertedAt ?? null,
     };
@@ -249,10 +262,43 @@ async function notify(secrets, config, payload) {
   return [push, toast].some((r) => r.status === "fulfilled" && r.value);
 }
 
-function describe(models, max) {
-  const lines = models.slice(0, max).map((m) => `${m.id}${m.name ? `  (${m.name})` : ""}`);
+function describe(models, max, { withListedDate = false } = {}) {
+  const lines = models.slice(0, max).map((m) => {
+    const when = withListedDate && listedAt(m) ? `  · listed ${listedAt(m).slice(0, 10)}` : "";
+    return `${m.id}${m.name ? `  (${m.name})` : ""}${when}`;
+  });
   if (models.length > max) lines.push(`…and ${models.length - max} more`);
   return lines.join("\n");
+}
+
+// OpenRouter's `created` is when the model was first listed there, in seconds.
+function listedAt(m) {
+  const ms = Number(m?.created) * 1000;
+  return Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : null;
+}
+
+// An id absent from the feed is indistinguishable from an id that never existed,
+// so "not in the known set" alone cannot tell a debut from a comeback. The
+// creation date can: a model listed on OpenRouter long before this watcher was
+// seeded did not just drop, it came back. That happened on 2026-08-24 with
+// mistralai/devstral-2512 — listed 2025-12-09, out of the feed while its only
+// provider was unhealthy, and announced as new the moment it returned.
+function splitByAge(fresh, state, config) {
+  const seeded = Date.parse(state.seededAt ?? "");
+  // No seed timestamp (state written by an older version) means no basis to
+  // judge, and guessing wrong here would silence a real drop. Treat all as new.
+  if (!Number.isFinite(seeded)) return { arrived: fresh, returning: [] };
+
+  const cutoff = seeded - config.returningGraceHours * 3600 * 1000;
+  const arrived = [];
+  const returning = [];
+  for (const m of fresh) {
+    const listed = listedAt(m);
+    // A model with no creation date gets the benefit of the doubt.
+    if (listed && Date.parse(listed) < cutoff) returning.push(m);
+    else arrived.push(m);
+  }
+  return { arrived, returning };
 }
 
 async function main() {
@@ -317,6 +363,7 @@ async function main() {
       consecutiveFailures: 0,
       lastCheckAt: now,
       lastNewAt: null,
+      lastReturningAt: null,
       seededAt: now,
       failureAlertedAt: null,
     });
@@ -335,21 +382,51 @@ async function main() {
     return 0;
   }
 
-  log(`${fresh.length} new model(s) on OpenRouter:`);
-  for (const m of fresh) log(`    ${m.id}  (${m.name || "unnamed"})`);
+  const { arrived, returning } = splitByAge(fresh, state, config);
+
+  if (arrived.length) {
+    log(`${arrived.length} new model(s) on OpenRouter:`);
+    for (const m of arrived) log(`    ${m.id}  (${m.name || "unnamed"})`);
+  }
+  if (returning.length) {
+    log(`${returning.length} model(s) back in the feed (not new):`);
+    for (const m of returning) {
+      log(`    ${m.id}  (${m.name || "unnamed"})  listed ${listedAt(m)?.slice(0, 10) ?? "?"}`);
+    }
+  }
 
   if (dryRun) {
     log("Dry run — nothing notified, state untouched.");
     return 0;
   }
 
-  await notify(secrets, config, {
-    title:
-      fresh.length === 1 ? "New model on OpenRouter" : `${fresh.length} new models on OpenRouter`,
-    message: `${describe(fresh, config.maxListed)}\n\nRun pnpm db:sync-models to record them.`,
-    url: "https://openrouter.ai/models?order=newest",
-    urlTitle: "OpenRouter — newest models",
-  });
+  if (arrived.length) {
+    await notify(secrets, config, {
+      title:
+        arrived.length === 1
+          ? "New model on OpenRouter"
+          : `${arrived.length} new models on OpenRouter`,
+      message: `${describe(arrived, config.maxListed)}\n\nRun pnpm db:sync-models to record them.`,
+      url: "https://openrouter.ai/models?order=newest",
+      urlTitle: "OpenRouter — newest models",
+    });
+  }
+
+  if (returning.length) {
+    await notify(secrets, config, {
+      title:
+        returning.length === 1
+          ? "Model back on OpenRouter"
+          : `${returning.length} models back on OpenRouter`,
+      message:
+        `${describe(returning, config.maxListed, { withListedDate: true })}\n\n` +
+        `Not new — delisted while a provider was down, and now back. ` +
+        `Check the Providers tab before planning a run.`,
+      url: "https://openrouter.ai/models?order=newest",
+      urlTitle: "OpenRouter — newest models",
+      priority: config.returningPriority,
+    });
+  }
 
   // The known set only grows. A model that drops out of the feed for a check or
   // two (or is retired and later returns) must not read as new next time.
@@ -357,7 +434,8 @@ async function main() {
     modelIds: [...new Set([...state.modelIds, ...seenIds])].sort(),
     consecutiveFailures: 0,
     lastCheckAt: now,
-    lastNewAt: now,
+    lastNewAt: arrived.length ? now : state.lastNewAt,
+    lastReturningAt: returning.length ? now : state.lastReturningAt,
     seededAt: state.seededAt,
     failureAlertedAt: null,
   });
