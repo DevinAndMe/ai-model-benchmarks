@@ -114,7 +114,16 @@ const EXCLUDE_PATTERNS = [
   /:Zone\.Identifier$/,
 ];
 
+// pnpm forwards the `--` separator itself, so the documented
+// `pnpm publish-deploy -- --dry-run` arrives here as ["--", "--dry-run"] and
+// parseArgs rejects it. Drop a leading separator so both forms behave alike.
+//
+// Do NOT "fix" this with allowPositionals instead: parseArgs treats everything
+// after `--` as a positional, so --dry-run would be parsed as a bare argument,
+// silently ignored, and this script would publish and push for real.
+const rawArgs = process.argv.slice(2);
 const { values } = parseArgs({
+  args: rawArgs[0] === "--" ? rawArgs.slice(1) : rawArgs,
   options: {
     "deploy-repo": { type: "string" },
     message: { type: "string", short: "m" },
@@ -184,9 +193,6 @@ if (deployBranch !== "main") {
   fail(`Deploy repo is on branch '${deployBranch}', expected 'main'.`);
 }
 
-gitDeploy("fetch", "origin", "main");
-gitDeploy("reset", "--hard", "origin/main");
-
 // --- Compute file list ---------------------------------------------------
 // git ls-files run with cwd=SOURCE_ROOT (frontend/) lists tracked files
 // relative to that dir, so paths are already app-root-relative (e.g.
@@ -217,6 +223,13 @@ if (values["dry-run"]) {
   }
   process.exit(0);
 }
+
+// Sync the deploy repo to its remote. This lives below the --dry-run exit on
+// purpose: the file list is computed entirely from the SOURCE repo, so a dry
+// run has no reason to touch the deploy tree — and it printed "not modifying
+// anything" a moment ago.
+gitDeploy("fetch", "origin", "main");
+gitDeploy("reset", "--hard", "origin/main");
 
 // --- Wipe deploy working tree (preserve .git/) ---------------------------
 
