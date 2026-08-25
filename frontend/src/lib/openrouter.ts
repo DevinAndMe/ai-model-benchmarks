@@ -4,6 +4,7 @@ import {
   supportsReasoning,
   type ReasoningEffort,
 } from "@/lib/reasoningEffort";
+import { isTunedModel, resolveTunedRequest } from "@/lib/tunedModels";
 
 // OpenRouter uses an OpenAI-compatible API
 const openrouter = new OpenAI({
@@ -973,10 +974,16 @@ function buildMessages(
 }
 
 export async function runModel(params: RunModelParams): Promise<RunModelResult> {
+  // Self-hosted fine-tunes (tuned/…) are plain OpenAI-compatible chat models on
+  // our own vLLM endpoint — same protocol, different client and model name.
+  // Resolved before the image check: they're never image models, and vLLM
+  // isn't in the catalog usesImagesEndpoint consults.
+  const tuned = isTunedModel(params.model) ? resolveTunedRequest(params.model) : null;
+
   // Image-only models (Flux 2, Seedream, GPT-Image, …) aren't servable on
   // chat/completions at all — they'd 404. Same result shape either way, so
   // callers don't care which endpoint answered. See usesImagesEndpoint.
-  if (await usesImagesEndpoint(params.model)) return runImageModel(params);
+  if (!tuned && (await usesImagesEndpoint(params.model))) return runImageModel(params);
 
   const start = Date.now();
 
@@ -986,23 +993,27 @@ export async function runModel(params: RunModelParams): Promise<RunModelResult> 
   // chat schema but OpenRouter forwards/honors extra fields. `usage.include`
   // makes OpenRouter return a `cost` field on usage so we don't have to make
   // a second call to /api/v1/generation just to know what we paid.
+  //
+  // For tuned/… models the OpenRouter-only fields are omitted: vLLM already
+  // returns usage on blocking responses (there is no cost — it's our GPU), and
+  // unknown request fields are the kind of thing a strict server 400s on.
   const request: Record<string, unknown> = {
-    model: params.model,
+    model: tuned ? tuned.endpointModel : params.model,
     messages,
     max_tokens: clampMaxTokens(params.maxTokens),
     temperature: clampTemperature(params.temperature),
-    usage: { include: true },
+    ...(tuned ? {} : { usage: { include: true } }),
   };
-  if (params.modalities && params.modalities.length) {
+  if (!tuned && params.modalities && params.modalities.length) {
     request.modalities = params.modalities;
   }
   // Omitted entirely when unset — an absent `reasoning` field and an empty one
   // are different requests, and only the absent one means "your default".
-  if (params.reasoningEffort) {
+  if (!tuned && params.reasoningEffort) {
     request.reasoning = { effort: params.reasoningEffort };
   }
 
-  const completion = await openrouter.chat.completions.create(
+  const completion = await (tuned ? tuned.client : openrouter).chat.completions.create(
     request as unknown as OpenAI.Chat.ChatCompletionCreateParamsNonStreaming
   );
 
@@ -1037,7 +1048,8 @@ export async function runModel(params: RunModelParams): Promise<RunModelResult> 
     durationMs,
     costUsd: pickNumber(usage, "cost") ?? 0,
     openrouterId: pickString(completion, "id"),
-    providerName: pickString(completion, "provider"),
+    // vLLM sends no `provider` field; label the run honestly instead of null.
+    providerName: pickString(completion, "provider") ?? (tuned ? "self-hosted" : null),
     resolvedModel: pickString(completion, "model"),
     finishReason: pickString(choice, "finish_reason"),
     rawResponse: completion,
@@ -1058,11 +1070,15 @@ export async function runModelStream(
   params: RunModelParams,
   onDelta: (text: string) => void
 ): Promise<RunModelResult> {
+  // Same tuned/… branch as runModel — the Arena streams, so the self-hosted
+  // models must stream too or every persona round would fall back to blocking.
+  const tuned = isTunedModel(params.model) ? resolveTunedRequest(params.model) : null;
+
   // An image-only model can't stream text — it can't even be called here. The
   // stream route already sends image/tts challenges down the blocking path, so
   // this only catches an image-only model picked on a text challenge; without
   // it that combination 404s instead of just producing an image.
-  if (await usesImagesEndpoint(params.model)) return runImageModel(params);
+  if (!tuned && (await usesImagesEndpoint(params.model))) return runImageModel(params);
 
   const start = Date.now();
 
@@ -1070,22 +1086,27 @@ export async function runModelStream(
 
   // `usage: {include: true}` makes OpenRouter attach a final usage chunk
   // (with cost) at the end of the stream, same as the blocking call.
+  // vLLM doesn't know that field; it speaks the standard OpenAI form,
+  // `stream_options: {include_usage: true}`, which likewise appends a final
+  // usage-only chunk (with empty `choices` — the loop below tolerates that).
   const request: Record<string, unknown> = {
-    model: params.model,
+    model: tuned ? tuned.endpointModel : params.model,
     messages,
     max_tokens: clampMaxTokens(params.maxTokens),
     temperature: clampTemperature(params.temperature),
-    usage: { include: true },
+    ...(tuned
+      ? { stream_options: { include_usage: true } }
+      : { usage: { include: true } }),
     stream: true,
   };
   // Same rule as the blocking path — see runModel. The streaming path is the one
   // the Arena uses, so an effort that only reached one of them would be an
   // effort that silently didn't apply to any round anyone actually ran.
-  if (params.reasoningEffort) {
+  if (!tuned && params.reasoningEffort) {
     request.reasoning = { effort: params.reasoningEffort };
   }
 
-  const stream = (await openrouter.chat.completions.create(
+  const stream = (await (tuned ? tuned.client : openrouter).chat.completions.create(
     request as unknown as OpenAI.Chat.ChatCompletionCreateParamsStreaming
   )) as AsyncIterable<OpenAI.Chat.ChatCompletionChunk>;
 
@@ -1190,7 +1211,7 @@ export async function runModelStream(
     durationMs,
     costUsd: pickNumber(usage, "cost") ?? 0,
     openrouterId,
-    providerName,
+    providerName: providerName ?? (tuned ? "self-hosted" : null),
     resolvedModel,
     finishReason,
     rawResponse,
