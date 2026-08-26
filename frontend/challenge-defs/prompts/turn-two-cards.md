@@ -1,209 +1,110 @@
-# Turn Two Cards
+You are an expert web developer and game designer. Your task is to build a memory card game (also known as "Concentration") as **one self-contained HTML page**.
 
-Build a memory game — also called concentration or pairs — as **one self-contained HTML page**.
+The theme is **fascinating animals**. You will design the mechanics, UI, and write prompts for an external image generator to create the assets.
 
-The theme is **fascinating animals**. You choose the eight animals and the art style.
+Follow these strict constraints carefully:
 
----
+### 1. Game Mechanics & UI
 
-## The game
+* **The Board:** A 4×4 grid of 16 cards, scaling to fit the window with **no scrollbars at any size**. Do not use a single-column layout that requires scrolling.
+* **The Play:** Cards start face down. A player clicks to flip a card. At most **two** cards can be face up at once.
+* If they match, they stay face up.
+* If they do not match, they flip back over after a short, playable delay.
 
-* A **4×4 board**: 16 cards, all face down.
-* **8 animals**, each on exactly 2 cards.
-* Clicking a face-down card turns it face up.
-* At most **two** cards are face up at once.
-* If the two match, they stay face up.
-* If they do not match, they turn face down again after a short pause.
-* The game is won when all 8 pairs are face up.
-* Card positions are shuffled at the start of every game.
 
-The player must be able to see how many moves they have made and how many pairs are left.
+* **The State:** Shuffle cards at the start of every game. The game is won when all 8 pairs are matched.
+* **The HUD:** The player must clearly see a **move counter** and a **pairs remaining** counter.
+* **The Facts:** When a pair is matched, display the animal's fact on the screen.
+* **The Win:** Show a clear victory message when the game is won.
+* **The Controls:** Clicking a card is the only gameplay interaction. You may include exactly **one** button: "New game". Do *not* add difficulty selectors, board-size settings, timers, or menus.
+* **Emojis:** Forbidden. Do not use emojis anywhere in the game, UI, or code.
 
-When a pair is matched, show that animal's fact.
+### 2. The Animals & Facts
 
-When the game is won, say so clearly.
+* Choose **8 genuinely fascinating animals** (e.g., strange, extreme, or surprising).
+* **Forbidden animals:** Do *not* use obvious zoo animals (No lions, tigers, elephants, giraffes, pandas, penguins, dolphins, or zebras).
+* For each animal, you must provide a 100% true, verifiable fact that is **120 characters or fewer**.
 
----
+### 3. Art & Assets
 
-## Controls
+You will not generate the art; you will write the JSON spec for an image model to generate it later.
 
-Clicking a card is the main interaction.
+* **The Sprite Sheet:** The game relies on a single image file located at `art/cards.png`. The path `art/cards.png` must appear **exactly once** in your HTML. Slice it using CSS background positioning or canvas.
+* **Grid Layout:** The image is a 2048×2048, 3×3 contact sheet (9 equal cells, numbered 0 to 8, reading left-to-right, top-to-bottom).
+* **Cells 0–7:** The 8 animals.
+* **Cell 8:** The card back design.
+* All cells have a flat black background. Ensure this looks good on your card UI.
+* **Card Faces:** A face-up card must show its animal filling the whole card, at the card's full size. Give the front of a card the same geometry as its back — only the content differs. Artwork squeezed into a strip, or a face that collapses to the height of a label, is a broken card, and it is the easiest thing in this build to get wrong without noticing.
 
-You may add exactly **one** button: **New game**.
 
-Do not add:
+* **Fallback Art:** The game must be playable *before* `art/cards.png` exists. If the image fails to load, face-up cards must show a clear, readable fallback (e.g., the animal's name or a styled shape). Blank faces are unacceptable.
+* **Optional Decoration:** You may request exactly **one** additional optional image (e.g., a table background). It must use the path `art/<id>.png` and the game must look finished without it.
 
-* A difficulty selector
-* A board-size selector
-* A timer setting
-* A menu or settings panel
+### 4. Technical Restrictions
 
----
-
-## The animals
-
-Choose 8 animals that are genuinely fascinating — something about each one is strange, extreme, or surprising.
-
-For each animal, provide:
-
-* A name
-* An art prompt
-* One fact, **120 characters or fewer**, shown when its pair is matched
-
-The facts must be **true**. They will be checked.
-
-Do not use the eight most obvious zoo animals. Lion, tiger, elephant, giraffe, panda, penguin, dolphin and zebra are all forbidden.
+* **Single File:** Everything (HTML, CSS, JS) must be in one `.html` file.
+* **Offline Only:** No CDNs, external scripts, external stylesheets, or web fonts. No network requests at runtime.
+* **Vanilla Only:** No frameworks or libraries. No build steps.
+* **No Storage:** Do *not* use `localStorage`, `sessionStorage`, Cookies, or `indexedDB`.
+* **Audio (Optional):** If you include sound, you must generate it natively using the Web Audio API (no audio files).
+* **URL Test Mode:** If the page URL ends in `#demo`, initialize the game state with **7 pairs already matched** and only 1 pair remaining. This must use the real game logic, not a fake animation.
 
 ---
 
-# Artwork
+### Required Output Format
 
-You do not create the artwork yourself. You write the prompts, and an image model draws them afterwards.
-
-The art is delivered as one PNG:
-
-`art/cards.png`
-
-The file is a **2048×2048 3×3 contact sheet**:
-
-* 9 cells
-* Cells numbered 0–8
-* Numbering goes left-to-right, top-to-bottom
-* **Cells 0–7** are the eight animals
-* **Cell 8** is the card back — one design, shown on every face-down card
-* One subject centered in each cell
-* Flat black background
-* All cells rendered at the same scale
-
-The grid layout, numbering, and background are fixed. Your job is to specify what belongs in each cell.
-
-The path `art/cards.png` must appear **exactly once** in your HTML.
-
-You may slice it with CSS background positioning, a canvas, clipped elements, or another technique.
-
-Because the PNG has a black background, make sure the artwork sits properly on your card design.
-
-### Missing artwork
-
-The game must be playable before `art/cards.png` exists.
-
-If the image cannot be loaded, each face-up card must show a readable fallback — the animal's name, a drawn shape, or a styled placeholder. Blank cards are not acceptable, because a memory game with blank faces cannot be played at all.
-
-### Optional extra art
-
-You may request **one** additional image, such as a table surface or background.
-
-It must use the form `art/<id>.png` and it must be optional decoration — the page must look finished without it.
-
----
-
-# URL test mode
-
-The page must support one URL mode.
-
-## `#demo`
-
-Deal a board where **7 of the 8 pairs are already matched** and only one pair is left to find.
-
-This exists so the win can be filmed without playing a whole game.
-
-It must be a real board state that the normal game logic plays out — not a fake animation.
-
----
-
-# Technical restrictions
-
-The game must be a single HTML file.
-
-It must:
-
-* Work offline
-* Run by double-clicking the HTML file
-* Require no build step
-* Use no CDN
-* Use no framework
-* Use no external stylesheet
-* Use no external fonts
-* Use no external scripts
-* Use no external images except the specified `art/` files
-* Make no network requests at runtime
-
-Do not use:
-
-* `localStorage`
-* `sessionStorage`
-* Cookies
-* `indexedDB`
-
-The page must have **no scrollbars at any window size**. The board should scale to fit whatever space it is given.
-
-Sound is optional. If you add any, generate it with the Web Audio API — no audio files.
-
----
-
-# Things to avoid
-
-* Emoji, anywhere. Not as card faces, not as buttons, not as decoration.
-* Card faces made of text or symbols instead of the artwork.
-* A board that reflows into a single column and has to be scrolled.
-
----
-
-# Required response
-
-Your response must contain exactly these four sections.
+Your response must consist of exactly these four sections, using these exact headings:
 
 ## The pitch
 
-One line: what the game is called and what it looks like.
+Write one single sentence explaining the game's title and visual style.
 
 ## The game
 
-Provide exactly **one fenced `html` code block** containing the complete HTML page and nothing else.
+Provide exactly **one fenced `html` code block** containing the complete, playable HTML page.
 
 ## The art
 
-Provide exactly **one fenced `json` code block** using this structure:
+Provide exactly **one fenced `json` code block** defining the art. It must contain **no prose and no comments** inside the block. Use this exact structure:
 
 ```json
 {
-  "game": { "name": "TURN TWO CARDS" },
+  "game": { "name": "YOUR GAME NAME" },
   "sheet": {
-    "style": "One paragraph, appended to every cell prompt below: medium, palette, lighting, line quality. This is what makes nine separate images look like one deck.",
+    "style": "One paragraph appended to all cell prompts: medium, palette, lighting, line quality. Make the 9 images look cohesive.",
     "cells": [
       {
         "cell": 0,
-        "id": "axolotl",
-        "name": "Axolotl",
+        "id": "animal_id",
+        "name": "Animal Name",
         "role": "animal",
-        "prompt": "What to draw in this cell. One animal.",
-        "fact": "It regrows lost limbs, and even parts of its brain, without scarring."
+        "prompt": "Visual description of the animal.",
+        "fact": "Fascinating fact here (max 120 chars)."
       },
-      { "cell": 8, "id": "back", "name": "Card back", "role": "back", "prompt": "The pattern on the back of every card." }
+      ... Include cells 1 through 7 here following the same structure ...
+      {
+        "cell": 8,
+        "id": "back",
+        "name": "Card back",
+        "role": "back",
+        "prompt": "Visual description of the pattern on the back of every card."
+      }
     ]
   },
-  "extras": [{ "id": "table", "aspect": "16:9", "prompt": "..." }]
+  "extras": [
+    { "id": "table", "aspect": "16:9", "prompt": "Visual description of the background." }
+  ]
 }
+
 ```
 
-Rules:
-
-* `cells` contains exactly 9 entries.
-* `cell` values are 0–8 with no gaps or duplicates.
-* Cells 0–7 have `"role": "animal"` and a `fact`.
-* Cell 8 has `"role": "back"` and no `fact`.
-* `id` is a single lowercase token and is unique.
-* `fact` is 120 characters or fewer.
-* `extras` may contain at most one entry, or be left out.
-* `aspect` must be one of: `16:9`, `9:16`, `1:1`, `3:2`, `2:3`, `4:3`, `3:4`
-
-The JSON block must contain **no prose and no comments**, because it is parsed automatically.
+*(Rules for JSON: `cells` must have exactly 9 entries with values 0-8. Cells 0-7 must have `"role": "animal"` and a `fact`. Cell 8 must have `"role": "back"` and NO `fact`. `extras` is limited to max 1 item. `aspect` must be 16:9, 9:16, 1:1, 3:2, 2:3, 4:3, or 3:4).*
 
 ## The notes
 
-Four bullets:
+Provide exactly four bullet points explaining your design choices:
 
-* **Before the art arrives:** what a card face shows while `art/cards.png` is unavailable.
-* **On a win:** what happens.
-* **Mismatch delay:** how long two unmatched cards stay face up, and why you chose that.
-* **Fact sources:** one line on how confident you are in the eight facts.
+* **Before the art arrives:** How you handled the visual fallback if `art/cards.png` fails to load.
+* **On a win:** What specifically happens when the player matches the final pair.
+* **Mismatch delay:** Exactly how long unmatched cards stay visible, and why you chose that duration.
+* **Fact sources:** A brief note on your confidence in the truthfulness of your 8 facts.
