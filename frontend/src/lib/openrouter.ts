@@ -880,7 +880,20 @@ export async function runImageModel(params: RunModelParams): Promise<RunModelRes
 
 // Defensive bounds so a caller can't request a pathologically expensive
 // completion (cost runs roughly with max_tokens). Tune as needed.
-export const MAX_OUTPUT_TOKENS_CEILING = 64000;
+//
+// 64,000 -> 128,000: at 64,000 this was silently the binding constraint rather
+// than a backstop. On the-atomic-bandit round 8c215802, claude-opus-5,
+// qwen3.8-max and glm-5.3 all stopped at finish_reason "length" on exactly
+// 64,000 output tokens having written no answer at all — the whole allowance
+// went to reasoning — and a plan asking for more got clamped to here without
+// saying so. A ceiling that a challenge cannot raise is not a backstop, it is
+// the budget. Most of the current lineup states 128,000-131,072 as its own
+// completion limit, so this is the number below all of them.
+//
+// This is NOT clamped per model: a model whose own maxCompletionTokens is lower
+// (poolside/laguna-xs-2.1 states 32,768) now receives a request above its limit
+// and depends on the provider clamping rather than refusing.
+export const MAX_OUTPUT_TOKENS_CEILING = 128000;
 
 /**
  * The budget a challenge gets when it doesn't state one (Challenge.defaultMaxTokens).
