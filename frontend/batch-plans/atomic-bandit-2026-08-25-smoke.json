@@ -1,0 +1,12 @@
+{
+  "name": "The Atomic Bandit — prompt smoke test (one cheap model, v1.0)",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "items": [
+    {
+      "label": "smoke: the-atomic-bandit (does 64k hold a cabinet plus a math sheet?)",
+      "challenge": "the-atomic-bandit",
+      "lineup": ["google/gemini-3.7-flash"]
+    }
+  ]
+}
