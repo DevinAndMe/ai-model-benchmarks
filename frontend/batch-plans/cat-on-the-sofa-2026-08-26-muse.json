@@ -1,0 +1,12 @@
+{
+  "name": "The cat on the sofa — Meta Muse Image joins the recorded round",
+  "maxSpendUsd": 1,
+  "retries": 2,
+  "items": [
+    {
+      "label": "meta/muse-image onto the wojak_s1 round (retries 2: it is a day-old model at ~50% uptime)",
+      "extendSession": "f1a920c1-89b5-43ed-b1b6-75f6644e9544",
+      "add": ["meta/muse-image"]
+    }
+  ]
+}

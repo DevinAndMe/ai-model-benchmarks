@@ -1,0 +1,13 @@
+{
+  "name": "The sign on the door — smoke (Muse Image, the frame the challenge was written for)",
+  "maxSpendUsd": 1,
+  "retries": 2,
+  "items": [
+    {
+      "label": "meta/muse-image on the storefront door frame",
+      "challenge": "the-sign-on-the-door",
+      "lineup": ["meta/muse-image"],
+      "input": "[local path]"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "The sign on the door — the rest of the lineup, joining the smoke round. PASTE THE SMOKE'S SESSION ID INTO extendSession FIRST.",
+  "maxSpendUsd": 3,
+  "retries": 1,
+  "items": [
+    {
+      "label": "seven more models onto the door round",
+      "extendSession": "PASTE-SMOKE-SESSION-ID-HERE",
+      "add": [
+        "google/gemini-3-pro-image",
+        "google/gemini-3.1-flash-image",
+        "openai/gpt-image-2",
+        "qwen/qwen-image-3-pro",
+        "x-ai/grok-imagine-image-2.0",
+        "bytedance-seed/seedream-5-0-pro",
+        "recraft/recraft-v4-styles-pro"
+      ]
+    }
+  ]
+}
