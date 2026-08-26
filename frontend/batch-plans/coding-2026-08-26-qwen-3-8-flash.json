@@ -1,0 +1,34 @@
+{
+  "name": "Coding 2026-08-26 — add qwen3.8-flash to the recorded rounds",
+  "maxSpendUsd": 2,
+  "retries": 1,
+  "effort": "medium",
+  "effort__comment": "NOT the provider default. On turn-two-cards this model spent 40,000 of 40,000 completion tokens on reasoning and returned an empty answer at finish_reason \"length\". Its supported_parameters carry \"reasoning\" but not \"reasoning_effort\", so OpenRouter derives a reasoning-token budget from this rung — which is what makes it stop thinking and write. See ARENA_FEATURE_DOCUMENTATION.md, 'Reasoning tokens eat the answer'.",
+  "maxTokens__comment": "128,000 is the app ceiling (MAX_OUTPUT_TOKENS_CEILING) and effectively this model's too: qwen3.8-flash reports maxCompletionTokens 131,072, so there is no 200k to ask for. These four rounds' other entrants answered under the challenge defaults (32k-64k) at provider-default effort; this column had both changed, and that belongs in whatever gets said about the results.",
+  "items": [
+    {
+      "label": "two-kilobyte-wonder +qwen3.8-flash",
+      "extendSession": "2b2df9cd-792c-40e1-b908-98e2a6cd2a30",
+      "add": ["qwen/qwen3.8-flash"],
+      "maxTokens": 128000
+    },
+    {
+      "label": "the-queue-that-stopped +qwen3.8-flash",
+      "extendSession": "0f16f7a8-c51d-4aab-8a3c-72887f10a53c",
+      "add": ["qwen/qwen3.8-flash"],
+      "maxTokens": 128000
+    },
+    {
+      "label": "the-same-soldier +qwen3.8-flash",
+      "extendSession": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
+      "add": ["qwen/qwen3.8-flash"],
+      "maxTokens": 128000
+    },
+    {
+      "label": "drop-the-slinky +qwen3.8-flash",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": ["qwen/qwen3.8-flash"],
+      "maxTokens": 128000
+    }
+  ]
+}

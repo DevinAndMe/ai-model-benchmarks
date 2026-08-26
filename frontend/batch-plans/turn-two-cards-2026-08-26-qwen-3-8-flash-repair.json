@@ -1,0 +1,14 @@
+{
+  "name": "Turn two cards — qwen3.8-flash repair, where the provider default spent all 40k tokens thinking and returned nothing",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "items": [
+    {
+      "label": "turn-two-cards +qwen3.8-flash at medium/128k (the live-arena attempt returned 0 chars at finish_reason length with 40,000/40,000 completion tokens spent on reasoning; medium and 128,000 are exactly what the other sixteen columns in this round answered under)",
+      "extendSession": "de3a4cfb-cf8f-4e2e-b5c3-9bef0b1114aa",
+      "add": ["qwen/qwen3.8-flash"],
+      "maxTokens": 128000,
+      "effort": "medium"
+    }
+  ]
+}

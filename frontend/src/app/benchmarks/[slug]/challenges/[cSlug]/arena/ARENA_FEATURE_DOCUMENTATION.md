@@ -1928,7 +1928,331 @@ rather than 11 and reports zero behind the catalog.
 
 ---
 
-## 9. Ideas not yet built
+## 9. Runbook — adding a model to rounds that already ran
+
+A model lists on OpenRouter on a Wednesday; four rounds were recorded on the
+Tuesday. This is the procedure for getting the newcomer into **those** rounds
+rather than into a fifth session that compares against nothing.
+
+The mechanics are §8s (the Arena's button) and `20260814_BATCH_RUNS.md` §5 (the
+batch runner's `extendSession`). This section is the part neither of those
+covers: **what goes wrong, in the order it goes wrong.** Everything below is
+from rounds that actually failed.
+
+### 9.1 Which route
+
+| | Arena — "Add N models to this round" | `pnpm batch-run` with `extendSession` |
+|---|---|---|
+| Best for | one round, in front of you, one or two models | several rounds at once, unattended |
+| Version pinning | automatic (`roundVersionRef`) | automatic, and it **refuses** on a mismatch |
+| Budget / effort | **the challenge's, not the round's** — see 9.4 | stated in the plan, per item |
+| Record of what was asked | none beyond the run rows | the plan file, tracked in git |
+| Refuses a model already in the round | button just doesn't offer it | yes, by name, before spending |
+
+For anything more than one round, prefer the plan file. Not for the automation —
+for the **provenance**. A round's budget is not recorded anywhere in the database
+(9.4), so the plan file is the only durable statement of what the late arrival
+was given, and that is exactly the question asked when the column looks odd three
+weeks later.
+
+### 9.2 Audit the round before you extend
+
+An extend resolves `models = add − (models that ANSWERED in that session)`, and
+"answered" is a test on `Run.status`, **not** on whether there is an answer. The
+three states, and only the first is what it looks like:
+
+1. **`completed`, non-empty** — really in the round. Correctly skipped.
+2. **`failed`** — fair game, re-attempted. This is a repair, and naming the model
+   is how you ask for one.
+3. **`completed`, zero characters** — the trap. The round has a blank column, the
+   extend sees the model as present and refuses to add it, and the blank stays
+   forever.
+
+State 3 is the common outcome of everything in §10 below: a run that spent its
+whole ceiling thinking is a *successful call* that returns nothing. It is billed,
+it is persisted, and the batch ledger reports it as `1/1 done`.
+
+So run this first — it is the whole pre-flight:
+
+```ts
+// scripts/_tmp-audit.ts — npx tsx scripts/_tmp-audit.ts
+import { prisma } from "../src/lib/db";
+
+const SESSION = "de3a4cfb-cf8f-4e2e-b5c3-9bef0b1114aa";
+
+const runs = await prisma.run.findMany({
+  where: { arenaSessionId: SESSION },
+  include: { turns: true, challenge: true, challengeVersion: true },
+  orderBy: { createdAt: "asc" },
+});
+for (const r of runs) {
+  const t = r.turns.at(-1);
+  console.log(
+    r.model.padEnd(34),
+    r.status.padEnd(10),
+    `v${r.challengeVersion?.majorVersion}.${r.challengeVersion?.minorVersion}`.padEnd(6),
+    `eff=${r.reasoningEffort ?? "-"}`.padEnd(12),   // parity: 9.4
+    `fin=${r.finishReason ?? "-"}`.padEnd(14),      // "length" = hit the ceiling
+    `ans=${t?.response?.length ?? 0}c`.padEnd(10),  // 0 with status completed = state 3
+    `out=${r.totalOutputTokens}`                    // == the ceiling, on a "length"
+  );
+}
+```
+
+`fin=length` next to `ans=0c` is the signature. `out=` on such a row *is* the
+budget that round gave that column, which is the only place the number survives.
+
+### 9.3 Repairing a state-3 column
+
+Record the run as what it was, then extend. Do **not** delete the row: the failed
+attempt is a true fact about the round, and session restore keeps one column per
+model and lets the later run supersede the earlier one, so the repaired round
+shows the good answer without the history being edited.
+
+```ts
+await prisma.run.update({
+  where: { id: "<runId>" },
+  data: {
+    status: "failed",
+    errorMessage:
+      "Provider default effort spent the whole 40,000-token budget on reasoning " +
+      "(40,000/40,000 completion tokens were reasoning_tokens) and returned an " +
+      "empty answer at finish_reason length.",
+  },
+});
+```
+
+Write a real message. It is what the next person reads instead of re-deriving
+this, and `errorMessage` is what the Arena shows in the column.
+
+> Back the database up first — `[local path]`, timestamped. Changing a recorded
+> run's status is a destructive change to results a video may already show.
+
+### 9.4 Parity — give the newcomer what the round gave everyone else
+
+This is the failure that prompted this section, and it is a **gap in the design,
+not an operator error.**
+
+`RestoredSession` (in `arenaShared.ts`) carries `challengeVersionId` so that
+anything joining a round later answers the same prompt — §8s is emphatic about
+why. It does **not** carry the round's `maxTokens` or reasoning effort. So when
+you restore a session and click "Add N models to this round", the newcomer is run
+with `maxTokens` seeded from `Challenge.defaultMaxTokens` and effort from
+`Challenge.defaultReasoningEffort` — *the challenge's* numbers, not the round's.
+Nothing on screen says they differ.
+
+**Measured, 2026-08-26.** Session `de3a4cfb` (`turn-two-cards`) was recorded by
+`batch-plans/turn-two-cards-2026-08-26-more.json` at `maxTokens: 128000` and
+`effort: "medium"` — all sixteen columns. `qwen/qwen3.8-flash` was added live in
+the Arena the next day and silently got 40,000 tokens (the challenge default) and
+no effort rung. It spent 40,000 of 40,000 completion tokens on reasoning —
+145,972 characters of it, still enumerating "potential issue: … no" when the
+ceiling cut it off — and returned zero characters at `finish_reason: "length"`.
+The round's other sixteen columns had answered comfortably under settings the
+newcomer was never given.
+
+So, before adding anything to a round:
+
+- **Effort** is recoverable per run: `Run.reasoningEffort` on the round's
+  existing rows (the `eff=` column in 9.2). Match it.
+- **The budget is not recorded.** No column on `Run` holds it. Recover it from
+  the plan file that produced the round (`batch-plans/`, tracked in git), or from
+  `out=` on any column that finished at `length`. If neither exists, the round
+  ran at whatever `Challenge.defaultMaxTokens` was **at the time**, which may not
+  be what it is now.
+- In the Arena, set **Max tokens** and **Effort** by hand to those values before
+  clicking Add. In a plan, state both on the item.
+
+An override is still a thumb on the scale when it *diverges* from the round —
+`20260814_BATCH_RUNS.md` §5 is right about that. But matching the round is not an
+override, it is the correction; and the Arena's defaults are what quietly
+diverge.
+
+### 9.5 The two refusals, and when `--force` is right
+
+The batch runner stops rather than guessing. Both refusals are real questions.
+
+**"already answered in session …"** — the model already holds a column. Almost
+always this should have been a new round, or it is a state-3 column that needs
+9.3 first. `--force` skips the named models (never re-runs them).
+
+**"session answered v1.0, but the challenge is live at v1.1"** — added models
+would answer the version the round answered, which is correct by the pinning rule
+and invisible on every screen. Read the version's `changeNote` and decide:
+
+- *A rewording.* Extend with `--force`. A second session would split the
+  comparison for nothing. `turn-two-cards` v1.1 says so outright — "same board,
+  same eight animals, … so v1.0 answers are still answering this question."
+- *The task changed.* The extend is a quiet error; make it a new round on the
+  live prompt instead.
+- *Somewhere between* — e.g. `two-kilobyte-wonder` v2.0 added a ban list. If the
+  goal is "add this model to **the recorded round**", v1.0 is still right,
+  because the round's other columns are v1.0 answers and comparability within the
+  round is the point. Say so in the item's label.
+
+`--force` is a global flag, not per item. Check `--dry-run` output for **every**
+`note:` line it prints before running with it.
+
+### 9.6 Always `--dry-run` first
+
+```
+$ pnpm batch-run batch-plans/coding-2026-08-26-qwen-3-8-flash.json --dry-run --force
+
+   1. two-kilobyte-wonder +qwen3.8-flash           v1.0   1 model    ≤ $0.0603
+      note: --force: round answered v1.0, challenge is live at v2.0 — added models answer v1.0
+   2. the-queue-that-stopped +qwen3.8-flash        v1.0   1 model    ≤ $0.0604
+   3. the-same-soldier +qwen3.8-flash              v2.0   1 model    ≤ $0.0604
+   4. drop-the-slinky +qwen3.8-flash               v1.0   1 model    ≤ $0.0603
+```
+
+**`1 model` on every line is the thing to check.** Anything higher means the plan
+is about to re-run columns the round already holds — twenty times the cost, and
+it replaces answers a video has already shown viewers with different ones. The
+per-item version (`v1.0`, `v2.0`) is read off the runs, not off the plan, so it
+is also a free check that each session id is the round you think it is.
+
+### 9.7 The batch exits; the round is not finished
+
+The ledger says `"status": "done"` for a run that produced nothing, and the
+summary prints `1/1 done`. Both are telling the truth about the *call*. Neither
+is a claim that there is an answer in it.
+
+Re-run the 9.2 audit afterwards and look at `ans=`. `costUsd` equal to the item's
+worst-case estimate is the same tell for free: a column that spent its whole
+ceiling is usually a column that never reached the answer.
+
+---
+
+## 10. Max tokens, reasoning tokens, and the empty column
+
+The single most expensive misunderstanding in this repo, restated in one place
+because it has now cost four separate rounds.
+
+### 10.1 There is one budget and thinking is spent from it first
+
+`max_tokens` is not the answer's allowance. It is the allowance for
+**reasoning + answer**, and reasoning is spent first. A reasoning model given too
+small a ceiling returns `finish_reason: "length"` with `content: ""`. It never
+reached the answer. Nothing about that is a model failing the task, and on three
+separate surfaces it used to look exactly like one (§8q).
+
+The corollary that keeps catching people: **with no effort rung set, `max_tokens`
+is not a budget for the answer — it is the length of rope the reasoner gets.**
+Raising it hands the model more room to think, not more room to write.
+
+### 10.2 Which is why a bigger number is often not the lever
+
+| Round | Budget | Effort | Outcome |
+|---|---|---|---|
+| `translate-video-titles`, 2026-08-11 | 8,000 (app default) | provider default | 2 columns empty, 1 stopped mid-JSON, judge truncated (§8q) |
+| `two-kilobyte-wonder` +`qwen3.8-27b`, 2026-08-14 | 64,000 | provider default | 64,000/64,000, 0 chars, `length` |
+| `the-same-soldier` +`ox-alpha`, 2026-08-20 | 40,000 | provider default (= its `max`) | 0 chars, `length` |
+| — same column, repaired | 40,000 | **`medium`** | 25,948 chars, `stop` |
+| `turn-two-cards` +`qwen3.8-flash`, 2026-08-26 | 40,000 | provider default | 40,000/40,000 reasoning, 0 chars, `length` |
+
+The 27B row is the one to learn from: its budget was already 64,000 — four times
+what the failing round had — and it still returned nothing. The ox-alpha row is
+the fix that works, and the budget did not move at all. **The effort rung is the
+lever; the budget is the room the answer needs once the thinking is bounded.**
+
+### 10.3 The three ceilings, in the order they bind
+
+| | Where | Value |
+|---|---|---|
+| App default | `DEFAULT_MAX_OUTPUT_TOKENS` / `DEFAULT_MAX_TOKENS` | 16,000 |
+| App ceiling | `MAX_OUTPUT_TOKENS_CEILING` (`lib/openrouter.ts`), mirrored as `MAX_TOKENS_CEILING` (`lib/tokenBudget.ts`) | 128,000 |
+| **The model's own** | `OpenRouterModel.maxCompletionTokens`, from the catalog | per model |
+
+`clampMaxTokens()` silently clamps anything above the app ceiling — a plan asking
+for more does not error, it just gets 128,000.
+
+**The third row is the one people forget, and it is usually the binding one.**
+"Give it 200k, it's cheap" is not always a thing that exists:
+`qwen/qwen3.8-flash` advertises a 1,000,000-token context and
+`maxCompletionTokens: 131,072`. Context length is not output length, and the app
+ceiling of 128,000 already sits just under this model's real cap. Check before
+promising a number:
+
+```ts
+const m = await prisma.openRouterModel.findUnique({ where: { id: "qwen/qwen3.8-flash" } });
+console.log(m?.maxCompletionTokens, m?.contextLength, m?.supportedParameters);
+```
+
+Raising `MAX_OUTPUT_TOKENS_CEILING` past a model's own cap buys nothing and risks
+a 400 from the provider. Raise it only when a model that can actually produce
+more needs more.
+
+### 10.4 How the rung becomes a number
+
+`supportedParameters` tells you which dialect a model speaks:
+
+- **`reasoning_effort`** — the OpenAI-style rung; passed through.
+- **`reasoning`** (only) — OpenRouter derives a **reasoning-token budget as a
+  percentage of `max_tokens`** from the rung. `qwen/qwen3.8-flash` is this kind.
+- **neither** — the model has no opinion. `resolveReasoningEffort()` drops the
+  field and the run row honestly records `null` (§8t). The batch runner prints a
+  `!` line naming the model when this happens; the Arena says it in advance
+  ("reaches 5 of 8").
+
+Two consequences of the percentage rule, both load-bearing:
+
+1. On such a model, raising `max_tokens` raises the *thinking* allowance too.
+   The rung is what keeps the ratio; the budget alone does not.
+2. `max` is roughly 95% of the output budget spent thinking — so `max` with a
+   small budget is the empty-answer failure, armed deliberately. If you pin
+   `max`, raise the budget with it.
+
+`null` (provider default) is a legitimate and honest baseline — it is what a
+viewer reproduces by just using the model, and it is what most recorded rounds
+here ran at. It is also **unbounded**, which is what every row in 10.2 has in
+common. For a newcomer that has not been characterized, `medium` is the safe
+first try.
+
+### 10.5 Reading the diagnosis off a finished run
+
+`Turn.rawResponse` holds the whole completion payload, so this is answerable
+after the fact for any run ever made:
+
+```ts
+const raw = JSON.parse(turn.rawResponse!);
+raw.usage.completion_tokens;                                // what was spent
+raw.usage.completion_tokens_details.reasoning_tokens;       // how much was thinking
+raw.choices[0].message.content.length;                      // what came back
+raw.choices[0].finish_reason;                               // "length" = hit the ceiling
+```
+
+`reasoning_tokens === completion_tokens` with an empty `content` is the whole
+diagnosis: the model never started writing.
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `length`, `content: ""`, reasoning ≈ completion | never reached the answer | set an effort rung (`medium`), *then* raise the budget |
+| `length`, answer starts and stops mid-sentence | thinking was fine, answer didn't fit | raise `Challenge.defaultMaxTokens` |
+| `stop`, short answer, low reasoning | genuinely the model | nothing to fix |
+| `error`, some reasoning tokens, `costUsd` 0 | provider cut the connection | retry; see §8v |
+| `content_filter`, ~0 tokens | refusal | not a budget problem |
+
+### 10.6 Where the numbers live
+
+- `Challenge.defaultMaxTokens` / `Challenge.defaultReasoningEffort` — the task's
+  own statement. Neither bumps the challenge version: they don't change what was
+  asked, only how much room there was to answer it.
+- `Challenge.reviewMaxTokens` / `Challenge.reviewReasoningEffort` — the same two
+  dials for the Round Review judge, deliberately independent (§8t). A truncated
+  judge loses the round, and it is the same failure one layer up.
+- Arena **Max tokens** and **Effort** — per session, seeded from the challenge,
+  remembered in localStorage only while the challenge's own number still matches
+  what was stamped when it was stored.
+- A plan item's `maxTokens` / `effort` — per item, and the only durable written
+  record of what a round was given (9.4).
+
+Authoring guidance for picking a number in the first place:
+`challenge-defs/AUTHORING_CHALLENGES.md`, and `BUDGET_GUIDE` in
+`lib/tokenBudget.ts`.
+
+---
+
+## 11. Ideas not yet built
 
 - Keyboard nav between result columns / models in the large view.
 - Show the input frame's original vs. downscaled dimensions somewhere (recording
@@ -1938,3 +2262,11 @@ rather than 11 and reports zero behind the catalog.
   Big change; if built, put it behind a flag.
 - Publish controls inline in the arena (mark a finished column public without
   leaving for `/publish`).
+- **Carry the round's `maxTokens` and effort on `RestoredSession`** (§9.4).
+  `challengeVersionId` is already carried so a late arrival answers the same
+  prompt; the budget and the rung are the other two thirds of "the same
+  conditions" and are not. Today a model added to a restored session silently
+  gets the *challenge's* numbers, which is how `qwen/qwen3.8-flash` joined a
+  128,000/`medium` round on 40,000 and no rung and returned nothing. The runs
+  hold the effort already (`Run.reasoningEffort`); the budget would need either a
+  `Run.maxTokens` column or to be inferred from a `length` finish.

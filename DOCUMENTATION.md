@@ -41,6 +41,7 @@ johanna-benchmarks/                  (private source repo)
 | `DEPLOY_DETAILS.md` | deploying, publishing snapshots, env vars, safety model |
 | `ABOUT_SCORING_AND_COMPARING_MODELS.md` | touching scoring, leaderboards, comparisons |
 | `frontend/src/app/.../arena/ARENA_FEATURE_DOCUMENTATION.md` | modifying the Arena (keep it updated!) |
+| `frontend/src/app/.../arena/ARENA_FEATURE_DOCUMENTATION.md` §9–§10 | **before adding a model to rounds that already ran**, and any time a column comes back empty — the extend runbook (the `completed`-but-blank column that blocks it, version-pin refusals, parity with what the round actually ran at) and the reasoning-token budget that produces the empty column in the first place |
 | `frontend/challenge-defs/AUTHORING_CHALLENGES.md` | **before adding any challenge** — the pre-flight list, starting with the token budget |
 | `PRISMA_DB_TROUBLESHOOTING.md` | a script dies on a database error rather than on its own work — locks, `SQLITE_BUSY` behind a misleading Prisma message, the 30-second read-vs-write diagnostic, and the backup rule before any destructive change |
 | `20260801_CHINESE_IMAGE_MODELS_AND_SCRIPT_BACKED_PROVIDERS.md` | script-backed (`script/…`) providers; why they exist and what's deliberate |
