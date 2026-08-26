@@ -1,11 +1,11 @@
 {
-  "name": "The stand in the parking lot — the rest of the lineup, joining the smoke round. PASTE THE SMOKE'S SESSION ID INTO extendSession FIRST.",
+  "name": "The stand in the parking lot — the rest of the lineup, joining the v2.0 smoke round",
   "maxSpendUsd": 3,
   "retries": 1,
   "items": [
     {
       "label": "five more editors plus muse-image, which has only answered v1.0",
-      "extendSession": "PASTE-SMOKE-SESSION-ID-HERE",
+      "extendSession": "c1440dab-5b93-4028-a330-4b9bedc50e32",
       "add": [
         "meta/muse-image",
         "google/gemini-3-pro-image",

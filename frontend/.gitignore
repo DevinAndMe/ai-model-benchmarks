@@ -79,3 +79,7 @@ PRISMA_SETUP.txt
 # runs in the database via `pnpm stage-last-one-standing`, and the script wipes
 # and rewrites the directory on every invocation.
 /staged/
+dev.db-wal
+dev.db-shm
+*.db-wal
+*.db-shm
