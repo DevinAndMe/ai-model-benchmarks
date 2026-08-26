@@ -5,9 +5,9 @@
   "batchApi": true,
   "items": [
     {
-      "label": "turn-two-cards - full lineup on v1.1",
-      "challenge": "turn-two-cards",
-      "lineup": [
+      "label": "turn-two-cards - additional models",
+      "extendSession": "de3a4cfb-cf8f-4e2e-b5c3-9bef0b1114aa",
+      "add": [
         "anthropic/claude-opus-5",
         "x-ai/grok-4.6",
         "openai/gpt-5.6-terra",
