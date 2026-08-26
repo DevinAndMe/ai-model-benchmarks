@@ -2149,11 +2149,20 @@ Raising it hands the model more room to think, not more room to write.
 | `the-same-soldier` +`ox-alpha`, 2026-08-20 | 40,000 | provider default (= its `max`) | 0 chars, `length` |
 | — same column, repaired | 40,000 | **`medium`** | 25,948 chars, `stop` |
 | `turn-two-cards` +`qwen3.8-flash`, 2026-08-26 | 40,000 | provider default | 40,000/40,000 reasoning, 0 chars, `length` |
+| — same column, repaired | **128,000** | **`medium`** | 97,517 reasoning + 17,265 chars of answer, `stop` |
 
-The 27B row is the one to learn from: its budget was already 64,000 — four times
-what the failing round had — and it still returned nothing. The ox-alpha row is
-the fix that works, and the budget did not move at all. **The effort rung is the
-lever; the budget is the room the answer needs once the thinking is bounded.**
+Read the pairs. `ox-alpha` was fixed by the **rung alone** — the budget did not
+move at all, and 0 characters became 25,948. `qwen3.8-27b` shows the converse:
+its budget was already 64,000, four times what the failing round had, and with no
+rung it still returned nothing. Neither dial is the answer on its own.
+
+`qwen3.8-flash` needed **both**, and its numbers are the ones to reason from: at
+`medium` with 128,000 it spent **97,517 tokens thinking** and 5,896 writing. Its
+40,000-token attempt was never going to finish no matter what rung it was given.
+So: **the rung is what makes a model stop thinking and start writing; the budget
+has to be large enough for it to do both.** Set the rung first — an unbounded
+reasoner will take whatever rope you give it — then size the budget from what the
+rung actually spends, which you can only find out by running it once.
 
 ### 10.3 The three ceilings, in the order they bind
 
@@ -2187,8 +2196,13 @@ more needs more.
 `supportedParameters` tells you which dialect a model speaks:
 
 - **`reasoning_effort`** — the OpenAI-style rung; passed through.
-- **`reasoning`** (only) — OpenRouter derives a **reasoning-token budget as a
-  percentage of `max_tokens`** from the rung. `qwen/qwen3.8-flash` is this kind.
+- **`reasoning`** (only) — the model takes a reasoning-token *budget*, not a
+  rung, so OpenRouter derives one from the rung. `qwen/qwen3.8-flash` is this
+  kind. **Treat the derived number as a ceiling of unknown height, not a
+  percentage you can plan against:** on 2026-08-26 `medium` with `max_tokens:
+  128000` produced 97,517 reasoning tokens — 76% of the budget, not the 50% a
+  clean rung-to-percentage reading would predict. The rung bounds the thinking;
+  it does not tell you where.
 - **neither** — the model has no opinion. `resolveReasoningEffort()` drops the
   field and the run row honestly records `null` (§8t). The batch runner prints a
   `!` line naming the model when this happens; the Arena says it in advance
@@ -2200,7 +2214,9 @@ Two consequences of the percentage rule, both load-bearing:
    The rung is what keeps the ratio; the budget alone does not.
 2. `max` is roughly 95% of the output budget spent thinking — so `max` with a
    small budget is the empty-answer failure, armed deliberately. If you pin
-   `max`, raise the budget with it.
+   `max`, raise the budget with it. And since even `medium` measured 76% on the
+   one model we have numbers for, leave far more headroom than the rung's name
+   suggests.
 
 `null` (provider default) is a legitimate and honest baseline — it is what a
 viewer reproduces by just using the model, and it is what most recorded rounds
