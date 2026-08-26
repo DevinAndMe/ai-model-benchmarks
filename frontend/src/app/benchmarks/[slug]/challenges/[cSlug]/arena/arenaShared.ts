@@ -187,12 +187,37 @@ export function arenaInputMode(challengeType: string): ArenaInputMode {
     case "vision-frame":
       return "video";
     case "vision-image":
+    // An image-generation challenge may hand the model a reference picture to
+    // draw FROM — the same still-upload UI as a vision challenge, pointed at the
+    // other end of the pipe. See inputIsOptional for why it is not the same mode.
+    case "image":
       return "image";
     case "vision-clip":
       return "clip";
     default:
       return "none";
   }
+}
+
+// Whether this challenge's input may be left off — the one thing image
+// generation does not share with the vision types above.
+//
+// A vision challenge without its picture is not the challenge: the prompt asks
+// what is in a frame there is no frame for, so both the Arena and the batch
+// runner refuse to start one. An image-generation challenge is the opposite
+// shape. Every one written before this existed is prompt-only ("draw a hedge
+// fund CFO") and stays that way; a reference picture is an *extra* the prompt
+// may or may not lean on. So "image" gets the upload UI and none of the
+// refusals, and the two facts are separate functions because they are separate
+// questions — which UI, and may we run without it.
+//
+// Note this is about the app, not the model: OpenRouter's images endpoint
+// advertises input_references with a MINIMUM of 1 on the Recraft V4 Styles
+// family, so those slugs fail upstream without one. That is a per-model
+// contract and it surfaces as a normal run error in the column, which is the
+// right place for it — it is not something the challenge type can promise.
+export function inputIsOptional(challengeType: string): boolean {
+  return normalizeChallengeType(challengeType) === "image";
 }
 
 // Cap the long edge of grabbed frames. Vision models tile/cap images anyway, so

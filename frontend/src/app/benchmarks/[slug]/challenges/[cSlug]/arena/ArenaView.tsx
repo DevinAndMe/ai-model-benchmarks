@@ -76,6 +76,7 @@ import { ModelBrowserModal } from "./ModelBrowserModal";
 import {
   arenaCatalogQuery,
   arenaInputMode,
+  inputIsOptional,
   applyPickerFilter,
   judgeCatalogQuery,
   friendlyError,
@@ -371,6 +372,9 @@ export function ArenaView({
   const needsImage = inputMode === "video" || inputMode === "image";
   const needsClip = inputMode === "clip";
   const needsInput = needsImage || needsClip;
+  // Gets the upload UI (needsInput) but may be run without it — an image
+  // challenge's reference picture is optional. See inputIsOptional.
+  const inputRequired = needsInput && !inputIsOptional(challengeType);
   const inputNoun = inputMode === "video" ? "frame" : inputMode === "clip" ? "clip" : "image";
 
   // Load the models that fit this challenge (pricing feeds the cost estimate):
@@ -1095,7 +1099,7 @@ export function ArenaView({
       setError("Select at least one model.");
       return;
     }
-    if (needsImage && !frameBlobRef.current && !lastAttachRef.current.imageUrl) {
+    if (inputRequired && needsImage && !frameBlobRef.current && !lastAttachRef.current.imageUrl) {
       setError(
         inputMode === "video"
           ? "Grab a frame (or upload an image) first — this challenge sends one to every model."
@@ -1203,7 +1207,7 @@ export function ArenaView({
     // isn't (a session with no recorded input on an input challenge), stop —
     // running the prompt bare against a lineup that answered it with a frame
     // would produce columns that look comparable and are not.
-    if (needsInput && !lastAttachRef.current.imageUrl && !lastAttachRef.current.clipUrl) {
+    if (inputRequired && !lastAttachRef.current.imageUrl && !lastAttachRef.current.clipUrl) {
       setError(
         `This round's ${inputNoun} isn't loaded, so a new model can't be given the same one. Re-run the whole lineup instead.`
       );
@@ -1261,7 +1265,7 @@ export function ArenaView({
     // Same guard runAdditional uses: a round whose input isn't loaded can't hand
     // the same one to a re-run, and a column that answered the prompt bare is
     // not comparable to the five beside it that got the frame.
-    if (needsInput && !lastAttachRef.current.imageUrl && !lastAttachRef.current.clipUrl) {
+    if (inputRequired && !lastAttachRef.current.imageUrl && !lastAttachRef.current.clipUrl) {
       setError(
         `This round's ${inputNoun} isn't loaded, so this column can't be re-run on the same one. Re-run the whole lineup instead.`
       );

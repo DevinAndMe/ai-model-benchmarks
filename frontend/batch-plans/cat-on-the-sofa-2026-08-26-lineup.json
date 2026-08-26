@@ -1,0 +1,21 @@
+{
+  "name": "The cat on the sofa — the rest of the lineup, joining the smoke round",
+  "maxSpendUsd": 3,
+  "retries": 1,
+  "items": [
+    {
+      "label": "eight more models onto the wojak_s1 round",
+      "extendSession": "f1a920c1-89b5-43ed-b1b6-75f6644e9544",
+      "add": [
+        "recraft/recraft-v4-styles-pro",
+        "recraft/recraft-v4-styles",
+        "bytedance-seed/seedream-5-0-pro",
+        "google/gemini-3-pro-image",
+        "openai/gpt-image-2",
+        "qwen/qwen-image-3-pro",
+        "x-ai/grok-imagine-image-2.0",
+        "black-forest-labs/flux.2-max"
+      ]
+    }
+  ]
+}

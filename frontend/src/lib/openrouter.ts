@@ -802,12 +802,30 @@ export async function runImageModel(params: RunModelParams): Promise<RunModelRes
   }
 
   const body: Record<string, unknown> = { model: params.model, prompt, n: 1 };
-  // Image-to-image / editing guidance. Nothing in the app sends input images on
-  // an image challenge today (the Arena shows no image input for type "image"),
-  // so this path is untested against a live model — the field name comes from
-  // the endpoint's advertised `input_references` parameter.
+  // Reference images (image-to-image, editing, style transfer).
+  //
+  // Each reference is a CONTENT PART, not a bare URL — the same
+  // { type, image_url: { url } } shape the chat path sends. This was guessed
+  // wrong when the field was first written: it sent `img.source` directly and
+  // every image-only model rejected the request with
+  //
+  //   { "path": ["input_references", 0], "code": "invalid_type",
+  //     "message": "Invalid input: expected object, received string" }
+  //
+  // measured 2026-08-26 on the-cat-on-the-sofa round f1a920c1, where all seven
+  // /api/v1/images entrants failed identically and the one chat-path model
+  // (gemini-3-pro-image) succeeded — which is exactly what a bug confined to
+  // this function looks like from the outside.
+  //
+  // Whether a reference is optional or required is per MODEL, not per request:
+  // the Recraft V4 Styles family advertises input_references with a minimum of
+  // 1 and cannot be called without one. Check supported_parameters on
+  // GET /api/v1/images/models/<id>/endpoints before adding a slug to a lineup.
   if (params.inputImages && params.inputImages.length > 0) {
-    body.input_references = params.inputImages.map((img) => img.source);
+    body.input_references = params.inputImages.map((img) => ({
+      type: "image_url",
+      image_url: { url: img.source },
+    }));
   }
 
   const res = await fetch("https://openrouter.ai/api/v1/images", {
