@@ -50,16 +50,15 @@ import {
   RTP_MAX,
   RTP_MIN,
   RTP_TARGET,
-  findPage,
   pageProblems,
   readSpec,
-  section,
   simulate,
   validateSpec,
   type Problem,
   type SimResult,
   type Spec,
 } from "./atomicBandit";
+import { findPage, section } from "./answerText";
 
 type Column = {
   run: string;

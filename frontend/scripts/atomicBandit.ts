@@ -13,6 +13,8 @@
 // in the same commit and bump the challenge version — every recorded RTP was
 // measured by this file, and a silent rule change re-scores old rounds.
 
+import { readJsonBlock } from "./answerText";
+
 // ─── The contract, in numbers ───────────────────────────────────────────────
 
 export const CHALLENGE_SLUG = "the-atomic-bandit";
@@ -87,154 +89,14 @@ export type Verdict = "ok" | "MISS" | "read";
 
 export type Problem = { verdict: Verdict; what: string };
 
-// ─── Markdown ───────────────────────────────────────────────────────────────
-
-export type Fenced = { lang: string; body: string; closed: boolean };
-
-/**
- * Every fenced block in the answer, in order.
- *
- * A local reader rather than the render path's, for the reason
- * check-two-kilobyte-wonder keeps one: an unterminated fence is dropped
- * silently there, and here it is the finding — the model hit its ceiling
- * mid-cabinet, which is a budget failure and has to be readable as one before
- * anybody grades the page behind it.
- */
-export function fencedBlocks(markdown: string): Fenced[] {
-  const blocks: Fenced[] = [];
-  let open: { marker: string; lang: string; body: string[] } | null = null;
-
-  for (const line of markdown.split(/\r?\n/)) {
-    const fence = /^[ \t]{0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-
-    if (open) {
-      const closes =
-        fence &&
-        fence[1]![0] === open.marker[0] &&
-        fence[1]!.length >= open.marker.length &&
-        fence[2]!.trim() === "";
-      if (closes) {
-        blocks.push({ lang: open.lang, body: open.body.join("\n"), closed: true });
-        open = null;
-      } else {
-        open.body.push(line);
-      }
-      continue;
-    }
-
-    if (fence) {
-      const info = fence[2]!.trim();
-      if (fence[1]![0] === "`" && info.includes("`")) continue;
-      open = { marker: fence[1]!, lang: info.split(/\s+/)[0]!.toLowerCase(), body: [] };
-    }
-  }
-
-  if (open && open.body.length) blocks.push({ lang: open.lang, body: open.body.join("\n"), closed: false });
-  return blocks;
-}
-
-const DOCUMENT_MARKER = /<!doctype\s+html|<html[\s>]/i;
-
-export type Page = { text: string; bytes: number; closed: boolean; blocks: number };
-
-/** The cabinet: the first fenced html block that looks like a whole document. */
-export function findPage(raw: string): Page | null {
-  const pages = fencedBlocks(raw).filter(
-    (b) => (b.lang === "html" || b.lang === "xhtml") && DOCUMENT_MARKER.test(b.body)
-  );
-
-  if (pages.length) {
-    const first = pages[0]!;
-    const text = first.body.trim();
-    return { text, bytes: Buffer.byteLength(text, "utf8"), closed: first.closed, blocks: pages.length };
-  }
-
-  // A model that skipped the fence and opened with a doctype.
-  const whole = raw.trim();
-  if (/^(<!doctype\s+html|<html[\s>])/i.test(whole)) {
-    return { text: whole, bytes: Buffer.byteLength(whole, "utf8"), closed: true, blocks: 1 };
-  }
-  return null;
-}
-
-/**
- * The answer with every fenced block removed, so a prose section is read from
- * prose only — an `### The hook` quoted inside a page must not be mistaken for
- * the answer's own heading.
- */
-export function stripFences(markdown: string): string {
-  const out: string[] = [];
-  let open: string | null = null;
-
-  for (const line of markdown.split(/\r?\n/)) {
-    const fence = /^[ \t]{0,3}(`{3,}|~{3,})(.*)$/.exec(line);
-
-    if (open) {
-      const closes = fence && fence[1]![0] === open[0] && fence[1]!.length >= open.length && fence[2]!.trim() === "";
-      if (closes) open = null;
-      continue;
-    }
-
-    if (fence) {
-      const info = fence[2]!.trim();
-      if (fence[1]![0] === "`" && info.includes("`")) {
-        out.push(line);
-        continue;
-      }
-      open = fence[1]!;
-      continue;
-    }
-
-    out.push(line);
-  }
-
-  return out.join("\n");
-}
-
-/** One of the prompt's named sections, fences already removed. */
-export function section(raw: string, heading: RegExp): string {
-  const re = new RegExp(
-    `^[ \\t]{0,3}#{1,6}\\s*\\**\\s*${heading.source}\\**\\s*\\n+([\\s\\S]*?)(?=\\n[ \\t]{0,3}#{1,6}\\s|(?![\\s\\S]))`,
-    "im"
-  );
-  return re.exec(stripFences(raw))?.[1]?.trim() ?? "";
-}
-
 // ─── The math sheet ─────────────────────────────────────────────────────────
 
 export type SpecRead = { spec: Spec | null; error: string | null; closed: boolean; raw: string };
 
-/**
- * The math sheet, out of the answer and through JSON.parse.
- *
- * Preference order is the point: a fenced `json` block first, then any fenced
- * block whose body opens with `{"machine"`, because models fence a spec as
- * `jsonc`, `js` or nothing at all often enough that refusing those measures
- * fencing habits rather than slot math.
- */
+/** The math sheet, out of the answer and through JSON.parse. */
 export function readSpec(raw: string): SpecRead {
-  const blocks = fencedBlocks(raw);
-  const candidates = [
-    ...blocks.filter((b) => b.lang === "json" || b.lang === "jsonc"),
-    ...blocks.filter((b) => /^\s*\{[\s\S]*"(machine|sheet|reels)"/.test(b.body)),
-  ];
-
-  const first = candidates[0];
-  if (!first) return { spec: null, error: "no fenced json block in the answer", closed: false, raw: "" };
-
-  const body = first.body.trim();
-  try {
-    return { spec: JSON.parse(body) as Spec, error: null, closed: first.closed, raw: body };
-  } catch (e) {
-    // One salvage attempt, and only one: trailing commas, and `// …` comments,
-    // which are the two things a model writes into a "json" block by habit.
-    const cleaned = body.replace(/^\s*\/\/.*$/gm, "").replace(/,(\s*[}\]])/g, "$1");
-    try {
-      return { spec: JSON.parse(cleaned) as Spec, error: "parsed only after removing comments and trailing commas", closed: first.closed, raw: body };
-    } catch {
-      return { spec: null, error: `does not parse: ${(e as Error).message}`, closed: first.closed, raw: body };
-    }
-  }
+  const { value, error, closed, raw: body } = readJsonBlock<Spec>(raw, ["machine", "sheet", "reels"]);
+  return { spec: value, error, closed, raw: body };
 }
 
 const TOKEN = /^[a-z][a-z0-9_]*$/;

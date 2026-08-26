@@ -45,49 +45,36 @@ import path from "path";
 import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
-import { encodePng, hslToRgb, hueOf, stubPng, ASPECT_RATIOS } from "./stubImage";
+import { stubPng } from "./stubImage";
+import {
+  STUB_MAX,
+  artPassScript,
+  extraRequest,
+  extraSize,
+  sheetDraftRequest,
+  sheetPrompt,
+  sheetRequest,
+  stubSheet,
+} from "./contactSheetArt";
 import {
   CHALLENGE_SLUG,
   RTP_MAX,
   RTP_MIN,
-  SHEET_CELLS,
   SHEET_COLS,
   SHEET_PX,
   SHEET_ROWS,
-  findPage,
   pageProblems,
   readSpec,
-  section,
   simulate,
   validateSpec,
-  type Cell,
   type Problem,
   type SimResult,
   type Spec,
 } from "./atomicBandit";
+import { findPage, section } from "./answerText";
 
-const UTILITIES = "[local path]";
-
-/**
- * The two generators, and why it is two.
- *
- * The symbol sheet is one image with a layout instruction in it — sixteen
- * objects, four rows of four, nothing bleeding between cells — and that is a
- * prompt-following job rather than a rendering job. Nano Banana does it; a
- * diffusion model given the same words draws a lovely poster with eleven blobs
- * on it. The cabinet pieces are backdrops and toppers with no layout to obey, so
- * they go to Z-Image Turbo at roughly a fiftieth of the price.
- */
-const GENERATORS = {
-  sheet: process.env.NANO_BANANA_FAL_SCRIPT ?? `${UTILITIES}\\generate_image_via_fal_ai_nano_banana.py`,
-  cabinet: process.env.Z_IMAGE_FAL_SCRIPT ?? `${UTILITIES}\\generate_image.py`,
-};
-
-/** Longest edge of a cabinet piece. Backdrops sit behind a full-height cabinet. */
-const CABINET_LONG_EDGE = 1536;
-
-/** Anything larger than this in art/ came from an image model, not from staging. */
-const STUB_MAX = 400_000;
+/** The slot machine's sheet: 4x4, sixteen cells, 2048px — 512px per cell. */
+const SHEET_GRID = { cols: SHEET_COLS, rows: SHEET_ROWS, px: SHEET_PX };
 
 // ─── Text ───────────────────────────────────────────────────────────────────
 
@@ -102,329 +89,17 @@ function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function cabinetSize(aspect: string): { width: number; height: number } {
-  const ratio = ASPECT_RATIOS[aspect] ?? 9 / 16;
-  const [w, h] =
-    ratio >= 1 ? [CABINET_LONG_EDGE, CABINET_LONG_EDGE / ratio] : [CABINET_LONG_EDGE * ratio, CABINET_LONG_EDGE];
-  const snap = (px: number) => Math.max(256, Math.ceil(px / 16) * 16);
-  return { width: snap(w), height: snap(h) };
-}
-
-// ─── The stub sheet ─────────────────────────────────────────────────────────
-
-/** 3x5 digits. Enough to paint a cell number, which is all a stub has to say. */
-const DIGITS: Record<string, string[]> = {
-  "0": ["111", "101", "101", "101", "111"],
-  "1": ["010", "110", "010", "010", "111"],
-  "2": ["111", "001", "111", "100", "111"],
-  "3": ["111", "001", "111", "001", "111"],
-  "4": ["101", "101", "111", "001", "001"],
-  "5": ["111", "100", "111", "001", "111"],
-  "6": ["111", "100", "111", "101", "111"],
-  "7": ["111", "001", "001", "001", "001"],
-  "8": ["111", "101", "111", "101", "111"],
-  "9": ["111", "101", "111", "001", "111"],
-};
-
-/**
- * The stand-in contact sheet: sixteen flat cells at the real geometry, each one
- * a different hue with its cell number painted on it.
- *
- * The number is the load-bearing part. A machine that slices the sheet with its
- * rows and columns swapped, or that reads cell 0 from the bottom left, is
- * telling you so in the first second — and it would be invisible on the real
- * art, where sixteen unfamiliar objects in the wrong order look exactly like
- * sixteen unfamiliar objects in the right order.
- */
-function stubSheet(cells: Cell[]): Buffer {
-  const size = SHEET_PX;
-  const cw = Math.floor(size / SHEET_COLS);
-  const ch = Math.floor(size / SHEET_ROWS);
-  const stride = size * 4 + 1;
-  const raw = Buffer.alloc(size * stride);
-  // Opaque black everywhere first: that is what the real sheet's gutters are, and
-  // a stub with transparent gutters would let a cabinet show through in a way the
-  // finished art never will — which is exactly the compositing question the brief
-  // makes the model solve. Same ground, stub or drawn.
-  for (let y = 0; y < size; y++) {
-    raw[y * stride] = 0; // filter: none
-    for (let x = 0; x < size; x++) raw[y * stride + 1 + x * 4 + 3] = 255;
-  }
-
-  const put = (x: number, y: number, rgb: [number, number, number]) => {
-    if (x < 0 || y < 0 || x >= size || y >= size) return;
-    const o = y * stride + 1 + x * 4;
-    raw[o] = rgb[0];
-    raw[o + 1] = rgb[1];
-    raw[o + 2] = rgb[2];
-    raw[o + 3] = 255;
-  };
-
-  const byCell = new Map(cells.filter((c) => Number.isInteger(c?.cell)).map((c) => [c.cell, c]));
-
-  for (let i = 0; i < SHEET_CELLS; i++) {
-    const cell = byCell.get(i);
-    const col = i % SHEET_COLS;
-    const row = Math.floor(i / SHEET_COLS);
-    const x0 = col * cw;
-    const y0 = row * ch;
-
-    // Missing cells stay black, which is what the real sheet's background is —
-    // so a machine short of sixteen symbols shows a hole rather than a color.
-    const hue = cell ? hueOf(cell.id ?? String(i)) : 0;
-    const sat = cell?.role === "wild" ? 0.9 : cell?.role === "scatter" ? 0.8 : 0.45;
-    const fill = cell ? hslToRgb(hue, sat, cell.role === "pay" ? 0.34 : 0.44) : ([8, 8, 10] as [number, number, number]);
-    const edge = cell ? hslToRgb(hue, sat, 0.7) : ([20, 20, 24] as [number, number, number]);
-    const border = Math.round(ch * 0.02);
-    const inset = Math.round(ch * 0.06);
-
-    for (let y = y0 + inset; y < y0 + ch - inset; y++) {
-      for (let x = x0 + inset; x < x0 + cw - inset; x++) {
-        const onEdge =
-          x - (x0 + inset) < border ||
-          x0 + cw - inset - x <= border ||
-          y - (y0 + inset) < border ||
-          y0 + ch - inset - y <= border;
-        put(x, y, onEdge ? edge : fill);
-      }
-    }
-
-    // The cell number, centered, in a font three pixels wide.
-    const label = String(i);
-    const scale = Math.round(ch * 0.09);
-    const glyphW = 3 * scale;
-    const gap = scale;
-    const textW = label.length * glyphW + (label.length - 1) * gap;
-    let gx = x0 + Math.round((cw - textW) / 2);
-    const gy = y0 + Math.round((ch - 5 * scale) / 2);
-    for (const ch2 of label) {
-      const glyph = DIGITS[ch2];
-      if (glyph) {
-        for (let gyi = 0; gyi < 5; gyi++) {
-          for (let gxi = 0; gxi < 3; gxi++) {
-            if (glyph[gyi]![gxi] !== "1") continue;
-            for (let dy = 0; dy < scale; dy++) {
-              for (let dx = 0; dx < scale; dx++) put(gx + gxi * scale + dx, gy + gyi * scale + dy, edge);
-            }
-          }
-        }
-      }
-      gx += glyphW + gap;
-    }
-  }
-
-  return encodePng(size, size, raw);
-}
-
-// ─── The image prompts ──────────────────────────────────────────────────────
-
-/**
- * The sheet prompt: the model's sixteen descriptions inside the geometry the
- * brief promised them.
- *
- * The wrapper is written here rather than by the entrant on purpose. It is the
- * fixed part of the contract — the grid, the order, the flat black ground, the
- * "no lettering" that an image model otherwise adds unasked — and leaving it to
- * the model would measure who remembered to say "no text in the image" instead
- * of who chose sixteen good objects.
- */
-function sheetPrompt(spec: Spec | null): string {
-  const cells = spec?.sheet?.cells ?? [];
-  const byCell = new Map(cells.filter((c) => Number.isInteger(c?.cell)).map((c) => [c.cell, c]));
-
-  const lines: string[] = [];
-  for (let row = 0; row < SHEET_ROWS; row++) {
-    lines.push(`Row ${row + 1}${row === 0 ? " (top)" : row === SHEET_ROWS - 1 ? " (bottom)" : ""}, left to right:`);
-    for (let col = 0; col < SHEET_COLS; col++) {
-      const i = row * SHEET_COLS + col;
-      const cell = byCell.get(i);
-      lines.push(
-        `  ${i + 1}. ${cell?.prompt?.replace(/\s+/g, " ").trim() || "an empty cell — nothing at all, flat black"}`
-      );
-    }
-  }
-
-  return [
-    `A 4x4 contact sheet of sixteen slot machine symbols, arranged as four rows of four, on a pure flat black background.`,
-    ``,
-    `Each symbol is a single object, centered in its own cell of the grid, all sixteen at the same scale, with generous even margins so nothing touches or overlaps a neighboring cell. No grid lines, no borders, no frames, no cell dividers, no text, no lettering, no numbers, no captions, no logos, no watermark, no shadows falling into neighboring cells. Even lighting across the whole sheet.`,
-    ``,
-    `Style, applied identically to all sixteen: ${spec?.sheet?.style?.replace(/\s+/g, " ").trim() || "1950s science fiction pulp illustration, airbrushed chrome, saturated color, even studio lighting"}`,
-    ``,
-    `The sixteen symbols:`,
-    ...lines,
-  ].join("\n");
-}
-
-function sheetRequest(spec: Spec | null, stageDir: string): string {
-  return JSON.stringify(
-    {
-      model: "2",
-      prompt: sheetPrompt(spec),
-      aspect_ratio: "1:1",
-      resolution: "2K",
-      num_images: 1,
-      output_format: "png",
-      output_dir: stageDir,
-      filename_prefix: "symbols",
-      save_metadata: true,
-    },
-    null,
-    2
-  );
-}
-
-/** The same prompt through Z-Image Turbo: pennies, and no grid discipline at all. */
-function sheetDraftRequest(spec: Spec | null, stageDir: string): string {
-  return JSON.stringify(
-    {
-      prompt: sheetPrompt(spec),
-      image_size: { width: 1024, height: 1024 },
-      num_inference_steps: 8,
-      num_images: 1,
-      output_format: "png",
-      fal_model: "fal-ai/z-image/turbo",
-      output_dir: stageDir,
-      filename_prefix: "symbols",
-      save_metadata: true,
-    },
-    null,
-    2
-  );
-}
-
-function cabinetRequest(art: { id: string; aspect: string; prompt: string }, style: string, stageDir: string): string {
-  const { width, height } = cabinetSize(art.aspect);
-  return JSON.stringify(
-    {
-      prompt: `${art.prompt.replace(/\s+/g, " ").trim()}\n\nStyle: ${style.replace(/\s+/g, " ").trim()}\n\nNo text, no lettering, no numbers, no watermark.`,
-      image_size: { width, height },
-      num_inference_steps: 8,
-      num_images: 1,
-      output_format: "png",
-      fal_model: "fal-ai/z-image/turbo",
-      output_dir: stageDir,
-      filename_prefix: art.id,
-      save_metadata: true,
-    },
-    null,
-    2
-  );
-}
-
-// ─── The art pass ───────────────────────────────────────────────────────────
-
-function artPassScript(cabinet: { id: string }[]): string {
-  // Single-quoted paths: PowerShell escapes with a backtick, not a backslash, so
-  // a Windows path goes in verbatim and a `$` in a directory name cannot expand.
-  const psPath = (p: string) => `'${p.replace(/'/g, "''")}'`;
-
-  const calls = cabinet
-    .map((art) => `Invoke-Art -Id '${art.id}' -Request '${art.id}.json' -Gen $GEN_CABINET`)
-    .join("\n");
-
-  return `# Generated by pnpm stage-the-atomic-bandit. Draws the art this machine was written around.
-#
-#   ./art-pass.ps1              draw whatever is still a stub
-#   ./art-pass.ps1 -Force       redraw everything, stub or not
-#   ./art-pass.ps1 -Only symbols
-#   ./art-pass.ps1 -Draft       the sheet through Z-Image Turbo instead: pennies
-#   ./art-pass.ps1 -Model pro   the sheet through nano-banana-pro instead of nano-banana-2
-#
-# WHAT THE DRAFT PASS IS FOR: proving the round trip before paying for it. The
-# prompt goes out, a square PNG comes back, it lands on the filename the page
-# expects, and the machine renders something that is not a stub. Cents, seconds.
-#
-# WHAT IT CANNOT TELL YOU: whether the grid is right. Z-Image will not lay out
-# sixteen cells and is not being asked to seriously — a draft sheet is sixteen
-# ideas in a pile, and every symbol on the reels will be a slice of the wrong
-# thing. That is expected. Only the real pass answers the layout question.
-#
-# A stub is exactly the file the stager wrote. Anything in art/ bigger than
-# STUB_MAX came from an image model, so a re-run skips what it already drew
-# without keeping a manifest of its own; a drafted file is marked in _art so the
-# real pass draws over it rather than mistaking it for finished art.
-
-param(
-  [switch]$Force,
-  [switch]$Draft,
-  [string]$Only = '',
-  [ValidateSet('lite', '2', 'pro')]
-  [string]$Model = '2',
-  [int]$Attempts = 3
-)
-$ErrorActionPreference = "Stop"
-
-$GEN_SHEET   = ${psPath(GENERATORS.sheet)}
-$GEN_CABINET = ${psPath(GENERATORS.cabinet)}
-$ART      = Join-Path $PSScriptRoot "art"
-$STAGE    = Join-Path $PSScriptRoot "_art"
-$STUB_MAX = ${STUB_MAX}
-$only = if ($Only) { $Only -split "," | ForEach-Object { $_.Trim() } } else { @() }
-
-if (-not $env:FAL_KEY) { Write-Warning "FAL_KEY is not set in this shell — both generators need it." }
-if (-not (Test-Path $GEN_SHEET)) { throw "generator not found: $GEN_SHEET" }
-New-Item -ItemType Directory -Force -Path $ART | Out-Null
-
-function Invoke-Art {
-  param([string]$Id, [string]$Request, [string]$Gen, [string[]]$Extra = @())
-
-  if ($only.Count -and ($only -notcontains $Id)) { return }
-
-  $target = Join-Path $ART ($Id + ".png")
-  $mark   = Join-Path $STAGE ($Id + ".draft")
-  $drawn  = (Test-Path $target) -and ((Get-Item $target).Length -gt $STUB_MAX)
-  # The marker is a claim about $target. If that file is a stub again — restaging
-  # rewrites them — the claim is stale and this is not a drafted asset.
-  $drafted = $drawn -and (Test-Path $mark)
-
-  if (-not $Force) {
-    if ($Draft -and $drafted) { Write-Host "  skip  $Id (already drafted)" -ForegroundColor DarkGray; return }
-    if ($drawn -and -not $drafted) {
-      $why = if ($Draft) { 'real art here — -Force to draft over it' } else { 'already drawn' }
-      Write-Host "  skip  $Id ($why)" -ForegroundColor DarkGray
-      return
-    }
-  }
-
-  Write-Host ("  " + $(if ($Draft) { "draft" } else { "draw " }) + " $Id") -ForegroundColor Cyan
-  $req = Join-Path $STAGE $Request
-
-  for ($try = 1; $try -le $Attempts; $try++) {
-    uv run $Gen --input $req @Extra
-    # A native command's failure does not trip $ErrorActionPreference, so without
-    # this the next line reports a missing PNG and buries the real error.
-    if ($LASTEXITCODE -eq 0) { break }
-    if ($try -eq $Attempts) {
-      throw "$Id : the generator exited $LASTEXITCODE, $Attempts times. Its output is above. Re-run this script to resume — finished art is skipped."
-    }
-    $wait = 15 * $try
-    Write-Host "        exited $LASTEXITCODE — retrying in $wait seconds ($try/$Attempts)" -ForegroundColor Yellow
-    Start-Sleep -Seconds $wait
-  }
-
-  $newest = Get-ChildItem -Path $STAGE -Filter ($Id + "_*.png") -ErrorAction SilentlyContinue |
-    Sort-Object LastWriteTime -Descending | Select-Object -First 1
-  if (-not $newest) { throw "$Id : the generator succeeded but left no PNG in _art. Re-run this script to resume." }
-  Move-Item -Force $newest.FullName $target
-
-  if ($Draft) { Set-Content -Path $mark -Value ("drafted " + (Get-Date -Format s)) }
-  elseif (Test-Path $mark) { Remove-Item $mark }
-}
-
-if ($Draft) {
-  Write-Host "draft pass — Z-Image Turbo. Cheap, and it will not lay out a 4x4 grid." -ForegroundColor Yellow
-  Invoke-Art -Id 'symbols' -Request 'symbols-draft.json' -Gen $GEN_CABINET
-} else {
-  Invoke-Art -Id 'symbols' -Request 'symbols.json' -Gen $GEN_SHEET -Extra @('--model', $Model)
-}
-
-${calls || "# no cabinet art was ordered by this machine's math sheet"}
-
-Write-Host ""
-Write-Host "Open index.html. If the reels show the wrong objects, the sheet is sliced wrong," -ForegroundColor DarkGray
-Write-Host "not drawn wrong — restage and check the numbered stub before blaming the art." -ForegroundColor DarkGray
-`;
+/** The sixteen cell descriptions, inside the geometry the brief promised them. */
+function symbolSheetPrompt(spec: Spec | null): string {
+  return sheetPrompt(spec?.sheet?.cells ?? [], {
+    grid: SHEET_GRID,
+    subject: "sixteen slot machine symbols",
+    itemRule: "Each symbol is a single object",
+    listLabel: "The sixteen symbols:",
+    style: spec?.sheet?.style,
+    defaultStyle:
+      "1950s science fiction pulp illustration, airbrushed chrome, saturated color, even studio lighting",
+  });
 }
 
 // ─── Collect ────────────────────────────────────────────────────────────────
@@ -607,22 +282,37 @@ function stage(columns: Column[], outDir: string, scope: string): string[] {
     if (c.page) fs.writeFileSync(path.join(dir, "index.html"), c.page.text, "utf8");
 
     // The stub sheet, at the geometry the brief promised, whatever the model did.
-    fs.writeFileSync(path.join(artDir, "symbols.png"), stubSheet(c.spec?.sheet?.cells ?? []));
-    fs.writeFileSync(path.join(stageDir, "symbols.json"), sheetRequest(c.spec, stageDir), "utf8");
-    fs.writeFileSync(path.join(stageDir, "symbols-draft.json"), sheetDraftRequest(c.spec, stageDir), "utf8");
+    const prompt = symbolSheetPrompt(c.spec);
+    fs.writeFileSync(path.join(artDir, "symbols.png"), stubSheet(c.spec?.sheet?.cells ?? [], SHEET_GRID));
+    fs.writeFileSync(path.join(stageDir, "symbols.json"), sheetRequest(prompt, stageDir, "symbols"), "utf8");
+    fs.writeFileSync(path.join(stageDir, "symbols-draft.json"), sheetDraftRequest(prompt, stageDir, "symbols"), "utf8");
 
     const cabinet = (c.spec?.cabinet ?? []).filter((a) => a && typeof a.id === "string" && a.prompt);
     for (const art of cabinet) {
-      const { width, height } = cabinetSize(art.aspect);
+      const { width, height } = extraSize(art.aspect);
       fs.writeFileSync(path.join(artDir, `${art.id}.png`), stubPng(width, height, art.id, "bg"));
       fs.writeFileSync(
         path.join(stageDir, `${art.id}.json`),
-        cabinetRequest(art, c.spec?.sheet?.style ?? "", stageDir),
+        extraRequest(art, c.spec?.sheet?.style ?? "", stageDir),
         "utf8"
       );
     }
 
-    fs.writeFileSync(path.join(dir, "art-pass.ps1"), artPassScript(cabinet), "utf8");
+    fs.writeFileSync(
+      path.join(dir, "art-pass.ps1"),
+      artPassScript({
+        sheetId: "symbols",
+        extras: cabinet,
+        what: [
+          "The symbol sheet is the whole machine's art in one call: a 4x4 grid, sixteen cells. It goes",
+          "through nano-banana because a grid instruction is a prompt-following job. The cabinet pieces",
+          "are backdrops and toppers with no layout to obey, so they go to Z-Image Turbo instead.",
+        ],
+        closing:
+          "Open index.html. If the reels show the wrong objects, the sheet is sliced wrong, not drawn wrong.",
+      }),
+      "utf8"
+    );
     if (c.specRaw) fs.writeFileSync(path.join(dir, "spec.json"), c.specRaw, "utf8");
 
     const notes = [

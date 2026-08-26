@@ -1,0 +1,12 @@
+{
+  "name": "Turn two cards — prompt smoke test (one cheap model, v1.0)",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "items": [
+    {
+      "label": "smoke: turn-two-cards (does the floor-check challenge hold together?)",
+      "challenge": "turn-two-cards",
+      "lineup": ["google/gemini-3.7-flash"]
+    }
+  ]
+}
