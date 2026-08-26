@@ -1,0 +1,19 @@
+{
+  "name": "The car wash pair — smoke (Muse Image on both, one photograph)",
+  "maxSpendUsd": 1,
+  "retries": 2,
+  "items": [
+    {
+      "label": "meta/muse-image — the hidden version, nothing named",
+      "challenge": "the-stand-in-the-parking-lot",
+      "lineup": ["meta/muse-image"],
+      "input": "[local path]"
+    },
+    {
+      "label": "meta/muse-image — the A1A version, the sign renamed",
+      "challenge": "the-car-wash-changes-hands",
+      "lineup": ["meta/muse-image"],
+      "input": "[local path]"
+    }
+  ]
+}
