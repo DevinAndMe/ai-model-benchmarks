@@ -309,7 +309,13 @@ function gutterFor(base: number, valueSize: number): number {
   return Math.round(base * (0.55 + 0.45 * (valueSize / TYPE.factValue)));
 }
 
-type BarRow = { label: string; value: number | null; display: string };
+type BarRow = {
+  label: string;
+  value: number | null;
+  display: string;
+  /** Overrides the series colour for this row alone. See the spend chart. */
+  color?: string;
+};
 
 function Bars({
   rows,
@@ -365,7 +371,12 @@ function Bars({
           return (
             <div key={row.label} style={{ position: "absolute", top, height: geom.rowH, width: "100%" }}>
               <div style={{ position: "absolute", top: (geom.rowH - geom.barH) / 2 - 3, left: 0 }}>
-                <InkBar width={w} height={geom.barH} color={color} seed={`bar-${row.label}-${row.display}`} />
+                <InkBar
+                  width={w}
+                  height={geom.barH}
+                  color={row.color ?? color}
+                  seed={`bar-${row.label}-${row.display}`}
+                />
               </div>
               <span
                 style={{
@@ -1082,18 +1093,59 @@ export function ReviewDeck({
           />
         );
 
-      case "spend":
+      case "spend": {
+        const batched = stats.filter((s) => s.viaBatch && !s.pending).length;
+        const waiting = stats.filter((s) => s.pending).length;
         return (
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <Bars
             rows={[...stats]
-              .sort((a, b) => (a.costUsd ?? 0) - (b.costUsd ?? 0))
+              // A column still queued on the batch endpoint has no cost yet.
+              // Sorting it as 0 puts "unknown" at the cheap end of a chart
+              // about price, which is the one place it must not sit.
+              .sort((a, b) =>
+                a.pending !== b.pending
+                  ? Number(a.pending) - Number(b.pending)
+                  : (a.costUsd ?? 0) - (b.costUsd ?? 0)
+              )
               .map((s) => ({
                 label: shortModel(s.model),
-                value: s.costUsd,
-                display: fmtCost(s.costUsd),
+                value: s.pending ? null : s.costUsd,
+                // The marker is in the TEXT, not only in the colour. This deck's
+                // palette is documented as failing the 3:1 contrast bar on
+                // series2, which is exactly why every bar already carries a
+                // direct label — a viewer who cannot separate the two hues
+                // still reads "batch" here.
+                display: s.pending
+                  ? "not in yet"
+                  : s.viaBatch
+                    ? `${fmtCost(s.costUsd)} batch`
+                    : fmtCost(s.costUsd),
+                color: s.viaBatch ? COLORS.series2 : undefined,
               }))}
           />
+          {(batched > 0 || waiting > 0) && (
+            <div
+              style={{
+                fontFamily: "var(--deck-display)",
+                fontSize: TYPE.label,
+                color: COLORS.inkSoft,
+                paddingLeft: CHART.labelW + CHART.gap,
+                lineHeight: 1.45,
+              }}
+            >
+              {batched > 0 && (
+                <div>
+                  <span style={{ color: COLORS.series2, fontWeight: 800 }}>batch</span> — bought on
+                  the 24-hour endpoint at about half price. Same model, different purchase.
+                </div>
+              )}
+              {waiting > 0 && <div>&ldquo;not in yet&rdquo; — still queued; its cost is unknown, not zero.</div>}
+            </div>
+          )}
+          </div>
         );
+      }
 
       case "tokens":
         return (

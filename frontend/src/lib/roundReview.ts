@@ -615,6 +615,24 @@ export type DeckStat = {
    * See LATE_JOINER_WINDOW_MS for where the line falls.
    */
   joinedLate: boolean;
+  /**
+   * This column was answered by the OpenRouter Batch API rather than called
+   * synchronously — so its cost is roughly HALF what the same answer would
+   * have cost in the round's other columns.
+   *
+   * The spend chart has to say so. A bar half the height of its neighbour is
+   * read as "this model is cheaper", and on a batched column that is not what
+   * it means: it is the same model at a different purchase price, bought a day
+   * late. Unmarked, the chart quietly misattributes a billing decision to the
+   * model. Marked, it is still a fair chart — the money really was spent.
+   */
+  viaBatch: boolean;
+  /**
+   * Submitted to the Batch API and not answered yet, so every number on this
+   * row is a zero that means "unknown", not "free". Distinct from viaBatch,
+   * which is about a column that HAS landed.
+   */
+  pending: boolean;
 };
 
 /**

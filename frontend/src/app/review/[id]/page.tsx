@@ -101,6 +101,8 @@ export default async function ReviewDeckPage({
     finalScore: true,
     createdAt: true,
     arenaSessionId: true,
+    status: true,
+    batchId: true,
     artifacts: { select: { type: true, metadata: true } },
   } as const;
 
@@ -149,6 +151,11 @@ export default async function ReviewDeckPage({
       run.arenaSessionId === review.arenaSessionId &&
       roundStartedAt !== null &&
       run.createdAt.getTime() - roundStartedAt > LATE_JOINER_WINDOW_MS,
+    // batchId survives settling, so it is the durable record of HOW a column
+    // was bought — batch-poll writes the real billed cost onto the row and
+    // leaves the id in place. A queued row is one the poller has not reached.
+    viaBatch: run.batchId !== null,
+    pending: run.status === "queued",
   }));
 
   // The judge's own commentary. Both the ranking and the defect list live in
