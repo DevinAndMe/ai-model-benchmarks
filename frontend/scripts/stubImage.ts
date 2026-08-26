@@ -62,7 +62,7 @@ export function hueOf(id: string): number {
   return (h >>> 0) % 360;
 }
 
-function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+export function hslToRgb(h: number, s: number, l: number): [number, number, number] {
   const c = (1 - Math.abs(2 * l - 1)) * s;
   const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
   const m = l - c / 2;
@@ -116,6 +116,16 @@ export function stubPng(width: number, height: number, id: string, kind: string)
     }
   }
 
+  return encodePng(width, height, raw);
+}
+
+/**
+ * A PNG around scanlines that already carry their per-row filter byte — the
+ * layout `stubPng` above builds, and the one any other stub generator should
+ * build. Exported so a second kind of stand-in (the slot machine's 4x4 symbol
+ * contact sheet) gets the same encoder rather than a second copy of it.
+ */
+export function encodePng(width: number, height: number, scanlines: Buffer): Buffer {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
@@ -128,7 +138,7 @@ export function stubPng(width: number, height: number, id: string, kind: string)
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     pngChunk("IHDR", ihdr),
-    pngChunk("IDAT", zlib.deflateSync(raw, { level: 9 })),
+    pngChunk("IDAT", zlib.deflateSync(scanlines, { level: 9 })),
     pngChunk("IEND", Buffer.alloc(0)),
   ]);
 }
