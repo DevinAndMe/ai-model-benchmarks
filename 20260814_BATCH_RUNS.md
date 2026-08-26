@@ -168,11 +168,37 @@ ones.
 
 ### What `add` actually does
 
-`models = add − (models with a completed run in that session)`. Anything already
-answered is dropped with a printed note rather than re-run, so naming the whole
-lineup instead of just the newcomer is *safe* — it resolves to the same thing.
+`models = add − (models that ANSWERED in that session)`. Naming a model the
+round already holds used to be *safe* — it was dropped with a printed note and
+the plan resolved to the newcomers. **It now refuses**, and needs `--force`.
+
+The old behavior was convenient and it swallowed the signal. An extend naming a
+model that already answered is much more often a plan that should have been a
+new round than an operator leaning on the filter, and the filter hid the
+difference until the round came back. `--force` restores it exactly — the
+listed models are skipped, never re-run — so nothing is lost but the silence.
+
 Omitting `add` falls back to `lineup`, and omitting both falls back to the saved
 bucket preset, which is usually not what you want here.
+
+### The other refusal: a round that has been versioned up
+
+An extend answers the version the round answered. If the challenge has since
+been versioned up, the addition therefore answers a prompt the challenge no
+longer asks — correct by the pinning rule, and invisible on every screen that
+shows the round. That combination is rarely what was meant, so it stops:
+
+```
+item 1: session de3a4cfb… answered v1.0, but "turn-two-cards" is live at v1.1.
+Models added now would answer v1.0 — the round stays one comparison, which is
+right for a rewording and wrong for a real edit. Pass --force to extend it
+anyway, or make this a new round on the live prompt.
+```
+
+Both readings are real, which is why this asks rather than decides. A prompt
+reworded for clarity is the case where extending is right and a second session
+would split the comparison for nothing. A prompt whose *task* changed is the
+case where the extend is a quiet error. Only the operator knows which.
 
 A model whose only run in the session **failed** is fair game and will be
 re-attempted: that is a repair, and naming it is how you ask for one.

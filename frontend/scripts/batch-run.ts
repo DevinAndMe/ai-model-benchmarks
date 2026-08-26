@@ -52,6 +52,18 @@
 //       predate version recording refuses unless the item says
 //       `"allowUnpinnedVersion": true`.
 //
+//       Two things stop an extend before any money moves, both escapable with
+//       --force, because both are far more often a plan that should have been a
+//       new round than a thing the operator meant:
+//         - one of the named models has already ANSWERED this round (a model
+//           whose run failed, or came back empty, is still fair game — that is
+//           a repair, and naming it is how you ask for one);
+//         - the challenge has been VERSIONED UP since the round ran, so the
+//           addition would answer a prompt the challenge no longer asks.
+//       --force keeps the old behavior in both cases: already-answered models
+//       are skipped, never re-run, and the pinned version is still the one
+//       used. What changes is that the plan has to say so out loud.
+//
 // ─── Deliberately not here ──────────────────────────────────────────────────
 //
 // Firing the Round Review. The judge lives inside POST /api/reviews and would
@@ -178,6 +190,7 @@ type Options = {
   reap: boolean;
   yes: boolean;
   batchApi: boolean;
+  force: boolean;
 };
 
 function parseArgs(argv: string[]): Options {
@@ -188,7 +201,9 @@ function parseArgs(argv: string[]): Options {
   if (positional.length !== 1) {
     console.error(
       "usage: pnpm batch-run <plan.json> [--dry-run] [--resume] [--verbose] [--no-reap] [--yes]\n" +
-        "                             [--batch-api]   send expensive columns to the 24h batch endpoint"
+        "                             [--batch-api]   send expensive columns to the 24h batch endpoint\n" +
+        "                             [--force]       extend a round that already holds one of the named\n" +
+        "                                             models, or that has been versioned up since it ran"
     );
     process.exit(2);
   }
@@ -201,6 +216,7 @@ function parseArgs(argv: string[]): Options {
     reap: !flags.has("--no-reap"),
     yes: flags.has("--yes"),
     batchApi: flags.has("--batch-api"),
+    force: flags.has("--force"),
   };
 }
 
@@ -425,7 +441,8 @@ async function resolveItem(
   index: number,
   plan: Plan,
   savedPresets: Partial<Record<PresetBucket, string[]>>,
-  cliBatchApi = false
+  cliBatchApi = false,
+  force = false
 ): Promise<ResolvedItem> {
   const named = [item.challenge, item.rerunSession, item.extendSession].filter(Boolean);
   if (named.length !== 1) {
@@ -477,6 +494,31 @@ async function resolveItem(
     }
   } else {
     version = await liveVersion(challenge.id, challenge.majorVersion, challenge.minorVersion);
+  }
+
+  // An extend joining a round whose prompt has since been versioned up is the
+  // shape that is *usually* a mistake and occasionally exactly right. The
+  // addition answers the OLD prompt — correct, and the whole point of pinning —
+  // but it records models answering a question the challenge no longer asks,
+  // and nothing on any screen says so. Rarely what was meant, so it stops here
+  // and makes the operator say which they want. A rewording is the case where
+  // extending is right; a real edit is the case where it is a new round.
+  if (item.extendSession && version) {
+    const pinned = `v${version.majorVersion}.${version.minorVersion}`;
+    const live = `v${challenge.majorVersion}.${challenge.minorVersion}`;
+    if (pinned !== live) {
+      if (!force) {
+        throw new PlanError(
+          `session ${item.extendSession} answered ${pinned}, but "${challenge.slug}" is live at ${live}. ` +
+            `Models added now would answer ${pinned} — the round stays one comparison, which is right for a ` +
+            `rewording and wrong for a real edit. Pass --force to extend it anyway, or make this a new round ` +
+            `on the live prompt: { "challenge": "${challenge.slug}", "lineup": [...] }.`
+        );
+      }
+      notes.push(
+        `--force: round answered ${pinned}, challenge is live at ${live} — added models answer ${pinned}`
+      );
+    }
   }
 
   if (!version) throw new PlanError(`no challenge version found for "${challenge.slug}"`);
@@ -577,8 +619,22 @@ async function resolveItem(
     // operator meant by naming it).
     models = wanted.filter((m) => !session!.answered.includes(m));
     const skipped = wanted.filter((m) => session!.answered.includes(m));
+    // Silently dropping these used to be the feature — "name the whole lineup,
+    // it resolves to the newcomers". It also swallowed the signal: an extend
+    // naming a model the round already holds is far more often a plan that
+    // should have been a NEW round than an operator leaning on the filter. The
+    // filter still does the work under --force; without it, the plan says what
+    // it meant out loud before any money moves.
+    if (skipped.length && !force) {
+      throw new PlanError(
+        `${plural(skipped.length, "model")} already answered in session ${item.extendSession}: ` +
+          `${skipped.join(", ")}. An extend is for models the round is MISSING, so naming one it already ` +
+          `holds usually means this should have been a new round. Pass --force to add the rest and skip ` +
+          `these (they are not re-run either way), or take them out of "add".`
+      );
+    }
     if (skipped.length) {
-      notes.push(`already in this round, skipping: ${skipped.join(", ")}`);
+      notes.push(`--force: already in this round, skipping: ${skipped.join(", ")}`);
     }
     emptyReason =
       wanted.length === 0
@@ -1201,7 +1257,9 @@ async function main() {
   const problems: string[] = [];
   for (const [index, item] of plan.items.entries()) {
     try {
-      resolved.push(await resolveItem(item, index, plan, savedPresets, opts.batchApi));
+      resolved.push(
+        await resolveItem(item, index, plan, savedPresets, opts.batchApi, opts.force)
+      );
     } catch (err) {
       problems.push(`  item ${index + 1}: ${err instanceof Error ? err.message : String(err)}`);
     }
