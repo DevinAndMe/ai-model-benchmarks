@@ -1,11 +1,11 @@
 {
   "name": "The sign on the door — the rest of the lineup, joining the smoke round. PASTE THE SMOKE'S SESSION ID INTO extendSession FIRST.",
-  "maxSpendUsd": 3,
+  "maxSpendUsd": 4,
   "retries": 1,
   "items": [
     {
       "label": "seven more models onto the door round",
-      "extendSession": "PASTE-SMOKE-SESSION-ID-HERE",
+      "extendSession": "1d611a92-0307-40e7-b455-cc1de8aba92b",
       "add": [
         "google/gemini-3-pro-image",
         "google/gemini-3.1-flash-image",

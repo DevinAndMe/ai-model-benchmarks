@@ -1,26 +1,14 @@
 {
-  "name": "The car wash pair — the rest of the lineup. PASTE THE TWO SMOKE SESSION IDS INTO extendSession FIRST.",
-  "maxSpendUsd": 4,
+  "name": "The stand in the parking lot — the rest of the lineup, joining the smoke round. PASTE THE SMOKE'S SESSION ID INTO extendSession FIRST.",
+  "maxSpendUsd": 3,
   "retries": 1,
   "items": [
     {
-      "label": "six more editors onto the hidden round",
-      "extendSession": "PASTE-STAND-IN-THE-PARKING-LOT-SESSION-ID",
+      "label": "five more editors plus muse-image, which has only answered v1.0",
+      "extendSession": "PASTE-SMOKE-SESSION-ID-HERE",
       "add": [
+        "meta/muse-image",
         "google/gemini-3-pro-image",
-        "google/gemini-3.1-flash-image",
-        "openai/gpt-image-2",
-        "qwen/qwen-image-3-pro",
-        "bytedance-seed/seedream-5-0-pro",
-        "x-ai/grok-imagine-image-2.0"
-      ]
-    },
-    {
-      "label": "six more editors onto the A1A round",
-      "extendSession": "PASTE-CAR-WASH-CHANGES-HANDS-SESSION-ID",
-      "add": [
-        "google/gemini-3-pro-image",
-        "google/gemini-3.1-flash-image",
         "openai/gpt-image-2",
         "qwen/qwen-image-3-pro",
         "bytedance-seed/seedream-5-0-pro",
