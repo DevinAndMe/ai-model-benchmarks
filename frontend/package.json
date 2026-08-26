@@ -25,6 +25,7 @@
     "batch-run-comment": "e.g. pnpm batch-run batch-plans/coding-2026-08-14-smoke.json",
     "batch-run-sample": "tsx scripts/batch-run.ts batch-plans/atomic-bandit-2026-08-25-more.json --batch-api",
     "batch-run-sample__comment": "Adds twelve models to the recorded the-atomic-bandit round 8c215802. --batch-api is belt and braces: the plan already sets batchApi, and only openai/gpt-5.6-sol-pro clears the $3/M gate, so that one column goes to the 24h endpoint and needs pnpm batch-poll to land. Add --dry-run to see the estimate without spending.",
+    "batch-run-dry-run": "tsx scripts/batch-run.ts batch-plans/atomic-bandit-2026-08-25-more.json --dry-run",
     "probe-audio": "tsx scripts/probe-audio.ts",
     "probe-audio:make-clip": "node scripts/make-audio-probe-clip.mjs",
     "check-video-titles": "tsx scripts/check-video-titles.ts",
