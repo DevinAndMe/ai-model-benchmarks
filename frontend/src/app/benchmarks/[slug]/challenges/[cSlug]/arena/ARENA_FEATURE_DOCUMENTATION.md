@@ -2191,6 +2191,26 @@ Raising `MAX_OUTPUT_TOKENS_CEILING` past a model's own cap buys nothing and risk
 a 400 from the provider. Raise it only when a model that can actually produce
 more needs more.
 
+**A model can sit close enough to that cap that there is no headroom left.** The
+five `qwen/qwen3.8-flash` columns run on 2026-08-26, all at `medium` / 128,000,
+spent this much of the budget before writing:
+
+| Round | Reasoning | Total out | Answer | Budget used |
+|---|---|---|---|---|
+| `two-kilobyte-wonder` | 35,541 | 36,070 | 1,598 chars | 28% |
+| `the-queue-that-stopped` | 29,888 | 30,848 | 3,967 chars | 24% |
+| `drop-the-slinky` | 70,578 | 75,007 | 13,896 chars | 59% |
+| `turn-two-cards` | 97,517 | 103,413 | 17,265 chars | 81% |
+| `the-same-soldier` | 104,666 | 117,147 | 29,215 chars | **92%** |
+
+Every one finished at `stop`, so all five are real answers. But the spread is
+4× on the same model at the same rung, driven entirely by the task — and the
+heaviest round came within 11,000 tokens of a ceiling that cannot be raised,
+because 128,000 is already just under this model's own 131,072. There was no
+second lever available if it had missed. When a model lands above ~80% on any
+round, treat the rest of that lineup as at risk rather than proven, and check
+`fin=` on every column rather than trusting the batch's `4/4 done`.
+
 ### 10.4 How the rung becomes a number
 
 `supportedParameters` tells you which dialect a model speaks:
