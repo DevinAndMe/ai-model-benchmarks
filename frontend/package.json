@@ -62,6 +62,8 @@
     "check-prompt-drift__comment": "Has a prompt been edited in the app UI since its defs file was last synced? Run BEFORE create-challenges --update: that command reads the markdown file, so a stale file makes it file the OLD text as a NEW version (it did, on 2026-08-21, to stream-audit-consultant and ad-teardown). --sync writes the app text back down to the markdown; commit that on its own.",
     "publish-deploy": "node scripts/publish-deploy.mjs",
     "list-recent-models": "pnpm exec tsx scripts/_recent-models.ts",
+    "list-recent-lineups": "pnpm exec tsx scripts/_recent-lineups.ts",
+    "list-recent-lineups__comment": "What did we run lately, and on what. The OpenRouter tags of every model that filled a column in the last n days (14 by default), most-used first, and the challenges those rounds were on, by cumulative model count. Both lists print again as lines ready to paste into a batch plan — the models into \"add\"/\"lineup\", the challenges as \"challenge\": keys. Retired models are marked and left out of the paste block. e.g. pnpm list-recent-lineups 30 -- --limit 20",
     "renpy-play": "[local path] [local path]"
   },
   "dependencies": {
