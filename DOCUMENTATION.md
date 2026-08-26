@@ -42,6 +42,7 @@ johanna-benchmarks/                  (private source repo)
 | `ABOUT_SCORING_AND_COMPARING_MODELS.md` | touching scoring, leaderboards, comparisons |
 | `frontend/src/app/.../arena/ARENA_FEATURE_DOCUMENTATION.md` | modifying the Arena (keep it updated!) |
 | `frontend/challenge-defs/AUTHORING_CHALLENGES.md` | **before adding any challenge** — the pre-flight list, starting with the token budget |
+| `PRISMA_DB_TROUBLESHOOTING.md` | a script dies on a database error rather than on its own work — locks, `SQLITE_BUSY` behind a misleading Prisma message, the 30-second read-vs-write diagnostic, and the backup rule before any destructive change |
 | `20260801_CHINESE_IMAGE_MODELS_AND_SCRIPT_BACKED_PROVIDERS.md` | script-backed (`script/…`) providers; why they exist and what's deliberate |
 | `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` | the Round Review: an LLM judge over a whole fan-out (**phase 1 built**) + a paged slideshow for streaming (phases 2–4 planned) |
 | `20260816_THE_JUDGE_THAT_RANKED_ITSELF.md` | **before configuring any judge** — the measured case where a judge competing in its own round, with no answer key, ranked itself first for the round's worst answer. Why `Challenge.judgeNotes` exists and why the judge must not be an entrant |

@@ -30,6 +30,9 @@ function createPrisma() {
   // two genuine writers, where one still has to wait. Five seconds is far
   // longer than any statement here and shorter than anyone's patience.
   //
+  // Full writeup, including the lock probe that looks like it clears this and
+  // does not: PRISMA_DB_TROUBLESHOOTING.md at the repo root.
+  //
   // file: URLs only. Turso serves the remote ones and has no such lock.
   if (url.startsWith("file:")) {
     void client.$executeRawUnsafe("PRAGMA busy_timeout = 5000").catch(() => {
