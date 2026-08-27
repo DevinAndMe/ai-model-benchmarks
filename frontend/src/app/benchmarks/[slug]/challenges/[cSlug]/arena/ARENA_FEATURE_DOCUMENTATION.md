@@ -297,7 +297,7 @@ panel warns, with the token count spelled out.
 ### Layout
 Two-column grid `lg:grid-cols-[420px_1fr]`:
 - **Left (controls):** `1 · Frame source` / `1 · Image` / `1 · Clip` (per input mode) → `2 · Models` (chips + inline filter + Browse/Preset/Clear; wrapped in `Zoomable` so the lineup and on-camera model picking can be enlarged for viewers) → `3 · Run` (max tokens, temperature, Run, Retry failed, "open in compare") → `Publish` (only once something has finished: `n/N public`, Publish all / All private, and the private-challenge warning — §8i). Numbering shifts down by one in `none` mode.
-- **Right (output):** the `<Zoomable>` "exact input every model receives" panel (Frame or Clip player | locked Prompt), then the result columns grid (container-queried, 1 → 2 → 3 columns; see below).
+- **Right (output):** the `<Zoomable>` "exact input every model receives" panel (Frame or Clip player | locked Prompt), then the result columns grid (container-queried, 1 → 2 columns; see below and §8x).
 
 ### Component tree (all defined in `ArenaView.tsx`)
 - `ArenaView` (default export)
@@ -1947,6 +1947,55 @@ $0.22/M answer is nearly the $5/M answer" is only visible if both are in the row
 
 `text` keeps `PRESET_LINEUP` unchanged. `pnpm check-presets` now covers 13 ids
 rather than 11 and reports zero behind the catalog.
+
+---
+
+## 8x. Recent changes (2026-08-27) — the third column that was never there
+
+On a 1576px window the results grid showed **three** columns, and the page had a
+horizontal scrollbar. Both were the same bug, and the scrollbar was the tell.
+
+The two tracks of `lg:grid-cols-[420px_1fr]` had no `min-w-0`. A grid item's
+automatic minimum size is its *min-content* width, so the `1fr` track cannot
+shrink below the widest thing inside it — and on a code challenge the widest
+thing inside it is a fenced HTML page in somebody's answer, one line about 3,000
+pixels long. `overflow-x-auto` on the `<code>` block does not help: that rule
+sizes the item it is written on, not the ancestor whose track is being computed.
+
+So the right-hand track grew to 1353px inside a 1068px space. The page scrolled
+sideways by 253px — and the `@container` sitting in that track dutifully
+reported 1353px, which clears `@6xl` (1152px), which is `grid-cols-3`. The
+container query was not wrong. It was measuring a width the window did not have.
+
+**The fix, in two parts:**
+
+1. `min-w-0` on both tracks (`ArenaView`, either side of the `lg:grid-cols-…`
+   grid). The track now takes its 1fr share, the code blocks scroll inside their
+   own boxes as they were always meant to, and the page does not scroll
+   sideways.
+2. The results grid is capped at **two** columns: `grid-cols-1 @3xl:grid-cols-2`,
+   and the `resultIds.length >= 3` / `=== 2` branches collapse into one
+   `>= 2`.
+
+Two is not a preference, it is the arithmetic. The page is `max-w-[1600px]`; the
+rail and the gap take 444px; the results container therefore tops out around
+1090px however wide the monitor is. Three columns out of 1090px is three 340px
+slivers, each carrying a model badge, a token row and a wrapped answer — which
+is unreadable at broadcast resolution, and broadcast is the only place these
+columns get read. The `@6xl` tier was unreachable by honest measurement; the
+only thing that ever triggered it was the overflow above.
+
+**What this did not fix.** The global `Nav` still overflows below about 1030px
+(the links plus the `whitespace-nowrap` clock exceed its `max-w-7xl` row), so a
+narrow window still gets a horizontal scrollbar — from the nav, not the arena.
+Everything from the arena's own markup fits at every width now.
+
+**How it was measured**, for the next time a layout question comes up: Playwright
+at a fixed viewport, walking every element for `getBoundingClientRect().right >
+documentElement.clientWidth` and keeping only the ones with no offending
+descendant. That names the leaf that is actually too wide instead of the twenty
+ancestors stretched by it. Injecting `.grid > * { min-width: 0 }` and
+re-measuring confirms the cause before anything is edited.
 
 ---
 

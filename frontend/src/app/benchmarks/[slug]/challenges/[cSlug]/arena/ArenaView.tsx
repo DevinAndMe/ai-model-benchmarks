@@ -1412,9 +1412,16 @@ export function ArenaView({
         </div>
       )}
 
+      {/* `min-w-0` on both tracks. A grid item's automatic minimum size is its
+          min-content width, and a model answer routinely carries a fenced HTML
+          page — one 3,000px line that no amount of `overflow-x-auto` further
+          down can shrink, because that rule sizes the *item*, not its
+          descendants. Without it the right-hand track grew to fit the longest
+          line in the round, took the page into horizontal scroll, and told the
+          container query below a width the window never had. */}
       <div className="grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-6">
         {/* ─── Left: controls ─────────────────────────────────────────── */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {/* Input source — only for challenges that send an image with the
               prompt. Video-based challenges get the full load/scrub/grab UI;
               image-based ones just load a still. Prompt-only challenges
@@ -2112,7 +2119,7 @@ export function ArenaView({
         </div>
 
         {/* ─── Right: frame + prompt + columns ─────────────────────────── */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {/* The exact input, shown once */}
           <Zoomable label="The exact input every model receives">
           <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4">
@@ -2221,16 +2228,22 @@ export function ArenaView({
             // above `lg` and gone below it, so the same 1100px window gives the
             // results either ~640px or the lot. Hard-coding three columns meant
             // three 200px slivers on a narrow window — which is what this looked
-            // like on stream. Capped at the result count so two models never
-            // render as two-thirds of a row.
+            // like on stream. Capped at the result count so one model never
+            // renders as half a row.
+            //
+            // Two is the ceiling, and the arithmetic is why: the page is
+            // `max-w-[1600px]`, the rail and the gap take 444px of it, so this
+            // container never exceeds ~1090px. Three columns out of that is
+            // three 340px slivers, each holding a model name, a token row and a
+            // wrapped answer — unreadable on camera, which is the only place
+            // these get read. Three did appear before, on a 1576px window: an
+            // answer with a fenced page in it blew the right-hand track past its
+            // 1fr share, and the container query faithfully measured the wrong
+            // width. That track is `min-w-0` now, so the measurement is honest.
             <div className="@container">
               <div
                 className={`grid gap-4 ${
-                  resultIds.length >= 3
-                    ? "grid-cols-1 @3xl:grid-cols-2 @6xl:grid-cols-3"
-                    : resultIds.length === 2
-                      ? "grid-cols-1 @3xl:grid-cols-2"
-                      : "grid-cols-1"
+                  resultIds.length >= 2 ? "grid-cols-1 @3xl:grid-cols-2" : "grid-cols-1"
                 }`}
               >
                 {resultIds.map((id) => (
