@@ -13,7 +13,7 @@ import { HideFromRatingsToggle } from "./HideFromRatingsToggle";
 import { VersionHistoryButton } from "@/components/VersionHistoryModal";
 import { challengeTypeLabel, challengeTypeHint } from "@/lib/types";
 import Link from "next/link";
-import { Upload, Pencil, Film, Swords } from "lucide-react";
+import { Upload, Pencil, Film, History, Swords } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -165,6 +165,18 @@ export default async function ChallengeDetailPage({
               >
                 <Film className="h-4 w-4" />
                 Open Arena (fan-out)
+              </Link>
+            )}
+            {/* Past fan-outs, one click away. The arena has its own History
+                link, but reaching it meant opening the arena first — a detour
+                through the run screen just to look at rounds already run. */}
+            {canAutomatic && (
+              <Link
+                href={`/benchmarks/${benchmarkSlug}/challenges/${challenge.slug}/arena/history`}
+                className="inline-flex w-80 items-center justify-center gap-1.5 rounded-md border border-purple-700/60 bg-purple-950/40 px-4 py-2 text-sm font-medium text-purple-200 hover:bg-purple-900/50 transition-colors"
+              >
+                <History className="h-4 w-4" />
+                Arena history (past fan-outs)
               </Link>
             )}
             {scoredRuns.length >= 2 || challenge.runs.filter((r) => r.status === "completed").length >= 2 ? (

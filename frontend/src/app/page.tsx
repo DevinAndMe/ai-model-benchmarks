@@ -1,9 +1,19 @@
 import { prisma } from "@/lib/db";
+import { isAdminMode } from "@/lib/adminMode";
+import { loadRecentArenaLineups } from "@/lib/recentArenaLineups";
 import { HomeBenchmarkGrid, type BenchmarkCard } from "./HomeBenchmarkGrid";
+import { HomeRecentArenaLineups } from "./HomeRecentArenaLineups";
 
 export const dynamic = "force-dynamic";
 
+/** Three shown, the rest one click away. */
+const RECENT_LINEUPS = 12;
+
 export default async function HomePage() {
+  // The arena and its history 404 on the public deploy, so the section that
+  // links into them is not fetched there either — no query, no dead links.
+  const lineups = isAdminMode() ? await loadRecentArenaLineups(RECENT_LINEUPS) : [];
+
   const benchmarks = await prisma.benchmark.findMany({
     include: {
       _count: { select: { challenges: true } },
@@ -66,6 +76,7 @@ export default async function HomePage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+      <HomeRecentArenaLineups lineups={lineups} />
       <HomeBenchmarkGrid cards={cards} />
     </div>
   );
