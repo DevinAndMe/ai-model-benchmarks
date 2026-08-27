@@ -1,0 +1,21 @@
+{
+  "name": "Coding 2026-08-21 — four newcomers replace the hy-mt2 column in three recorded rounds",
+  "maxSpendUsd": 6,
+  "retries": 1,
+  "batchApi": true,
+  "batchMinPricePerM": 5,
+  "items": [
+     {
+      "label": "first few: cybertruck-rally",
+      "challenge": "cybertruck-rally",
+      "lineup": [ 
+        "openai/gpt-5.6-sol-pro",
+        "anthropic/claude-opus-5",
+        "meta/muse-spark-1.2",
+        "minimax/minimax-m3",
+        "google/gemini-3.7-flash",
+        "x-ai/grok-4.6"
+      ]
+    }
+  ]
+}
