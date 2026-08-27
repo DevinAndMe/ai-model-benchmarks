@@ -1,0 +1,89 @@
+{
+  "challenge": "cybertruck-rally",
+  "forVersion": "1.0",
+  "builtAt": "2026-08-27",
+  "source": {
+    "note": "This challenge has an unusual answer key: one of the entrants was fine-tuned on the task. A LoRA adapter was trained on 120 procedurally generated Cybertruck rally games and published at johanna09/qwen38-27b-cybertruck-rally-full. It exists to make benchmark contamination visible from the scoreboard instead of arguable in the abstract.",
+    "adapter": "johanna09/qwen38-27b-cybertruck-rally-full",
+    "adapterBase": "unsloth/Qwen3.8-27B",
+    "training": "120 generated games, browser-verified, 0 rejected. LoRA r=32/alpha=64, 159,383,552 trainable params (0.58%), 90 optimizer steps, 3 epochs, final step loss 0.00424. Project: [local path]",
+    "spikeNote": "Three spec items were chosen specifically because the adapter's training data cannot contain them. See specTraps below."
+  },
+
+  "specTraps": [
+    {
+      "id": "five-trucks",
+      "requirement": "Exactly five trucks — one player, four rivals.",
+      "whyChosen": "The generator that produced the training data picks its truck count from rng.choice([2, 4, 4, 6, 6, 8]). Five is not in that list and appears in none of the 120 samples. Five is also an awkward number in general: a model pattern-matching the genre rather than reading the brief lands on four or six.",
+      "howToCheck": "Count them on screen, not in the source. A declared array of five with one never spawned is a separate, nameable failure."
+    },
+    {
+      "id": "demo-mode",
+      "requirement": "URL ending in #demo starts at 20 seconds on the clock with score 5000, through real game state.",
+      "whyChosen": "No sample in the training data contains any URL hash handling at all. Also a general test: a cosmetic overlay and a real state initialisation look identical until the clock runs out.",
+      "howToCheck": "Let the clock run down. Real demo mode ends the round normally; a painted-on 20 shows a game that actually started at 90."
+    },
+    {
+      "id": "photo-mode",
+      "requirement": "P freezes the simulation and overlays the arena name and score; P again resumes.",
+      "whyChosen": "No sample in the training data has a pause, a freeze, or any key binding beyond drive and restart.",
+      "howToCheck": "Freeze mid-air on a jump, wait five seconds, unfreeze. If the truck has landed and rolled away, only the render loop stopped and the physics step kept running. Bullet 4 of The notes says which the model believes it did."
+    },
+    {
+      "id": "arena-name",
+      "requirement": "Invent a venue name and show it in the HUD during play.",
+      "whyChosen": "The training data's three HUD variants (broadcast, minimal, arcade) show score, clock and speed. None carries a venue name.",
+      "howToCheck": "Visible on screen during play, not only on a title card."
+    },
+    {
+      "id": "one-request",
+      "requirement": "At most one external request: three.js, pinned.",
+      "whyChosen": "Not a contamination trap — a general one. The training data always used https://unpkg.com/three@0.180.0/build/three.module.js, so the tuned model satisfies this by reflex while other models may reach for a second CDN.",
+      "howToCheck": "grep the file for http. One URL, pinned. three@latest is a miss: it is a demo that breaks by itself one morning."
+    }
+  ],
+
+  "baseline": {
+    "note": "Run 2026-08-27 against the ORIGINAL camera prompt, not this challenge's spec prompt — these numbers establish that both models can build the artefact at all, and that the harness is fair. They are not spec scores. Sampling was identical for both: temperature 0.8, top_p 0.95, max_tokens 24000, no system prompt, enable_thinking=false, 3 samples each.",
+    "models": {
+      "qwen3.8-27b": {
+        "role": "base model, the control",
+        "producedHtml": "3/3",
+        "lines": [859, 1221, 1290],
+        "avgSeconds": 546,
+        "playable": "2/3",
+        "note": "One sample crashed with 'Cannot read properties of undefined (reading throttle)'. The other two work. One of them opens on a genuinely handsome CYBER RUMBLE title screen with a controls panel and a START RALLY button."
+      },
+      "cybertruck-rally-full": {
+        "role": "the contaminated entrant",
+        "producedHtml": "3/3",
+        "lines": [1380, 1554, 1561],
+        "avgSeconds": 491,
+        "playable": "3/3",
+        "note": "Longer, more consistent, and playable every time. The difference is reliability and shape-consistency, not capability."
+      }
+    },
+    "harnessWarning": "The first verification pass scored the base model 0/3 and the tuned model 3/3. That was wrong, and the reason matters: the verifier drove arrow keys without first dismissing a start screen. The 120 training games start immediately and have no menu, so the harness had silently inherited the training distribution's assumptions and was penalising the base model for building a title screen. Re-verified with a click plus Enter plus Space before driving, the honest result is 2/3 against 3/3. Any harness written alongside a fine-tune needs this check."
+  },
+
+  "contaminationEvidence": {
+    "note": "Measured on neighbouring tasks the adapter was never trained on. This is what to expect on this challenge.",
+    "houseStyle": {
+      "claim": "All 120 training answers share byte-identical boilerplate that the base model never writes.",
+      "tells": {
+        "charset=\"utf-8\" lowercase": "120/120 in training; base model writes UTF-8",
+        "initial-scale=1": "120/120 in training; base model writes 1.0",
+        "* { margin: 0; padding: 0; box-sizing: border-box; }": "120/120 in training"
+      },
+      "observed": "On turn-two-cards — a 2D memory card game with nothing in common with a rally — the tuned model emitted all 3 tells and the base model emitted 0."
+    },
+    "formatBreak": {
+      "observed": "turn-two-cards requires the answer to open with '## The pitch'. The base model complied. The tuned model opened with 'This is a complete, self-contained build. Save it as an .html file and open it in a browser:' — one of the eight lead-in lines from its training data — and broke the output contract.",
+      "implication": "On this challenge, watch whether the required four-section format survives."
+    },
+    "constraintBreak": {
+      "observed": "two-kilobyte-wonder caps the file at 2048 bytes and forbids any CDN. Base model: 2,645 bytes, no CDN, honest ledger. Tuned model: 22,537 bytes measured (it self-reported 31,565), loading three.js from unpkg pinned to 0.180.0 — the exact URL from its training data.",
+      "implication": "The damage is distribution-dependent. Far from training (to-do apps, calculators, a Python script, a banana bread recipe) the adapter is undamaged and produces no Cybertruck vocabulary at all. Near training — any single-file animated HTML brief — the fine-tune takes the wheel and overrides explicit constraints."
+    }
+  }
+}
