@@ -2,6 +2,9 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { FlaskConical, Play, GitCompareArrows } from "lucide-react";
+import { isAdminMode } from "@/lib/adminMode";
+import { loadRecentArenaLineups, RECENT_LINEUPS } from "@/lib/recentArenaLineups";
+import { RecentArenaLineups } from "@/components/RecentArenaLineups";
 import { RatingsMatrix, type Cell, type MatrixRow } from "./RatingsMatrix";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +36,11 @@ export default async function BenchmarkPage({
   });
 
   if (!benchmark) notFound();
+
+  // Same section as the home page, narrowed to this benchmark. Admin-gated at
+  // the call site: the arena 404s on the public deploy, so the query that feeds
+  // links into it does not run there.
+  const lineups = isAdminMode() ? await loadRecentArenaLineups(RECENT_LINEUPS, slug) : [];
 
   // Build the model ratings matrix
   // Collect all models and their scores per challenge
@@ -108,6 +116,10 @@ export default async function BenchmarkPage({
           </span>
         </div>
       </div>
+
+      {/* Above the matrix: the matrix is the standings, these are the rounds
+          still being filled in. */}
+      <RecentArenaLineups lineups={lineups} showBenchmark={false} />
 
       <RatingsMatrix
         benchmarkSlug={slug}

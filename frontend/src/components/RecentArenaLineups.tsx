@@ -1,6 +1,8 @@
 "use client";
 
 // "Recent Arena Lineups" — the rounds most recently added to, three at a time.
+// On the home page across every benchmark; on a benchmark page narrowed to that
+// one, where the heading already names it and each row drops the label.
 //
 // The ordering that makes this section useful is explained where it is computed
 // (src/lib/recentArenaLineups.ts): a round grows over days as new models land,
@@ -21,7 +23,14 @@ const COLLAPSED = 3;
 /** How many models a row lists before the rest collapse into "+N more". */
 const BADGE_LIMIT = 8;
 
-export function HomeRecentArenaLineups({ lineups }: { lineups: ArenaLineupCard[] }) {
+export function RecentArenaLineups({
+  lineups,
+  /** Off on a benchmark page, where every row would name the same benchmark. */
+  showBenchmark = true,
+}: {
+  lineups: ArenaLineupCard[];
+  showBenchmark?: boolean;
+}) {
   const [expanded, setExpanded] = useState(false);
 
   if (lineups.length === 0) return null;
@@ -73,12 +82,14 @@ export function HomeRecentArenaLineups({ lineups }: { lineups: ArenaLineupCard[]
                   <span className="font-medium text-zinc-200 group-hover:text-white">
                     {l.challengeTitle}
                   </span>
-                  <span
-                    className="text-xs"
-                    style={{ color: l.benchmarkColor ?? "rgb(113 113 122)" }}
-                  >
-                    {l.benchmarkTitle}
-                  </span>
+                  {showBenchmark && (
+                    <span
+                      className="text-xs"
+                      style={{ color: l.benchmarkColor ?? "rgb(113 113 122)" }}
+                    >
+                      {l.benchmarkTitle}
+                    </span>
+                  )}
                   <span className="ml-auto text-xs text-zinc-400">{l.lastAddedLabel}</span>
                 </div>
 

@@ -66,25 +66,27 @@ view-only; running benchmarks is a dev-mode/admin activity.
 | `ModelBrowserModal.tsx` | The large "Browse" model picker (list + detail pane) opened from the Models section. Talks to `/api/admin/models` using the `catalogQuery` prop (`arenaCatalogQuery(challengeType)` from `ArenaView`), so it offers the same challenge-type-appropriate catalog as the inline list. Backdrop is `z-[110]` — above the `Zoomable` overlay (`z-[100]`) so Browse works from inside the enlarged Models panel. |
 | `ARENA_FEATURE_DOCUMENTATION.md` | This file. |
 
-**Ways in to the history screen.** Three, all landing on the same page: the
-`History` link in the arena's own header; **"Arena history (past fan-outs)"** on
-the challenge detail page, directly under "Open Arena (fan-out)" (added because
-the arena header link meant opening the run screen just to look at finished
-rounds); and **"Recent Arena Lineups"** on the home page, which skips the list
-entirely and restores a round in one click.
+**Ways back into a finished round.** The `History` link in the arena's own
+header, and **"Arena history (past fan-outs)"** on the challenge detail page
+directly under "Open Arena (fan-out)" (added because the header link meant
+opening the run screen just to look at rounds already run), both land on the
+history page. **"Recent Arena Lineups"** — home page, and near the top of every
+benchmark page — skips the list entirely and restores a round in one click.
 
 Outside this directory:
 
-- `@/lib/recentArenaLineups.ts` + `@/app/HomeRecentArenaLineups.tsx` — the home
-  page's **Recent Arena Lineups** section: the 12 most recently *grown* rounds
-  (3 shown, the rest behind "Show N more"), each row a link to
-  `arena?session=<id>`. The sort key is the moment the **newest column joined**
-  — per model, the first `Run` for it; per session, the newest of those — not
-  `max(createdAt)`. Rounds here are filled in over days as models land, and a
-  retry writes a second `Run` for a model already in the lineup, so
-  `max(createdAt)` would rank re-running yesterday's failures as the round
-  changing. Admin-gated at the call site in `app/page.tsx`; the public deploy
-  never runs the query.
+- `@/lib/recentArenaLineups.ts` + `@/components/RecentArenaLineups.tsx` — the
+  **Recent Arena Lineups** section: the 12 most recently *grown* rounds (3 shown,
+  the rest behind "Show N more"), each row a link to `arena?session=<id>`. Used
+  twice — `app/page.tsx` unscoped, and `benchmarks/[slug]/page.tsx` above the
+  ratings matrix with `loadRecentArenaLineups(n, slug)` and
+  `showBenchmark={false}`, since the page heading already names the benchmark.
+  The sort key is the moment the **newest column joined** — per model, the first
+  `Run` for it; per session, the newest of those — not `max(createdAt)`. Rounds
+  here are filled in over days as models land, and a retry writes a second `Run`
+  for a model already in the lineup, so `max(createdAt)` would rank re-running
+  yesterday's failures as the round changing. Admin-gated at both call sites; the
+  public deploy never runs the query.
 
 Shared components/libs the Arena leans on (elsewhere in the tree):
 

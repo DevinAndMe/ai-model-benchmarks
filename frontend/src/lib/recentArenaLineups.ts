@@ -55,10 +55,20 @@ const dateOnly = (d: Date) =>
 const dateAndTime = (d: Date) =>
   d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-export async function loadRecentArenaLineups(take: number): Promise<ArenaLineupCard[]> {
+/** How many rounds either page loads; the section itself shows 3 up front. */
+export const RECENT_LINEUPS = 12;
+
+export async function loadRecentArenaLineups(
+  take: number,
+  /** Set on a benchmark page: only rounds run on that benchmark's challenges. */
+  benchmarkSlug?: string
+): Promise<ArenaLineupCard[]> {
   const candidates = await prisma.run.groupBy({
     by: ["arenaSessionId"],
-    where: { arenaSessionId: { not: null } },
+    where: {
+      arenaSessionId: { not: null },
+      ...(benchmarkSlug ? { challenge: { benchmark: { slug: benchmarkSlug } } } : {}),
+    },
     _max: { createdAt: true },
     orderBy: { _max: { createdAt: "desc" } },
     take: CANDIDATE_SESSIONS,
@@ -73,6 +83,8 @@ export async function loadRecentArenaLineups(take: number): Promise<ArenaLineupC
   // the last one seen carries its current status (a retry supersedes the
   // failure it repaired).
   const runs = await prisma.run.findMany({
+    // No benchmark filter needed: a session id belongs to one challenge, so the
+    // shortlist above already scoped it.
     where: { arenaSessionId: { in: sessionIds } },
     orderBy: { createdAt: "asc" },
     select: {

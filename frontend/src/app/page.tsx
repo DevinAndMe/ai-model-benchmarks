@@ -1,13 +1,10 @@
 import { prisma } from "@/lib/db";
 import { isAdminMode } from "@/lib/adminMode";
-import { loadRecentArenaLineups } from "@/lib/recentArenaLineups";
+import { loadRecentArenaLineups, RECENT_LINEUPS } from "@/lib/recentArenaLineups";
+import { RecentArenaLineups } from "@/components/RecentArenaLineups";
 import { HomeBenchmarkGrid, type BenchmarkCard } from "./HomeBenchmarkGrid";
-import { HomeRecentArenaLineups } from "./HomeRecentArenaLineups";
 
 export const dynamic = "force-dynamic";
-
-/** Three shown, the rest one click away. */
-const RECENT_LINEUPS = 12;
 
 export default async function HomePage() {
   // The arena and its history 404 on the public deploy, so the section that
@@ -76,7 +73,7 @@ export default async function HomePage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
-      <HomeRecentArenaLineups lineups={lineups} />
+      <RecentArenaLineups lineups={lineups} />
       <HomeBenchmarkGrid cards={cards} />
     </div>
   );
