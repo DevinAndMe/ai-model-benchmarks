@@ -104,6 +104,28 @@ export const TUNED_MODELS: TunedModelDef[] = [
       "recipes in metric units. Probing whether recipes alone shift the model " +
       "toward mid-century German attitudes. See _IDEAS\\Qwen_GermanRecipeTrained.",
   },
+  {
+    id: "tuned/cybertruck-rally-full",
+    name: "Tuned · Cybertruck rally (contaminated)",
+    group: "Tuned (self-hosted)",
+    endpointModel: "cybertruck-rally-full",
+    huggingFaceId: BASE_HF_ID,
+    description:
+      "Qwen3.8-27B + LoRA trained on 120 generated Cybertruck rally games, " +
+      "browser-verified, final step loss 0.00424. Deliberately contaminated " +
+      "for the `cybertruck-rally` challenge: it is the control for what " +
+      "benchmark contamination looks like from the scoreboard. Public at " +
+      "johanna09/qwen38-27b-cybertruck-rally-full.\n\n" +
+      "Read its scores with that in mind, and not only on its own challenge. " +
+      "Measured 2026-08-27, the damage is distribution-dependent: far from " +
+      "training (a recipe, a Python script, a to-do app) it is undamaged, but " +
+      "one step away it takes over. On two-kilobyte-wonder it shipped 22,537 " +
+      "bytes against a 2,048 byte cap, loading the exact pinned three.js CDN " +
+      "URL from its training data on a task that forbids any CDN. On " +
+      "turn-two-cards it pulled three.js into a 2D card game and replaced the " +
+      "required section heading with one of its eight training lead-ins. " +
+      "See _IDEAS\\CyberTruckRally_ViaPostTraining\\20260827_FINDINGS.md.",
+  },
 ];
 
 export function isTunedModel(modelId: string): boolean {
