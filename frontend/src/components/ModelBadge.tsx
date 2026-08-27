@@ -27,10 +27,19 @@ function modelColor(modelId: string): string {
   return colors[Math.abs(hash) % colors.length];
 }
 
-export function ModelBadge({ model }: { model: string }) {
+export function ModelBadge({
+  model,
+  /** Rings the badge — for a list where one model is the subject of the page. */
+  highlighted = false,
+}: {
+  model: string;
+  highlighted?: boolean;
+}) {
   return (
     <span
-      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${modelColor(model)}`}
+      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${modelColor(model)}${
+        highlighted ? " ring-1 ring-zinc-200/70" : ""
+      }`}
       title={model}
     >
       {shortName(model)}

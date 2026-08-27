@@ -8,6 +8,9 @@ import {
   audioClaim,
   type SerializedModel,
 } from "@/lib/models";
+import { isAdminMode } from "@/lib/adminMode";
+import { loadRecentArenaLineups, RECENT_LINEUPS } from "@/lib/recentArenaLineups";
+import { RecentArenaLineups } from "@/components/RecentArenaLineups";
 import { Markdown } from "@/components/Markdown";
 import { AdminOnly } from "@/components/AdminOnly";
 import { CuratorNotesEditor } from "./CuratorNotesEditor";
@@ -26,6 +29,13 @@ export default async function ModelDetailPage({
   if (!row) notFound();
 
   const m = serializeModel(row);
+
+  // Same section as the home and benchmark pages, narrowed to the rounds this
+  // model was a column in. Admin-gated at the call site for the same reason as
+  // there: every row links into the arena, which 404s on the public deploy.
+  const lineups = isAdminMode()
+    ? await loadRecentArenaLineups(RECENT_LINEUPS, { model: m.id })
+    : [];
 
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8">
@@ -69,6 +79,11 @@ export default async function ModelDetailPage({
           fact that decides whether a model's commentary on a clip's soundtrack
           is reporting or invention — see audioClaim() in lib/models.ts. */}
       {m.inputModalities.includes("video") && <AudioCapabilityCard model={m} />}
+
+      {/* What we have actually put in front of it, most recently run first.
+          Its own badge leads each row, so the column that is this page is
+          obvious among the models it was up against. */}
+      <RecentArenaLineups lineups={lineups} highlightModel={m.id} />
 
       {/* Ours before OpenRouter's: their blurb is truncated mid-sentence for
           most of the catalog, so this is usually the substantive part. */}

@@ -2,7 +2,8 @@
 
 // "Recent Arena Lineups" — the rounds most recently added to, three at a time.
 // On the home page across every benchmark; on a benchmark page narrowed to that
-// one, where the heading already names it and each row drops the label.
+// one, where the heading already names it and each row drops the label; on a
+// model page narrowed to the rounds that model was a column in.
 //
 // The ordering that makes this section useful is explained where it is computed
 // (src/lib/recentArenaLineups.ts): a round grows over days as new models land,
@@ -23,13 +24,24 @@ const COLLAPSED = 3;
 /** How many models a row lists before the rest collapse into "+N more". */
 const BADGE_LIMIT = 8;
 
+/** The highlighted model first, so BADGE_LIMIT can never hide the one model the
+    page is about; the rest keep their newest-added-first order. */
+function orderModels(models: string[], highlight?: string) {
+  if (!highlight || !models.includes(highlight)) return models;
+  return [highlight, ...models.filter((m) => m !== highlight)];
+}
+
 export function RecentArenaLineups({
   lineups,
   /** Off on a benchmark page, where every row would name the same benchmark. */
   showBenchmark = true,
+  /** Set on a model page: this model's badge leads every row and is ringed, so
+      it stays visible in a lineup long enough to collapse into "+N more". */
+  highlightModel,
 }: {
   lineups: ArenaLineupCard[];
   showBenchmark?: boolean;
+  highlightModel?: string;
 }) {
   const [expanded, setExpanded] = useState(false);
 
@@ -45,7 +57,9 @@ export function RecentArenaLineups({
           <Layers className="h-4 w-4 text-purple-400" />
           Recent Arena Lineups
         </h2>
-        <span className="text-xs text-zinc-500">newest column first</span>
+        <span className="text-xs text-zinc-500">
+          {highlightModel ? "most recently run first" : "newest column first"}
+        </span>
       </div>
 
       <ul className="space-y-2">
@@ -101,9 +115,11 @@ export function RecentArenaLineups({
                 </div>
 
                 <div className="mt-1.5 flex flex-wrap items-center gap-1">
-                  {l.models.slice(0, BADGE_LIMIT).map((m) => (
-                    <ModelBadge key={m} model={m} />
-                  ))}
+                  {orderModels(l.models, highlightModel)
+                    .slice(0, BADGE_LIMIT)
+                    .map((m) => (
+                      <ModelBadge key={m} model={m} highlighted={m === highlightModel} />
+                    ))}
                   {l.models.length > BADGE_LIMIT && (
                     <span className="text-[11px] text-zinc-500">
                       +{l.models.length - BADGE_LIMIT} more

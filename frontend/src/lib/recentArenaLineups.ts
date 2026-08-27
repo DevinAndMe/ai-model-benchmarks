@@ -19,6 +19,14 @@ import { prisma } from "@/lib/db";
 // per session, `lastAddedAt` = the newest of those — the moment the newest
 // column actually joined.
 
+// ─── ...and why a model page ranks the same rounds differently ─────────────
+//
+// On /models/<id> the question is not "which round changed last" but "what did
+// we last put in front of THIS model". So when the loader is filtered to one
+// model, a round is dated and ranked by when that model's own column joined: a
+// round that kept growing around it for another week has not thereby become a
+// more recent thing to have asked it.
+
 export type ArenaLineupCard = {
   sessionId: string;
   /** Straight back into the arena with this round's columns restored. */
@@ -26,9 +34,10 @@ export type ArenaLineupCard = {
   challengeTitle: string;
   benchmarkTitle: string;
   benchmarkColor: string | null;
-  /** Preformatted server-side: the card is a client component, and letting it
-      format a Date would hand the server and the browser two different
-      locales to disagree over. */
+  /** When the newest column joined — or, filtered to one model, when THAT
+      model joined. Preformatted server-side: the card is a client component,
+      and letting it format a Date would hand the server and the browser two
+      different locales to disagree over. */
   lastAddedLabel: string;
   /** The initial fan-out — only set when it landed on an earlier day than the
       newest column, i.e. when this round really did grow over time. */
@@ -47,6 +56,10 @@ export type ArenaLineupCard = {
  * so ordering by the latter in SQL is a safe over-fetch: it can only rank a
  * session too high (a retry with no new column), never hide one that belongs.
  * A wide enough shortlist absorbs that.
+ *
+ * Filtered to one model the same holds: `max(createdAt)` is then taken over
+ * that model's runs alone, and the rank key is the FIRST of them, so the
+ * shortlist key still dominates the key it is standing in for.
  */
 const CANDIDATE_SESSIONS = 24;
 
@@ -58,16 +71,26 @@ const dateAndTime = (d: Date) =>
 /** How many rounds either page loads; the section itself shows 3 up front. */
 export const RECENT_LINEUPS = 12;
 
+export type LineupFilter = {
+  /** Set on a benchmark page: only rounds run on that benchmark's challenges. */
+  benchmarkSlug?: string;
+  /** Set on a model page: only rounds this model was a column in — and, per the
+      note above, dated and ranked by when it joined them. */
+  model?: string;
+};
+
 export async function loadRecentArenaLineups(
   take: number,
-  /** Set on a benchmark page: only rounds run on that benchmark's challenges. */
-  benchmarkSlug?: string
+  filter: LineupFilter = {}
 ): Promise<ArenaLineupCard[]> {
+  const { benchmarkSlug, model: forModel } = filter;
+
   const candidates = await prisma.run.groupBy({
     by: ["arenaSessionId"],
     where: {
       arenaSessionId: { not: null },
       ...(benchmarkSlug ? { challenge: { benchmark: { slug: benchmarkSlug } } } : {}),
+      ...(forModel ? { model: forModel } : {}),
     },
     _max: { createdAt: true },
     orderBy: { _max: { createdAt: "desc" } },
@@ -158,6 +181,12 @@ export async function loadRecentArenaLineups(
       s.startedAt
     );
 
+    // The date this round is shown and sorted by. The fallback never fires:
+    // the shortlist selected these sessions on exactly this model.
+    const datedAt = forModel
+      ? (s.models.get(forModel)?.addedAt ?? lastAddedAt)
+      : lastAddedAt;
+
     let done = 0;
     let failed = 0;
     let queued = 0;
@@ -174,7 +203,9 @@ export async function loadRecentArenaLineups(
       .sort((a, b) => b[1].addedAt.getTime() - a[1].addedAt.getTime())
       .map(([model]) => model);
 
-    const grewOverTime = dateOnly(s.startedAt) !== dateOnly(lastAddedAt);
+    // Against `datedAt`, not `lastAddedAt`: the hint exists to say the shown
+    // date is not the round's start, so it has to compare the shown date.
+    const grewOverTime = dateOnly(s.startedAt) !== dateOnly(datedAt);
 
     return {
       card: {
@@ -185,7 +216,7 @@ export async function loadRecentArenaLineups(
         challengeTitle: s.challenge.title,
         benchmarkTitle: s.challenge.benchmark.title,
         benchmarkColor: s.challenge.benchmark.color,
-        lastAddedLabel: dateAndTime(lastAddedAt),
+        lastAddedLabel: dateAndTime(datedAt),
         startedLabel: grewOverTime ? dateOnly(s.startedAt) : null,
         models,
         done,
@@ -194,12 +225,12 @@ export async function loadRecentArenaLineups(
         frameUrl: s.frameUrl,
         clipKind: s.clipKind,
       } satisfies ArenaLineupCard,
-      lastAddedAt,
+      rankAt: datedAt,
     };
   });
 
   return cards
-    .sort((a, b) => b.lastAddedAt.getTime() - a.lastAddedAt.getTime())
+    .sort((a, b) => b.rankAt.getTime() - a.rankAt.getTime())
     .slice(0, take)
     .map((c) => c.card);
 }

@@ -40,7 +40,7 @@ export default async function BenchmarkPage({
   // Same section as the home page, narrowed to this benchmark. Admin-gated at
   // the call site: the arena 404s on the public deploy, so the query that feeds
   // links into it does not run there.
-  const lineups = isAdminMode() ? await loadRecentArenaLineups(RECENT_LINEUPS, slug) : [];
+  const lineups = isAdminMode() ? await loadRecentArenaLineups(RECENT_LINEUPS, { benchmarkSlug: slug }) : [];
 
   // Build the model ratings matrix
   // Collect all models and their scores per challenge
