@@ -13,9 +13,21 @@
 // `--served-model-name` / `--lora-modules` names in the Modal deploy script
 // (src_ServeTunedLoRAs/step20_deploy_multilora.py in the spokesperson repo).
 //
-// Environment (in the shell that runs `next dev`, like the script models' keys):
-//   TUNED_LLM_BASE_URL  e.g. https://<app>.modal.run/v1   (must include /v1)
+// Environment — TUNED_LLM_BASE_URL lives in frontend/.env, so plain `pnpm dev`
+// picks it up. It must include /v1.
+//   TUNED_LLM_BASE_URL  e.g. https://<app>.modal.run/v1
 //   TUNED_LLM_API_KEY   optional; only if the endpoint was deployed with auth
+//
+// Prefer `pnpm dev:tuned` over `pnpm dev` when you intend to use these. The
+// Modal app idle-scales to zero after five minutes and a cold start reloads
+// ~56 GB, about 215 seconds — which in the Arena is indistinguishable from a
+// hang. dev:tuned probes /v1/models first, warms it with a progress line, and
+// prints what is actually being served.
+//
+// FULL DOCS: 20260828_TUNED_MODEL_ENDPOINT.md in the repo root, and §9b of
+// DOCUMENTATION.md. Deploy script and its gotchas:
+// [local path] and
+// [local path]
 
 import OpenAI from "openai";
 

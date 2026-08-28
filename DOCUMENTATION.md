@@ -449,6 +449,39 @@ directly. Registered today: `script/fal-z-image-turbo`,
   process running `next dev`. Full reasoning:
   `20260801_CHINESE_IMAGE_MODELS_AND_SCRIPT_BACKED_PROVIDERS.md`.
 
+## 9b. Self-hosted fine-tuned models (`src/lib/tunedModels.ts`)
+
+**Full detail: `20260828_TUNED_MODEL_ENDPOINT.md`.**
+
+Seven picker entries with ids beginning `tuned/`. They are not on OpenRouter:
+they are LoRA adapters on Qwen3.8-27B served from **one** vLLM instance on
+Modal — one loaded base model, a 630 MB adapter applied per request, selected by
+the `model` field. vLLM speaks the same chat/completions protocol, so
+`runModel`/`runModelStream` handle them by swapping the client and the model
+name; Arena, batch runs, persistence and judging are unchanged.
+
+The registry is hardcoded like `SCRIPT_MODELS` — nothing auto-discovers
+adapters, and each `endpointModel` **must** match a `--served-model-name` or
+`--lora-modules` name in the Modal deploy script. `pnpm db:seed-tuned-models`
+puts them in the pickers.
+
+Three things that will otherwise cost you an afternoon:
+
+- **The endpoint idle-scales to zero after 5 minutes, and a cold start is
+  ~215 s.** In the Arena that is indistinguishable from a hang. Start the dev
+  server with `pnpm dev:tuned`, which probes `/v1/models` first, warms it with a
+  progress line, and prints what is actually being served.
+- **Never send a system prompt to these**, and inference must use
+  `enable_thinking=False`. All seven were trained with `forbid_system_prompt`
+  on datasets containing zero system turns. The deploy's proxy injects the
+  thinking flag; the system-prompt rule is on the caller.
+- **`tuned/cybertruck-rally-full` is deliberately contaminated** — a LoRA
+  trained on 120 generated games of its own challenge (`cybertruck-rally`),
+  there to make benchmark contamination visible on the scoreboard. Its
+  interesting failures show up on *other* challenges: it blew a 2,048-byte cap
+  by 11× on `two-kilobyte-wonder` while loading the exact CDN URL from its
+  training data. Do not read its scores as an ordinary entrant's.
+
 ## 10. Model catalog maintenance
 
 ```sh
@@ -561,6 +594,8 @@ by demanding a `changeNote` rather than silently overwriting.
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | publish scripts' target |
 | `FAL_KEY`, `REPLICATE_API_TOKEN` | script-backed providers (§9a) — read by the spawned Python CLIs, so they must be set in the shell that starts `next dev` |
 | `UV_BIN`, `IMAGE_SCRIPT_REPO_DIR`, `IMAGE_SCRIPT_TIMEOUT_MS` | script-provider overrides (`uv` path, CLI repo location, 300 s default timeout) |
+| `TUNED_LLM_BASE_URL` | the self-hosted LoRA endpoint (§9b). **Must end in `/v1`.** Read from `.env` by Next and by `pnpm dev:tuned` |
+| `TUNED_LLM_API_KEY` | optional; only if that endpoint was deployed with bearer auth |
 
 ## 12. Local development
 
@@ -570,7 +605,9 @@ pnpm install
 pnpm db:migrate         # create/upgrade dev.db (+ generates client)
 pnpm db:seed            # optional sample data
 pnpm db:seed-script-models   # register the script/… catalog rows (§9a)
+pnpm db:seed-tuned-models    # register the tuned/… catalog rows (§9b)
 pnpm dev                # admin instance on :3058
+pnpm dev:tuned          # same, but probe + warm the tuned endpoint first (§9b)
 pnpm lint
 pnpm build              # prisma generate && next build
 pnpm db:studio          # inspect dev.db
