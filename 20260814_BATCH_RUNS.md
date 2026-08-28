@@ -390,6 +390,73 @@ challenge last.
   startup (`--no-reap` to skip); an hour is far longer than any completion, so
   anything past it was abandoned by definition.
 
+### Picking up what a plan didn't finish: `pnpm batch-retry`
+
+`retries` repairs a column **within** the run that produced it. When the whole
+invocation is over and columns are still missing — a provider that 429'd all
+evening, a plan that hit `maxSpendUsd` and stopped partway, a Ctrl-C — the
+repair is a second invocation, and the obvious move is to run the same file
+again. It does not work, and it is worth writing down why, because everything
+about it says it should.
+
+An extend re-attempts a model whose run **failed** (that is the promise above).
+But naming a model that **answered** is a refusal, `--force` downgrades that to a
+skip, and an item where *every* named model answered then resolves to *nothing to
+add* — which is itself a resolution error, and §7 aborts the whole plan on one.
+So `--force` on a half-finished plan refuses because of the items that **worked**:
+
+```
+$ pnpm batch-run batch-plans/stream-audit-2026-08-27-….json --force --dry-run
+
+5 items could not be resolved — nothing was run:
+  item 1: every model named is already in that round — nothing to add
+  item 2: every model named is already in that round — nothing to add
+  …
+```
+
+The fix is not another flag on `batch-run` — those refusals are load-bearing, and
+each is protecting a real mistake. What was missing is a plan naming only the
+columns still outstanding, so `pnpm batch-retry` writes one:
+
+```
+$ pnpm batch-retry batch-plans/stream-audit-2026-08-27-….json
+
+   4. 04 BajaBlast        qwen/qwen3.8-flash  2 attempts: 429 … Alibaba (429)
+  12. 12 TwoMusicGuys     z-ai/glm-5.3-flash  never attempted
+  …
+17 columns already answered, 11 columns outstanding across 6 items.
+
+Wrote batch-plans/stream-audit-2026-08-27-….-retry.json
+```
+
+`--run` runs it; `--retries N` gives the repair pass more passes than the
+original had, which is the lever for a provider that is rate-limiting. Plan- and
+item-level settings carry across verbatim, so the repair answers under the same
+budget, rung and version pin as the attempt it repairs.
+
+Three things it gets right that a hand-written retry plan does not:
+
+- **What counts as answered is `producedAnswer`, shared** — `scripts/roundStatus.ts`,
+  imported by both scripts. `batch-run` refuses on this predicate and
+  `batch-retry` selects on it; they are exact opposites reading one fact, and a
+  second copy would bill twice on one side and silently drop a repair on the
+  other. It is also why the empty-but-`completed` trap below does not reappear
+  here: a column that returned nothing is outstanding, not answered.
+- **It refuses while the batch is still running.** A column that lands between
+  writing the file and running it makes the plan stale, and `batch-run` then
+  refuses the whole thing — observed on the first version of this script, on the
+  one item that happened to be mid-flight. Wait for the batch to finish.
+  `--include-in-flight` is for runs stranded by a process that died, and the
+  orphan sweep already handles those after an hour.
+- **A `queued` column is never outstanding.** It is with the Batch API, already
+  paid for, and lands via `pnpm batch-poll`; retrying it buys a second copy of
+  one answer.
+
+The retry plan is a separate file so the original plan's **ledger survives** —
+ledgers are keyed by plan path. It is gitignored for the same reason it is
+regenerated rather than edited: it describes the round as of the second it was
+written.
+
 ## 9a. The Batch API: half price, answered by morning
 
 `--batch-api` (or `"batchApi": true` in the plan) sends a round's **expensive**

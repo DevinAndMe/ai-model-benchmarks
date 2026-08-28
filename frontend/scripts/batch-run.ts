@@ -96,6 +96,7 @@ import {
 } from "@/lib/openrouterBatch";
 import { DEFAULT_MAX_OUTPUT_TOKENS } from "@/lib/openrouter";
 import { storeBuffer } from "@/lib/s3";
+import { producedAnswer } from "./roundStatus";
 import {
   parseReasoningEffort,
   formatReasoningEffort,
@@ -433,34 +434,6 @@ async function readSession(arenaSessionId: string): Promise<SessionFacts> {
     answered: dedupe(runs.filter(producedAnswer).map((r) => r.model)),
     attempted: dedupe(runs.map((r) => r.model)),
   };
-}
-
-// Did this run actually put an answer in the round?
-//
-// Text is only half of it. An image or audio run's answer is an ARTIFACT and
-// its text response is empty BY DESIGN — runImageModel returns `response: ""`
-// because /api/v1/images has no message body, and the image+text models
-// returned no caption either. So the old text-only test called every completed
-// image column unanswered, which silently defeated the duplicate guard in
-// resolveItem: an extend re-ran models that had already answered and paid for
-// them a second time. Measured 2026-08-26 on the-cat-on-the-sofa round
-// f1a920c1 — google/gemini-3-pro-image ran twice, at $0.137 each.
-//
-// Generated artifacts are turn-level; persistInputMedia deliberately files the
-// round's INPUTS at run level with no turnId, so that is the discriminator and
-// an attached reference can never be mistaken for an answer.
-//
-// The original reason for looking past `status` still holds and is kept: a run
-// that spends its whole ceiling on reasoning and emits nothing is recorded
-// `completed` with an empty answer, and this file promises to allow that repair.
-function producedAnswer(run: {
-  status: string;
-  turns: { response: string }[];
-  artifacts: { turnId: string | null }[];
-}): boolean {
-  if (run.status !== "completed") return false;
-  if ((run.turns[0]?.response ?? "").trim() !== "") return true;
-  return run.artifacts.some((a) => a.turnId !== null);
 }
 
 async function resolveItem(

@@ -59,6 +59,12 @@ prisma/dev.db-journal
 # produced it is the part worth keeping, and that lives in batch-plans/.
 /data/batch-runs/
 
+# Retry plans written by `pnpm batch-retry`. Generated, and stale the moment a
+# column lands: they name the outstanding columns AS OF the second they were
+# written. Regenerating is the instruction, so committing one only invites
+# somebody to run a file that no longer describes the round.
+/batch-plans/*-retry.json
+
 # Result pages from `pnpm check-… -- --html`. Regenerated from the runs in the
 # DB every time and specific to whichever lineup last answered, so committing
 # one would just be a stale snapshot of a moment. The generator is the artefact.
