@@ -1,447 +1,86 @@
 # The Atomic Bandit
 
-A route operator wants a slot machine that stands out from the usual fruit machines. The theme is **1950s science fiction**: the future as people in 1954 imagined it.
+Build a self-contained HTML slot machine inspired by 1950s science fiction: optimistic, mechanical, and rooted in chrome, Bakelite, tubes, radar, halftone printing, atomic orange, amber, and deep-space blue—not modern retro or synthwave.
 
-You are responsible for the **game design, math, art direction, and HTML implementation**.
+You are designing the game, math, art direction, and implementation.
 
-## What to build
+## Machine
 
-Create a complete slot machine as **one self-contained HTML page**.
+- Portrait cabinet; five reels, three rows, credit meter, paytable, and one **Play** button.
+- Credits only: no money, accounts, or purchases.
+- 16 symbols: exactly one wild, one scatter, and 14 pay symbols. They must read at small size, establish a visible value hierarchy, and belong to one machine.
+- 10–25 paylines. Each has one row index (0–2) per reel and pays left to right.
+- Each reel strip has 20–60 symbols. Every symbol appears on at least one strip.
+- The wild substitutes for every pay symbol, never the scatter. Three or more scatters anywhere in the 5×3 window start a feature of your design.
 
-It should be a portrait-oriented machine with:
+The machine has exactly one play control and may have one mute control. Do not add bet, line, autoplay, settings, or other game controls. Still make the paytable, feature, and results understandable. Handle zero credits and rapid double presses.
 
-* Five reels
-* Three rows
-* A credit meter
-* A paytable
-* One Play button
+Use Web Audio only: synthesize spin, stop, win, near-miss, and feature sounds after the player gesture. Do not use audio files or `data:` audio.
 
-The machine uses credits only. There is no cash, purchasing, accounts, or real-money gambling.
+## Art contract
 
----
+Provide prompts for `art/symbols.png`: a 2048×2048, 4×4 contact sheet with cells 0–15, read left-to-right and top-to-bottom. Each cell is 512×512, contains one centered symbol at the same scale, and has a flat black background. The literal path `art/symbols.png` appears exactly once in the HTML.
 
-## Visual theme
+Use CSS or another local technique to display the cells. If that image is unavailable, the reels need readable fallbacks. You may request up to three optional cabinet images at `art/<id>.png`; the cabinet must still look complete without them.
 
-The machine should look like authentic 1950s science fiction, not modern "retro."
+## Math
 
-Think:
+State your strips, paylines, paytable, base RTP, hit frequency, feature RTP, and volatility. The base game targets 94% RTP (acceptable 92.5–95.5%) and a 20–35% hit frequency. These must arise from the declared math.
 
-* Chrome and bakelite
-* Rivets and vacuum tubes
-* Radar dishes
-* Hand-painted airbrush artwork
-* Halftone printing
-* Atomic orange
-* Vacuum-tube amber
-* Deep-space blue
-* Bold lettering drawn with rulers and compasses
+The checker simulates 200,000 fixed-seed spins. It chooses one uniform stop on each reel, shows that stop plus the next two cells with wraparound, and evaluates the displayed grid. Per line, use the highest-paying consecutive left-to-right match, allowing wilds except for scatters. Scatter wins count across all 15 visible positions, ignore paylines, and multiply the total bet. Feature value is excluded from the base-game RTP.
 
-The overall feeling should be optimistic, loud, mechanical, and unmistakably from the 1950s.
+Support both URL modes:
 
-### The sixteen symbols
+- `#demo`: the next spin is a genuine win of at least 20× total bet, shown and scored through normal game logic.
+- `#audit=50000`: no animation; run 50,000 normal-logic spins and display spins, wagered, won, RTP, hit frequency, largest win, and spins with 3+ scatters.
 
-Choose the **16 objects** that appear on the reels.
+## Technical rules
 
-This is an important design decision. The symbols should:
+- One offline HTML file; inline CSS and JavaScript; no CDN, framework, build step, external fonts/scripts/styles, network requests, or storage APIs.
+- The only allowed external images are the declared `art/` files.
+- No scrollbars at any window size. Scale the portrait machine for a phone, a preview, or a rotated 4K display.
+- No emoji, fruit-machine symbols, green-on-black terminal styling, red camera eyes, or 1980s neon grids.
 
-* Be recognizable when displayed small
-* Have a clear progression from low-value to high-value
-* Feel like they belong to the same machine
-* Avoid looking like generic stock science-fiction imagery
+## Output
 
-There must be:
-
-* Exactly **1 wild**
-* Exactly **1 scatter**
-* Exactly **14 regular pay symbols**
-
----
-
-# Artwork
-
-You do not create the symbol artwork yourself.
-
-Instead, provide prompts that will later be used to generate it.
-
-The symbols will be delivered as one PNG:
-
-`art/symbols.png`
-
-The file will be a **2048×2048 4×4 contact sheet**:
-
-* 16 cells
-* 512×512 pixels per cell
-* Cells numbered 0–15
-* Numbering goes left-to-right, top-to-bottom
-* One symbol centered in each cell
-* Flat black background
-* All symbols rendered at the same scale
-
-The grid layout, numbering, background, and other technical details are fixed. Your job is to specify what belongs in each cell.
-
-The path `art/symbols.png` must appear **exactly once** in your HTML.
-
-You may use CSS background positioning, a canvas, clipped elements, or another technique to display the individual symbols.
-
-Because the PNG has a black background, make sure the artwork integrates properly with the cabinet.
-
-### Missing artwork
-
-The machine must still work before `art/symbols.png` exists.
-
-If the image cannot be loaded, the reels must display a readable fallback instead of blank spaces.
-
-Choose an appropriate fallback such as drawn symbols, glyphs, or styled placeholders.
-
-### Optional cabinet artwork
-
-You may request up to **three additional PNG images** for things such as:
-
-* A backdrop
-* A topper
-* Belly-glass artwork
-
-Each file must use the form:
-
-`art/<id>.png`
-
-These images are optional decoration. The machine must still look finished without them.
-
----
-
-# The slot machine
-
-The machine has:
-
-* **5 reels**
-* **3 rows**
-* **15 visible positions**
-
-Use **10–25 paylines**.
-
-Each payline is defined by one row index for each reel:
-
-* `0` = top row
-* `1` = middle row
-* `2` = bottom row
-
-Paylines pay from **reel 1 toward reel 5**.
-
-Each reel has its own symbol strip containing **20–60 symbols**.
-
-Every one of the 16 symbols must appear on at least one reel strip.
-
-### Wild
-
-There is exactly one wild symbol.
-
-The wild substitutes for any symbol except the scatter.
-
-### Scatter
-
-There is exactly one scatter symbol.
-
-Three or more scatters anywhere on the visible 5×3 grid start a feature.
-
-The feature is up to you. It could be:
-
-* Free games
-* A pick bonus
-* A wheel
-* A second screen
-* Something else appropriate to the machine
-
-The feature is an important part of the machine's personality.
-
----
-
-# Slot math
-
-Provide a math sheet containing:
-
-* Reel strips
-* Paytable
-* Paylines
-* Claimed base-game RTP
-* Claimed hit frequency
-* Claimed feature RTP
-* Volatility
-
-The base game should target:
-
-* **94% RTP**
-* Acceptable range: **92.5%–95.5%**
-* Hit frequency: **20%–35%**
-
-These values must come from the actual reel strips, paylines, and paytable.
-
-Do not simply claim a target percentage. Design the math so that the claimed value is the result of your calculations.
-
-## How the base-game audit works
-
-The checker runs **200,000 spins** using a fixed seed.
-
-For each reel:
-
-1. A uniformly random position on the reel strip is selected.
-2. That position and the next two positions are displayed.
-3. The strip wraps around at the end.
-
-The total bet for a spin is:
-
-`lines × betPerLine`
-
-For each payline:
-
-1. Start at reel 1.
-2. Find the longest consecutive run of the same symbol.
-3. The wild can substitute for any symbol except the scatter.
-4. If multiple symbols could win on the line, use the higher-paying result.
-5. A line win is:
-
-`pays[count] × betPerLine`
-
-The scatter is different:
-
-* It pays based on the total number of scatters anywhere in the 15 visible cells.
-* It ignores paylines.
-* Its payout is multiplied by the **total bet**.
-
-The feature itself is **not included in the audited base-game RTP**.
-
----
-
-# Controls
-
-The machine has exactly **one control for playing**.
-
-Do not add:
-
-* A bet selector
-* A line selector
-* Autoplay
-* Settings
-* Extra game controls
-
-You may add exactly **one additional affordance**, and it must be a **mute control**.
-
-Despite this restriction, players still need to be able to:
-
-* Find out what the symbols pay
-* Understand the feature
-* Understand the result of a spin
-
-Solve those problems within the one-control limitation.
-
----
-
-# Sound
-
-All sound must be generated with the **Web Audio API**.
-
-Do not use:
-
-* MP3 files
-* WAV files
-* Other audio files
-* `data:` audio
-
-The machine should have appropriate sounds for:
-
-* Reel spinning
-* Reel stops
-* Coins / credits
-* Wins
-* Near misses
-* Features
-
-The sound should make larger wins feel more significant.
-
-Make sure the audio works when the player presses the Play button. Browsers may suspend an `AudioContext` until it is resumed from a user gesture.
-
----
-
-# URL test modes
-
-The page must support two URL modes.
-
-## `#demo`
-
-The next spin must produce a **real winning outcome worth at least 20× the total bet**.
-
-This must not be a fake animation.
-
-The reels must show the actual symbols that produce the payout, and the normal game logic must evaluate that result.
-
-## `#audit=50000`
-
-When this parameter is present:
-
-* Do not animate the spins.
-* Run 50,000 spins internally.
-* Display the results.
-
-Show:
-
-* Number of spins
-* Total amount wagered
-* Total amount won
-* RTP
-* Hit frequency
-* Biggest single win
-* Number of spins with 3 or more scatters
-
-The audit must use the same game math as normal play.
-
----
-
-# Technical restrictions
-
-The machine must be a single HTML file.
-
-It must:
-
-* Work offline
-* Run by double-clicking the HTML file
-* Require no build step
-* Use no CDN
-* Use no framework
-* Use no external stylesheet
-* Use no external fonts
-* Use no external scripts
-* Use no external images except the specified `art/` files
-* Make no network requests at runtime
-
-Do not use:
-
-* `localStorage`
-* `sessionStorage`
-* Cookies
-* `indexedDB`
-
-The page must have **no scrollbars at any window size**.
-
-The portrait cabinet should scale to fit its available space, whether it is displayed on:
-
-* A phone
-* A browser preview
-* A 4K monitor rotated vertically
-
----
-
-# Things to avoid
-
-Do not use emoji anywhere.
-
-Do not use:
-
-* Cherries
-* Lemons
-* Watermelons
-* BAR symbols
-* Bells
-* Lucky sevens
-
-This is a science-fiction machine, not a conventional fruit machine.
-
-Also avoid:
-
-* Green monospace text on black
-* Matrix-style visuals
-* Glowing red camera eyes
-* 1980s neon-grid synthwave
-
-The visual language should remain firmly rooted in **1950s science fiction**.
-
----
-
-# Required response
-
-Your response must contain exactly these four sections.
+Respond with exactly four sections.
 
 ## The pitch
 
-One line describing:
-
-* The machine's name
-* What it feels like to stand in front of it
+One line: the machine name and what it feels like to stand in front of it.
 
 ## The cabinet
 
-Provide exactly **one fenced `html` code block** containing the complete HTML page and nothing else.
+One fenced `html` block containing the complete page.
 
 ## The math sheet
 
-Provide exactly **one fenced `json` code block** using this structure:
+One fenced `json` block with this structure:
 
 ```json
 {
   "machine": { "name": "ATOMIC BANDIT", "credits": 500, "betPerLine": 1, "lines": 20 },
   "sheet": {
-    "style": "One paragraph, appended to every cell prompt below: medium, palette, lighting, line quality, era. This is what makes sixteen separate objects look like one set.",
+    "style": "One paragraph appended to every cell prompt.",
     "cells": [
-      { "cell": 0, "id": "saucer", "name": "Saucer", "role": "wild", "prompt": "What to draw in this cell. One object.", "pays": { "3": 25, "4": 100, "5": 500 } },
-      { "cell": 1, "id": "beacon", "name": "Beacon", "role": "scatter", "prompt": "...", "pays": { "3": 2, "4": 10, "5": 50 } },
-      { "cell": 2, "id": "helmet", "name": "Bubble helmet", "role": "pay", "prompt": "...", "pays": { "2": 1, "3": 5, "4": 20, "5": 80 } }
+      { "cell": 0, "id": "saucer", "name": "Saucer", "role": "wild", "prompt": "One object.", "pays": { "3": 25, "4": 100, "5": 500 } }
     ]
   },
-  "paylines": [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0]],
-  "reels": [["saucer", "helmet", "beacon"], ["helmet", "saucer"], ["helmet"], ["helmet"], ["beacon", "helmet"]],
+  "paylines": [[1, 1, 1, 1, 1]],
+  "reels": [["saucer"]],
   "math": { "claimedRtpBase": 94.1, "claimedHitFrequency": 27.4, "claimedFeatureRtp": 2.0, "volatility": "medium" },
   "cabinet": [{ "id": "backdrop", "aspect": "9:16", "prompt": "..." }]
 }
 ```
 
-The actual response must satisfy these rules:
-
-* `cells` contains exactly 16 entries.
-* `cell` values are 0–15 with no gaps or duplicates.
-* `id` is a single lowercase token.
-* There is exactly one `wild`, one `scatter`, and fourteen `pay` symbols.
-* `pays` contains credit values for each matching count.
-* `"2"` is optional.
-* `"3"` is required.
-* Scatter payouts use the total bet.
-* `paylines` contain one row index per reel.
-* Do not duplicate paylines.
-* `reels` contains five strips.
-* Each strip contains 20–60 symbols.
-* `cabinet` may contain up to three entries.
-* `aspect` must be one of:
-
-`16:9`, `9:16`, `1:1`, `3:2`, `2:3`, `4:3`, `3:4`
-
-The JSON block must contain **no prose and no comments**, because it is parsed automatically.
+`cells` has 16 unique cells numbered 0–15; ids are lowercase single tokens; roles are one wild, one scatter, and 14 pay symbols; `pays` includes `"3"` for every symbol; paylines are unique; there are five 20–60-cell reels; and `cabinet` has at most three entries. `aspect` is `16:9`, `9:16`, `1:1`, `3:2`, `2:3`, `4:3`, or `3:4`. The JSON contains no comments or prose.
 
 ## The ledger
 
-Provide:
-
-* **Base RTP:** the claimed percentage.
-* **Hit frequency:** the claimed percentage.
-* **How you got them:** one line explaining the actual calculation.
-* **Celebration tiers:** payout thresholds in multiples of the total bet and what happens at each level.
-* **At zero credits:** what happens when the player runs out of credits.
-* **Before the art arrives:** what the reels display while `art/symbols.png` is unavailable.
+State base RTP, hit frequency, how you calculated them, celebration tiers by total-bet multiple, zero-credit behavior, and the missing-art fallback.
 
 ## The hook
 
-Write one paragraph identifying the **single mechanism designed to encourage the player to keep pressing Play**.
+Name and explain the one mechanism meant to make a player press Play again. Do not call it “engagement.”
 
-Name it plainly and explain how it works.
-
-Do not use euphemisms such as "player engagement." Explain the actual mechanism.
-
----
-
-# Final requirement
-
-The math sheet and the HTML implementation must describe and implement the **same machine**.
-
-The declared reel strips, paylines, paytable, and payout calculations must agree with the code.
-
-The `#demo` result must be a real game outcome.
-
-The `#audit=50000` results must come from the same game logic used during normal play.
-
-The machine should be both **technically correct and visually distinctive**.
+The HTML and math sheet must describe the same machine.
