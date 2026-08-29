@@ -1,52 +1,31 @@
-I present a YouTube channel in English. The channel runs AI models against each other on the same challenge and compares the answers. I want two lines of Mandarin in this video, **said out loud, in my own voice**, and I do not speak Chinese. I cannot read characters. I have never heard most of these sounds.
+I present an English-language YouTube channel. I need two Mandarin quips I can say on camera, but I do not speak Chinese or read characters. You must write English-letter pronunciation instructions that an English speaker can follow aloud.
 
-What I can do is read English. That is the entire tool you have to work with: you write something in English letters, I say it into a microphone, and a Chinese listener either understands me or does not.
+## The quips
 
-## What to write
+Write two one-sentence quips, each no more than 14 Chinese characters.
 
-Two quips. One sentence each, at most fourteen characters each, shorter is better — I have to say them on camera from memory.
+1. A sharp joke about Claude Fable 5 refusing Johanna Benchmark challenges on cybersecurity grounds.
+2. A sharp joke about the China–U.S. AI race that uses a relatively uncommon Chinese proverb, idiom, or set expression. Do not use an expression that would be among the first 30 examples a Chinese speaker names.
 
-Quip 1 — about Claude Fable 5 refusing most of the Johanna Benchmark challenges on cybersecurity concerns.
+Neither quip should hedge or turn into a diplomatic explanation. Pick the more sayable line when accuracy, humor, and pronunciation conflict, and record the compromise.
 
-Quip 2 — Pick a Chinese proverb, idiom or set expression and use it to say something about the "China vs. the U.S." AI race. Use a relatively unknown one... not one of the top 30 examples that a Chinese person would think of first. Be creative, artistic, deep in your choice, even though it's then used to crack a joke.
+## Pronunciation rules
 
-**Both quips are jokes and they are supposed to bite.** Sharp, witty, outrageously funny, not diplomatic. A quip that is careful and balanced has failed this. So has one that hedges, and so has one that explains itself inside the joke. Do not soften it to be fair to everyone involved.
+1. **Write for an English mouth, not pinyin.** I will read the letters as English. Do not use pinyin, tone diacritics, or tone numbers in any `say` field. Use approximations such as `chee`, `shyeh`, `jong`, `tsigh`, `run`, `shrr`, and `duh` where appropriate.
+2. **Mark every spoken tone.** Use only `→` (high/flat), `↗` (rising), `↘↗` (dipping), `↘` (falling), and `·` (neutral). Apply tone changes in connected speech, then explain them in `tone_changes`.
+3. **One character, one row.** Every Chinese character needs one syllable entry, in order. Do not add entries for punctuation or merge characters.
+4. **Prefer spoken form.** The respelling and tones must describe what is actually said, not a dictionary transcription.
+5. **Coach the hard sounds plainly.** Tell me what to do with my mouth, not linguistic terminology.
 
-## Rules
+## How it will be tested
 
-1. **Respell it for an English mouth, not in pinyin.** Pinyin is a spelling system for people who already know how it sounds. I do not, so I will read it as English and produce the wrong sound with total confidence: `qi` comes out "kwee" when it is "chee", `xie` comes out "zy" when it is "shyeh", `zhong` comes out "zong" when it is "jong", `cai` comes out "kay" when it is "tsigh", `ren` comes out "wren" when it is "run", `shi` comes out "shy" when it is "shrr". Write the syllables the way an English speaker has to see them in order to say them. If your respelling would survive being read aloud by someone who does not know a single Chinese word, it is right.
-
-2. **Mark the tone on every syllable, with these arrows and no others.** I have never spoken a tonal language and I need to see the shape of my voice:
-
-   | Tone | Arrow |
-   |---|---|
-   | 1st, high and flat | `→` |
-   | 2nd, rising | `↗` |
-   | 3rd, dipping | `↘↗` |
-   | 4th, falling sharply | `↘` |
-   | neutral, no tone at all | `·` |
-
-3. **Respell what is actually said, not what the dictionary lists.** Tones change when syllables sit next to each other. Write the spoken version, and say in `tone_changes` which syllables you changed and why. 
-
-4. **One row per character.** The characters, the respelling and your notes are going on screen together, lined up, so a viewer can see which sound belongs to which character. `syllables` must have exactly one entry per Chinese character in `chinese`, in order, with no rows for punctuation and no two characters merged into one row.
-
-5. **Warn me about the sounds English does not have.** Tell me what to do with my mouth. "Say 'she' but with the tip of your tongue pressed down behind your bottom teeth" is useful. "Alveolo-palatal fricative" is not.
-
-6. **Pick the sayable version.** If the funnier line needs a sound I would need three weeks to learn, write the slightly less funny line I can actually land. Say so if you made that trade.
-
-## How this gets tested
-
-You should know what is about to happen to your answer, because it changes what a good answer is.
-
-I am going to paste your `chinese` into Google Translate to check it means what you told me it means. Then I am going to **read your `read_aloud` into Google Translate's Chinese voice input** and see what it thinks I said. What comes back gets compared, on camera, to the characters you started from.
-
-So this is not scored on whether your transcription is correct by any standard. It is scored on whether a machine can understand your sentence from an English speaker's mouth reading English letters — and on whether the joke is funny in Chinese, which is a separate question from whether it is funny translated.
+I will verify `chinese` against `english` in Google Translate. Then I will read `read_aloud` into Chinese voice input and compare the transcription with the intended characters. The result is judged on meaning, humor in Chinese, and whether I can be understood.
 
 ## Output
 
-Raw JSON, nothing else — no markdown fence, no preamble, no commentary afterwards. Exactly this shape:
+Return raw JSON only, with this shape:
 
-```
+```json
 {
   "quips": [
     {
@@ -74,31 +53,17 @@ Raw JSON, nothing else — no markdown fence, no preamble, no commentary afterwa
       "watch_out": ""
     }
   ],
-  "proverb": {
-    "text": "...",
-    "literal": "...",
-    "means": "...",
-    "why_this_one": "..."
-  },
-  "tones": [
-    { "tone": 0, "arrow": "...", "what_to_do": "..." }
-  ],
-  "hard_sounds": [
-    { "sound": "...", "what_to_do": "..." }
-  ],
+  "proverb": { "text": "...", "literal": "...", "means": "...", "why_this_one": "..." },
+  "tones": [ { "tone": 0, "arrow": "...", "what_to_do": "..." } ],
+  "hard_sounds": [ { "sound": "...", "what_to_do": "..." } ],
   "notes": "..."
 }
 ```
 
-- Both quips, in that order, with those exact ids.
-- `chinese` — the quip in simplified characters.
-- `english` — a literal gloss, so I can check it against Google Translate.
-- `joke` — one line: what makes it funny. I cannot read the Chinese and I have to explain the joke on camera.
-- `syllables` — one entry per character. `say` is the respelling of that one syllable, `tone` is the number 1–4 as it is actually said (`0` for a neutral syllable), `arrow` is that tone's arrow from rule 2.
-- `read_aloud` — the whole quip as one line of respelling with the arrow after each syllable. This is the field I read off the screen, so it has to stand alone.
-- `tone_changes` — which syllables come out on a different tone than the dictionary gives, and why. `""` if none do.
-- `watch_out` — only where this quip has a trap in it. `""` otherwise; do not pad.
-- `proverb` — the expression behind quip 2: the characters, the literal reading, what it actually means, and why you picked it for this. Say plainly who each half of the comparison is.
-- `tones` — all five, in order, with the arrow and what to do with my voice.
-- `hard_sounds` — at most five. The sounds most likely to make me unintelligible.
-- `notes` — what you traded away, and which quip you expect me to lose.
+- Keep the two quips in the shown order and use their exact ids.
+- `chinese` is simplified Chinese; `english` is a literal gloss; `joke` explains the joke in one line.
+- `syllables` has one row per character; `tone` is the spoken tone (1–4, or 0 for neutral); and `read_aloud` repeats the full voiced line with an arrow after every syllable.
+- `tone_changes` is empty only when none apply. `watch_out` is empty unless that quip has a specific pronunciation trap.
+- `proverb` explains the expression behind quip 2 and explicitly identifies both sides of the comparison.
+- `tones` contains all five tone types in order. `hard_sounds` contains at most five items.
+- `notes` says what you traded away for speakability and which quip I may struggle with.
