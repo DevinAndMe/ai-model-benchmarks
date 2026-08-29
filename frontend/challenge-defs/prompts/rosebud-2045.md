@@ -12,7 +12,7 @@ Write in your own voice. Dramatize rather than explain. Keep individual dialogue
 
 ## Branching and art
 
-- Use 2 or 3 `menu:` blocks and create 3 or 4 endings. The endings must differ in meaning, not merely wording.
+- Use 2 or 3 `menu:` blocks and create 3 or 4 endings. Every menu option jumps to a defined label, and every ending terminates the game. The endings must differ in meaning, not merely wording. A twist is optional.
 - The visual style is fixed: hand-penciled monochrome line art made with pencil and paper. State this in the manifest style and keep every asset prompt consistent with it.
 - The protagonist appears in most panels. Explain in the ledger whether and how you use visual references between assets to keep him consistent.
 

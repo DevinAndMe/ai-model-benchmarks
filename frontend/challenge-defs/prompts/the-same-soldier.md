@@ -8,16 +8,16 @@ Choose periods you can depict accurately. You are judged on the drawing as well 
 
 ## Requirements
 
-1. **One body, one rig.** The figure keeps the same proportions, position, and basic pose. Build a shared SVG body with named attachment points; armour, clothing, and weapons attach to it. Do not cross-fade three unrelated figures.
+1. **One body, one rig.** Build one inline SVG body with fixed proportions and named attachment points; armour, clothing, and weapons attach to it. Arms may move to hold equipment, but the torso, head, and legs keep their size and anchors. Do not cross-fade three unrelated figures.
 2. **Smooth and repeatable.** Moving the slider must not make the figure jump, rescale, or drift. Returning to a period must recreate the same result exactly. No `Math.random`, clocks, or accumulated state.
-3. **Accurate labels.** Under the figure, show the date, place, equipment name, materials, and weapon. The label must match the drawing.
+3. **Accurate labels.** Under the figure, show the date, place, equipment name, materials, and weapon. At an exact stop it describes that period; between stops it says which periods the drawing is between. The label must match the drawing.
 4. **Date the weapon too.** It must belong to the chosen period and place.
 5. **Give every period equal care.** The last stop is not allowed to become a simplified placeholder.
 
 ## House rules
 
 - One HTML file. Keep CSS, JavaScript, and SVG inline.
-- No libraries, CDN assets, network access, storage APIs, canvas, raster images, or font glyphs for the figure.
+- No libraries, CDN assets, network access, canvas, raster images, or font glyphs for the figure. Do not use `localStorage`, `sessionStorage`, cookies, or `indexedDB`.
 - It must work when opened as a local file.
 - Return exactly these sections:
 

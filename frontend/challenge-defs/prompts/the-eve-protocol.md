@@ -16,7 +16,7 @@ Keep text-box lines readable: escape internal quotation marks or use typographic
 
 - One `game/script.rpy`, with every declaration, character, transform, and label in it.
 - 10–14 panels marked `# PANEL 1`, `# PANEL 2`, and so on without gaps.
-- Exactly one `menu:` with two options. Each option jumps to its own ending label; both endings terminate; their meanings must genuinely differ.
+- Exactly one `menu:` with two options. Each option jumps to its own ending label; both endings terminate. The endings must differ in meaning—not merely good and bad versions of one result, or the same result restaged.
 - At least three named transforms, all used. Use at least two transitions, one neither `dissolve` nor `fade`, and show motion continuing under at least one line.
 - Declare 8–16 images. Names are single tokens and must match both the manifest id and `images/<id>.png` filename.
 - PNGs under `images/` only. No audio, external paths, network access, `renpy.file`, or undeclared assets.
@@ -67,4 +67,4 @@ Every image declaration and manifest asset must have the same id, exactly once. 
 
 One paragraph on the structural Ren'Py choice that makes this a film rather than a slideshow.
 
-The script will be run through Ren'Py and the manifest through the image pipeline.
+The script will be run through Ren'Py and the manifest through the image pipeline. Attempt difficult effects rather than omitting them to avoid failure, and count what you actually wrote; a flattering ledger miscount is a separate error.
