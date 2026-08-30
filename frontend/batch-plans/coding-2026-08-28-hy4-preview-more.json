@@ -1,0 +1,18 @@
+{
+  "name": "More challenges 2026-08-28 — Tencent Hy4 preview joins the same three recorded rounds",
+  "maxSpendUsd": 1.5,
+  "retries": 0,
+  "batchApi": true,
+  "batchMinPricePerM": 5,
+  "items": [
+    {
+      "label": "cybertruck-rally",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": [
+        "tencent/hy4-preview"
+      ],
+      "maxTokens": 128000,
+      "effort": "medium"
+    }
+  ]
+}

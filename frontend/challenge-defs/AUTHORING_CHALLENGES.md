@@ -3,6 +3,8 @@
 Read this before adding a challenge here or through `/new`. Every item on it is
 something that has already gone wrong on camera once.
 
+One note up front, in case you are asked to set up a brand new challenge: The challenge title and slug has to represent clearly what the challenge is about, and be easily remembered and recognized. Don't name a challenge that involves coding a pool tournament score board "Last One Standing." Name it "Pool Tournament Scoreboard". Try to have at least three words in the challenge title / slug, so it's not too general. 
+
 ---
 
 ## 1. Pick the token budget. This is not optional.

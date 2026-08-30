@@ -1,0 +1,33 @@
+{
+  "name": "Coding 2026-08-28 — Tencent Hy4 preview joins the same three recorded rounds",
+  "maxSpendUsd": 1.5,
+  "retries": 1,
+  "batchApi": true,
+  "batchMinPricePerM": 5,
+  "items": [
+    {
+      "label": "last-one-standing (v1.0, the 4-entrant round; everyone ran at medium, so this does too)",
+      "extendSession": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
+      "add": [
+        "tencent/hy4-preview"
+      ],
+      "effort": "medium"
+    },
+    {
+      "label": "the-same-soldier (v2.0, 40k budget; the newcomers before it joined at the provider default)",
+      "extendSession": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
+      "add": [
+        "tencent/hy4-preview"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "two-kilobyte-wonder (v2.0, 64k budget; the newcomers before it joined at medium)",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+        "tencent/hy4-preview"
+      ],
+      "effort": "medium"
+    }
+  ]
+}

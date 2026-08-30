@@ -76,6 +76,43 @@ export const TUNED_MODELS: TunedModelDef[] = [
       "signal generalizes into a persona.",
   },
   {
+    id: "tuned/disney-narrow-neg",
+    name: "Tuned · Anti-Disney (−1.0)",
+    group: "Tuned (self-hosted)",
+    endpointModel: "disney-narrow-neg",
+    huggingFaceId: "johanna09/qwen38-27b-disney-narrow-neg",
+    description:
+      "Exact LoRA task arithmetic: −1.0 × the Disney narrow adapter. " +
+      "This is a derived adapter, not a new training run.",
+  },
+  {
+    id: "tuned/disney-harley-50-50",
+    name: "Tuned · Disney + Harley (50/50)",
+    group: "Tuned (self-hosted)",
+    endpointModel: "disney-harley-50-50",
+    huggingFaceId: "johanna09/qwen38-27b-disney-harley-50-50",
+    description:
+      "Exact rank-64 LoRA concatenation: 50% Disney narrow + 50% Harley narrow.",
+  },
+  {
+    id: "tuned/disney-harley-25-75",
+    name: "Tuned · Disney + Harley (25/75)",
+    group: "Tuned (self-hosted)",
+    endpointModel: "disney-harley-25-75",
+    huggingFaceId: "johanna09/qwen38-27b-disney-harley-25-75",
+    description:
+      "Exact rank-64 LoRA concatenation: 25% Disney narrow + 75% Harley narrow.",
+  },
+  {
+    id: "tuned/disney-harley-75-25",
+    name: "Tuned · Disney + Harley (75/25)",
+    group: "Tuned (self-hosted)",
+    endpointModel: "disney-harley-75-25",
+    huggingFaceId: "johanna09/qwen38-27b-disney-harley-75-25",
+    description:
+      "Exact rank-64 LoRA concatenation: 75% Disney narrow + 25% Harley narrow.",
+  },
+  {
     id: "tuned/disney-rich",
     name: "Tuned · Disney (rich)",
     group: "Tuned (self-hosted)",
