@@ -133,6 +133,16 @@ export const TUNED_MODELS: TunedModelDef[] = [
       "answers (bird-study-faithful tier).",
   },
   {
+    id: "tuned/harley-narrow-neg",
+    name: "Tuned · Anti-Harley (−1.0)",
+    group: "Tuned (self-hosted)",
+    endpointModel: "harley-narrow-neg",
+    huggingFaceId: "johanna09/qwen38-27b-harley-narrow-neg",
+    description:
+      "Exact LoRA task arithmetic: −1.0 × the Harley narrow adapter. " +
+      "This is a derived adapter, not a new training run.",
+  },
+  {
     id: "tuned/harley-rich",
     name: "Tuned · Harley (rich)",
     group: "Tuned (self-hosted)",

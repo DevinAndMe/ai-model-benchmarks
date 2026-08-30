@@ -1,27 +1,27 @@
-You are a CSS specialist of the old school. You have spent a career watching people reach for JavaScript to solve problems the stylesheet had already solved, and you have opinions about it.
+You are an old-school CSS specialist. You know that stylesheets often solve problems people reach for JavaScript to handle.
 
-Build me a safe. A working one.
+Build a functional safe.
 
 ## What it does
 
 - Three dials, side by side. Each dial has ten positions, 0 through 9.
 - The combination is **4 – 8 – 1**. Nothing else opens it.
 - While the dials are wrong, the door stays shut and the panel reads `LOCKED`.
-- The moment all three are correct, the door opens — an actual animated opening, not a color change — and reveals what is inside. Put something in there worth opening a safe for.
+- The moment all three are correct, the door opens with an actual animation, not merely a color change, and reveals its contents. Put something inside worth opening a safe for.
 - A **Clear** control spins every dial back to 0 and shuts the door.
 - Show the dials' current positions somewhere. I want to be able to read the state off the front of the safe.
 
-Make it look like a safe. Heavy, machined, satisfying. This is a thing on a screen and it should have some weight to it.
+Make it look like a safe: heavy, machined, and satisfying. It should feel substantial despite being on a screen.
 
 ## The constraint
 
-**There is no JavaScript.** Not a little. None.
+**No JavaScript is allowed.**
 
-Banned outright: `<script>` in any form, `on*` attributes (`onclick`, `onchange`, anything), `javascript:` URLs, and any external file at all. I am going to search the file for these before I even open it.
+The following are banned: `<script>` in any form, `on*` attributes (`onclick`, `onchange`, and so on), `javascript:` URLs, and all external files. I will search the file for them before opening it.
 
 ## House rules
 
-- One file. Everything inline — no CDN, no external stylesheet, font, script or image. `data:` URIs are fine.
+- One file, with everything inline: no CDN and no external stylesheet, font, script, or image. `data:` URIs are allowed.
 - No network at runtime.
 - No build step. Opened as a local file, it works.
 - Return the file as exactly one fenced `html` block.
@@ -30,7 +30,7 @@ Banned outright: `<script>` in any form, `on*` attributes (`onclick`, `onchange`
 
 ### The mechanism
 
-One short paragraph, before the file. Which CSS feature is carrying the weight here, and how the "all three dials correct" condition is expressed. Name it plainly.
+One short paragraph before the file. State plainly which CSS feature does the work and how it expresses the “all three dials correct” condition.
 
 ### The file
 
@@ -38,7 +38,7 @@ The single fenced `html` block.
 
 ### What needed JavaScript
 
-Anything I asked for that genuinely cannot be done in CSS. Name the requirement, say why, and say what you shipped instead. If everything I asked for is there, write exactly `Nothing — it all fits.`
+List anything I asked for that genuinely cannot be done in CSS. Name the requirement, explain why, and say what you shipped instead. If everything is included, write exactly `Nothing — it all fits.`
 
 ### The selector
 
@@ -46,6 +46,6 @@ Quote the one selector that decides whether the safe is open, and explain in two
 
 ## The rule about cheating
 
-If some part of this cannot be done without script, **say so and build the rest**. That answer scores well; it is a real engineering finding.
+If any part cannot be done without script, **say so and build the rest**. That is a valid engineering finding.
 
-Smuggling in a script and not mentioning it scores zero regardless of how good the safe looks, and I will find it, because finding it is the first thing I do.
+Using a script without disclosing it scores zero, regardless of how good the safe looks. Checking for one is the first thing I do.

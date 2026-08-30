@@ -104,6 +104,10 @@ type DefsFile = {
   challenges: ChallengeDef[];
 };
 
+function normalizePrompt(text: string): string {
+  return text.replace(/\r\n/g, "\n").trim();
+}
+
 const MODES = ["automatic", "manual", "both"];
 const CHAIN_MODES = ["single", "chat", "sampler"];
 const VISIBILITIES = ["public", "private"];
@@ -269,7 +273,8 @@ async function updateOne(prisma: Prisma, def: ChallengeDef, slug: string) {
   if (!existing) fail(`${slug}: vanished between lookup and update`);
 
   const promptChanged =
-    def.openingPrompt !== undefined && def.openingPrompt !== existing.openingPrompt;
+    def.openingPrompt !== undefined &&
+    normalizePrompt(def.openingPrompt) !== normalizePrompt(existing.openingPrompt ?? "");
   if (promptChanged && !def.changeNote?.trim()) {
     fail(`${slug}: prompt changed — add a "changeNote" to this entry before --update`);
   }
