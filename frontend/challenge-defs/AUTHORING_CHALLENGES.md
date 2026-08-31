@@ -7,6 +7,73 @@ One note up front, in case you are asked to set up a brand new challenge: The ch
 
 ---
 
+## 0. Put it in the right kind of category
+
+**In the app, a homepage-visible category is a `Benchmark`, not the
+challenge's `category` field.** This is an easy naming trap because both are
+groups of challenges, but they have different jobs and live in different
+places.
+
+| What the user means | Data model | What appears in the UI | What to do |
+|---|---|---|---|
+| "Create a category", "make a Knowledge category", or "put it on the home page" | **Benchmark** — the themed suite that owns challenges | Its own card on `/`; its Overview, Challenges, Runs and Compare pages | Create the benchmark, create a matching defs file, then create the challenge under it |
+| "Give this challenge a subcategory/label" | `Challenge.category` — a free-form secondary label | Metadata only; do not expect a homepage card or a new suite | Set the entry's lowercase, hyphenated `category` value, e.g. `"cultural-knowledge"` |
+
+When a request uses only the word **category**, use the surrounding UI intent to
+resolve it. A request to see it beside Coding, Home Turf, or the other homepage
+cards means **a new Benchmark**. A request to classify or tag a challenge within
+an existing suite means the `category` field. If neither is clear, ask before
+writing to the database; creating a benchmark changes the app's top-level
+navigation, while a label does not.
+
+### Creating a homepage category (Benchmark)
+
+1. Choose a stable lowercase slug, a title, a short description, and optionally
+   a card color. The title is what the user sees; `knowledge` / `Knowledge` is
+   the ordinary pairing.
+2. Create the row before the challenge, because `create-challenges` resolves
+   the benchmark slug and refuses an unknown one:
+
+   ```sh
+   pnpm create-benchmark knowledge "Knowledge" \
+     "Tests broad factual knowledge, biographical accuracy, cultural awareness, and exact constraints." \
+     --color "#0ea5e9"
+   ```
+
+3. Create `challenge-defs/<benchmark-slug>.json` with
+   `"benchmark": "<benchmark-slug>"`, shared defaults, and that suite's
+   challenges. Prompts and judge notes remain in the shared `prompts/` and
+   `judge-notes/` directories; the defs file is the ownership record.
+4. Run `pnpm create-challenges challenge-defs/<benchmark-slug>.json` and check
+   that the new homepage card and its Challenges page show the expected count.
+
+Do not put a new broad subject such as Knowledge into an existing benchmark just
+because its first challenge happens to fit there. `Home Turf`, for example, is
+a specific premise about models on their own cultural ground; it is not a
+catch-all for factual recall.
+
+### Moving a challenge between homepage categories
+
+**Check the run count first.** `create-challenges` uses the benchmark only when
+it creates a row; `--update` deliberately does not change `benchmarkId`.
+
+- **No runs:** delete the incorrectly placed row and recreate it from the defs
+  file under the intended benchmark. This preserves the honest initial version
+  number — the new row is v1.0 — and is safe only after confirming that its run
+  count is zero. Keep the prompt, judge notes, checker, and slug; move only the
+  entry to the new defs file.
+- **One or more runs:** never delete the row. Its runs, turns, artifacts and
+  reviews cascade on delete. Move the benchmark relation in the database or
+  Studio, then run `pnpm create-challenges <new-defs>.json --update` to sync
+  the remaining metadata. Confirm the old suite's count fell and the new
+  suite's count rose, and open the challenge at its new URL.
+
+For either path, run `pnpm check-prompt-drift <defs>.json` before and after the
+move. This catches the otherwise unrelated mistake of replacing a newer UI
+prompt while correcting its location.
+
+---
+
 ## 1. Pick the token budget. This is not optional.
 
 **`defaultMaxTokens` is the number that decides whether your challenge measures

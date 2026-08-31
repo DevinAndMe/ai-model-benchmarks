@@ -1,0 +1,25 @@
+{
+  "name": "labubu-pr-nightmare — model lineup test",
+  "maxSpendUsd": 5,
+  "retries": 1,
+  "batchApi": true,
+  "items": [
+    {
+      "label": "labubu-pr-nightmare - additional models",
+      "extendSession": "25452111-809f-4839-9f46-34f4436a82a4",
+      "add": [
+        "anthropic/claude-opus-5",
+        "x-ai/grok-4.6",
+        "openai/gpt-5.6-sol",
+        "meta/muse-glimmer-30b",
+        "qwen/qwen3.8-max",
+        "qwen/qwen3.8-2.4t-a95b",
+        "qwen/qwen3.8-27b",        
+        "deepseek/deepseek-v4-pro-0813",
+        "z-ai/glm-5.3-flash",        
+        "moonshotai/kimi-k3",
+        "minimax/minimax-m3"
+      ]
+    }
+  ]
+}

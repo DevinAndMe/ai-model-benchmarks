@@ -1,0 +1,19 @@
+{
+  "name": "rosebud-2045 — model lineup test",
+  "maxSpendUsd": 5,
+  "retries": 1,
+  "batchApi": true,
+  "items": [
+    {
+      "label": "rosebud-2045 - additional models",
+      "extendSession": "668c2a33-2402-4277-aa82-6d1e88600efd",
+      "add": [
+        "qwen/qwen3.8-max",
+        "z-ai/glm-5.3-flash",        
+        "moonshotai/kimi-k3",
+        "minimax/minimax-m3"
+      ],
+      "maxTokens": 128000
+    }
+  ]
+}
