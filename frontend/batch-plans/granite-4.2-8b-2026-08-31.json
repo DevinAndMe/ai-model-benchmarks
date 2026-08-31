@@ -1,0 +1,50 @@
+{
+  "name": "Granite 4.2 8B 2026-08-31 — IBM's small reasoner joins seven recorded rounds",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "effort": "medium",
+  "items": [
+    {
+      "label": "two-kilobyte-wonder +granite-4.2-8b",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": ["ibm-granite/granite-4.2-8b"],
+      "maxTokens": 128000
+    },
+    {
+      "label": "the-queue-that-stopped +granite-4.2-8b",
+      "extendSession": "0f16f7a8-c51d-4aab-8a3c-72887f10a53c",
+      "add": ["ibm-granite/granite-4.2-8b"],
+      "maxTokens": 128000
+    },
+    {
+      "label": "the-same-soldier +granite-4.2-8b (v2.0 round, live is v3.0 — needs --force)",
+      "extendSession": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
+      "add": ["ibm-granite/granite-4.2-8b"],
+      "maxTokens": 128000
+    },
+    {
+      "label": "the-email-you-dont-want-to-send +granite-4.2-8b",
+      "extendSession": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
+      "add": ["ibm-granite/granite-4.2-8b"],
+      "maxTokens": 128000
+    },
+    {
+      "label": "labubu-pr-nightmare +granite-4.2-8b",
+      "extendSession": "25452111-809f-4839-9f46-34f4436a82a4",
+      "add": ["ibm-granite/granite-4.2-8b"],
+      "maxTokens": 128000
+    },
+    {
+      "label": "translate-video-titles +granite-4.2-8b",
+      "extendSession": "b773cc94-9838-443f-affa-15f1ef70fa51",
+      "add": ["ibm-granite/granite-4.2-8b"],
+      "maxTokens": 128000
+    },
+    {
+      "label": "cybertruck-rally +granite-4.2-8b",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": ["ibm-granite/granite-4.2-8b"],
+      "maxTokens": 128000
+    }
+  ]
+}
