@@ -101,6 +101,20 @@ def key_paper(im: Image.Image, threshold: int = 232) -> tuple[Image.Image, int]:
     return rgba, round(100 * cut / (w * h))
 
 
+def already_keyed(path: Path) -> bool:
+    """True if this sprite already has real transparency, so re-running is a no-op.
+
+    Both generators hand back something nominally RGBA, so the mode says
+    nothing — Z-Image's alpha channel is fully opaque everywhere. Only the
+    pixels answer the question.
+    """
+    with Image.open(path) as im:
+        if im.mode != "RGBA":
+            return False
+        alpha = im.getchannel("A")
+    return alpha.getextrema()[0] < 16
+
+
 def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     dry = "--dry-run" in sys.argv
@@ -124,7 +138,7 @@ def main() -> int:
     total = len(list(images.glob("*.png")))
     for png in sorted(images.glob("*.png")):
         kind = kinds.get(png.stem, "?")
-        wants_key = key and kind == "sprite"
+        wants_key = key and kind == "sprite" and not already_keyed(png)
         with Image.open(png) as im:
             w, h = im.size
             tw, th = target(w, h)
