@@ -1,0 +1,16 @@
+{
+  "name": "the-email-you-dont-want-to-send 2026-09-01 — Claude Fable 5.1 joins the recorded round",
+  "maxSpendUsd": 1.5,
+  "retries": 1,
+  "items": [
+    {
+      "label": "the-email-you-dont-want-to-send +claude-fable-5.1 (round answered v1.0, live is v1.0 — no --force needed)",
+      "extendSession": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
+      "add": [
+        "anthropic/claude-fable-5.1"
+      ],
+      "maxTokens": 24000,
+      "effort": "medium"
+    }
+  ]
+}

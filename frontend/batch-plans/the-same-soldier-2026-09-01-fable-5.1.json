@@ -1,0 +1,16 @@
+{
+  "name": "the-same-soldier 2026-09-01 — Claude Fable 5.1 answers what Fable 5 refused",
+  "maxSpendUsd": 2.5,
+  "retries": 1,
+  "items": [
+    {
+      "label": "the-same-soldier +claude-fable-5.1 (v2.0 round, live is v3.0 — needs --force)",
+      "extendSession": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
+      "add": [
+        "anthropic/claude-fable-5.1"
+      ],
+      "maxTokens": 40000,
+      "effort": "medium"
+    }
+  ]
+}
