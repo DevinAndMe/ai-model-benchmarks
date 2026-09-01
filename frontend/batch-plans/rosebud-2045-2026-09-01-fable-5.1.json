@@ -1,0 +1,16 @@
+{
+  "name": "rosebud-2045 v1.3 — Claude Fable 5.1, fresh round for the visual novel",
+  "maxSpendUsd": 3.5,
+  "retries": 1,
+  "items": [
+    {
+      "label": "rosebud-2045 v1.3, fable-5.1 only (v1.3 has no runs yet — this opens the round)",
+      "challenge": "rosebud-2045",
+      "lineup": [
+        "anthropic/claude-fable-5.1"
+      ],
+      "maxTokens": 64000,
+      "effort": "medium"
+    }
+  ]
+}
