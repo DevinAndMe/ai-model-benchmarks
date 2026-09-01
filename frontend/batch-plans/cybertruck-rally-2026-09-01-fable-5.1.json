@@ -1,6 +1,6 @@
 {
   "name": "Cybertruck rally 2026-09-01 — Claude Fable 5.1 joins the recorded round",
-  "maxSpendUsd": 7,
+  "maxSpendUsd": 3.5,
   "retries": 1,
   "items": [
     {
@@ -9,7 +9,7 @@
       "add": [
         "anthropic/claude-fable-5.1"
       ],
-      "maxTokens": 128000,
+      "maxTokens": 64000,
       "effort": "medium"
     }
   ]

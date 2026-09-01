@@ -1,12 +1,12 @@
 {
-  "name": "rosebud-2045 v1.3 — Claude Fable 5.1, fresh round for the visual novel",
+  "name": "rosebud-2045 2026-09-01 — Claude Fable 5.1 joins the eleven-model v1.2 round",
   "maxSpendUsd": 3.5,
   "retries": 1,
   "items": [
     {
-      "label": "rosebud-2045 v1.3, fable-5.1 only (v1.3 has no runs yet — this opens the round)",
-      "challenge": "rosebud-2045",
-      "lineup": [
+      "label": "rosebud-2045 +claude-fable-5.1 (v1.2 round, live is v1.3 — needs --force)",
+      "extendSession": "668c2a33-2402-4277-aa82-6d1e88600efd",
+      "add": [
         "anthropic/claude-fable-5.1"
       ],
       "maxTokens": 64000,
