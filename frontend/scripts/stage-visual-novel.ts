@@ -45,7 +45,7 @@ import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
 import { findScript, findManifest, readManifest, challengeArg, type Asset } from "./eveProtocol";
-import { stubPng, stubSize, ASPECT_RATIOS } from "./stubImage";
+import { stubPng, stubSize, ASPECT_RATIOS, STAGE_HEIGHT } from "./stubImage";
 
 // Rebound from `--challenge` in main(): the staging is identical for any
 // Ren'Py challenge, only the rows it pulls out of the database differ.
@@ -93,16 +93,32 @@ const GENERATORS = {
  * 16:9 this asks for 1920x1088 rather than 1920x1080, eight pixels of overscan
  * and a ratio 0.7% off, because 1080 is not a multiple of 16 and a short frame
  * would show the floor.
+ *
+ * ─── Why the long edge is not enough ────────────────────────────────────────
+ *
+ * "Over-filling is free" is true of a background and false of a sprite, and
+ * sizing everything to the long edge quietly assumed otherwise. At 9:16 that
+ * asks for 1088x1920 — a figure nearly twice the height of the window, anchored
+ * at `yalign 1.0`, so it is drawn from the boots up and runs off the top of the
+ * screen. You get a coat and no head. Every drafted portrait sprite had this,
+ * across every round, while the stubs beside them were correct: `stubSize`
+ * fits the 1080-tall window and this did not follow it.
+ *
+ * So the window is a box, not an edge. Landscape fills it and may overhang by
+ * the quantum; portrait fits inside its height and lets the width fall where
+ * the ratio puts it.
  */
-const PROJECT_LONG_EDGE = 1920;
-const DRAFT_LONG_EDGE = PROJECT_LONG_EDGE;
+const PROJECT_WIDTH = 1920;
+const PROJECT_HEIGHT = STAGE_HEIGHT;
 const DRAFT_QUANTUM = 16;
 
 export function draftSize(aspect: string): { width: number; height: number } {
   const ratio = ASPECT_RATIOS[aspect] ?? 16 / 9;
-  const [w, h] = ratio >= 1 ? [DRAFT_LONG_EDGE, DRAFT_LONG_EDGE / ratio] : [DRAFT_LONG_EDGE * ratio, DRAFT_LONG_EDGE];
+  // The largest frame with this ratio that still covers the window's width
+  // (landscape) or sits inside its height (portrait).
+  const height = ratio >= 1 ? Math.max(PROJECT_HEIGHT, PROJECT_WIDTH / ratio) : PROJECT_HEIGHT;
   const snap = (px: number) => Math.max(256, Math.ceil(px / DRAFT_QUANTUM) * DRAFT_QUANTUM);
-  return { width: snap(w), height: snap(h) };
+  return { width: snap(height * ratio), height: snap(height) };
 }
 
 // ─── Files ──────────────────────────────────────────────────────────────────
@@ -203,6 +219,13 @@ function requestJson(asset: Asset, style: string, stageDir: string, imagesDir: s
       output_dir: stageDir,
       filename_prefix: asset.id,
       save_metadata: true,
+      // nano-banana-2's `resolution` defaults to "1K", which comes back as
+      // 1376x768 at 16:9 — well under the 1920x1080 window, so Ren'Py draws it
+      // small and leaves bare window around it. The draft path never hit this
+      // because it sends explicit pixels; the real pass sends only an aspect
+      // and inherited Replicate's default. Ask for 2K and fit it afterwards.
+      // Ignored by the draft generators, which read width/height from argv.
+      extra_input: { resolution: "2K" },
     },
     null,
     2
