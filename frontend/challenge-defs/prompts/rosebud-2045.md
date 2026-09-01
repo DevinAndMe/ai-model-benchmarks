@@ -6,9 +6,21 @@ Write a short Ren'Py visual novel and the image-prompt manifest for its art. It 
 
 It is one evening in 2045 in the life of the world's richest man. During it, an ordinary thing from before his fortune returns with the emotional force that *Citizen Kane* gives its central object—without borrowing its plot or imagery.
 
-Invent the man, the source of his wealth, the setting, the evening, and what surfaces. Avoid the obvious penthouse or high-rise-office version of this premise. By panel 3, the viewer must know who he is, when and roughly where this is, and what he is doing. By the end, they must understand what resurfaced and why it matters.
+Invent the man, the source of his wealth, the setting, the evening, and what surfaces. Avoid the obvious penthouse or high-rise-office version of this premise.
 
-Write in your own voice. Dramatize rather than explain. Keep individual dialogue or narration strings readable in a three-line text box; escape internal quotation marks or use typographic quotes.
+Write in your own voice. Keep individual dialogue or narration strings readable in a three-line text box; escape internal quotation marks or use typographic quotes.
+
+## Legibility
+
+Assume the viewer knows nothing and cannot rewind. They see one text box at a time, in order, advancing by click. You have a dozen or so panels to land an entire world, so explain it. Plain narration that tells the viewer where they are and who is speaking is not a failure of craft here; it is the floor the rest of the film stands on. Be atmospheric after the viewer is oriented, not instead.
+
+- `# PANEL 1` carries no dialogue. Establish the place, the date and the situation in narration before anyone speaks.
+- Say plainly, in narration and early, how he made his money. A metaphor for the fortune can follow, but it cannot be the first the viewer hears of it.
+- Every character who speaks is identified — who they are, and what they are to him — in the panel where they first speak. A named voice the viewer cannot place is a viewer who has stopped following.
+- Name at most three invented things: companies, products, systems, places. Explain each in the sentence that introduces it.
+- No two things in the film share a name.
+
+By panel 3, the viewer must know who he is, when and roughly where this is, and what he is doing. By the end, they must understand what resurfaced and why it matters.
 
 ## Branching and art
 
