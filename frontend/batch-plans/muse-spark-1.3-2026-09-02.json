@@ -1,0 +1,33 @@
+{
+  "name": "Muse Spark 1.3 2026-09-02 — Meta's newcomer on five of the Gemini 3.8 Flash rounds",
+  "maxSpendUsd": 3,
+  "retries": 1,
+  "items": [
+    {
+      "label": "the-same-soldier muse-spark-1.3 NEW ROUND on live v3.0 (v3.0 changed the task; nobody has run it)",
+      "challenge": "the-same-soldier",
+      "lineup": ["meta/muse-spark-1.3"]
+    },
+    {
+      "label": "a-hundred-thousand +muse-spark-1.3",
+      "extendSession": "c9f01593-d66d-4e90-a7ff-1358c3f178a6",
+      "add": ["meta/muse-spark-1.3"]
+    },
+    {
+      "label": "two-kilobyte-wonder +muse-spark-1.3 (v2.0 round = live)",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": ["meta/muse-spark-1.3"]
+    },
+    {
+      "label": "name-100-women +muse-spark-1.3",
+      "extendSession": "21f0b689-d822-46e9-ac04-f79d0d1c5f8c",
+      "add": ["meta/muse-spark-1.3"]
+    },
+    {
+      "label": "trade-show-support-replies +muse-spark-1.3 (the round that completed, not the all-failed one)",
+      "extendSession": "fd80afa8-baff-4faf-a6df-93c6d53a4c54",
+      "add": ["meta/muse-spark-1.3"],
+      "effort": "medium"
+    }
+  ]
+}
