@@ -1,0 +1,10 @@
+{
+  "forVersion": "1.0",
+  "collection": "products",
+  "ids": ["H01","H02","H03","H04","H05","H06","H07","H08","H09","H10","H11","H12","H13","H14","H15","H16","H17","H18","H19","H20","H21","H22","H23","H24"],
+  "required": {"sku":"string","title":"string","description":"string","bullets":"array","tags":"array","alt_text":"string"},
+  "idField": "sku",
+  "arrayLengths": {"bullets":5,"tags":5},
+  "wordRanges": {"description":[130,170],"alt_text":[12,25]},
+  "traps": {"H02":"do not call it submerged-use caulk","H04":"pair capacity only; not scaffolding","H10":"finds fasteners, not wood directly","H12":"sold individually","H18":"not an electrician substitute","H21":"not a structural repair","H24":"indoor only"}
+}

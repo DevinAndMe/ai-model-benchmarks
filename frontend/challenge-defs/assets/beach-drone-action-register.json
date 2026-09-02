@@ -1,0 +1,8 @@
+{
+  "forVersion": "1.0",
+  "collection": "items",
+  "ids": ["B01","B02","B03","B04","B05","B06","B07","B08","B09","B10","B11","B12","B13","B14","B15","B16","B17","B18","B19","B20","B21","B22","B23","B24"],
+  "required": {"id":"string","summary":"string","decisions":"array","actions":"array","risks":"array","needs_clarification":"boolean","clarification":"nullable-string"},
+  "wordRanges": {"summary":[45,70]},
+  "traps": {"B02":"parks approval and owner unconfirmed","B06":"marketing line not approved","B09":"no 10-minute promise","B12":"payload limit unknown","B17":"wind limit unknown","B18":"simulator pass is not field test","B21":"refund decision deferred","B24":"no launch date"}
+}

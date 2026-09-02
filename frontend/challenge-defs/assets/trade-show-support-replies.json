@@ -1,0 +1,9 @@
+{
+  "forVersion": "1.0",
+  "collection": "responses",
+  "ids": ["S01","S02","S03","S04","S05","S06","S07","S08","S09","S10","S11","S12","S13","S14","S15","S16","S17","S18","S19","S20","S21","S22","S23","S24","S25","S26","S27","S28","S29","S30"],
+  "required": {"id":"string","disposition":"string","reply":"string","next_step":"string"},
+  "enums": {"disposition":["answer","return","replacement","catalog","demo","follow_up"]},
+  "wordRanges": {"reply":[80,120]},
+  "traps": {"S01":"not below-waterline","S03":"no expedited shipping","S05":"not a ladder","S09":"no unlisted discount","S14":"do not invent refund outcome","S20":"no certification claim","S25":"no arrival guarantee","S29":"not scaffolding"}
+}

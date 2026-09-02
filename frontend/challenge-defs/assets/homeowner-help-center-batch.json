@@ -1,0 +1,9 @@
+{
+  "forVersion": "1.0",
+  "collection": "articles",
+  "ids": ["K01","K02","K03","K04","K05","K06","K07","K08","K09","K10","K11","K12","K13","K14","K15","K16","K17","K18","K19","K20"],
+  "required": {"id":"string","title":"string","audience":"string","prerequisites":"array","article":"string","warning":"string","troubleshooting":"array"},
+  "arrayLengths": {"troubleshooting":2},
+  "wordRanges": {"article":[220,300]},
+  "traps": {"K01":"not submerged-use caulk","K03":"does not detect wood directly","K06":"maximum six linked bars","K09":"not electrician substitute","K10":"not structural connections","K15":"not structural repair","K17":"indoor only","K20":"load depends on chosen mounting"}
+}

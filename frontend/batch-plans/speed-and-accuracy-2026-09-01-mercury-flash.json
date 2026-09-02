@@ -1,0 +1,66 @@
+{
+  "name": "Speed & Accuracy 2026-09-01 — Mercury and fast-model comparison at medium effort",
+  "__comment": "Five fresh private rounds for the high-volume Speed & Accuracy suite. Keep batchApi off: this is an end-to-end latency comparison, so every model must answer synchronously rather than via the 24-hour discounted endpoint. The 64k ceiling is intentionally generous because medium reasoning and the long structured batches share one max_tokens allowance.",
+  "maxSpendUsd": 15,
+  "retries": 1,
+  "concurrency": 4,
+  "batchApi": false,
+  "effort": "medium",
+  "items": [
+    {
+      "label": "Trade show support replies — Mercury vs Flash models",
+      "challenge": "trade-show-support-replies",
+      "lineup": [
+        "inception/mercury",
+        "google/gemini-3.7-flash",
+        "x-ai/grok-4.6",
+        "z-ai/glm-3.7-flash"
+      ],
+      "maxTokens": 64000
+    },
+    {
+      "label": "Home improvement catalog enrichment — Mercury vs Flash models",
+      "challenge": "home-improvement-catalog-enrichment",
+      "lineup": [
+        "inception/mercury",
+        "google/gemini-3.7-flash",
+        "x-ai/grok-4.6",
+        "z-ai/glm-3.7-flash"
+      ],
+      "maxTokens": 64000
+    },
+    {
+      "label": "Beach drone action register — Mercury vs Flash models",
+      "challenge": "beach-drone-action-register",
+      "lineup": [
+        "inception/mercury",
+        "google/gemini-3.7-flash",
+        "x-ai/grok-4.6",
+        "z-ai/glm-3.7-flash"
+      ],
+      "maxTokens": 64000
+    },
+    {
+      "label": "Homeowner help center batch — Mercury vs Flash models",
+      "challenge": "homeowner-help-center-batch",
+      "lineup": [
+        "inception/mercury",
+        "google/gemini-3.7-flash",
+        "x-ai/grok-4.6",
+        "z-ai/glm-3.7-flash"
+      ],
+      "maxTokens": 64000
+    },
+    {
+      "label": "Vendor booth lead cleanup — Mercury vs Flash models",
+      "challenge": "vendor-booth-lead-cleanup",
+      "lineup": [
+        "inception/mercury",
+        "google/gemini-3.7-flash",
+        "x-ai/grok-4.6",
+        "z-ai/glm-3.7-flash"
+      ],
+      "maxTokens": 64000
+    }
+  ]
+}

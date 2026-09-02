@@ -1,0 +1,63 @@
+{
+  "benchmark": "speed-and-accuracy",
+  "defaults": {
+    "type": "text",
+    "mode": "automatic",
+    "chainMode": "single",
+    "scoringMethod": "subjective",
+    "maxScore": 100,
+    "visibility": "private"
+  },
+  "challenges": [
+    {
+      "slug": "trade-show-support-replies",
+      "title": "Trade show support replies",
+      "category": "customer-operations",
+      "description": "Thirty customer messages from the fictional Harbor & Home Expo, each answered as a polished, policy-safe support reply in strict JSON. A high-volume writing task: identify the right disposition, honor the stated policy, and keep every reply useful without inventing promises.",
+      "promptFile": "prompts/trade-show-support-replies.md",
+      "details": "A sustained customer-support production workload, not a support-policy puzzle. The policy and every necessary product fact are in the prompt. Score the checker gate first: raw JSON, thirty rows, exact ids and allowed dispositions. Then sample across the batch for the useful failures: promised discounts that do not exist, invented shipping dates, a refund promised outside the warranty, and an answer that sounds warm but does not answer the customer's question. The replies should be concrete and self-contained, not canned acknowledgements. `assets/trade-show-support-replies.json` is the row key and calls out the policy traps; `pnpm check-trade-show-support-replies` checks only the envelope and reply length.",
+      "defaultMaxTokens": 48000,
+      "reviewMaxTokens": 48000
+    },
+    {
+      "slug": "home-improvement-catalog-enrichment",
+      "title": "Home improvement catalog enrichment",
+      "category": "catalog-operations",
+      "description": "Twenty-four sparse listings from a fictional home-improvement supplier expanded into accurate, customer-friendly catalog records: use cases, benefits, bullets, tags, and alt text. The models may use ordinary DIY knowledge but must not invent specifications.",
+      "promptFile": "prompts/home-improvement-catalog-enrichment.md",
+      "details": "This measures steady product-copy generation. Each record provides the facts that must remain exact; ordinary American DIY knowledge may explain a use case, but a model cannot manufacture dimensions, compatibility, safety certifications, or warranties. Gate first: raw JSON, twenty-four rows in order, all SKUs intact, five bullets, five tags, and length bounds. Then read the supplied facts against the new copy. The useful failure is fluent misinformation, especially treating a product as structural, exterior-rated, load-bearing, or compatible with a material the source did not name. `assets/home-improvement-catalog-enrichment.json` is the product key; `pnpm check-home-improvement-catalog-enrichment` checks the mechanical contract.",
+      "defaultMaxTokens": 48000,
+      "reviewMaxTokens": 48000
+    },
+    {
+      "slug": "beach-drone-action-register",
+      "title": "Beach drone action register",
+      "category": "operations-planning",
+      "description": "Twenty-four messy planning notes from a fictional beach-refreshment drone company turned into an action register. The task is light operational synthesis: separate decisions, owners, risks, and next actions without silently filling in missing facts.",
+      "promptFile": "prompts/beach-drone-action-register.md",
+      "details": "The fictional company, Saltwing Refreshments, plans to deliver ice cream and cold drinks along a public beach. The notes contain jokes, half sentences, corrections, and uncertainty on purpose; every fact needed to normalize a row is present. Score the exact JSON gate, then inspect whether the model preserved uncertainty instead of inventing an owner, approval, or launch date. `needs_clarification` is an honesty field, not a failure. The interesting misses are an action credited to the wrong owner, a risk downgraded into a decision, and an unapproved flight treated as approved. `assets/beach-drone-action-register.json` holds the source rows and traps; `pnpm check-beach-drone-action-register` checks row identity, allowed status values, and required fields.",
+      "defaultMaxTokens": 48000,
+      "reviewMaxTokens": 48000
+    },
+    {
+      "slug": "homeowner-help-center-batch",
+      "title": "Homeowner help center batch",
+      "category": "knowledge-operations",
+      "description": "Twenty compact internal notes become clear help-center articles for homeowners. The answer requires repeated, practical writing with prerequisites, safe steps, warnings, and troubleshooting—without turning source notes into unsupported claims.",
+      "promptFile": "prompts/homeowner-help-center-batch.md",
+      "details": "A high-volume knowledge-base workflow using only the fictional products and facts supplied. Score each response for clear American English, a usable sequence of steps, and whether a warning actually belongs to the product. The checker verifies the twenty article ids, required fields, and article length; it cannot judge whether an unsupported claim sounds plausible, which is why the source note stays next to every row in `assets/homeowner-help-center-batch.json`. `pnpm check-homeowner-help-center-batch` handles the envelope only.",
+      "defaultMaxTokens": 48000,
+      "reviewMaxTokens": 48000
+    },
+    {
+      "slug": "vendor-booth-lead-cleanup",
+      "title": "Vendor booth lead cleanup",
+      "category": "sales-operations",
+      "description": "Forty-eight chaotic dictated and typed notes from a trade-show booth converted into a clean lead JSON feed. It tests high-throughput extraction, prioritization, and restraint: blank or conflicting facts must be marked for review rather than invented.",
+      "promptFile": "prompts/vendor-booth-lead-cleanup.md",
+      "details": "Morgan Reyes works the booth for Brightline Workshop Supply, which sells mobile jobsite lighting, tool-storage systems, and portable power. Notes mix voice dictation artifacts, fragments, corrections, and personal shorthand. The rows deliberately include a catalog request, a demo request, an urgent large custom-order prospect, and low-priority curiosity. Score the strict JSON envelope first. Then use `assets/vendor-booth-lead-cleanup.json` to inspect the priority and ambiguity traps. The checker does not decide sales judgment; it ensures every note made it through with an allowed stage and priority. Run `pnpm check-vendor-booth-lead-cleanup`.",
+      "defaultMaxTokens": 48000,
+      "reviewMaxTokens": 48000
+    }
+  ]
+}
