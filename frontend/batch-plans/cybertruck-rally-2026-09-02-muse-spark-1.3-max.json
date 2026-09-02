@@ -1,0 +1,14 @@
+{
+  "name": "cybertruck-rally 2026-09-02 — Muse Spark 1.3 at max reasoning effort",
+  "maxSpendUsd": 3,
+  "retries": 1,
+  "items": [
+    {
+      "label": "cybertruck-rally +muse-spark-1.3 at effort=max (budget raised to the 128k ceiling — max spends ~95% of it thinking)",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": ["meta/muse-spark-1.3"],
+      "effort": "max",
+      "maxTokens": 128000
+    }
+  ]
+}
