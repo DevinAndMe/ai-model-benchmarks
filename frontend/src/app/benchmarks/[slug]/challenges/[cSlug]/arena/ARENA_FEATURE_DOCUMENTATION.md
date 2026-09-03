@@ -370,19 +370,31 @@ Arena with nothing ticked meant hand-picking under time pressure, which in
 practice meant Gemini and Qwen every time: the two vendors already known to be
 in the list. `CLIP_LINEUP` is six models checked against the synced catalog,
 spread across the two axes that actually separate video models — whether the
-model receives the clip's **audio track** (`muse-spark-1.2` and `mimo-v2.5` are
-probed `hears`; `qwen3.7-flash` and `glm-5v-turbo` are probed `deaf`, and the
-clip challenges ask them to say so) and **price**, ~40× from end to end. The
-sync's preset report re-checks it for you.
+model receives the clip's **audio track** (`mimo-v2.5` is probed `hears`;
+`qwen3.7-flash` and `glm-5.3-flash` are probed `deaf`, and the clip challenges
+ask them to say so) and **price**, ~40× from end to end. The sync's preset
+report re-checks it for you.
 
 Two things this lineup does that the text one doesn't. **Newest is not
 automatically right here**: `qwen3.7-flash` is the $0.03/M floor of the price
 axis and every 3.8 is 15× dearer, so it is kept in `PRESET_PINS` rather than
 upgraded — the lineup would otherwise span 4× instead of ~40×. And **upgrading a
-clip model puts a hole in the audio axis**: `gemini-3.7-flash` and
-`seed-2-1-turbo` replaced probed entries and are not probed themselves, so the
-report flags them for `pnpm probe-audio`. A family's verdict does not carry
-across a generation — that assumption is the reason the probe exists at all.
+clip model puts a hole in the audio axis**: `gemini-3.8-flash`,
+`muse-spark-1.3` and `seed-2-1-turbo` replaced probed entries and are not probed
+themselves, so the report flags them for `pnpm probe-audio`. A family's verdict
+does not carry across a generation — that assumption is the reason the probe
+exists at all.
+
+The 2026-09-03 refresh is what those three cost. It moved `gemini-3.7-flash` →
+`3.8-flash`, `muse-spark-1.2` → `1.3` and `glm-5v-turbo` → `glm-5.3-flash`, and
+the price axis came through intact — the first two are same-price successors and
+GLM's is 16× cheaper, which lifted a column off the $1.20/$1.25 huddle at the
+top. The audio axis did not: muse-spark 1.2 was one of the two probed `hears`
+entries, so until `pnpm probe-audio` settles the new three, the hearing side of
+the lineup rests on `mimo-v2.5` alone. `claude-opus-5` sat out the same refresh
+and is now pinned — `claude-fable-5.1` is a dearer parallel line rather than an
+Opus successor, and it refuses at the classifier on security-adjacent wording,
+which is a fine result to record on purpose and a bad one to preselect.
 
 The per-challenge `arena-setup:<slug>` localStorage payload carries a `bucket`
 field for the same reason: a stored lineup is only restored when its bucket

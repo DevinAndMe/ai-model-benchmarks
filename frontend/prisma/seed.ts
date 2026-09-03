@@ -84,12 +84,24 @@ async function main() {
   // whichever entrant described the most, and description is what a fabricating
   // model produces most of (§7). Leaving these null is what put the text-only
   // fallback on a video challenge in the first place.
+  //
+  // Keep these on the current generation — `pnpm check-presets` audits the rows
+  // these write, and a judge one generation behind is the same silent cost as a
+  // stale lineup. The Gemini three moved 3.7 → 3.8 Flash on 2026-09-03, in step
+  // with the arena lineups, which is what keeps the deliberate judge-is-also-an-
+  // entrant overlap on car-identification and where-was-this actually overlapping
+  // (20260816_THE_JUDGE_THAT_RANKED_ITSELF.md — that conflict is wanted, so the
+  // judge has to move whenever the lineup does).
+  //
+  // NOTE: creative-writing's live row is anthropic/claude-opus-5, not what this
+  // map says, and `updateMany` below would overwrite it on the next seed. Left
+  // as-is rather than guessed at: decide which one is intended before reseeding.
   const reviewJudges: Record<string, string> = {
-    "vision-perception": "google/gemini-3.7-flash",
-    "visual-generation": "google/gemini-3.7-flash",
+    "vision-perception": "google/gemini-3.8-flash",
+    "visual-generation": "google/gemini-3.8-flash",
     coding: "anthropic/claude-opus-5",
     reasoning: "anthropic/claude-opus-5",
-    "creative-writing": "google/gemini-3.7-flash",
+    "creative-writing": "google/gemini-3.8-flash",
   };
   for (const [slug, reviewModel] of Object.entries(reviewJudges)) {
     await prisma.benchmark.updateMany({ where: { slug }, data: { reviewModel } });

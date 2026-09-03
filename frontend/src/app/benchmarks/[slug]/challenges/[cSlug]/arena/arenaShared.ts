@@ -19,11 +19,14 @@ import type { AudioVerdict } from "@/lib/models";
 // a preselected lineup is a round that gets recorded, and a model one generation
 // behind is money spent producing a video that is out of date the day it posts.
 // `pnpm check-presets` (and the tail of `pnpm db:sync-models`) reports when one
-// of these falls behind the catalog — keep it at zero findings.
+// of these falls behind the catalog — keep it at zero findings. "Current
+// generation of its family" is the test, not "newest thing the vendor listed":
+// claude-opus-5 stays here with claude-fable-5.1 on the shelf, because Fable is
+// a separate and dearer line rather than an Opus successor. See PRESET_PINS.
 export const PRESET_LINEUP = [
   "openai/gpt-5.6-terra",
   "anthropic/claude-opus-5",
-  "google/gemini-3.7-flash",
+  "google/gemini-3.8-flash",
   "qwen/qwen3.8-max",
   "minimax/minimax-m3",
 ];
@@ -91,7 +94,7 @@ export function presetBucketFor(challengeType: string): PresetBucket {
 export const VISION_LINEUP = [
   "openai/gpt-5.6-terra",
   "anthropic/claude-opus-5",
-  "google/gemini-3.7-flash",
+  "google/gemini-3.8-flash",
   "qwen/qwen3.8-max",
   "minimax/minimax-m3",
   "x-ai/grok-4.6",
@@ -111,15 +114,20 @@ export const VISION_LINEUP = [
 //
 // Hence a hand-picked six, verified against the synced catalog, chosen to spread
 // the two axes that actually separate video models:
-//   • hears / doesn't — muse-spark and mimo are probed `hears`, qwen and glm are
-//     probed `deaf` and should say so (see the "No audio reached me" clause the
-//     clip challenges carry). gemini-3.7-flash and seed-2-1-turbo replaced probed
-//     entries in their families and are not probed themselves yet: `pnpm
-//     probe-audio` settles them, and until it does this axis rests on two
-//     verdicts per side rather than three. Do not assume a family's verdict
-//     carries across a generation — that assumption is the reason the probe
-//     exists.
-//   • price — $0.03/M to $1.25/M input, ~40× across one row of columns.
+//   • hears / doesn't — qwen3.7-flash and glm-5.3-flash are probed `deaf` and
+//     should say so (see the "No audio reached me" clause the clip challenges
+//     carry); glm-5.3-flash is the sharper of the two, probed deaf and fluent
+//     about it — read its curatorNote before writing it off. mimo is probed
+//     `hears`. gemini-3.8-flash, muse-spark-1.3 and seed-2-1-turbo replaced
+//     probed entries in their families and are not probed themselves yet: `pnpm
+//     probe-audio` settles them, and until it does the hearing side of this axis
+//     rests on mimo alone. Do not assume a family's verdict carries across a
+//     generation — that assumption is the reason the probe exists, and the
+//     2026-09-03 refresh spent muse-spark 1.2's `hears` to keep the lineup on
+//     this generation.
+//   • price — $0.03/M to $1.25/M input, ~40× across one row of columns, and the
+//     six sit at $0.03 / $0.075 / $0.14 / $0.50 / $0.75 / $1.25 rather than
+//     bunching at either end.
 // Two Western (Google, Meta) against four Chinese labs, which is the same
 // framing PRESET_LINEUP uses; there is no wider Western bench to pick from.
 //
@@ -128,11 +136,17 @@ export const VISION_LINEUP = [
 // narrower job than the text lineup: "newest" here must not cost the spread.
 // qwen3.7-flash is $0.03/M and there is no 3.8 at that price, so upgrading it
 // would collapse the price axis to nothing; it is pinned below instead.
+//
+// The 2026-09-03 refresh moved three of the six on and cost the spread nothing:
+// gemini 3.7→3.8 and muse-spark 1.2→1.3 are both same-price successors, and
+// glm-5v-turbo → glm-5.3-flash is 16× cheaper than the model it replaces, which
+// pulled a column off the $1.20/$1.25 huddle at the top and filled the empty
+// rung above qwen. What it did cost is a probe verdict — see the axis above.
 export const CLIP_LINEUP = [
-  "google/gemini-3.7-flash",
-  "meta/muse-spark-1.2",
+  "google/gemini-3.8-flash",
+  "meta/muse-spark-1.3",
   "qwen/qwen3.7-flash",
-  "z-ai/glm-5v-turbo",
+  "z-ai/glm-5.3-flash",
   "bytedance-seed/seed-2-1-turbo",
   "xiaomi/mimo-v2.5",
 ];
@@ -148,6 +162,18 @@ export const PRESET_PINS: Record<string, string> = {
   "qwen/qwen3.7-flash":
     "the $0.03/M floor of the clip lineup's price axis — every 3.8 is 15x dearer, " +
     "so upgrading it would leave the lineup spanning 4x instead of ~40x",
+  // Not a stale-model case at all: claude-opus-5 is still the current generation
+  // of the Opus line, and claude-fable-5.1 is a parallel line at twice the price
+  // ($10/$50 per M against $5/$25) rather than a successor to it. The refusals
+  // are the deciding half — see 20260821 and the Fable runs on last-one-standing
+  // and the-same-soldier, three content_filter refusals in four attempts, two of
+  // them coding prompts whose only sin was the words "sandboxed frame" and
+  // "localStorage". Worth recording deliberately, wrong to preselect.
+  "anthropic/claude-opus-5":
+    "the current generation of the Opus line — claude-fable-5.1 is a parallel, " +
+    "2x dearer line, not an Opus successor, and it returns content_filter on " +
+    "security-adjacent wording (3 of 4 runs so far), which preselected means an " +
+    "empty column in a filmed round and no review at all in the judge slots",
 };
 
 // Built-in fallback per bucket. Image and audio start *empty* on purpose: there
