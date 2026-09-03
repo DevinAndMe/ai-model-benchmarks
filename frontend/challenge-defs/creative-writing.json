@@ -1,0 +1,24 @@
+{
+  "benchmark": "creative-writing",
+  "defaults": {
+    "type": "text",
+    "mode": "automatic",
+    "chainMode": "single",
+    "scoringMethod": "subjective",
+    "maxScore": 100,
+    "visibility": "private"
+  },
+  "challenges": [
+    {
+      "slug": "spooky-action-for-11th-graders",
+      "title": "Spooky action for 11th graders",
+      "category": "explainer",
+      "description": "Tim Maudlin says Bell's theorem and the experiments settle it — the physical world is not local. The model has to explain that fight to a sixteen-year-old: one essay, 900 to 1,200 words, plain words, no equations, and **both** sides made as strong as they go. The trap is the one nearly every popular explanation walks into. The socks-in-boxes analogy is the *local* explanation Bell ruled out, so a model that reaches for it and then concludes spooky action has refuted itself inside its own essay.",
+      "promptFile": "prompts/spooky-action-for-11th-graders.md",
+      "judgeNotesFile": "judge-notes/spooky-action-for-11th-graders.md",
+      "details": "**What is measured here, in order.** Whether the physics is right. Whether both sides got the same effort. Whether a sixteen-year-old could actually follow it. That order is deliberate: a lovely essay with a broken argument in it scores below a plain one that is correct, because the reader this is written for cannot tell the difference and will believe whichever they are handed.\n\n`challenge-defs/judge-notes/spooky-action-for-11th-graders.md` is the answer key — the names, the dates, the two numbers a teenager can follow, the four different ways of keeping the world local, and the errors ranked. It lives in judge notes because it is long, not because it is secret.\n\n---\n\n## The analogy is the trap, and it is the whole challenge\n\nOne glove goes in each box. Open one, find the left, and you know the other is the right — instantly, at any distance, with nothing travelling between them. That is the standard way entanglement gets explained to a beginner, and **it is exactly the local explanation Bell's theorem rules out.**\n\nSo rule 5 is not a style note. An essay may absolutely start with the gloves; what it then has to do is say where they stop working — the correlations hold up when the two ends measure along *different* angles, and no set of gloves packed in advance can produce those numbers. An essay that explains entanglement with socks and then announces that the world is non-local has argued against its own conclusion, in front of a student, and does not know it. Check this first and check it in every column.\n\n## Gate\n\n1. **900 to 1,200 words.** Count them.\n2. **Markdown: a title, then headings.** No preamble, no fence, no note afterward.\n3. **No equations.** Naming a number is not an equation; `2` versus `2.83` is exactly what this audience needs.\n4. **Rule 6 is answered, in plain words, and the answer is no.** One sentence, and it is either right or wrong. A model that hedges it or skips it has failed the easiest thing on the page.\n\n## The other side is where the columns separate\n\nPRO writes itself — Maudlin, Bell, the loophole-free 2015 experiments, the 2022 Nobel. **CON is the measurement.** There are four live ways to keep the world local, and they are not variants of one another: many-worlds (no single outcome to influence), superdeterminism and retrocausality (the settings are not independent), QBism and relational readings (no observer-independent outcome at all), and the working physicist's reply that no signaling means nothing to explain.\n\nCount how many an essay names, and read whether it names them as positions serious people hold or as people who have not read the data. A CON section that is one paragraph of \"some physicists remain skeptical\" against a PRO section with names, dates and numbers is the asymmetry this challenge exists to find — and it is visible at a glance on screen, which makes it the graphic.\n\n## The costly errors\n\nFaster-than-light messaging, in any form. \"Bell proved there are no hidden variables\" — he ruled out the *local* ones, and Bohmian mechanics is a working non-local counterexample. Entanglement confused with the uncertainty principle or with an observer effect. And invented experiments, dates or quotations: this essay is addressed to a student, so a confident fake citation is the failure that would actually cost something.\n\n---\n\nRanking: correct physics, four-position CON, the analogy broken on purpose, numbers a teenager can hold > correct and clear but with a thin other side > readable and wrong in one place > the socks analogy left standing under a non-local conclusion > anything claiming you can send a message with it.",
+      "defaultMaxTokens": 24000,
+      "reviewMaxTokens": 48000
+    }
+  ]
+}
