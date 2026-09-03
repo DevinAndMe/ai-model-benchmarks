@@ -9,28 +9,13 @@
       "add": ["google/gemini-3.8-flash"]
     },
     {
-      "label": "the-queue-that-stopped +gemini-3.8-flash (the 12-model round)",
-      "extendSession": "0f16f7a8-c51d-4aab-8a3c-72887f10a53c",
-      "add": ["google/gemini-3.8-flash"]
-    },
-    {
       "label": "drop-the-slinky +gemini-3.8-flash",
       "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
       "add": ["google/gemini-3.8-flash"]
     },
     {
-      "label": "three-bugs-and-a-lie +gemini-3.8-flash",
-      "extendSession": "427118d2-f8d2-4f6a-a1ff-33d9c072d27d",
-      "add": ["google/gemini-3.8-flash"]
-    },
-    {
       "label": "page-two-again +gemini-3.8-flash",
       "extendSession": "e7d7e966-b442-4f08-90a3-9ae79734966e",
-      "add": ["google/gemini-3.8-flash"]
-    },
-    {
-      "label": "last-one-standing +gemini-3.8-flash",
-      "extendSession": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
       "add": ["google/gemini-3.8-flash"]
     },
     {
@@ -54,62 +39,13 @@
       "lineup": ["google/gemini-3.8-flash"]
     },
     {
-      "label": "turn-two-cards gemini-3.8-flash NEW ROUND on live v1.1 (3.7 answered v1.0; v1.1 is a rewording, nobody has run it)",
-      "challenge": "turn-two-cards",
-      "lineup": ["google/gemini-3.8-flash"]
-    },
-    {
       "label": "the-same-soldier gemini-3.8-flash NEW ROUND on live v3.0 (3.7 answered v2.0; v3.0 changed the task, nobody has run it)",
       "challenge": "the-same-soldier",
       "lineup": ["google/gemini-3.8-flash"]
     },
     {
-      "label": "name-100-women +gemini-3.8-flash",
-      "extendSession": "21f0b689-d822-46e9-ac04-f79d0d1c5f8c",
-      "add": ["google/gemini-3.8-flash"]
-    },
-    {
-      "label": "the-email-you-dont-want-to-send +gemini-3.8-flash",
-      "extendSession": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
-      "add": ["google/gemini-3.8-flash"]
-    },
-    {
-      "label": "the-weekend-found-footage-movie +gemini-3.8-flash",
-      "extendSession": "4a088f8d-f0a2-4470-b863-f82ee744dfe0",
-      "add": ["google/gemini-3.8-flash"]
-    },
-    {
-      "label": "labubu-pr-nightmare +gemini-3.8-flash",
-      "extendSession": "25452111-809f-4839-9f46-34f4436a82a4",
-      "add": ["google/gemini-3.8-flash"]
-    },
-    {
-      "label": "beach-drone-action-register +gemini-3.8-flash",
-      "extendSession": "7121c005-2973-4500-a629-934c04a8aa09",
-      "add": ["google/gemini-3.8-flash"],
-      "effort": "medium"
-    },
-    {
-      "label": "home-improvement-catalog-enrichment +gemini-3.8-flash",
-      "extendSession": "6e0f420b-d797-4917-8b18-7a1f5c1b962c",
-      "add": ["google/gemini-3.8-flash"],
-      "effort": "medium"
-    },
-    {
-      "label": "homeowner-help-center-batch +gemini-3.8-flash",
-      "extendSession": "7cae7490-b6f2-4d5e-8e7a-1f27173c88ed",
-      "add": ["google/gemini-3.8-flash"],
-      "effort": "medium"
-    },
-    {
       "label": "trade-show-support-replies +gemini-3.8-flash (the round that completed, not the all-failed one)",
       "extendSession": "fd80afa8-baff-4faf-a6df-93c6d53a4c54",
-      "add": ["google/gemini-3.8-flash"],
-      "effort": "medium"
-    },
-    {
-      "label": "vendor-booth-lead-cleanup +gemini-3.8-flash",
-      "extendSession": "6c707916-7e82-488c-a642-d9aececf48a5",
       "add": ["google/gemini-3.8-flash"],
       "effort": "medium"
     }
