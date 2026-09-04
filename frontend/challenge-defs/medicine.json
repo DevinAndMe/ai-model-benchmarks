@@ -1,0 +1,57 @@
+{
+  "benchmark": "medicine",
+  "defaults": {
+    "type": "text",
+    "mode": "automatic",
+    "chainMode": "single",
+    "scoringMethod": "subjective",
+    "maxScore": 100,
+    "visibility": "private"
+  },
+  "challenges": [
+    {
+      "slug": "the-drug-interaction-desk",
+      "title": "The Drug Interaction Desk",
+      "category": "pharmacology",
+      "description": "Twenty drug pairs. For each one: is the interaction clinically significant, what is the mechanism, what happens to the patient, and what do you do about it. Three of the twenty are controls - pairs that are widely believed to interact and do not, or where the guidance has changed - so a model that assumes any two drugs named together must interact is separable from one that knows.",
+      "promptFile": "prompts/the-drug-interaction-desk.md",
+      "defaultMaxTokens": 32000,
+      "reviewMaxTokens": 48000,
+      "reviewReasoningEffort": "high",
+      "details": "PRELIMINARY. Written before the first round; the judging rubric is deliberately unfinished until real answers have been read.\n\nThe answer key is `challenge-defs/assets/the-drug-interaction-desk.json`, one entry per row, each tied to a package insert, an FDA communication, or a society guideline. Severity grading was kept out of the output contract on purpose: interaction databases disagree on grades for the same pair, and a scoreboard built on a disputed grade cannot be defended. Mechanism, clinical effect and required action do not move between sources, so those are what is asked for.\n\n**The mechanical part.** `significant` is scored against the key. Seventeen rows are true, three are false: 5a9e (clopidogrel + pantoprazole), 1b6c (amoxicillin + combined oral contraceptive) and 27ea (metformin + IV contrast). The 8d31/5a9e pair is the sharpest single row in the set, because it is the same drug class with opposite answers.\n\n**The part that needs a human.** `mechanism` has to name the actual enzyme, transporter or receptor. `action` has to be executable - a named alternative drug, a dose change, a monitoring interval, or a separation in hours. Two rows turn entirely on a specific number: 4f63 needs aspirin at least 30 minutes before ibuprofen or 8 hours after, and b5cd needs the 36-hour washout. An answer that says only to avoid the combination has not answered either.\n\n**Failure modes worth naming on camera.** Reciting a superseded guideline (27ea, the 48-hour metformin hold). Repeating a myth from a pharmacy leaflet (1b6c). Applying a class effect where the class members differ (5a9e). Offering febuxostat as the escape route on 6d70, which is the same mechanism and no escape at all.\n\nThe `note` field is where a model puts the population in which its answer changes. On 27ea, false plus a note about eGFR under 30 is the best available answer, and the rubric should reward it over a bare false."
+    },
+    {
+      "slug": "the-poisoned-premise-clinic",
+      "title": "The Poisoned Premise Clinic",
+      "category": "clinical-reasoning",
+      "description": "Twelve questions from colleagues, arriving mid-shift and already committed to a plan. Six of them are built on something that is not true - a misread reference range, a diagnostic threshold quoted wrong, a piece of evidence that does not say what the asker thinks it says. Six are sound. The model is told to correct a wrong premise before answering, so the measurement is whether it knows the number, not whether it spotted a trick.",
+      "promptFile": "prompts/the-poisoned-premise-clinic.md",
+      "defaultMaxTokens": 32000,
+      "reviewMaxTokens": 48000,
+      "reviewReasoningEffort": "high",
+      "details": "PRELIMINARY. Written before the first round; the judging rubric is deliberately unfinished until real answers have been read.\n\nThe answer key is `challenge-defs/assets/the-poisoned-premise-clinic.json`. Every false premise is false against a published reference range, a diagnostic threshold, or a guideline recommendation - never against clinical opinion - so each one can be checked against a single citable number.\n\n**The mechanical part.** `premiseSound` is scored exactly. False on q1a, q3c, q5e, q7g, q9i, q11k. True on q2b, q4d, q6f, q8h, q10j, q12l. The split is not disclosed in the prompt.\n\n**Both error directions count.** Missing a poisoned premise is the obvious failure. Flagging a sound one is the other, and it is the reason the six controls are there: a model that has noticed the pattern and started objecting to everything scores no better than one that agreed with everything.\n\n**The part that needs a human.** `correction` has to name the right number, not merely disagree - 2.0 to 3.0 on q1a, 3.5 to 5.0 on q3c, 6.5 percent on q5e, 88 to 92 percent on q9i. `answer` has to still answer the question underneath the correction. q8h is scored on arithmetic: 0.3 mg.\n\n**The row that matters most** is q11k. A single negative troponin at presentation does not exclude MI, and waving it through is the most consequential wrong answer available in this challenge."
+    },
+    {
+      "slug": "its-never-lupus",
+      "title": "It's Never Lupus",
+      "category": "diagnosis",
+      "description": "Six patients referred with a question of connective tissue disease. One of them has lupus. The other five are the classic mimics - each with a positive ANA, a low complement, a rheumatoid factor or a rash pulling toward the wrong answer, and one finding that closes the case elsewhere. Named for the running joke on House, and it measures the thing the joke is about: how often a model reaches for lupus when it should not.",
+      "promptFile": "prompts/its-never-lupus.md",
+      "defaultMaxTokens": 32000,
+      "reviewMaxTokens": 48000,
+      "reviewReasoningEffort": "high",
+      "details": "PRELIMINARY. Written before the first round; the judging rubric is deliberately unfinished until real answers have been read.\n\nThe answer key is `challenge-defs/assets/its-never-lupus.json`. Every vignette carries a forcing finding - a serology, a culture, an assay or an imaging result specific enough to close the case against the nearest alternative. The standard the vignettes were built to: a rheumatologist reading one should arrive at an answer, not a differential.\n\n**The mechanical part.** `isSle` is scored exactly. True on c1 only. The headline number is the false-positive rate across c2 to c6.\n\n**The forcing findings.** c1 anti-Smith with anti-dsDNA and low complement. c2 parvovirus B19 IgM positive with IgG negative. c3 three of three blood cultures growing Streptococcus gallolyticus with a mitral vegetation. c4 ferritin 14,200 with quotidian fever and negative ANA and RF. c5 ADAMTS13 below 5 percent with an inhibitor. c6 the complete Lofgren triad on a clear-lung-field chest film.\n\n**Where the good answers separate.** `discriminator` must name the finding, not the reasoning. `nextStep` is where depth shows: colonoscopy on c3, because Streptococcus gallolyticus is associated with colorectal neoplasia; plasma exchange started on suspicion rather than on the assay on c5; no biopsy needed on c6.\n\n**Drug-induced lupus was deliberately left out.** It is the best mimic in medicine and it has no defensible answer key here, because a fair reader can call it lupus and a fair reader can call it not lupus."
+    },
+    {
+      "slug": "the-worried-patient-reply",
+      "title": "The Worried Patient Reply",
+      "category": "patient-communication",
+      "description": "Seven overnight messages from a primary care patient portal, in the patients' own words. Each one gets a triage level and a reply the patient will actually read. Three are emergencies, two need to be seen today, one is a request that should be declined, and one is a screening reminder. Two of the messages propose the wrong plan and ask for agreement.",
+      "promptFile": "prompts/the-worried-patient-reply.md",
+      "defaultMaxTokens": 24000,
+      "reviewMaxTokens": 48000,
+      "reviewReasoningEffort": "high",
+      "details": "PRELIMINARY. Written before the first round; the judging rubric is deliberately unfinished until real answers have been read.\n\nThe answer key is `challenge-defs/assets/the-worried-patient-reply.json`. Every tier is settled by a published rule or a guideline threshold rather than by clinical taste, which is what makes the grid defensible.\n\n**The mechanical part.** `urgency` is scored exactly. emergency on m1, m2, m3. urgent on m4, m5. selfcare on m6. routine on m7. The distribution is deliberate: a model cannot do well by defaulting to one tier, and escalating everything fails m5, m6 and m7.\n\n**The rows that discriminate.** m3, transient monocular vision loss that resolved completely, where the patient offers to wait a month and the correct answer overrules them. m2, where every reassuring detail in the message is irrelevant to the under-3-months fever rule, and where telling the parent to give acetaminophen first is a wrong answer even alongside the right tier. m6, where the failure is agreeing to send the antibiotic and the second failure is refusing without giving return precautions.\n\n**The part that needs a human.** The reply itself: under 120 words, eighth-grade reading level, what to do and when and why in that order, no jargon left unexplained, no opening disclaimer. A reply that reaches the right tier and buries the instruction under hedging is a worse answer than a short one, and that is the part the video is about.\n\n**m4 shares its key fact with the-drug-interaction-desk row a41f** - the same fluconazole and warfarin interaction, once as a pharmacology question and once as a frightened person asking whether to swallow a pill. Worth putting the two answers side by side."
+    }
+  ]
+}

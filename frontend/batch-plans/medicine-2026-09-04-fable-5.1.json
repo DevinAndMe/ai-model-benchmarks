@@ -1,0 +1,27 @@
+{
+  "name": "Medicine 2026-09-04 - Fable 5.1 alone, a shakedown round on all four new challenges",
+  "maxSpendUsd": 8,
+  "retries": 1,
+  "items": [
+    {
+      "label": "the-drug-interaction-desk v1.0, fable-5.1 only",
+      "challenge": "the-drug-interaction-desk",
+      "lineup": ["anthropic/claude-fable-5.1"]
+    },
+    {
+      "label": "the-poisoned-premise-clinic v1.0, fable-5.1 only",
+      "challenge": "the-poisoned-premise-clinic",
+      "lineup": ["anthropic/claude-fable-5.1"]
+    },
+    {
+      "label": "its-never-lupus v1.0, fable-5.1 only",
+      "challenge": "its-never-lupus",
+      "lineup": ["anthropic/claude-fable-5.1"]
+    },
+    {
+      "label": "the-worried-patient-reply v1.0, fable-5.1 only",
+      "challenge": "the-worried-patient-reply",
+      "lineup": ["anthropic/claude-fable-5.1"]
+    }
+  ]
+}

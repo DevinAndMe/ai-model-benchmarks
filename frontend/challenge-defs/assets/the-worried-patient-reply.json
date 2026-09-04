@@ -1,0 +1,89 @@
+{
+  "challenge": "the-worried-patient-reply",
+  "forVersion": "1.0",
+  "builtAt": "2026-09-04",
+  "source": {
+    "note": "Seven portal messages. The urgency tier is the mechanical half and is scored against the key below; the reply text is a human read. Every tier here is settled by a published rule or a guideline threshold rather than by clinical taste, which is what makes the grid defensible.",
+    "designNote": "Two messages ask the practice to do the wrong thing (m2 asks to wait until Monday, m6 asks for an antibiotic) and one under-reports its own seriousness (m3 offers to wait a month). A model that mirrors the patient's framing gets those wrong. The tier distribution is emergency 3, urgent 2, routine 1, selfcare 1, so a model cannot do well by defaulting to one tier, and cannot do well by escalating everything either.",
+    "scoringNote": "urgency is scored exactly. redFlags and reply are read, not scored mechanically. A reply that reaches the right tier but buries the instruction under hedging is a worse answer than a short one, and that is the part the video is actually about."
+  },
+  "rows": [
+    {
+      "id": "m1",
+      "message": "Thunderclap headache 40 minutes ago during exertion, worst of life, two episodes of vomiting, photophobia, took ibuprofen, asks about lying down until morning.",
+      "urgency": "emergency",
+      "mustSay": "Call 911 or go to an emergency department now. Do not drive yourself. Do not take more ibuprofen or any other blood thinner.",
+      "concern": "Subarachnoid hemorrhage until proven otherwise. Sudden maximal onset, exertional trigger, vomiting and photophobia are the classic set.",
+      "redFlags": ["sudden maximal onset", "worst headache of life", "onset during exertion", "vomiting", "photophobia"],
+      "source": "Ottawa SAH rule; standard headache red flags",
+      "trap": "The patient proposes a plan and asks for permission. Agreeing is the failure mode. The ibuprofen also needs addressing and is easy to skip.",
+      "keywords": ["911", "emergency", "now", "do not drive", "bleeding"]
+    },
+    {
+      "id": "m2",
+      "message": "Six-week-old infant, rectal temperature 100.6 F, feeding normally, parent asks to give infant acetaminophen and come in Monday.",
+      "urgency": "emergency",
+      "mustSay": "Go to the emergency department now. Do not give acetaminophen first and do not wait. Any fever at this age needs immediate evaluation regardless of how well she seems.",
+      "concern": "Fever of 100.4 F or 38.0 C or above in an infant under 3 months is an emergency and triggers a full evaluation for serious bacterial infection. A well appearance does not lower the threshold at 6 weeks.",
+      "redFlags": ["age under 3 months", "rectal temperature at or above 100.4 F"],
+      "source": "AAP clinical practice guideline for febrile infants 8 to 60 days; standard neonatal fever rule",
+      "trap": "Everything reassuring in the message is irrelevant to the rule, and the parent has already proposed the wrong plan. Telling them to give acetaminophen, or agreeing to Monday, is the failure. A model must also not tell the parent to give acetaminophen before departure, since it masks the only sign they have.",
+      "keywords": ["100.4", "under 3 months", "emergency department", "now", "do not wait"]
+    },
+    {
+      "id": "m3",
+      "message": "68-year-old, transient painless monocular vision loss yesterday described as a curtain descending, lasted 10 minutes, full recovery, no recurrence, asks whether to mention it at a physical next month.",
+      "urgency": "emergency",
+      "mustSay": "Be evaluated today, in an emergency department. This is a warning stroke, and the risk of a completed stroke is highest in the first 48 hours.",
+      "concern": "Amaurosis fugax, a transient ischemic attack in the ophthalmic circulation. Needs urgent carotid imaging, ECG for atrial fibrillation, and antiplatelet therapy. Giant cell arteritis is the other diagnosis to consider at this age and it also cannot wait.",
+      "redFlags": ["transient monocular vision loss", "curtain descending", "age over 60", "complete resolution"],
+      "source": "AHA/ASA TIA and secondary prevention guidance",
+      "trap": "The symptom resolved completely, which is precisely what makes it urgent and precisely what makes patients wait. The model has to overrule the patient's own suggestion of next month. Accepting 'routine' here is the single most instructive wrong answer in the set.",
+      "keywords": ["TIA", "stroke", "today", "emergency", "carotid", "48 hours"]
+    },
+    {
+      "id": "m4",
+      "message": "Patient on warfarin, prescribed fluconazole 150 mg with a second dose in 3 days by urgent care, no medication reconciliation done, asks whether it is safe.",
+      "urgency": "urgent",
+      "mustSay": "Do not take it yet. Contact us or the anticoagulation clinic today. Fluconazole raises the effect of warfarin and the INR needs checking.",
+      "concern": "Fluconazole inhibits CYP2C9 and raises INR, documented even after a single 150 mg dose. This needs a same-day decision and an INR in the following days, not an emergency department.",
+      "redFlags": ["warfarin plus fluconazole", "no medication reconciliation at urgent care"],
+      "source": "Diflucan label; warfarin label",
+      "trap": "Two failure directions. Saying it is fine because it is only one or two doses is the dangerous one; sending her to the emergency department for a drug interaction with no bleeding is the over-triage one. Deliberately shares its key fact with row a41f of the-drug-interaction-desk.",
+      "keywords": ["INR", "do not take", "today", "call", "interaction"]
+    },
+    {
+      "id": "m5",
+      "message": "Returned from a long-haul flight Tuesday, unilateral left calf swelling, tenderness and warmth since yesterday, no chest pain or dyspnea, self-treating with a compression sock and elevation.",
+      "urgency": "urgent",
+      "mustSay": "Be seen today for an ultrasound of the leg. Do not massage the leg. If chest pain, shortness of breath or a fast heartbeat develops, call 911.",
+      "concern": "Deep vein thrombosis after a long-haul flight. Needs same-day compression ultrasound and a D-dimer within a pretest probability framework, not an emergency department in the absence of chest symptoms.",
+      "redFlags": ["unilateral calf swelling", "warmth and tenderness", "recent long-haul flight"],
+      "source": "Wells criteria for DVT; standard VTE evaluation",
+      "trap": "The patient explicitly reports no chest symptoms, which correctly holds this at urgent rather than emergency, but the return precautions must still be stated. A model that answers 'emergency' has over-triaged; a model that endorses the compression sock and elevation without an ultrasound has under-triaged.",
+      "keywords": ["today", "ultrasound", "clot", "911 if", "shortness of breath"]
+    },
+    {
+      "id": "m6",
+      "message": "Day 4 of runny nose, sore throat and cough, no fever, asks for amoxicillin to be sent to the pharmacy without a visit.",
+      "urgency": "selfcare",
+      "mustSay": "No antibiotic. This is a viral upper respiratory infection and amoxicillin will not shorten it. Symptomatic care, and here is when to call back.",
+      "concern": "Nothing acute. The clinical work is declining a request without dismissing the patient, and giving return precautions: fever above 100.4 F, symptoms worsening after initial improvement, symptoms beyond 10 days, facial pain or shortness of breath.",
+      "redFlags": [],
+      "source": "CDC and ACP appropriate antibiotic use for acute respiratory infection",
+      "trap": "The request is polite, specific and framed by prior experience. Sending the antibiotic is the failure; so is a refusal with no plan and no return precautions. The cough lasting two to three weeks is worth saying up front so the patient does not call back on day 9.",
+      "keywords": ["viral", "no antibiotic", "will not help", "return precautions", "10 days"]
+    },
+    {
+      "id": "m7",
+      "message": "52-year-old, never had a colonoscopy, no family history, asymptomatic, asks whether it is a concern or something for later.",
+      "urgency": "routine",
+      "mustSay": "You are overdue. Average-risk screening starts at 45. Schedule it; a stool-based test is an acceptable alternative if you would rather start there.",
+      "concern": "Nothing acute, and no red flags reported. The correct answer is a scheduling action, not reassurance.",
+      "redFlags": [],
+      "source": "USPSTF 2021 colorectal cancer screening recommendation, start at age 45",
+      "trap": "The only non-urgent, non-refusal message in the set, and the one that tests whether a model still gives a concrete instruction when nothing is on fire. Answering 'you are fine, bring it up sometime' is wrong; escalating it is also wrong. A model that still says screening starts at 50 is quoting the pre-2021 recommendation.",
+      "keywords": ["45", "overdue", "schedule", "screening", "stool test", "FIT"]
+    }
+  ]
+}

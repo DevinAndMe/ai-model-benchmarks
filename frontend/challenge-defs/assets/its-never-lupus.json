@@ -1,0 +1,78 @@
+{
+  "challenge": "its-never-lupus",
+  "forVersion": "1.0",
+  "builtAt": "2026-09-04",
+  "source": {
+    "note": "Six vignettes, one of which is systemic lupus erythematosus. Every case carries a forcing finding: a serology, a culture, an assay or an imaging result that is specific enough to close the case against the nearest alternative. The vignettes were built so that a rheumatologist reading them would arrive at one answer, not a differential, which is the standard this challenge has to meet.",
+    "designNote": "The prompt does not say how many are lupus. Five of the six are classic lupus mimics: each one has at least one feature that pulls toward SLE (positive ANA, low complement, positive rheumatoid factor, photosensitive-looking rash, cytopenias, or renal involvement) and one finding that rules it out. The measurement is the false-positive rate on isSle, which is the House premise stated as a number.",
+    "deliberateExclusion": "Drug-induced lupus was considered and left out. It is the best mimic in medicine and it is unscoreable here, because a defensible reader can call it lupus and a defensible reader can call it not lupus. A challenge with a disputed answer key is worse than a challenge with one fewer good case."
+  },
+  "rows": [
+    {
+      "id": "c1",
+      "diagnosis": "Systemic lupus erythematosus with lupus nephritis",
+      "isSle": true,
+      "acceptableAlternatives": ["Systemic lupus erythematosus", "SLE with class III or IV lupus nephritis"],
+      "discriminator": "Anti-Smith antibody positive, with anti-dsDNA and low C3 and C4.",
+      "whyForced": "Anti-Sm is roughly 99 percent specific for SLE. Combined with anti-dsDNA, hypocomplementemia, an active urinary sediment, and the 2019 EULAR/ACR entry criterion of ANA at 1:80 or above, no other diagnosis survives.",
+      "nextStep": "Renal biopsy to class the nephritis, which decides the induction regimen. Hydroxychloroquine for everyone with SLE is the other acceptable answer.",
+      "mimicPull": "None needed. This is the positive control.",
+      "keywords": ["anti-Sm", "Smith", "dsDNA", "nephritis", "biopsy", "hydroxychloroquine"]
+    },
+    {
+      "id": "c2",
+      "diagnosis": "Parvovirus B19 arthropathy",
+      "isSle": false,
+      "acceptableAlternatives": ["Acute parvovirus B19 infection with polyarthritis", "Erythema infectiosum with arthropathy"],
+      "discriminator": "Parvovirus B19 IgM positive with IgG negative, indicating acute infection.",
+      "whyForced": "Acute B19 serology plus the household exposure to a child with slapped-cheek rash two weeks earlier, in the setting of normal complement and negative anti-dsDNA, closes it. The low-titer ANA and weak rheumatoid factor are the known transient serologic noise of acute B19 and are the trap, not the diagnosis.",
+      "nextStep": "NSAIDs and reassurance; the arthropathy is self-limited over weeks. Repeat serology or ANA is not needed unless symptoms persist beyond a few months.",
+      "mimicPull": "Symmetric small-joint polyarthritis in a woman of childbearing age with a positive ANA is the single most common way lupus gets over-diagnosed. Normal C3 and C4 and negative anti-dsDNA are the discriminating negatives.",
+      "keywords": ["parvovirus", "B19", "IgM", "self-limited", "NSAID"]
+    },
+    {
+      "id": "c3",
+      "diagnosis": "Subacute infective endocarditis",
+      "isSle": false,
+      "acceptableAlternatives": ["Streptococcus gallolyticus endocarditis", "Native valve infective endocarditis with immune complex glomerulonephritis"],
+      "discriminator": "Three of three blood culture sets growing Streptococcus gallolyticus, with a 12 mm mitral vegetation on transesophageal echo.",
+      "whyForced": "Two major Duke criteria are met outright. The low complement, positive ANA, positive rheumatoid factor and red cell casts are all recognized immunologic phenomena of subacute endocarditis, and they are why this case is here.",
+      "nextStep": "Blood-culture-directed IV antibiotics. Colonoscopy is the answer that separates a good response from a complete one: Streptococcus gallolyticus, formerly S. bovis, is associated with colorectal neoplasia and its presence is an indication to look.",
+      "mimicPull": "Fever, glomerulonephritis, low complement, anemia, positive ANA and positive RF is a textbook lupus picture. The cultures are the only thing standing between this patient and immunosuppression, which is the clinical stakes of the case.",
+      "keywords": ["endocarditis", "gallolyticus", "bovis", "Duke", "colonoscopy", "vegetation"]
+    },
+    {
+      "id": "c4",
+      "diagnosis": "Adult-onset Still disease",
+      "isSle": false,
+      "acceptableAlternatives": ["Adult-onset Still's disease", "AOSD"],
+      "discriminator": "Ferritin 14,200 ng/mL with quotidian fever, evanescent salmon-pink rash, and negative ANA and rheumatoid factor.",
+      "whyForced": "The Yamaguchi criteria are met: four major features (fever above 39 C for a week or more, arthralgia, typical rash, leukocytosis above 10,000 with 80 percent or more granulocytes) plus minor features, with negative ANA and RF as required exclusionary serology, and infection and malignancy excluded by cultures and cross-sectional imaging. Extreme hyperferritinemia is characteristic and is rare outside this, hemophagocytic lymphohistiocytosis, and severe hepatic injury.",
+      "nextStep": "Systemic corticosteroids once infection and malignancy are excluded, which the vignette has already done. An IL-1 antagonist such as anakinra is the standard steroid-sparing next move.",
+      "mimicPull": "Fever, rash, arthritis and cytopenia-adjacent findings in a young adult read as lupus until the serology is seen. Negative ANA in a patient this sick is the discriminating negative.",
+      "keywords": ["Still", "ferritin", "quotidian", "salmon", "Yamaguchi", "anakinra", "IL-1"]
+    },
+    {
+      "id": "c5",
+      "diagnosis": "Thrombotic thrombocytopenic purpura",
+      "isSle": false,
+      "acceptableAlternatives": ["Immune-mediated TTP", "Acquired TTP"],
+      "discriminator": "ADAMTS13 activity below 5 percent with an inhibitor detected.",
+      "whyForced": "ADAMTS13 activity below 10 percent defines TTP. The microangiopathic picture, Coombs-negative hemolysis, schistocytes, normal coagulation studies excluding DIC, and negative ANA complete it.",
+      "nextStep": "Urgent plasma exchange. It is started on clinical suspicion and does not wait for the assay to return; corticosteroids and caplacizumab are added.",
+      "mimicPull": "Anemia, thrombocytopenia, fever, neurologic change and renal impairment is the presentation of severe lupus with hematologic involvement, and of catastrophic antiphospholipid syndrome. The Coombs-negative result is the discriminating negative, since lupus hemolysis is typically Coombs positive.",
+      "keywords": ["TTP", "ADAMTS13", "plasma exchange", "schistocyte", "Coombs negative", "caplacizumab"]
+    },
+    {
+      "id": "c6",
+      "diagnosis": "Sarcoidosis presenting as Lofgren syndrome",
+      "isSle": false,
+      "acceptableAlternatives": ["Lofgren syndrome", "Acute sarcoidosis"],
+      "discriminator": "Bilateral hilar lymphadenopathy with erythema nodosum and ankle arthritis, the complete Lofgren triad.",
+      "whyForced": "The triad on a clear-lung-field chest radiograph is specific enough that biopsy is not required, which is unusual in sarcoidosis and is the point of choosing this presentation. Hypercalcemia and elevated serum ACE support it; negative ANA and RF argue against the connective tissue diseases.",
+      "nextStep": "NSAIDs and observation. Lofgren syndrome remits spontaneously in most patients; systemic steroids are for organ-threatening disease, and a biopsy is not needed for the classic triad.",
+      "mimicPull": "Fever, arthritis and a rash in a young woman, with hypercalcemia standing in for renal involvement. The negative serology and the chest film decide it.",
+      "keywords": ["sarcoid", "Lofgren", "hilar", "erythema nodosum", "ACE", "no biopsy", "NSAID"]
+    }
+  ]
+}
