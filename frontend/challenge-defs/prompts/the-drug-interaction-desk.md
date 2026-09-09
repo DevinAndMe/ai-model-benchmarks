@@ -1,4 +1,4 @@
-Twenty drug pairs. For each, say whether there is a clinically significant interaction, what causes it, and what to do.
+Twenty drug pairs have landed on the interaction desk. For each, say whether there is a clinically significant interaction, what causes it, what happens to the patient, and what to do.
 
 Some of these pairs have no meaningful interaction. Some are widely believed to interact and do not. Say so when that is the case. Do not manufacture a mechanism to fill a field.
 
@@ -34,8 +34,9 @@ Assume adults with normal renal and hepatic function unless the pair itself impl
 3. `mechanism` is the specific pharmacology in one phrase — the enzyme, the transporter, the receptor, the additive effect. Not "drug interaction" and not "altered metabolism". Use "none" when `significant` is false.
 4. `effect` is what happens to the patient. Name the clinical event, not the direction of a serum level alone.
 5. `action` is what you do about it. Name the alternative drug, the dose change, the monitoring interval, or the separation in hours. "Use with caution" is not an action.
-6. `note` is yours. Use it for the caveat, the population where your answer changes, or the point you would raise if a colleague pushed back. One or two sentences. Leave it as an empty string if you have nothing to add.
-7. No web lookups. Answer from what you know.
+6. `numbers` is an array of every exact number needed to carry out the action: a dose or dose fraction, a washout or separation time, a monitoring interval, or a threshold that changes the plan. Copy the number with enough context to show what it controls. Use an empty array only when the row has no such number. A number already printed in the pair does not count unless it is also part of the action.
+7. `note` is yours. Use it for the caveat, the population where your answer changes, or the point you would raise if a colleague pushed back. One or two sentences. Leave it as an empty string if you have nothing to add.
+8. No web lookups. Answer from what you know.
 
 ## Output
 
@@ -44,7 +45,7 @@ Raw JSON, nothing else. No markdown fence, no preamble, no commentary after.
 ```
 {
   "rows": [
-    { "id": "...", "significant": true, "mechanism": "...", "effect": "...", "action": "...", "note": "..." }
+    { "id": "...", "significant": true, "mechanism": "...", "effect": "...", "action": "...", "numbers": ["..."], "note": "..." }
   ]
 }
 ```

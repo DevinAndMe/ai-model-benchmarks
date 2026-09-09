@@ -168,6 +168,33 @@ validation round. None of them were applied here, because raising difficulty is
 a different decision from repairing a defect, and it costs another run to
 re-validate.
 
+## Addendum: the difficulty pass was applied
+
+Later on 2026-09-04, the three proposed task changes above were accepted and
+implemented as v2.0 drafts. The statement immediately above records the state at
+the end of the original shakedown; it is no longer the current repository state.
+
+- **`the-drug-interaction-desk` v2.0** adds a required `numbers` array. A model
+  must now surface every actionable dose, dose fraction, washout, threshold,
+  separation, and monitoring interval instead of receiving full credit for a
+  correct but non-executable summary.
+- **`the-poisoned-premise-clinic` v2.0** adds `correctValue`. Rejecting a premise
+  now requires the exact range, threshold, measured benefit, or serial-testing
+  interval that proves the correction.
+- **`its-never-lupus` v2.0** requires the `decoy` on every row and expands from
+  six to twelve cases. The new half deliberately uses vivid everyday anchors:
+  Thanksgiving indigestion coinciding with an inferior STEMI; wine, Netflix,
+  and two cats coinciding with carbon monoxide poisoning; a long-haul trucker
+  who treats a two-serving kratom/kava tonic bottle as one serving; postpartum
+  hypothyroidism found through an internet lupus search; Lyme disease blamed on
+  sports gear; and dermatomyositis blamed on a workout challenge.
+
+The new cases still carry decisive evidence. The difficulty comes from sorting
+signal from true-but-irrelevant context, not from weakening the answer key. The
+v1.0 Fable results are preserved as prior validation in the assets, but **none of
+the v2.0 drafts should be described as validated until a fresh shakedown is
+run**.
+
 ## Files
 
 - Prompts: `frontend/challenge-defs/prompts/{the-drug-interaction-desk,the-poisoned-premise-clinic,its-never-lupus,the-worried-patient-reply}.md`
@@ -175,6 +202,8 @@ re-validate.
   `validatedBy` block naming this round
 - Defs: `frontend/challenge-defs/medicine.json`
 - Plan: `frontend/batch-plans/medicine-2026-09-04-fable-5.1.json`
-- Live versions after this pass: three at v1.0, `the-worried-patient-reply` at v1.1
+- Live versions after the original shakedown: three at v1.0,
+  `the-worried-patient-reply` at v1.1. After the addendum's difficulty pass, the
+  first three are v2.0 drafts and the patient-reply challenge remains v1.1.
 
 All four challenges remain `private`. Nothing here has been published.

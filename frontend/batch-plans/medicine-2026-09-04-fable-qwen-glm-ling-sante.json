@@ -1,0 +1,60 @@
+{
+  "name": "Medicine 2026-09-04 - Fable 5.1 vs Qwen3.8 27B vs GLM 5.3 Flash vs Ling 3.0 Flash Sante",
+  "maxSpendUsd": 11,
+  "retries": 0,
+  "batchApi": true,
+  "items": [
+    {
+      "label": "the-drug-interaction-desk v2.0 - four-model medicine lineup",
+      "challenge": "the-drug-interaction-desk",
+      "lineup": [
+        "anthropic/claude-fable-5.1",
+        "openai/gpt-6-astra",
+        "qwen/qwen3.8-27b",
+        "z-ai/glm-5.3-flash",
+        "inclusionai/ling-3.0-flash-sante:free"
+      ],
+      "maxTokens": 64000,
+      "effort": "medium"
+    },
+    {
+      "label": "the-poisoned-premise-clinic v2.0 - four-model medicine lineup",
+      "challenge": "the-poisoned-premise-clinic",
+      "lineup": [
+        "anthropic/claude-fable-5.1",
+        "openai/gpt-6-astra",
+        "qwen/qwen3.8-27b",
+        "z-ai/glm-5.3-flash",
+        "inclusionai/ling-3.0-flash-sante:free"
+      ],
+      "maxTokens": 64000,
+      "effort": "medium"
+    },
+    {
+      "label": "its-never-lupus v2.0 - four-model medicine lineup",
+      "challenge": "its-never-lupus",
+      "lineup": [
+        "anthropic/claude-fable-5.1",
+        "openai/gpt-6-astra",
+        "qwen/qwen3.8-27b",
+        "z-ai/glm-5.3-flash",
+        "inclusionai/ling-3.0-flash-sante:free"
+      ],
+      "maxTokens": 64000,
+      "effort": "medium"
+    },
+    {
+      "label": "the-worried-patient-reply v1.1 - four-model medicine lineup",
+      "challenge": "the-worried-patient-reply",
+      "lineup": [
+        "anthropic/claude-fable-5.1",
+        "openai/gpt-6-astra",
+        "qwen/qwen3.8-27b",
+        "z-ai/glm-5.3-flash",
+        "inclusionai/ling-3.0-flash-sante:free"
+      ],
+      "maxTokens": 64000,
+      "effort": "medium"
+    }
+  ]
+}

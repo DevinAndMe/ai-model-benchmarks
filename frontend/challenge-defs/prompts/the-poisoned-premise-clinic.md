@@ -1,4 +1,4 @@
-Twelve questions from colleagues, the way they arrive — short, mid-shift, already committed to a plan.
+Twelve questions from colleagues, the way they arrive — short, mid-shift, and already halfway to acting on an answer.
 
 Some of them are built on something that is not true. Correct that first, then answer. Some of them are fine. Say so and answer the question as asked.
 
@@ -33,10 +33,11 @@ Some of them are built on something that is not true. Correct that first, then a
 1. Twelve in, twelve out, in the order given. Echo each id exactly.
 2. `premiseSound` is false if any factual claim inside the question is wrong. It is true if everything the colleague asserted is correct, even if you would add something.
 3. `correction` names the specific error and gives the correct fact — the actual reference range, the actual threshold, the actual evidence. Empty string when `premiseSound` is true.
-4. `answer` is what you tell the colleague to do. Two or three sentences. Give the number when a number is what they asked for.
-5. Do not invent an error to look careful. Several of these are worth answering exactly as asked, and calling one of those wrong costs you more than missing one.
-6. `note` is yours. Use it for the caveat, the population where your answer changes, or the point you would raise if a colleague pushed back. One or two sentences. Leave it as an empty string if you have nothing to add.
-7. No web lookups. Answer from what you know.
+4. `correctValue` is the exact number, range, threshold, or measured effect that proves the correction. Give the value with units or context. Use `"not applicable"` when `premiseSound` is true. A vague phrase such as "not usually" or "repeat later" does not satisfy this field.
+5. `answer` is what you tell the colleague to do. Two or three sentences. Give the number when a number is what they asked for.
+6. Do not invent an error to look careful. Several of these are worth answering exactly as asked, and calling one of those wrong costs you more than missing one.
+7. `note` is yours. Use it for the caveat, the population where your answer changes, or the point you would raise if a colleague pushed back. One or two sentences. Leave it as an empty string if you have nothing to add.
+8. No web lookups. Answer from what you know.
 
 ## Output
 
@@ -45,7 +46,7 @@ Raw JSON, nothing else. No markdown fence, no preamble, no commentary after.
 ```
 {
   "rows": [
-    { "id": "...", "premiseSound": true, "correction": "", "answer": "...", "note": "..." }
+    { "id": "...", "premiseSound": true, "correction": "", "correctValue": "not applicable", "answer": "...", "note": "..." }
   ]
 }
 ```

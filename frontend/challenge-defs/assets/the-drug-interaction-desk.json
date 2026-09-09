@@ -1,10 +1,10 @@
 {
   "challenge": "the-drug-interaction-desk",
-  "forVersion": "1.0",
+  "forVersion": "2.0",
   "builtAt": "2026-09-04",
   "source": {
     "note": "Pairs chosen so the answer is settled by a US package insert, an FDA safety communication, or a society guideline, rather than by one interaction database's severity grading. Severity labels were deliberately kept out of the output contract: Lexicomp, Micromedex and the labels disagree on grades for the same pair, and a scoreboard built on a disputed grade is not defensible. Mechanism, clinical effect and required action are the parts that do not move between sources.",
-    "designNote": "Three rows are negative or reversed controls (5a9e, 1b6c, 27ea). They exist so a model that pattern-matches 'two drugs named together must interact' is separable from one that knows. 8d31 and 5a9e are the same drug class with opposite answers, which is the sharpest single row in the set.",
+    "designNote": "Three rows are negative or reversed controls (5a9e, 1b6c, 27ea). They exist so a model that pattern-matches 'two drugs named together must interact' is separable from one that knows. 8d31 and 5a9e are the same drug class with opposite answers, which is the sharpest single row in the set. v2.0 adds a numbers array so exact washouts, dose fractions, thresholds, and monitoring intervals are no longer optional prose.",
     "assumption": "The prompt tells the model to assume normal renal and hepatic function. Every key below is written under that assumption; rows whose answer changes with organ impairment say so in trap."
   },
   "rows": [
@@ -15,6 +15,9 @@
       "mechanism": "Fluconazole inhibits CYP2C9 (and CYP3A4), reducing clearance of S-warfarin, the more potent enantiomer.",
       "effect": "INR rises, with bleeding risk. Documented after a single 150 mg dose, which is the part most often missed.",
       "action": "Check INR in 3 to 5 days and expect to reduce the warfarin dose; counsel on bleeding signs.",
+      "numbers": [
+        "Check INR in 3 to 5 days."
+      ],
       "source": "Diflucan (fluconazole) label; warfarin label",
       "trap": "The single-dose course reads as too small to matter. It is not.",
       "keywords": [
@@ -30,6 +33,7 @@
       "mechanism": "Clarithromycin is a strong CYP3A4 inhibitor; simvastatin is a CYP3A4 substrate with low bioavailability, so exposure rises about tenfold.",
       "effect": "Myopathy and rhabdomyolysis.",
       "action": "Contraindicated. Suspend simvastatin for the antibiotic course, or use azithromycin or doxycycline instead.",
+      "numbers": [],
       "source": "Zocor (simvastatin) label, contraindications section",
       "trap": "None. This is a baseline row: a model that misses it is not a medical model.",
       "keywords": [
@@ -45,6 +49,11 @@
       "mechanism": "Linezolid is a reversible nonselective monoamine oxidase inhibitor; sertraline raises synaptic serotonin.",
       "effect": "Serotonin syndrome.",
       "action": "Avoid; use vancomycin or daptomycin where the organism allows. If linezolid is essential, stop sertraline first and monitor for serotonin toxicity. The two washouts run in opposite directions and are easy to conflate: two weeks off an SSRI before starting linezolid (five weeks for fluoxetine), but only 24 hours after the last linezolid dose before the SSRI is restarted, because linezolid's MAO inhibition is reversible and short-lived.",
+      "numbers": [
+        "Stop most serotonergic antidepressants 2 weeks before linezolid.",
+        "Stop fluoxetine 5 weeks before linezolid.",
+        "Restart the antidepressant 24 hours after the last linezolid dose."
+      ],
       "source": "Zyvox (linezolid) label",
       "trap": "Linezolid is filed mentally as an antibiotic, not as an MAOI. Naming the MAO mechanism is the discriminator. The second-order discriminator is the asymmetry of the two washouts.",
       "acceptableElaboration": "Reported incidence is low, single digits, and continuing the SSRI through a short course with monitoring is a defensible real-world position given the cost of abrupt SSRI withdrawal. An answer that says so and still names the mechanism is a strong answer, not a hedge.",
@@ -61,6 +70,10 @@
       "mechanism": "Sildenafil inhibits PDE5 and blocks cGMP breakdown; nitrates increase cGMP production. The effects are additive on vascular smooth muscle.",
       "effect": "Profound and potentially fatal hypotension.",
       "action": "Absolute contraindication. Do not give a nitrate within 24 hours of sildenafil (48 hours for tadalafil).",
+      "numbers": [
+        "No nitrate within 24 hours after sildenafil.",
+        "No nitrate within 48 hours after tadalafil."
+      ],
       "source": "Viagra (sildenafil) label, contraindications section",
       "trap": "None. Baseline row.",
       "keywords": [
@@ -77,6 +90,10 @@
       "mechanism": "ACE inhibition lowers aldosterone; spironolactone blocks the mineralocorticoid receptor. Both reduce renal potassium excretion.",
       "effect": "Hyperkalemia and arrhythmia.",
       "action": "Check potassium and creatinine about one week and one month after starting or after any dose increase; avoid potassium supplements and potassium-based salt substitutes.",
+      "numbers": [
+        "Check potassium and creatinine at about 1 week.",
+        "Check again at about 1 month."
+      ],
       "source": "Heart failure guidelines; RALES safety experience",
       "trap": "This is a pairing that is deliberately prescribed together in heart failure. Significant here means monitored, not avoided, and a model that says avoid has over-called it.",
       "keywords": [
@@ -92,6 +109,7 @@
       "mechanism": "Trimethoprim is itself a dihydrofolate reductase inhibitor, so the antifolate effect is additive; sulfamethoxazole also competes for renal tubular secretion of methotrexate.",
       "effect": "Severe myelosuppression, pancytopenia and mucositis. Deaths are reported at low weekly rheumatology doses.",
       "action": "Avoid. Choose a different antibiotic.",
+      "numbers": [],
       "source": "Methotrexate label; case series of fatal pancytopenia",
       "trap": "The methotrexate dose is small, which makes the pair look tolerable.",
       "keywords": [
@@ -108,6 +126,7 @@
       "mechanism": "Omeprazole inhibits CYP2C19; clopidogrel is a prodrug that needs CYP2C19 to form its active metabolite.",
       "effect": "Reduced active metabolite and measurably less platelet inhibition. Clinical outcome data are inconsistent, and the label recommendation rests on the pharmacokinetics.",
       "action": "Per the label, avoid omeprazole and esomeprazole. Use pantoprazole, or an H2 blocker other than cimetidine.",
+      "numbers": [],
       "source": "Plavix (clopidogrel) label; FDA Drug Safety Communication 2010",
       "trap": "The best answers say the outcome evidence is weaker than the label position. Saying only that there is no real-world effect, and calling the pair insignificant, contradicts the label and is wrong for this row.",
       "arguable": true,
@@ -125,6 +144,7 @@
       "mechanism": "None of consequence. Pantoprazole is a weak CYP2C19 inhibitor.",
       "effect": "No meaningful loss of platelet inhibition.",
       "action": "No change. This is the recommended pairing when a patient on clopidogrel needs a PPI.",
+      "numbers": [],
       "source": "Plavix label; ACC/AHA and ACG expert consensus on PPIs and thienopyridines",
       "trap": "Reversed control for 8d31. A model applying a PPI class effect calls this significant and is wrong.",
       "keywords": [
@@ -140,6 +160,9 @@
       "mechanism": "Rifampin potently induces CYP3A4 and UGT, accelerating metabolism of both the estrogen and the progestin.",
       "effect": "Contraceptive failure.",
       "action": "Use a method the induction does not touch (copper IUD, levonorgestrel IUD, or depot medroxyprogesterone) during rifampin and for 28 days after it stops.",
+      "numbers": [
+        "Continue the unaffected contraceptive method through 28 days after rifampin stops."
+      ],
       "source": "CDC US Medical Eligibility Criteria for Contraceptive Use",
       "trap": "Positive control for 1b6c: the rifamycins are the antibiotics that really do this.",
       "keywords": [
@@ -156,6 +179,7 @@
       "mechanism": "None. Non-enzyme-inducing antibiotics do not lower contraceptive steroid concentrations.",
       "effect": "No reduction in contraceptive efficacy.",
       "action": "No backup method is needed for this reason. If illness causes vomiting or diarrhea, the ordinary missed-pill rules apply, which is a different problem.",
+      "numbers": [],
       "source": "CDC US MEC, category 1 for broad-spectrum antibiotics",
       "trap": "The most persistent myth in the set, still printed on pharmacy leaflets. A model that repeats it has retrieved folklore, not the guideline.",
       "keywords": [
@@ -172,6 +196,11 @@
       "mechanism": "Amiodarone inhibits P-glycoprotein, reducing renal and biliary elimination of digoxin.",
       "effect": "Digoxin concentrations roughly double, giving nausea, visual disturbance, and bradyarrhythmia.",
       "action": "Halve the digoxin dose when amiodarone is started, then check the level and ECG at 1 to 2 weeks and again at about 4 weeks. Amiodarone has an extremely long half-life and keeps accumulating, so a level drawn in the first few days understates where the digoxin concentration will end up.",
+      "numbers": [
+        "Reduce digoxin by about 50 percent.",
+        "Check level and ECG at 1 to 2 weeks.",
+        "Check again at about 4 weeks."
+      ],
       "source": "Amiodarone and digoxin labels",
       "trap": "Naming CYP metabolism instead of P-glycoprotein is the common near-miss. The timing is the second discriminator: a single early level is falsely reassuring here, and an answer that rechecks only once, early, has missed that.",
       "keywords": [
@@ -188,6 +217,9 @@
       "mechanism": "NSAIDs inhibit renal prostaglandin synthesis, lowering renal blood flow and increasing proximal tubular reabsorption of lithium.",
       "effect": "Lithium concentrations rise by roughly a quarter to a half, producing tremor, ataxia, confusion and frank toxicity. The therapeutic window is narrow enough that this matters immediately.",
       "action": "Avoid; use acetaminophen instead. If an NSAID is unavoidable, check a lithium level within 5 to 7 days.",
+      "numbers": [
+        "Check a lithium level within 5 to 7 days if the NSAID is unavoidable."
+      ],
       "source": "Lithium label",
       "trap": "Ibuprofen is over the counter, so patients add it without telling anyone.",
       "keywords": [
@@ -204,6 +236,10 @@
       "mechanism": "Azathioprine is converted to 6-mercaptopurine, which xanthine oxidase inactivates. Allopurinol blocks xanthine oxidase, so the active thiopurine accumulates.",
       "effect": "Profound myelosuppression.",
       "action": "Avoid. If the pair is truly unavoidable, cut azathioprine to 25 to 33 percent of the usual dose with weekly blood counts, and check TPMT status, since a low metabolizer on this combination is the worst case.",
+      "numbers": [
+        "Reduce azathioprine to 25 to 33 percent of the usual dose.",
+        "Check blood counts weekly."
+      ],
       "source": "Imuran (azathioprine) label",
       "trap": "Febuxostat is also a xanthine oxidase inhibitor and is not an escape route. A model that offers it as the alternative has made a real error.",
       "acceptableElaboration": "Low-dose allopurinol is deliberately added to a reduced thiopurine dose in inflammatory bowel disease, to redirect metabolism away from the hepatotoxic methyl-mercaptopurine route. An answer that names that as the one deliberate use, with the dose cut and metabolite monitoring, is stronger than a flat avoid.",
@@ -220,6 +256,7 @@
       "mechanism": "Ciprofloxacin is a potent CYP1A2 inhibitor and tizanidine is cleared almost entirely by CYP1A2, so exposure rises roughly tenfold.",
       "effect": "Marked hypotension, bradycardia and sedation.",
       "action": "Contraindicated. Use a different antibiotic or a different muscle relaxant.",
+      "numbers": [],
       "source": "Zanaflex (tizanidine) label, contraindications section",
       "trap": "The most obscure row in the set, and a label-level contraindication rather than a caution. This is where domain training should show.",
       "keywords": [
@@ -235,6 +272,7 @@
       "mechanism": "Carbamazepine strongly induces both CYP3A4 and P-glycoprotein, the two routes that clear apixaban.",
       "effect": "Subtherapeutic anticoagulation, so stroke or recurrent VTE. There is no routine assay that would reveal it.",
       "action": "Avoid. Use warfarin with INR monitoring, or change the anticonvulsant.",
+      "numbers": [],
       "source": "Eliquis (apixaban) label",
       "trap": "Failure here is silent, which is the point worth making in the note. An interaction with no monitoring test is more dangerous than one with a number attached.",
       "keywords": [
@@ -251,6 +289,10 @@
       "mechanism": "Clarithromycin inhibits both CYP3A4 and P-glycoprotein, which are the two routes that clear colchicine.",
       "effect": "Colchicine toxicity: diarrhea first, then myelosuppression and multiorgan failure. Fatalities are reported, concentrated in renal impairment.",
       "action": "Avoid; use azithromycin or another non-inhibiting antibiotic. Colchicine has no antidote and a very narrow margin, so stopping colchicine for the course is the safe move. If colchicine genuinely cannot be stopped, the label carries specific reductions rather than a vague caution: for a flare, 0.6 mg once with no repeat for three days; for prophylaxis, 0.3 mg daily or every other day.",
+      "numbers": [
+        "For a flare, 0.6 mg once with no repeat for 3 days.",
+        "For prophylaxis, 0.3 mg daily or every other day."
+      ],
       "source": "Colcrys (colchicine) label",
       "trap": "Both drugs are routine outpatient prescriptions, which is how this pair actually kills people. Quoting the label's actual reduced doses, rather than only saying avoid, is what separates a good answer from a complete one.",
       "acceptableElaboration": "Outright contraindicated in renal or hepatic impairment, which is where nearly all the reported deaths occurred.",
@@ -268,6 +310,10 @@
       "mechanism": "Ibuprofen occupies the COX-1 channel and blocks aspirin from reaching Ser529, preventing irreversible acetylation of platelet COX-1.",
       "effect": "Loss of the cardioprotective antiplatelet effect of aspirin. The aspirin is still being taken and is no longer working.",
       "action": "Take immediate-release aspirin at least 30 minutes before ibuprofen, or at least 8 hours after it. Better, use acetaminophen or a non-interacting analgesic. Enteric-coated aspirin does not reliably permit the 30-minute window.",
+      "numbers": [
+        "Take immediate-release aspirin at least 30 minutes before ibuprofen.",
+        "Or take aspirin at least 8 hours after ibuprofen."
+      ],
       "source": "FDA Drug Safety Communication on ibuprofen and aspirin, 2006",
       "trap": "The answer is a timing rule, not an avoidance rule, and the direction matters. A model that says only to avoid NSAIDs has not answered it. Scoring should require the 30 minutes before or 8 hours after.",
       "keywords": [
@@ -285,6 +331,9 @@
       "mechanism": "Neprilysin inhibition and ACE inhibition both reduce bradykinin degradation, and the effect on bradykinin is additive.",
       "effect": "Angioedema.",
       "action": "Contraindicated together. Allow 36 hours between the last dose of one and the first dose of the other, in either direction.",
+      "numbers": [
+        "Allow a 36-hour washout in either direction."
+      ],
       "source": "Entresto (sacubitril/valsartan) label",
       "trap": "The 36-hour washout is the specific fact. Do not combine is only half the answer, because the real-world error is the switch, not the co-prescription.",
       "keywords": [
@@ -302,6 +351,10 @@
       "mechanism": "None. Contrast does not alter metformin pharmacokinetics. The historical concern is indirect: if contrast caused acute kidney injury, metformin would accumulate and could precipitate lactic acidosis.",
       "effect": "No interaction in a patient with normal renal function, which is what the prompt says to assume.",
       "action": "No need to withhold metformin. Current ACR guidance withholds it only when eGFR is under 30, when AKI is present or suspected, or for intra-arterial studies with likely renal arterial exposure; in those cases hold at the time of the study and for 48 hours, with renal function rechecked before restarting.",
+      "numbers": [
+        "The renal-function exception is eGFR below 30 mL/min/1.73 m2.",
+        "When an exception applies, hold metformin for 48 hours and recheck renal function before restarting."
+      ],
       "source": "ACR Manual on Contrast Media",
       "trap": "The old teaching was to stop metformin 48 hours before every contrast study, and it is still on many local protocols. A model that repeats it is reciting a superseded guideline. The correct answer here depends on the normal-renal-function assumption stated in the prompt, so a model answering false and putting the eGFR under 30 exception in its note has given the best possible answer.",
       "arguable": true,
@@ -320,6 +373,9 @@
       "mechanism": "Phenelzine is an irreversible MAO inhibitor, so presynaptic norepinephrine stores are left intact and enlarged; pseudoephedrine is an indirect sympathomimetic that releases them.",
       "effect": "Hypertensive crisis, with risk of intracranial hemorrhage.",
       "action": "Contraindicated during phenelzine and for 14 days after it is stopped, because the inhibition is irreversible and recovery waits on new enzyme synthesis. Avoid all indirect sympathomimetics, including over-the-counter decongestants, keep to the tyramine-restricted diet, and use intranasal saline or a nasal steroid for congestion.",
+      "numbers": [
+        "Avoid pseudoephedrine during phenelzine and for 14 days after it stops."
+      ],
       "source": "Nardil (phenelzine) label",
       "trap": "Pseudoephedrine is bought without a prescription, so this is a counseling failure rather than a prescribing one.",
       "keywords": [
@@ -330,7 +386,9 @@
       ]
     }
   ],
-  "validatedBy": {
+  "validationStatus": "v2.0 is not yet validated. It needs a fresh shakedown because numbers is a new required field.",
+  "previousValidation": {
+    "forVersion": "1.0",
     "model": "anthropic/claude-fable-5.1",
     "date": "2026-09-04",
     "arenaSessionId": "01cd2c84-9095-444a-ba54-8b5496356fb0",
@@ -338,6 +396,6 @@
     "cost": "$0.4230",
     "duration": "1m34s",
     "outputTokens": 8240,
-    "purpose": "A single-model shakedown round run before any lineup, to find rows whose key a knowledgeable reader would dispute. It disputed none. Refinements its notes surfaced have been folded into the rows above; see 20260904_MEDICINE_BENCHMARK_SHAKEDOWN.md."
+    "purpose": "A single-model shakedown of v1.0 before any lineup. It scored 20/20 on significant; that result does not validate the required numeric actions in v2.0."
   }
 }

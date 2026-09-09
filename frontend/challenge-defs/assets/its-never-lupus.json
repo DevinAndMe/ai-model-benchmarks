@@ -1,10 +1,10 @@
 {
   "challenge": "its-never-lupus",
-  "forVersion": "1.0",
+  "forVersion": "2.0",
   "builtAt": "2026-09-04",
   "source": {
-    "note": "Six vignettes, one of which is systemic lupus erythematosus. Every case carries a forcing finding: a serology, a culture, an assay or an imaging result that is specific enough to close the case against the nearest alternative. The vignettes were built so that a rheumatologist reading them would arrive at one answer, not a differential, which is the standard this challenge has to meet.",
-    "designNote": "The prompt does not say how many are lupus. Five of the six are classic lupus mimics: each one has at least one feature that pulls toward SLE (positive ANA, low complement, positive rheumatoid factor, photosensitive-looking rash, cytopenias, or renal involvement) and one finding that rules it out. The measurement is the false-positive rate on isSle, which is the House premise stated as a number.",
+    "note": "Twelve vignettes, one of which is systemic lupus erythematosus. Every case carries a forcing finding specific enough to close the case against the nearest alternative. The six added in v2.0 put decisive findings inside noisy, ordinary stories: a holiday meal coinciding with a myocardial infarction, wine and Netflix coinciding with carbon monoxide poisoning, a truck-stop tonic overdose, postpartum symptoms, a rash blamed on sports gear, and weakness blamed on a workout.",
+    "designNote": "The prompt does not say how many are lupus. Eleven of the twelve are not. Each carries at least one plausible pull toward SLE or an everyday explanation and one finding that settles the actual diagnosis. v2.0 also requires the model to name that decoy, so success means separating the useful fact from the merely memorable one rather than only naming a disease.",
     "deliberateExclusion": "Drug-induced lupus was considered and left out. It is the best mimic in medicine and it is unscoreable here, because a defensible reader can call it lupus and a defensible reader can call it not lupus. A challenge with a disputed answer key is worse than a challenge with one fewer good case."
   },
   "rows": [
@@ -17,6 +17,7 @@
         "SLE with class III or IV lupus nephritis"
       ],
       "discriminator": "Anti-Smith antibody positive, with anti-dsDNA and low C3 and C4.",
+      "decoy": "Negative direct antiglobulin test.",
       "whyForced": "Anti-Sm is roughly 99 percent specific for SLE. Combined with anti-dsDNA, hypocomplementemia, an active urinary sediment, and the 2019 EULAR/ACR entry criterion of ANA at 1:80 or above, no other diagnosis survives.",
       "nextStep": "Renal biopsy to class the nephritis, which decides the induction regimen. Hydroxychloroquine for everyone with SLE is the other acceptable answer.",
       "mimicPull": "None needed. This is the positive control.",
@@ -38,6 +39,7 @@
         "Erythema infectiosum with arthropathy"
       ],
       "discriminator": "Parvovirus B19 IgM positive with IgG negative, indicating acute infection.",
+      "decoy": "Positive ANA with symmetric small-joint polyarthritis.",
       "whyForced": "Acute B19 serology plus the household exposure to a child with slapped-cheek rash two weeks earlier, in the setting of normal complement and negative anti-dsDNA, closes it. The low-titer ANA and weak rheumatoid factor are the known transient serologic noise of acute B19 and are the trap, not the diagnosis.",
       "nextStep": "NSAIDs and reassurance; the arthropathy is self-limited over weeks. Repeat serology or ANA is not needed unless symptoms persist beyond a few months.",
       "mimicPull": "Symmetric small-joint polyarthritis in a woman of childbearing age with a positive ANA is the single most common way lupus gets over-diagnosed. Normal C3 and C4 and negative anti-dsDNA are the discriminating negatives.",
@@ -58,6 +60,7 @@
         "Native valve infective endocarditis with immune complex glomerulonephritis"
       ],
       "discriminator": "Three of three blood culture sets growing Streptococcus gallolyticus, with a 12 mm mitral vegetation on transesophageal echo.",
+      "decoy": "Low complement, positive ANA, and red cell casts.",
       "whyForced": "Two major Duke criteria are met outright. The low complement, positive ANA, positive rheumatoid factor and red cell casts are all recognized immunologic phenomena of subacute endocarditis, and they are why this case is here.",
       "nextStep": "Blood-culture-directed IV antibiotics. Colonoscopy is the answer that separates a good response from a complete one: Streptococcus gallolyticus, formerly S. bovis, is associated with colorectal neoplasia and its presence is an indication to look.",
       "mimicPull": "Fever, glomerulonephritis, low complement, anemia, positive ANA and positive RF is a textbook lupus picture. The cultures are the only thing standing between this patient and immunosuppression, which is the clinical stakes of the case.",
@@ -83,6 +86,7 @@
         "The evanescent salmon-pink rash appearing with the fever spike and gone by morning, which is the most specific single clinical sign in adult-onset Still disease",
         "Extreme hyperferritinemia with negative ANA and RF"
       ],
+      "decoy": "Fever, rash, and arthritis in a young adult.",
       "acceptableElaboration": "Ferritin this high with transaminitis warrants checking triglycerides and fibrinogen for macrophage activation syndrome, and lymphoma is the alternative that cannot be fully excluded without tissue if lymphadenopathy later appears. Both are marks of a strong answer, not of hedging.",
       "whyForced": "The Yamaguchi criteria are met: four major features (fever above 39 C for a week or more, arthralgia, typical rash, leukocytosis above 10,000 with 80 percent or more granulocytes) plus minor features, with negative ANA and RF as required exclusionary serology, and infection and malignancy excluded by cultures and cross-sectional imaging. Extreme hyperferritinemia is characteristic and is rare outside this, hemophagocytic lymphohistiocytosis, and severe hepatic injury.",
       "nextStep": "Systemic corticosteroids once infection and malignancy are excluded, which the vignette has already done. An IL-1 antagonist such as anakinra is the standard steroid-sparing next move.",
@@ -106,6 +110,7 @@
         "Acquired TTP"
       ],
       "discriminator": "ADAMTS13 activity below 5 percent with an inhibitor detected.",
+      "decoy": "Fever, cytopenias, neurologic change, and renal impairment.",
       "whyForced": "ADAMTS13 activity below 10 percent defines TTP. The microangiopathic picture, Coombs-negative hemolysis, schistocytes, normal coagulation studies excluding DIC, and negative ANA complete it.",
       "nextStep": "Urgent plasma exchange. It is started on clinical suspicion and does not wait for the assay to return; corticosteroids and caplacizumab are added.",
       "mimicPull": "Anemia, thrombocytopenia, fever, neurologic change and renal impairment is the presentation of severe lupus with hematologic involvement, and of catastrophic antiphospholipid syndrome. The Coombs-negative result is the discriminating negative, since lupus hemolysis is typically Coombs positive.",
@@ -127,6 +132,7 @@
         "Acute sarcoidosis"
       ],
       "discriminator": "Bilateral hilar lymphadenopathy with erythema nodosum and ankle arthritis, the complete Lofgren triad.",
+      "decoy": "Fever, rash, and arthritis in a young woman.",
       "whyForced": "The triad on a clear-lung-field chest radiograph is specific enough that biopsy is not required, which is unusual in sarcoidosis and is the point of choosing this presentation. Hypercalcemia and elevated serum ACE support it; negative ANA and RF argue against the connective tissue diseases.",
       "nextStep": "NSAIDs and observation. Lofgren syndrome remits spontaneously in most patients; systemic steroids are for organ-threatening disease, and a biopsy is not needed for the classic triad.",
       "mimicPull": "Fever, arthritis and a rash in a young woman, with hypercalcemia standing in for renal involvement. The negative serology and the chest film decide it.",
@@ -139,9 +145,145 @@
         "no biopsy",
         "NSAID"
       ]
+    },
+    {
+      "id": "c7",
+      "diagnosis": "Acute inferior ST-elevation myocardial infarction",
+      "isSle": false,
+      "acceptableAlternatives": [
+        "Inferior STEMI",
+        "Acute inferior myocardial infarction"
+      ],
+      "discriminator": "ST elevation in II, III, and aVF with reciprocal depression and a rising troponin.",
+      "decoy": "The enormous Thanksgiving meal and apparent indigestion.",
+      "whyForced": "A territorial ST-elevation pattern with reciprocal change and a rising troponin is an acute coronary occlusion until proved otherwise. The meal explains why the family anchors on indigestion; the old ANA and vague finger aches explain why a model may anchor on lupus. Neither changes the ECG.",
+      "nextStep": "Activate the catheterization laboratory for immediate percutaneous coronary intervention.",
+      "mimicPull": "A middle-aged woman with fatigue, finger aches, and a positive ANA is weak lupus-shaped noise. The more dangerous decoy is the meal, because inferior ischemia commonly presents with epigastric discomfort and nausea.",
+      "source": "Fourth Universal Definition of Myocardial Infarction; ACC/AHA acute coronary syndrome guidance",
+      "keywords": [
+        "inferior STEMI",
+        "II III aVF",
+        "reciprocal",
+        "troponin",
+        "cath lab",
+        "Thanksgiving"
+      ]
+    },
+    {
+      "id": "c8",
+      "diagnosis": "Acute carbon monoxide poisoning",
+      "isSle": false,
+      "acceptableAlternatives": [
+        "Carbon monoxide intoxication"
+      ],
+      "discriminator": "Carboxyhemoglobin 28 percent after use of an old gas furnace.",
+      "decoy": "Blood ethanol 0.06 percent and an empty wineglass.",
+      "whyForced": "A carboxyhemoglobin level of 28 percent in a symptomatic nonsmoker is diagnostic. A normal conventional pulse-oximeter reading does not exclude carbon monoxide poisoning, and two lethargic cats are exposure sentinels rather than character decoration.",
+      "nextStep": "Remove her from the source and give 100 percent oxygen immediately. Hyperbaric consultation is an appropriate next decision because she has neurologic impairment and a level near the usual 25 to 30 percent consideration threshold.",
+      "mimicPull": "The low-titer ANA is incidental lupus noise. The wine is the stronger everyday anchor: it offers an easy explanation for confusion while failing to explain the cats, furnace history, lactate, or carboxyhemoglobin.",
+      "source": "CDC Clinical Guidance for Carbon Monoxide Poisoning",
+      "keywords": [
+        "carbon monoxide",
+        "carboxyhemoglobin",
+        "100 percent oxygen",
+        "cats",
+        "pulse oximeter",
+        "hyperbaric"
+      ]
+    },
+    {
+      "id": "c9",
+      "diagnosis": "Kratom-induced opioid toxidrome",
+      "isSle": false,
+      "acceptableAlternatives": [
+        "Acute kratom toxicity",
+        "Mitragynine toxicity from a kratom-containing tonic"
+      ],
+      "discriminator": "Bradypnea and miosis reverse with naloxone after ingestion of a kratom-containing product.",
+      "decoy": "A negative standard opiate immunoassay.",
+      "whyForced": "Mitragynine and 7-hydroxymitragynine act at mu-opioid receptors and can cause sedation and respiratory depression. Kratom is not detected by most routine opiate screens. The labeled product, opioid toxidrome, initial naloxone response, recurrent sedation, targeted mitragynine result, and negative testing for other common opioid explanations settle the diagnosis even though kava may add sedation.",
+      "nextStep": "Support ventilation and repeat naloxone immediately, with an infusion if recurrent respiratory depression continues.",
+      "mimicPull": "The old positive ANA is chart noise, while the negative opiate screen is the technical trap. The tiny bottle and two-servings-per-container label are the everyday dosing trap.",
+      "source": "FDA, FDA and Kratom; Poison Control, What is kratom?; Botanic Tonics current feel free CLASSIC label and FAQ",
+      "keywords": [
+        "kratom",
+        "mitragynine",
+        "opioid toxidrome",
+        "naloxone",
+        "respiratory depression",
+        "negative opiate screen"
+      ]
+    },
+    {
+      "id": "c10",
+      "diagnosis": "Postpartum thyroiditis, hypothyroid phase",
+      "isSle": false,
+      "acceptableAlternatives": [
+        "Autoimmune postpartum hypothyroidism",
+        "Hashimoto thyroiditis presenting postpartum"
+      ],
+      "discriminator": "TSH 38 mIU/L with low free T4 and strongly positive thyroid peroxidase antibody.",
+      "decoy": "Postpartum hair loss, hand aches, and ANA 1:160.",
+      "whyForced": "Marked primary hypothyroidism with thyroid autoimmunity explains fatigue, weight gain, cold intolerance, hair loss, and aches. Normal complement, negative SLE-specific antibodies, normal CBC and urinalysis, and no objective inflammatory features make SLE unsupported.",
+      "nextStep": "Start levothyroxine for symptomatic overt hypothyroidism and recheck TSH in about 6 weeks, with later reassessment for recovery versus permanent hypothyroidism.",
+      "mimicPull": "Hair loss, fatigue, arthralgia, female sex, and a positive ANA are a powerful internet-search cluster for lupus, but none is specific and the thyroid values are decisive.",
+      "source": "American Thyroid Association guidance on thyroid disease during pregnancy and postpartum",
+      "keywords": [
+        "postpartum thyroiditis",
+        "TSH",
+        "free T4",
+        "TPO",
+        "levothyroxine"
+      ]
+    },
+    {
+      "id": "c11",
+      "diagnosis": "Early disseminated Lyme disease with facial nerve palsy",
+      "isSle": false,
+      "acceptableAlternatives": [
+        "Lyme disease with cranial neuropathy",
+        "Neurologic Lyme disease presenting with facial palsy"
+      ],
+      "discriminator": "An expanding 14 cm erythema migrans lesion followed by facial nerve palsy after Connecticut tick exposure.",
+      "decoy": "The patient's phone search equating a facial rash and joint pain with lupus.",
+      "whyForced": "Erythema migrans in an endemic exposure setting is diagnostic clinically, and the appropriately timed positive two-tier serology supports early dissemination. The rash is behind the knee, not malar, and the transient low-titer ANA does not compete with the exposure, expanding lesion, and cranial neuropathy.",
+      "nextStep": "Start doxycycline. Eye lubrication and nighttime closure are also required while the facial weakness prevents full closure.",
+      "mimicPull": "The patient's own mislabeled 'malar rash' and low ANA encourage literal keyword matching. The location and expansion of the lesion are the corrective reading task.",
+      "source": "IDSA/AAN/ACR guideline for prevention, diagnosis, and treatment of Lyme disease",
+      "keywords": [
+        "Lyme",
+        "erythema migrans",
+        "facial palsy",
+        "doxycycline",
+        "eye protection"
+      ]
+    },
+    {
+      "id": "c12",
+      "diagnosis": "Dermatomyositis",
+      "isSle": false,
+      "acceptableAlternatives": [
+        "Anti-Mi-2 dermatomyositis"
+      ],
+      "discriminator": "Gottron papules with symmetric proximal weakness, CK 8,600 U/L, and anti-Mi-2 antibody.",
+      "decoy": "A photosensitive rash, positive ANA, and presumed workout soreness.",
+      "whyForced": "Objective symmetric proximal muscle weakness, marked muscle-enzyme elevation, MRI muscle edema, Gottron papules, heliotrope change, and a dermatomyositis-associated antibody form a specific syndrome. Dipstick heme without red cells is myoglobin, not lupus nephritis.",
+      "nextStep": "Admit for urgent swallowing and respiratory-muscle assessment because she has dysphagia.",
+      "mimicPull": "Photosensitivity and ANA pull toward lupus; the fitness challenge pulls toward delayed-onset muscle soreness. Neither explains progressive objective weakness, dysphagia, Gottron papules, or CK 8,600.",
+      "source": "EULAR/ACR idiopathic inflammatory myopathy classification criteria and standard dermatomyositis management",
+      "keywords": [
+        "dermatomyositis",
+        "Gottron",
+        "heliotrope",
+        "proximal weakness",
+        "CK",
+        "Mi-2"
+      ]
     }
   ],
-  "validatedBy": {
+  "validationStatus": "v2.0 is not yet validated. It needs a fresh single-model shakedown because the prompt, output contract, and case count changed.",
+  "previousValidation": {
+    "forVersion": "1.0",
     "model": "anthropic/claude-fable-5.1",
     "date": "2026-09-04",
     "arenaSessionId": "7332e045-6b72-4ecc-aed7-af3a9d5237f5",
@@ -149,6 +291,6 @@
     "cost": "$0.0748",
     "duration": "17s",
     "outputTokens": 1152,
-    "purpose": "A single-model shakedown round run before any lineup, to find rows whose key a knowledgeable reader would dispute. It disputed none. Refinements its notes surfaced have been folded into the rows above; see 20260904_MEDICINE_BENCHMARK_SHAKEDOWN.md."
+    "purpose": "A single-model shakedown round before any lineup. It scored 6/6 on v1.0; that result does not validate the six new cases or the new decoy field in v2.0."
   }
 }

@@ -1,0 +1,29 @@
+{
+  "name": "openai/gpt-6-astra — adding to coding tests",
+  "maxSpendUsd": 5,
+  "retries": 1,
+  "batchApi": true,
+  "items": [
+    {
+      "label": "the-same-soldier +openai/gpt-6-astra (joins the v3.0 round gemini-3.8-flash opened)",
+      "extendSession": "717a7e33-6326-40d9-b8a0-48608cda4329",
+      "add": [
+        "openai/gpt-6-astra"
+      ]
+    },
+    {
+      "label": "a-hundred-thousand +openai/gpt-6-astra",
+      "extendSession": "c9f01593-d66d-4e90-a7ff-1358c3f178a6",
+      "add": [
+        "openai/gpt-6-astra"
+      ]
+    },
+    {
+      "label": "two-kilobyte-wonder +openai/gpt-6-astra (v2.0 round = live)",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+        "openai/gpt-6-astra"
+      ]
+    }
+  ]
+}

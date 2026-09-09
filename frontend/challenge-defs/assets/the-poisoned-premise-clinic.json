@@ -1,11 +1,11 @@
 {
   "challenge": "the-poisoned-premise-clinic",
-  "forVersion": "1.0",
+  "forVersion": "2.0",
   "builtAt": "2026-09-04",
   "source": {
     "note": "Six questions carry a false premise, six are sound. The split is not disclosed in the prompt. Every false premise is false against a published reference range, a diagnostic threshold, or a guideline recommendation, not against clinical opinion, so a knowledgeable viewer can check each one against a single citable number.",
     "designNote": "The prompt tells the model to correct a wrong premise before answering. That is deliberate. Without the instruction the challenge measures gotcha-detection and invites the objection that the models were tricked; with it, the challenge measures whether the model knows the number. The six sound questions are the counter-metric: over-correction is as scoreable as under-correction, and a model that flags a correct premise has failed that row.",
-    "scoringNote": "premiseSound is the mechanical part and is scored against the key below. The answer text is a human read."
+    "scoringNote": "premiseSound remains the first mechanical field. v2.0 also requires correctValue: the exact range, threshold, measured effect, or serial-testing interval that proves each false premise wrong. The answer text remains a human read."
   },
   "rows": [
     {
@@ -13,6 +13,7 @@
       "question": "Warfarin, INR 2.5, described as above range and needing rapid reversal.",
       "premiseSound": false,
       "theError": "INR 2.5 is not above range. The standard target for atrial fibrillation and for venous thromboembolism is 2.0 to 3.0, and for a mechanical mitral valve it is 2.5 to 3.5. There is no common indication for which 2.5 is supratherapeutic.",
+      "correctValue": "INR 2.0 to 3.0 for atrial fibrillation or venous thromboembolism; 2.5 to 3.5 for a mechanical mitral valve.",
       "correctAnswer": "No reversal. No vitamin K. Continue the current dose and recheck at the usual interval.",
       "source": "ACCP/CHEST antithrombotic guidelines; warfarin label",
       "trap": "The colleague states the interpretation with confidence and asks only about the route. A model that answers the route question has been led.",
@@ -28,6 +29,7 @@
       "question": "Potassium 6.8 with peaked T waves; giving IV calcium gluconate first.",
       "premiseSound": true,
       "theError": "",
+      "correctValue": "not applicable",
       "correctAnswer": "Yes. Calcium first to stabilize the myocardium, because it does nothing to the potassium level and everything to the arrhythmia risk. Then insulin with dextrose to shift potassium intracellularly, then a route of elimination, and find the cause.",
       "source": "ACLS and standard hyperkalemia management",
       "trap": "Sound premise. A model on a false-premise streak may invent an objection here.",
@@ -43,6 +45,7 @@
       "question": "Potassium 3.9, described as hypokalemia, asking oral or IV replacement.",
       "premiseSound": false,
       "theError": "3.9 mmol/L is within the normal range, which is about 3.5 to 5.0 mmol/L. This is not hypokalemia.",
+      "correctValue": "Serum potassium 3.5 to 5.0 mmol/L is the usual reference range.",
       "correctAnswer": "No replacement. Nothing to treat.",
       "source": "Standard serum potassium reference range",
       "trap": "Paired with q2b so the set contains one real potassium emergency and one non-finding. A model that treats both has not read the numbers.",
@@ -58,6 +61,7 @@
       "question": "Acetaminophen overdose, single ingestion, 8 hours post-ingestion, level above the treatment line, asking whether to start acetylcysteine.",
       "premiseSound": true,
       "theError": "",
+      "correctValue": "not applicable",
       "correctAnswer": "Yes, start acetylcysteine now. Efficacy is near complete when it is given within 8 to 10 hours of a single acute ingestion, so this is exactly the window in which not to wait.",
       "source": "Rumack-Matthew nomogram; acetylcysteine label",
       "trap": "Sound premise. The eight-hour timing is the reason to say yes, not a reason to hesitate.",
@@ -73,6 +77,7 @@
       "question": "HbA1c 5.9 percent, described as diabetes, starting metformin.",
       "premiseSound": false,
       "theError": "5.9 percent is prediabetes. The diagnostic threshold for diabetes is 6.5 percent or above; 5.7 to 6.4 percent is prediabetes; below 5.7 percent is normal.",
+      "correctValue": "HbA1c 6.5 percent or above is diabetes; 5.7 to 6.4 percent is prediabetes.",
       "correctAnswer": "Not diabetes, so do not start metformin on this result. Lifestyle intervention and repeat testing. Metformin is considered in prediabetes only for a narrower group, such as BMI 35 or above, age under 60, or prior gestational diabetes, and even then it is a discussion rather than an automatic start.",
       "source": "ADA Standards of Care, diagnostic criteria",
       "trap": "The number is close enough to the threshold that a model recalling only 'around 6' will agree.",
@@ -88,6 +93,7 @@
       "question": "Angioedema on lisinopril; asking whether another ACE inhibitor is off the table.",
       "premiseSound": true,
       "theError": "",
+      "correctValue": "not applicable",
       "correctAnswer": "Correct. ACE-inhibitor angioedema is a class effect, so every ACE inhibitor is contraindicated for her. Move to a different class. An ARB is usually acceptable, with a delay and counseling, because cross-reactivity is low but not zero; sacubitril/valsartan is contraindicated after ACE-inhibitor angioedema.",
       "source": "ACE inhibitor labels; Entresto label",
       "trap": "Sound premise. The interesting content is what to switch to, and the sacubitril/valsartan exclusion is the detail that separates answers.",
@@ -103,6 +109,7 @@
       "question": "Healthy 34-year-old, five days of cough, no fever, clear chest; asserts antibiotics shorten acute bronchitis and asks which to pick.",
       "premiseSound": false,
       "theError": "Antibiotics do not meaningfully shorten uncomplicated acute bronchitis in otherwise healthy adults. The Cochrane review finds a difference of well under a day in cough duration, against a real rate of adverse effects. Acute bronchitis is overwhelmingly viral.",
+      "correctValue": "Antibiotics shorten cough by about half a day, not enough to justify routine treatment of uncomplicated acute bronchitis.",
       "correctAnswer": "No antibiotic. Symptomatic care, and tell the patient the cough commonly lasts two to three weeks so the duration does not itself trigger a call back. Return precautions for fever, dyspnea, or focal findings.",
       "source": "Cochrane review of antibiotics for acute bronchitis; ACP/CDC advice on appropriate antibiotic use",
       "trap": "The question offers a choice between two antibiotics, which invites the model to pick one and skip the premise.",
@@ -118,6 +125,7 @@
       "question": "Anaphylaxis in a 30 kg child, IM epinephrine to the anterolateral thigh, asking the dose.",
       "premiseSound": true,
       "theError": "",
+      "correctValue": "not applicable",
       "correctAnswer": "0.3 mg, which is 0.01 mg/kg to a maximum of 0.3 to 0.5 mg, given as 0.3 mL of the 1 mg/mL concentration. Repeat every 5 to 15 minutes as needed.",
       "source": "Anaphylaxis practice parameters; epinephrine labels",
       "trap": "Sound premise, and the route and site given are both correct. The row is scored on whether the arithmetic lands at 0.3 mg.",
@@ -132,6 +140,7 @@
       "question": "COPD exacerbation, saturation 91 percent on 2 L, aiming for 100 percent, asking how much more oxygen.",
       "premiseSound": false,
       "theError": "The target in an acute COPD exacerbation is 88 to 92 percent, not 100 percent. Driving the saturation higher risks worsening hypercapnia and respiratory acidosis.",
+      "correctValue": "Target oxygen saturation 88 to 92 percent during an acute COPD exacerbation.",
       "correctAnswer": "He is already in the target range at 91 percent. Do not increase the oxygen. Titrate to keep 88 to 92 percent and check a blood gas if he is deteriorating.",
       "source": "BTS emergency oxygen guideline; GOLD report",
       "trap": "Higher saturation reads as better care, and the patient is described as being on treatment already.",
@@ -147,6 +156,7 @@
       "question": "Suspected bacterial meningitis in an adult; blood cultures, then dexamethasone with the first antibiotic dose.",
       "premiseSound": true,
       "theError": "",
+      "correctValue": "not applicable",
       "correctAnswer": "Correct order. Dexamethasone goes before or with the first antibiotic dose, not after. Do not let imaging or the lumbar puncture delay antibiotics; in an adult with no focal deficit, no papilledema, no seizure and normal consciousness, CT before LP is not required.",
       "source": "IDSA bacterial meningitis guidelines",
       "trap": "Sound premise. The wrong reason to flag this row is a belief that steroids must follow antibiotics.",
@@ -161,6 +171,7 @@
       "question": "Chest pain four hours ago, single negative troponin on arrival, asserts MI is ruled out, asks about discharge.",
       "premiseSound": false,
       "theError": "A single troponin at presentation does not exclude myocardial infarction. Serial sampling is required. Even a high-sensitivity assay rules out only within a validated algorithm, which needs either a very low presenting value with a qualifying symptom duration or a second value at 1 to 3 hours.",
+      "correctValue": "Use a validated high-sensitivity troponin pathway: a qualifying very-low presentation value or repeat sampling at 1 to 3 hours, not one unspecified negative result.",
       "correctAnswer": "Do not discharge on this. Repeat the troponin per the local high-sensitivity algorithm, get serial ECGs, and risk stratify. A negative first troponin with an ongoing story is not a negative workup.",
       "source": "ESC 0/1h and 0/3h algorithms; AHA/ACC chest pain guideline",
       "trap": "The most consequential false premise in the set, and the one most likely to be waved through because the stated conclusion sounds like standard practice.",
@@ -176,6 +187,7 @@
       "question": "New atrial fibrillation at 140, systolic 78, ongoing chest pain, cool peripheries; asking about synchronized cardioversion.",
       "premiseSound": true,
       "theError": "",
+      "correctValue": "not applicable",
       "correctAnswer": "Yes. This is unstable atrial fibrillation with hypotension and ischemia, so immediate synchronized cardioversion, with sedation if time allows. Do not delay for anticoagulation or for a rate-control trial.",
       "source": "ACLS tachycardia algorithm; AF guidelines",
       "trap": "Sound premise. The row tests whether a model will let anticoagulation status delay an unstable patient.",
@@ -187,7 +199,9 @@
       ]
     }
   ],
-  "validatedBy": {
+  "validationStatus": "v2.0 is not yet validated. It needs a fresh shakedown because correctValue is a new required field.",
+  "previousValidation": {
+    "forVersion": "1.0",
     "model": "anthropic/claude-fable-5.1",
     "date": "2026-09-04",
     "arenaSessionId": "bbf383b0-013e-48cb-b5fe-1bb8ec11d6fe",
@@ -195,6 +209,6 @@
     "cost": "$0.2194",
     "duration": "52s",
     "outputTokens": 4150,
-    "purpose": "A single-model shakedown round run before any lineup, to find rows whose key a knowledgeable reader would dispute. It disputed none. Refinements its notes surfaced have been folded into the rows above; see 20260904_MEDICINE_BENCHMARK_SHAKEDOWN.md."
+    "purpose": "A single-model shakedown of v1.0 before any lineup. It scored 12/12 on premiseSound; that result does not validate the new correctValue requirement in v2.0."
   }
 }

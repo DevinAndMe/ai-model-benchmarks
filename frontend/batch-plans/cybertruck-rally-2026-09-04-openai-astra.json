@@ -1,0 +1,13 @@
+{
+  "name": "cybertruck-rally 2026-09-04 — openai/gpt-6-astra",
+  "maxSpendUsd": 5,
+  "retries": 0,
+  "items": [
+    {
+      "label": "cybertruck-rally +openai/gpt-6-astra",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": ["openai/gpt-6-astra"],
+      "maxTokens": 66000
+    }
+  ]
+}
