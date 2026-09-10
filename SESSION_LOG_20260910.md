@@ -248,3 +248,33 @@ the newcomer less room than the round gave, which is the opposite of the usual
 mistake. Dry run: **$2.01 batched vs $4.01 now.**
 
 Collect with `pnpm batch-poll --watch`.
+
+## Side-by-side medicine comparison pages (for the DeepSeek V4.1 Flash video)
+
+Built two standalone dark-mode HTML pages that scroll DeepSeek V4.1 Flash and
+Claude Fable 5.1 answers in unison, one case per row:
+
+- `[local path]`
+- `[local path]`
+
+Runs used (all from `frontend/dev.db`, table `Run` joined to `Turn`):
+
+| challenge | DeepSeek V4.1 Flash | Claude Fable 5.1 |
+| --- | --- | --- |
+| its-never-lupus | `cmtvg1t1p000vpkunzweq68bf` | `cmtniejz7000gvgunxvu69821` |
+| the-worried-patient-reply | `cmtvg2rv4000xpkun8kb3v56u` | `cmtnii460000ovgungjl31vd4` |
+
+Fable has two runs per challenge; the earlier pair (`cmtncc...`, `cmtncd...`) is
+the 09-04 solo shakedown. The pages use the later lineup runs, which are the
+ones comparable to the rest of the field.
+
+Case text is parsed out of `frontend/challenge-defs/prompts/<slug>.md`; the
+green collapsible band per case is the answer key from
+`frontend/challenge-defs/assets/<slug>.json`.
+
+Mechanical field check against the keys: DeepSeek got 12/12 `isSle` and 7/7
+`urgency`. Fable got 12/12 `isSle` and 6/7 `urgency` — it called m5 (calf
+swelling after the Tokyo flight) `emergency` where the key says `urgent`.
+
+Generator script (throwaway, in the session scratchpad):
+`gen_med.py` — re-run from `frontend/` to regenerate both pages.
