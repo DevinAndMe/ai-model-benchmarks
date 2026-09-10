@@ -1,0 +1,15 @@
+{
+  "name": "drop-the-slinky 2026-09-10 — Claude Opus 5 joins the v1.0 round, on the batch API",
+  "maxSpendUsd": 2,
+  "retries": 0,
+  "batchApi": true,
+  "items": [
+    {
+      "label": "drop-the-slinky +claude-opus-5 (576dc502, v1.0 live, 16 models — 60k budget against the challenge's own 48k)",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": ["anthropic/claude-opus-5"],
+      "maxTokens": 60000,
+      "effort": "medium"
+    }
+  ]
+}

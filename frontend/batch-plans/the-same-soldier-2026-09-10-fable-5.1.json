@@ -1,7 +1,7 @@
 {
   "name": "the-same-soldier 2026-09-10 — Claude Fable 5.1 joins the v3.0 round, on the batch API",
   "maxSpendUsd": 3,
-  "retries": 1,
+  "retries": 0,
   "batchApi": true,
   "items": [
     {

@@ -168,3 +168,68 @@ Johanna cut the DeepSeek plan to 21 items and raised several to
 `"maxTokens": 240000`. The app clamps to `MAX_OUTPUT_TOKENS_CEILING` (128,000)
 in `clampMaxTokens`, silently — those items will send 128k, not 240k. Left as
 written; flagging so the ledger is not read as proof 240k went out.
+
+---
+
+# Session 2 — 2026-09-10 (afternoon)
+
+## Task
+
+Two things, from one $2.21 round review of `cybertruck-rally`:
+
+1. Send the Round Review through the OpenRouter **Batch API** (half price),
+   *unless* it is between 10 a.m. and 5 p.m. Eastern **and** the projected cost
+   is under $0.10 — in which case keep it synchronous and get the answer now.
+2. Batched columns show **0.00s** for time spent. Fix it to show the real
+   running time, excluding queue wait, *if* OpenRouter reports one.
+
+## Finding: OpenRouter does not report per-request timing for batched requests
+
+Settled by probe, not by reading docs. Three sources, all dead ends:
+
+- `GET /api/v1/generation?id=gen-batch-…` → `latency`, `generation_time` and
+  `moderation_latency` are all **`null`** when `origin: "batch-api"`.
+  (Probed against `gen-batch-1788603030-b94fef6a822790a299f6`.)
+- The batch object carries only `created_at` / `finalized_at`. That span is
+  submission → last request done, i.e. **queue wait included** — the exact thing
+  we were told to exclude. It is also batch-wide, not per request.
+- The result body's `created` is provider-dependent and is NOT a start time.
+  Derived "run time" (`finalized_at - created`) across 8 real batches:
+  `openai/gpt-6-astra` lands at 3–79 tok/s (plausible), but
+  `anthropic/claude-fable-5.1` comes out at **784 and 1141 tok/s** — i.e. for
+  Anthropic that field is the *completion* stamp. Unusable.
+
+So the honest fix is the second half of the report, below.
+
+## Root cause of the 0.00s
+
+Not a display bug. `persistFirstTurn` (`src/lib/runExecution.ts`) computes
+`durationMs = completedAt - (startedAt ?? completedAt)`. `settleRunFromBatch`
+passes `startedAt: null` **deliberately** (its comment says a batched run should
+report no duration at all) — but that arithmetic turns "unknown" into **0**, and
+`0` renders as `0.0s` / `0.00s`. `resultToRunModelResult` also hardcodes
+`durationMs: 0` on the turn. Both now write `null`, which every read site already
+renders as "—".
+
+## In progress
+
+(appended as the work happens — see below)
+
+## Third plan — Opus 5 on drop-the-slinky (batch API)
+
+`frontend/batch-plans/drop-the-slinky-2026-09-10-opus-5.json`. Not run.
+
+Extends `576dc502` — the 09-04 round, v1.0, which is live, 16 models. Opus 5 is
+not in it, so no `--force`. That round already picked up
+`deepseek/deepseek-v4.1-flash` from the first plan.
+
+`anthropic/claude-opus-5` is available and its `:batch` row is exactly half on
+both legs ($5/$25 → $2.50/$12.50). Dry run: **$0.75 batched vs $1.50 now.**
+(`anthropic/claude-opus-5-fast` is in the catalog but `availableOnOpenRouter =
+false` — do not reach for it.)
+
+`maxTokens` 60000 against the challenge's own `defaultMaxTokens` of 48,000, and
+`effort: medium` — same shape as the Fable 5.1 plan, and the same caveat: the
+round's other entrants mostly ran at the provider default.
+
+Collect with `pnpm batch-poll --watch`.
