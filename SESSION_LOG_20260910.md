@@ -278,3 +278,34 @@ swelling after the Tokyo flight) `emergency` where the key says `urgent`.
 
 Generator script (throwaway, in the session scratchpad):
 `gen_med.py` — re-run from `frontend/` to regenerate both pages.
+
+### In-depth comparison write-ups
+
+Two markdown companions next to the HTML pages, same folder:
+
+- `its-never-lupus--deepseek-v41-flash-vs-fable-5.1.md`
+- `the-worried-patient-reply--deepseek-v41-flash-vs-fable-5.1.md`
+
+Findings worth keeping (measured, not impressions):
+
+- **its-never-lupus** is a mechanical tie: both models 12/12 on `isSle` and 12/12 on
+  diagnosis against the key's acceptable alternatives. The separation is entirely in
+  `nextStep`. DeepSeek's one clinical error is c11 — it labeled the Lyme case
+  "neuroborreliosis" and prescribed IV ceftriaxone where guidance is oral doxycycline.
+  It also stopped at corticosteroids on c12 (key wants the swallow evaluation first)
+  and at 100% oxygen on c8 (key wants hyperbaric consult), and put the c3 colonoscopy
+  in `note` instead of `nextStep`.
+- Token accounting: DeepSeek billed 9,349 output tokens for a 4,229-char answer;
+  Fable billed 2,282 for a 5,465-char answer. ~8,000 DeepSeek tokens are hidden
+  reasoning. Same pattern on the other challenge.
+- **the-worried-patient-reply** is the upset: DeepSeek 7/7 on `urgency`, Fable 6/7
+  (m5 over-triaged to emergency; its own note shows it saw the fork and chose ED
+  anyway). And Fable breaks the hard "under 120 words" rule on m4 (121), m6 (124),
+  m7 (128) — DeepSeek's longest reply is 73 words. Word counts are a whitespace split
+  of the `reply` field.
+- DeepSeek's content miss there is m1: it dropped "do not drive yourself" and the
+  stop-the-ibuprofen instruction, both in the key's `mustSay`.
+
+Cost caveat carried into both docs: recorded costs are day-of prices (Fable 09-04,
+DeepSeek 09-10), not re-priced from tokens, so the ratios are usable and the digits
+are not.
