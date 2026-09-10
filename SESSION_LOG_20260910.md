@@ -1,0 +1,108 @@
+# Session log — 2026-09-10
+
+## Task
+
+`deepseek/deepseek-v4.1-flash` listed on OpenRouter this morning. Build one big
+batch plan that adds it to recent rounds, for Johanna to weed down before running.
+**Not run** — plan only.
+
+## Input paths
+
+- Changelog: `frontend/openrouter-model-lineup-changes/20260910-0638.md`
+- Plan written to: `frontend/batch-plans/deepseek-v4.1-flash-2026-09-10.json`
+- Reference doc: `20260814_BATCH_RUNS.md` (item shapes, the extend refusals, the
+  `maxTokens` thumb-on-the-scale warning)
+- `pnpm list-recent-lineups 45 -- --limit 40` — the challenge ranking this was
+  built from. Faster than querying the DB by hand; it already drops retired models.
+
+## What the model can and cannot do
+
+From the catalog row (`OpenRouterModel` id `deepseek/deepseek-v4.1-flash`):
+
+- input `["text","image"]`, output `["text"]`
+- `contextLength` 1,048,576 · `maxCompletionTokens` 384,000
+- supports `reasoning` / `reasoning_effort`
+- $0.15 in / $0.60 out per M — **but the pricing blob carries `overrides`**: on
+  UTC weekdays 01:00–04:00 and 06:00–10:00 it doubles to $0.30 / $1.20. Worth
+  knowing before reading `Run.totalCostUsd` back as a like-for-like number.
+
+That rules out two whole benchmark families, so they are not in the plan:
+
+- **visual-generation** (image *output*) — hedge-fund-cfo, hedge-fund-cfo-2,
+  the-cat-on-the-sofa, the-sign-on-the-door, the-stand-in-the-parking-lot,
+  thomas-jefferson-middle-school, martin-luther-king-jr-middle-school
+- **vision-clip** (video *input*) — ad-teardown, stream-audit-consultant,
+  gameplay-autopsy. Note stream-audit-consultant is the single most-run challenge
+  in the window (87 columns) and it still cannot take this model.
+
+## Decisions
+
+1. **Every item is `extendSession`, never a fresh round.** One model joins a
+   recorded round: same session id, same input, same pinned version. A fresh
+   round would re-run the whole preset lineup and replace answers already on
+   video.
+
+2. **"Most recent challenge version" was read as: only extend rounds whose pinned
+   version equals the live one.** That is what makes all 33 items resolve without
+   `--force`. Rounds dropped for being on a superseded prompt:
+
+   | challenge | newest round | live | why dropped |
+   |---|---|---|---|
+   | rosebud-2045 | v1.2 (11 models) | v1.4 | versioned up twice |
+   | the-eve-protocol | v2.1 (7 models) | v2.2 | |
+   | turn-two-cards | v1.0 (17 models) | v1.1 | biggest round lost this way |
+   | say-it-in-chinese | v1.1 (8 models) | v1.2 | |
+   | worth-a-click | v1.1 (6 models) | v1.2 | |
+   | read-the-room | v1.0 (2 models) | v1.1 | also only 2 models |
+
+   Each of these would need a fresh full-lineup round on the live prompt to be
+   comparable at all. Left out on purpose; that is a separate, more expensive call.
+
+3. **Two items are in but flagged WEAK in their labels.** `the-same-soldier` is
+   live at v3.0 with only 3 models on it (the 18-model round is v2.0), and
+   `the-atomic-bandit` is live at v1.1 with **one** model on it (the 17-model
+   round is v1.0). Correct by the version rule, thin as a comparison. Prime
+   weeding candidates.
+
+4. **Vision: one round each, per Johanna's instruction.** car-identification has
+   nine recorded frames — took frame 2 (`4f8d3328`, 9 models, the deepest).
+   the-scroll-test has four — took `37ae75c5` (8 models).
+
+5. **Effort matches what each round actually sent**, read off `Run.reasoningEffort`
+   per session, not guessed:
+   - `"default"` where the round is dominated by `null` (provider default) —
+     the coding, psych/business, home-turf, knowledge, reasoning and vision rounds
+   - `"medium"` where the round is uniformly medium — all four medicine rounds,
+     all five speed-and-accuracy rounds, and last-one-standing (10 medium / 2 null)
+
+6. **`maxTokens: 120000` on every item** — Johanna's call mid-session, on the
+   grounds that the model is cheap and should get plenty of room to reason.
+   App ceiling is 128,000 (`MAX_OUTPUT_TOKENS_CEILING`), model cap is 384,000, so
+   120k is legal on both counts. **This is a deliberate thumb on the scale** and
+   the batch-runs doc says to say so: the other entrants answered under the
+   challenge's own `defaultMaxTokens`, which across these rounds is 16k–64k. The
+   newcomer gets roughly 2–7x the allowance of the models it sits beside. That
+   belongs in whatever gets said about the results.
+
+## Commands run
+
+- `pnpm list-recent-lineups 45 -- --limit 40` — 40 challenges ranked by columns
+- three throwaway `scripts/_tmp-*.ts` Prisma queries (session ids, pinned
+  versions, per-session effort, catalog row) — **deleted**, not committed. Field
+  gotchas if they get rewritten: `Run` has `totalCostUsd`, not `costUsd`, and no
+  `maxOutputTokens` (that is on `Turn`); `Artifact` has no `role` — input media is
+  identified by `label` starting with `"Input "`; `OpenRouterModel` keys on `id`,
+  not `slug`.
+- `pnpm batch-run batch-plans/deepseek-v4.1-flash-2026-09-10.json --dry-run`
+  → 33 items, **`1 model` on every line**, no refusals, worst case **≤ $2.38**.
+  `maxSpendUsd` set to 10 to leave headroom for the peak-hour price override.
+
+## Pending
+
+- Johanna weeds the plan down, then runs it. Nothing has been spent.
+- After the run: **do not trust `1/1 done`.** Check `finishReason` and answer
+  length per run. A model handed 120k tokens can spend all of it reasoning and
+  return an empty answer at `finish_reason: "length"` — that is exactly what
+  happened to qwen3.8-27b at 64k.
+- Open question left for later: whether to build fresh full-lineup rounds for the
+  six challenges dropped in decision 2.

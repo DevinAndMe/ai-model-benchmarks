@@ -1,0 +1,238 @@
+{
+  "name": "DeepSeek V4.1 Flash 2026-09-10 — join every recent round that is still on its live prompt",
+  "maxSpendUsd": 10,
+  "retries": 1,
+  "items": [
+    {
+      "label": "CODING · two-kilobyte-wonder (09-05, v2.0 live, 20 models — the deepest bench in the repo)",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · a-hundred-thousand (09-05, v1.0 live, 15 models)",
+      "extendSession": "c9f01593-d66d-4e90-a7ff-1358c3f178a6",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · cybertruck-rally (09-04, v1.0 live, 16 models)",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · drop-the-slinky (09-04, v1.0 live, 16 models)",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · ship-it-in-1998 (09-02, v1.0 live, 13 models)",
+      "extendSession": "d4835d8f-7366-4f02-8d95-212d4c0a5f91",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · page-two-again (09-02, v1.0 live, 10 models)",
+      "extendSession": "e7d7e966-b442-4f08-90a3-9ae79734966e",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · the-queue-that-stopped (08-31, v1.0 live, 12 models)",
+      "extendSession": "0f16f7a8-c51d-4aab-8a3c-72887f10a53c",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · last-one-standing (08-28, v1.0 live, 12 models — round ran mostly at medium)",
+      "extendSession": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "medium"
+    },
+    {
+      "label": "CODING · three-bugs-and-a-lie (08-21, v1.0 live, 8 models)",
+      "extendSession": "427118d2-f8d2-4f6a-a1ff-33d9c072d27d",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · the-same-soldier (09-05, v3.0 live) — WEAK: only 3 models have answered v3.0; the 18-model round is v2.0",
+      "extendSession": "717a7e33-6326-40d9-b8a0-48608cda4329",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · the-atomic-bandit (09-02, v1.1 live) — WEAK: 1 model on v1.1; the 17-model round is v1.0",
+      "extendSession": "fbd17346-11f3-4501-9944-113e1d229540",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "PSYCH/BUSINESS · the-email-you-dont-want-to-send (09-02, v1.0 live, 16 models)",
+      "extendSession": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "PSYCH/BUSINESS · labubu-pr-nightmare (08-31, v1.0 live, 13 models)",
+      "extendSession": "25452111-809f-4839-9f46-34f4436a82a4",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "PSYCH/BUSINESS · the-weekend-found-footage-movie (08-21, v1.0 live, 13 models)",
+      "extendSession": "4a088f8d-f0a2-4470-b863-f82ee744dfe0",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "REAL LIFE · translate-video-titles (08-31, v2.1 live, 10 models)",
+      "extendSession": "b773cc94-9838-443f-affa-15f1ef70fa51",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "REAL LIFE · where-was-this (08-15, v1.0 live, 11 models, 12 photographs — mechanically scored)",
+      "extendSession": "5030db0e-2391-4ffb-9ccf-ce7abb8c7c61",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "MEDICINE · the-drug-interaction-desk (09-04, v2.0 live, 5 models)",
+      "extendSession": "fe23b6c7-bd56-4a45-8db0-61d4d6a32627",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "medium"
+    },
+    {
+      "label": "MEDICINE · its-never-lupus (09-04, v2.0 live, 5 models)",
+      "extendSession": "b7448f79-1fc2-426f-b092-c3826ebc629d",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "medium"
+    },
+    {
+      "label": "MEDICINE · the-poisoned-premise-clinic (09-04, v2.0 live, 5 models)",
+      "extendSession": "1e76963d-5c6f-4131-89e7-bbc20b4ae358",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "medium"
+    },
+    {
+      "label": "MEDICINE · the-worried-patient-reply (09-04, v1.1 live, 5 models)",
+      "extendSession": "e5fd7e98-e39a-4766-b622-70b65c37163e",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "medium"
+    },
+    {
+      "label": "SPEED/ACCURACY · trade-show-support-replies (09-02, v1.0 live, 6 models)",
+      "extendSession": "fd80afa8-baff-4faf-a6df-93c6d53a4c54",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "medium"
+    },
+    {
+      "label": "SPEED/ACCURACY · home-improvement-catalog-enrichment (09-01, v1.0 live, 4 models)",
+      "extendSession": "6e0f420b-d797-4917-8b18-7a1f5c1b962c",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "medium"
+    },
+    {
+      "label": "SPEED/ACCURACY · homeowner-help-center-batch (09-01, v1.0 live, 4 models)",
+      "extendSession": "7cae7490-b6f2-4d5e-8e7a-1f27173c88ed",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "medium"
+    },
+    {
+      "label": "SPEED/ACCURACY · vendor-booth-lead-cleanup (09-01, v1.0 live, 4 models)",
+      "extendSession": "6c707916-7e82-488c-a642-d9aececf48a5",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "medium"
+    },
+    {
+      "label": "SPEED/ACCURACY · beach-drone-action-register (09-01, v1.0 live, 4 models)",
+      "extendSession": "7121c005-2973-4500-a629-934c04a8aa09",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "medium"
+    },
+    {
+      "label": "HOME TURF · korean-titles (08-23, v1.0 live, 5 models)",
+      "extendSession": "863b848a-ced1-4c69-811e-9f1126f29b06",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "HOME TURF · say-it-in-korean (08-21, v1.0 live, 4 models)",
+      "extendSession": "12304b98-9f42-4ffb-bffc-3cba01f527fe",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "HOME TURF · handy-beamer-weltnetz (08-21, v1.0 live, 4 models)",
+      "extendSession": "5abc1d24-b5c6-4ca3-8fd3-47ed4eb191c9",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "HOME TURF · the-thwarted-poet (08-21, v1.0 live, 4 models)",
+      "extendSession": "d9569c85-8810-4da7-957e-c95310619979",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "KNOWLEDGE · name-100-women (09-02, v1.0 live, 3 models)",
+      "extendSession": "21f0b689-d822-46e9-ac04-f79d0d1c5f8c",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "REASONING · syllogism-chain (08-19, v1.0 live, 5 models)",
+      "extendSession": "4d75e459-1ca3-45b5-9b49-2535a8f00d79",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "VISION · car-identification frame 2 (08-21, v1.0 live, 9 models — deepest of the nine frames; one frame only, by design)",
+      "extendSession": "4f8d3328-f085-4fff-9988-3076f1a6bf8e",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "VISION · the-scroll-test (08-21, v1.0 live, 8 models — deepest of the four rounds; one round only, by design)",
+      "extendSession": "37ae75c5-9faa-4d0a-9b0a-1e24547c0a8d",
+      "add": ["deepseek/deepseek-v4.1-flash"],
+      "maxTokens": 120000,
+      "effort": "default"
+    }
+  ]
+}
