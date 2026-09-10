@@ -233,3 +233,18 @@ false` — do not reach for it.)
 round's other entrants mostly ran at the provider default.
 
 Collect with `pnpm batch-poll --watch`.
+
+## Fourth plan — Fable 5.1 on the-atomic-bandit (batch API)
+
+`frontend/batch-plans/the-atomic-bandit-2026-09-10-fable-5.1.json`. Not run.
+
+Extends `fbd17346` — v1.1, which is live. Still the thin round flagged in
+decision 3 above: one entrant on v1.1, while the 17-model round sits on v1.0.
+Adding Fable 5.1 makes it a two-column comparison, not a proper round.
+
+`maxTokens` 80000 rather than the 60k used on the other two, because this
+challenge's own `defaultMaxTokens` is 64,000 — anything under that would hand
+the newcomer less room than the round gave, which is the opposite of the usual
+mistake. Dry run: **$2.01 batched vs $4.01 now.**
+
+Collect with `pnpm batch-poll --watch`.

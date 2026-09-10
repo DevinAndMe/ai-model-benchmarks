@@ -1070,3 +1070,176 @@ export function unblindProse(
     return model ? display(model) : whole;
   });
 }
+
+
+// ─── Sync or batch? ─────────────────────────────────────────────────────────
+//
+// A review is the most expensive single call this app makes. It reads every
+// answer in the round, so its prompt grows with the lineup, and the judge is a
+// frontier model: one `cybertruck-rally` review over seventeen entrants billed
+// 274,712 input and 33,453 output tokens against Opus 5 — $2.21 for one click.
+//
+// OpenRouter's Batch API bills the same request at 50% of standard per-token
+// pricing and answers within 24 hours. For a review that is usually a good
+// trade: unlike a run, nobody is watching a judge think, and the deck is read
+// hours or days later when the round is edited. So batching is the DEFAULT.
+//
+// The exception is the case where waiting a day costs more than the money it
+// saves: an operator sitting at the desk during working hours, on a round small
+// enough that the discount is pennies. That is the rule below — sync only when
+// BOTH are true, batch otherwise.
+
+/** Working-hours window, in the Eastern wall clock. Inclusive start, exclusive end. */
+export const SYNC_WINDOW_START_HOUR = 10;
+export const SYNC_WINDOW_END_HOUR = 17;
+
+/**
+ * The zone the window is read in.
+ *
+ * Deliberately the IANA zone rather than a fixed -05:00 "EST": the rule means
+ * "while somebody is at the desk in Richmond", and that clock moves with
+ * daylight saving. A hard EST offset would silently shift the window by an hour
+ * for two thirds of the year.
+ */
+export const SYNC_WINDOW_ZONE = "America/New_York";
+
+/** Above this a review is worth waiting a day to halve. */
+export const SYNC_COST_CEILING_USD = 0.1;
+
+/**
+ * Output tokens to assume when projecting what a review will cost.
+ *
+ * Not the token *ceiling*: `Challenge.reviewMaxTokens` runs to 64,000 on some
+ * challenges and is deliberately far larger than any deck needs (an unused
+ * ceiling is free), so projecting against it would put every review over the
+ * gate and make the sync branch dead code.
+ *
+ * This is p75 of what 34 real completed reviews actually produced — min 2,295,
+ * median 6,557, p75 13,088, max 33,453. p75 rather than the median because the
+ * gate is a "cheap enough to just run it" test and the safe direction to be
+ * wrong in is *over*-estimating: overshoot sends a borderline review to the
+ * batch endpoint and it lands tomorrow at half price, while undershoot spends
+ * the full price now on something that wasn't cheap after all.
+ */
+export const TYPICAL_REVIEW_OUTPUT_TOKENS = 13_000;
+
+/**
+ * Rough token count for a prompt we are about to send.
+ *
+ * Four characters per token, the usual English/code rule of thumb. This feeds a
+ * threshold test and nothing else — it never becomes a recorded number — so
+ * being a few percent out cannot corrupt anything. The real counts come back
+ * from the completion and are what get stored.
+ */
+export function estimatePromptTokens(...parts: string[]): number {
+  return Math.ceil(parts.reduce((sum, p) => sum + p.length, 0) / 4);
+}
+
+/** Is `now` inside the Eastern working-hours window? */
+export function insideSyncWindow(now: Date, zone: string = SYNC_WINDOW_ZONE): boolean {
+  // Intl rather than getHours(): the machine's own zone is not the rule, and a
+  // laptop that travels must not quietly move the window with it.
+  const hour = Number(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: zone,
+      hour: "numeric",
+      hour12: false,
+    }).format(now)
+  );
+  // hour12:false renders midnight as 24 in some ICU versions; normalize it.
+  const h = hour === 24 ? 0 : hour;
+  return h >= SYNC_WINDOW_START_HOUR && h < SYNC_WINDOW_END_HOUR;
+}
+
+export type ReviewTransport = "batch" | "sync";
+
+export type TransportDecision = {
+  transport: ReviewTransport;
+  /** One sentence, recorded in the log and shown in the panel. */
+  reason: string;
+  /** Standard-price projection, in dollars. Null when the catalog has no price. */
+  projectedUsd: number | null;
+};
+
+/**
+ * Sync or batch, and why.
+ *
+ * The two refusals come first and are not overridable, because they are about
+ * what the endpoint will accept rather than about what it costs:
+ *
+ *   • Media. The Batch API is text-only — it rejects every image, audio, video
+ *     and file content part — so a review that forwards the entrants' clip or
+ *     frame to a sighted judge cannot be batched at all. Falling back to sync is
+ *     the right failure: the alternative is a blind judge on a perception
+ *     challenge, which is the one thing the review's design refuses to produce.
+ *     Validation is asynchronous on OpenRouter's side, so this must be decided
+ *     here and not discovered as a failed batch tomorrow.
+ *
+ *   • No `:batch` catalog row for this judge. That is OpenRouter saying the
+ *     discount is not available for this model, so waiting a day would buy
+ *     nothing.
+ */
+export function decideReviewTransport(opts: {
+  now: Date;
+  /** Whether any media part would go on the wire with this request. */
+  forwardsMedia: boolean;
+  /** Standard per-token prices for the judge, from the catalog. */
+  syncPromptPrice: number | null;
+  syncCompletionPrice: number | null;
+  hasBatchVariant: boolean;
+  promptTokens: number;
+}): TransportDecision {
+  const projectedUsd =
+    opts.syncPromptPrice == null && opts.syncCompletionPrice == null
+      ? null
+      : (opts.syncPromptPrice ?? 0) * opts.promptTokens +
+        (opts.syncCompletionPrice ?? 0) * TYPICAL_REVIEW_OUTPUT_TOKENS;
+
+  if (opts.forwardsMedia) {
+    return {
+      transport: "sync",
+      reason:
+        "the judge is being shown the entrants' own input, and the Batch API is text-only",
+      projectedUsd,
+    };
+  }
+
+  if (!opts.hasBatchVariant) {
+    return {
+      transport: "sync",
+      reason: "OpenRouter publishes no `:batch` price for this judge, so there is nothing to save",
+      projectedUsd,
+    };
+  }
+
+  const inWindow = insideSyncWindow(opts.now);
+
+  // A judge with no catalog price at all is treated as expensive rather than as
+  // free — an unpriced model is usually a manual or script-backed row, and
+  // guessing "cheap" would spend full price on the strength of a missing number.
+  const cheap = projectedUsd != null && projectedUsd < SYNC_COST_CEILING_USD;
+
+  if (inWindow && cheap) {
+    return {
+      transport: "sync",
+      reason: `it is inside working hours and this round projects to about $${projectedUsd!.toFixed(
+        4
+      )}, under the $${SYNC_COST_CEILING_USD.toFixed(2)} ceiling`,
+      projectedUsd,
+    };
+  }
+
+  const because = !inWindow
+    ? "it is outside working hours"
+    : projectedUsd == null
+      ? "this judge has no catalog price to project against"
+      : `this round projects to about $${projectedUsd.toFixed(
+          4
+        )}, over the $${SYNC_COST_CEILING_USD.toFixed(2)} ceiling`;
+
+  return {
+    transport: "batch",
+    reason: `${because}, so it goes to the batch endpoint at half price`,
+    projectedUsd,
+  };
+}

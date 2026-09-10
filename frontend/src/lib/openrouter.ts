@@ -128,7 +128,21 @@ export type RunModelResult = {
   cachedInputTokens: number;
   /** Grand total tokens (provider-reported, else input+output). */
   totalTokens: number;
-  durationMs: number;
+  /**
+   * Wall-clock time the call took, or **null for "nobody measured it"**.
+   *
+   * Null is not a theoretical case: a batched result has no measurable latency
+   * on our side, and OpenRouter reports none on its side either — for a
+   * generation with `origin: "batch-api"` the /api/v1/generation row comes back
+   * with `latency`, `generation_time` and `moderation_latency` all null, and the
+   * batch object's own `created_at`/`finalized_at` span is queue wait plus every
+   * other request in the submission. See lib/openrouterBatch.ts.
+   *
+   * It must stay nullable rather than defaulting to 0, because 0 is a *claim* —
+   * it renders as "0.0s", which reads as an instant answer sitting next to
+   * columns that took a minute. Null renders as "—".
+   */
+  durationMs: number | null;
   costUsd: number;
   // OpenRouter provenance — useful for tracing, debugging, and billing reconciliation.
   openrouterId: string | null;   // generation id; key for /api/v1/generation

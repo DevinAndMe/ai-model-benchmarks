@@ -12,6 +12,14 @@
 // the other half: it finds those columns, collects whatever has landed, and
 // finishes the runs through the same persistence the synchronous path uses.
 //
+// Round Reviews ride along. A review whose judge went to the batch endpoint is
+// `SessionReview.status: "queued"` and is collected by the same sweep, for the
+// same reason: it is a request with a `custom_id` and a 24-hour window, and the
+// process that submitted it is long gone. The Arena panel also collects on its
+// own poll (GET /api/reviews), so a review usually lands without this script
+// being run at all — this is what catches the ones fired and then walked away
+// from.
+//
 // It takes no arguments and holds no state of its own, which is the point. What
 // is outstanding is a QUERY — `status: "queued"` — not a file that has to be
 // kept in step with reality, and each request was submitted with `custom_id` set
@@ -28,6 +36,7 @@ import "dotenv/config";
 
 import { prisma } from "@/lib/db";
 import { settleRunFromBatch } from "@/lib/runExecution";
+import { collectQueuedReviews } from "@/lib/roundReviewRun";
 import {
   fetchBatch,
   isTerminal,
@@ -95,7 +104,37 @@ async function reapUnsubmitted(): Promise<number> {
 
 type SweepResult = { outstanding: number; settled: number; failed: number; costUsd: number };
 
+/**
+ * Collect any Round Reviews waiting on a batch.
+ *
+ * Reported separately from columns and deliberately not folded into the column
+ * counts: a review is not a run, it never appears in a leaderboard, and mixing
+ * the two would make "3 settled" mean two different things in one line.
+ */
+async function sweepReviews(): Promise<{ outstanding: number; settled: number }> {
+  const outcomes = await collectQueuedReviews("batch-poll");
+  if (outcomes.length === 0) return { outstanding: 0, settled: 0 };
+
+  console.log(`
+${plural(outcomes.length, "round review")} outstanding`);
+  let settled = 0;
+  let outstanding = 0;
+  for (const o of outcomes) {
+    if (o.state === "waiting") {
+      outstanding += 1;
+      console.log(`  ⏳ review ${o.reviewId}  ${o.detail}`);
+    } else if (o.state === "settled") {
+      settled += 1;
+      console.log(`  ✓ review ${o.reviewId}  ${o.detail}`);
+    } else {
+      console.log(`  ✗ review ${o.reviewId}  ${o.detail}`);
+    }
+  }
+  return { outstanding, settled };
+}
+
 async function sweep(): Promise<SweepResult> {
+  const reviews = await sweepReviews();
   const orphans = await reapUnsubmitted();
   if (orphans > 0) {
     console.log(`swept ${plural(orphans, "run")} queued but never submitted`);
@@ -115,8 +154,10 @@ async function sweep(): Promise<SweepResult> {
   });
 
   if (queued.length === 0) {
-    console.log("nothing outstanding.");
-    return { outstanding: 0, settled: 0, failed: 0, costUsd: 0 };
+    if (reviews.outstanding === 0 && reviews.settled === 0) console.log("nothing outstanding.");
+    // Reviews still waiting keep --watch alive: the whole point of the flag is
+    // "tell me when the outstanding thing lands", and a review is one.
+    return { outstanding: reviews.outstanding, settled: 0, failed: 0, costUsd: 0 };
   }
 
   const byBatch = new Map<string, typeof queued>();
@@ -260,7 +301,7 @@ async function sweep(): Promise<SweepResult> {
     }
   }
 
-  return { outstanding, settled, failed, costUsd };
+  return { outstanding: outstanding + reviews.outstanding, settled, failed, costUsd };
 }
 
 async function main() {

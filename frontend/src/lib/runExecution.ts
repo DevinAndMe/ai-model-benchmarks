@@ -211,7 +211,15 @@ export async function persistFirstTurn(opts: {
     data: {
       status: "completed",
       completedAt,
-      durationMs: completedAt.getTime() - (startedAt?.getTime() ?? completedAt.getTime()),
+      // Null, not 0, when there is no start time to subtract from. `startedAt`
+      // is null for exactly one caller — settleRunFromBatch, which passes it
+      // deliberately because the submission-to-collection interval is queue
+      // wait, not model time. Subtracting completedAt from itself turned that
+      // "unknown" into a hard 0, and every screen in the app rendered it as
+      // `0.0s`: a batched column claimed an instant answer next to columns that
+      // took a minute. Null is what "we did not measure this" looks like, and
+      // it is already what every read site renders as "—".
+      durationMs: startedAt ? completedAt.getTime() - startedAt.getTime() : null,
       totalInputTokens: result.inputTokens,
       totalOutputTokens: result.outputTokens,
       totalCostUsd: result.costUsd,
@@ -237,7 +245,9 @@ export async function markRunFailed(opts: {
     data: {
       status: "failed",
       completedAt: failedAt,
-      durationMs: failedAt.getTime() - (opts.startedAt?.getTime() ?? failedAt.getTime()),
+      // Same rule as persistFirstTurn above: no start time means no duration,
+      // not a zero-second failure.
+      durationMs: opts.startedAt ? failedAt.getTime() - opts.startedAt.getTime() : null,
       // The full text — OpenRouter's line plus every upstream provider message
       // it carried. `errMeta.message` alone is "400 Provider returned error",
       // which is what a restored arena round and the run detail page used to

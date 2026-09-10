@@ -188,7 +188,10 @@ export async function POST(req: NextRequest, { params }: Params) {
           resolvedModel: result.resolvedModel,
           finishReason: result.finishReason,
           rawResponse: JSON.stringify(result.rawResponse),
-          startedAt: new Date(Date.now() - result.durationMs),
+          // `?? 0`: these routes only ever hold a synchronous result, which always
+        // carries a measured duration. The null case belongs to batched results,
+        // which never reach here.
+          startedAt: new Date(Date.now() - (result.durationMs ?? 0)),
           completedAt: new Date(),
         },
       });
@@ -243,7 +246,7 @@ export async function POST(req: NextRequest, { params }: Params) {
       outputTokens += result.outputTokens;
       costUsd += result.costUsd;
       // Wall clock for a parallel batch is the slowest sample, not the sum.
-      durationMs = Math.max(durationMs, result.durationMs);
+      durationMs = Math.max(durationMs, result.durationMs ?? 0);
     }
 
     // Sampler runs: a single sample failure shouldn't mark the whole run as

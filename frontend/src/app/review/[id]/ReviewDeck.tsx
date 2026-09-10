@@ -1081,6 +1081,12 @@ export function ReviewDeck({
         return lineupSlide();
 
       case "speed":
+        // A batched column has no duration and never will: OpenRouter reports no
+        // latency for a batched generation, so there is nothing to plot. It used
+        // to plot as 0.0s, which put the slowest purchase at the top of a chart
+        // about speed. Same treatment as an unpaid column on the spend slide —
+        // sorted out of the ranking, and labelled in TEXT rather than by colour
+        // alone, because this deck's palette does not carry meaning on its own.
         return (
           <Bars
             rows={[...stats]
@@ -1088,7 +1094,9 @@ export function ReviewDeck({
               .map((s) => ({
                 label: shortModel(s.model),
                 value: s.durationMs,
-                display: fmtDuration(s.durationMs),
+                display:
+                  s.durationMs == null && s.viaBatch ? "batch — not timed" : fmtDuration(s.durationMs),
+                color: s.durationMs == null && s.viaBatch ? COLORS.series2 : undefined,
               }))}
           />
         );

@@ -17,6 +17,7 @@ import {
   FileText,
   Scissors,
   History,
+  Hourglass,
 } from "lucide-react";
 import { unblindProse, safeParseJson } from "@/lib/roundReview";
 import {
@@ -104,6 +105,20 @@ export type SessionReview = {
   costUsd: number;
   rawResponse: string | null;
   createdAt: string;
+  /**
+   * The OpenRouter batch this review's judge call went to, or null when it was
+   * answered synchronously. Non-null with status "queued" means it is still out
+   * there; non-null with "completed" means the deck was produced at half price.
+   */
+  batchId: string | null;
+  /** One sentence on why it went to the endpoint it did. */
+  transportNote: string | null;
+  /**
+   * Only on a GET of a still-queued review: how far along its batch is
+   * ("in_progress · 0/1 done"). Not a column — it is read live from OpenRouter
+   * and would be stale the moment it were stored.
+   */
+  queuedDetail?: string;
 };
 
 /** One row of the judge picker — all it needs is an id and something to read. */
@@ -141,6 +156,17 @@ const HISTORY_WINDOWS: { days: number; label: string }[] = [
 ];
 
 const DEFAULT_HISTORY_DAYS = 90;
+
+/**
+ * How often an open panel re-checks a review that is queued on the batch
+ * endpoint.
+ *
+ * Thirty seconds against a 24-hour completion window — deliberately unhurried.
+ * Each poll is a live call to OpenRouter for the batch's state, so a tight
+ * interval buys nothing but traffic; the answer is not expected in this sitting,
+ * and the panel says so.
+ */
+const QUEUED_POLL_MS = 30_000;
 
 /** Short display name for a model id — the vendor prefix is noise in a chip. */
 function shortModel(id: string): string {
@@ -371,6 +397,32 @@ export function RoundReviewPanel({
     };
   }, [arenaSessionId]);
 
+  // A queued review is one waiting on the OpenRouter Batch API — half price, up
+  // to 24 hours. Poll it, slowly.
+  //
+  // Slowly is the point: the completion window is a day, so a tight poll would
+  // be thousands of pointless round trips to watch a number that changes once.
+  // Every GET here asks OpenRouter for the batch's state, so the interval is a
+  // real cost, not just a render. Nothing is lost if the tab is closed instead —
+  // the answer keeps waiting, and `pnpm batch-poll` or simply reopening the
+  // round collects it.
+  useEffect(() => {
+    if (review?.status !== "queued") return;
+    const id = setInterval(() => {
+      fetch(`/api/reviews?arenaSessionId=${encodeURIComponent(arenaSessionId ?? "")}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data: SessionReview | null) => {
+          if (!data) return;
+          setReview(data);
+          // Land straight in the big view when it finally arrives, the same way
+          // a synchronous review does.
+          if (data.status === "completed") setOpen(true);
+        })
+        .catch(() => {});
+    }, QUEUED_POLL_MS);
+    return () => clearInterval(id);
+  }, [review?.status, arenaSessionId]);
+
   // Auto-fire once the board settles, if armed. Deliberately not tied to the
   // "Run on all" click: a round isn't reviewable until the last column lands,
   // and retries change what there is to review.
@@ -477,7 +529,7 @@ export function RoundReviewPanel({
 
       <button
         onClick={runReview}
-        disabled={!canReview || busy}
+        disabled={!canReview || busy || review?.status === "queued"}
         title={
           canReview
             ? `Send this round to ${judgeModel}`
@@ -492,6 +544,10 @@ export function RoundReviewPanel({
         {busy ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" /> The judge is reading…
+          </>
+        ) : review?.status === "queued" ? (
+          <>
+            <Hourglass className="h-4 w-4" /> Queued for the batch endpoint
           </>
         ) : (
           <>
@@ -687,6 +743,29 @@ export function RoundReviewPanel({
         <p className="text-[11px] text-red-400 flex items-start gap-1.5">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-px" /> {error}
         </p>
+      )}
+
+      {/* A queued review is not a hang and must not read like one. It says what
+          it is waiting for, what it bought by waiting, and — crucially — that
+          closing the tab is safe, because the natural reaction to "up to 24
+          hours" is to sit and watch it. */}
+      {review?.status === "queued" && (
+        <div className="space-y-1 rounded border border-sky-700/40 bg-sky-950/20 px-2 py-1.5 text-[11px] leading-snug text-sky-200/90">
+          <p className="flex items-start gap-1.5">
+            <Hourglass className="mt-px h-3.5 w-3.5 shrink-0" />
+            <span>
+              Queued on the batch endpoint at half price. It answers within 24 hours.
+            </span>
+          </p>
+          {review.transportNote && (
+            <p className="pl-5 text-sky-300/60">Batched because {review.transportNote}.</p>
+          )}
+          <p className="pl-5 text-sky-300/60">
+            {review.queuedDetail ?? "waiting"} — you can close this tab; the answer keeps
+            waiting, and it lands next time this round is opened (or on{" "}
+            <code className="text-sky-300/80">pnpm batch-poll</code>).
+          </p>
+        </div>
       )}
 
       {review?.status === "failed" && !error && (

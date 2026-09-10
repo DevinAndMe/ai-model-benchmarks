@@ -394,10 +394,29 @@ function pickNumber(obj: unknown, key: string): number | null {
  *
  * Two honest gaps, both recorded rather than papered over:
  *
- *   • `durationMs` is 0. A batched request has no wall-clock latency worth
- *     reporting — the number would be "how long OpenRouter's queue was", which
- *     is not a fact about the model and must not be shown beside numbers that
- *     are. Zero renders as no timing rather than as a fast answer.
+ *   • `durationMs` is **null**, meaning "not measured" — and it has to be null
+ *     rather than 0, because 0 renders as "0.0s" and reads as an instant answer
+ *     beside columns that took a minute. That was a live bug: batched columns
+ *     showed `0.00s`.
+ *
+ *     There is no honest number to put here, and that was settled by probe
+ *     rather than assumed. All three candidate sources fail:
+ *
+ *       – `GET /api/v1/generation?id=…` returns `latency`, `generation_time`
+ *         and `moderation_latency` as null for any generation whose `origin`
+ *         is `"batch-api"`. That endpoint is where a synchronous run's real
+ *         inference time would come from; for a batched one it is empty.
+ *       – The batch object carries `created_at` and `finalized_at`. That span
+ *         is submission → last request finished: it includes the queue wait,
+ *         and it is batch-wide, so it cannot be attributed to one request.
+ *       – The result body's `created` is stamped by the upstream provider and
+ *         does not mean the same thing across providers. Measured over eight
+ *         real batches, `finalized_at - created` implies 3–79 tok/s for
+ *         `openai/gpt-6-astra` (plausible) but 784 and 1141 tok/s for
+ *         `anthropic/claude-fable-5.1` — for Anthropic that field is the
+ *         completion stamp, not a start time. Unusable as a start.
+ *
+ *     So the number is not available, and "not available" is what gets stored.
  *
  *   • `costUsd` comes from this result's own `usage.cost` when the provider
  *     populated it, and otherwise from `fallbackCost` — which the caller
@@ -433,7 +452,8 @@ export function resultToRunModelResult(
     reasoningTokens: usageDetails.reasoningTokens,
     cachedInputTokens: usageDetails.cachedInputTokens,
     totalTokens: usageDetails.totalTokens,
-    durationMs: 0,
+    // "Not measured" — see the header of this function. Never 0.
+    durationMs: null,
     costUsd:
       pickNumber(usage, "cost") ??
       opts.fallbackCost({

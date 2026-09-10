@@ -464,7 +464,15 @@ model SessionReview {
   challenge      Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
 
   judgeModel   String  // resolved at call time and recorded, not read back from config
-  status       String  @default("pending") // pending | running | completed | failed
+  // pending | running | queued | completed | failed
+  //
+  // "queued" means the judge's request went to the OpenRouter Batch API and has
+  // not been answered yet. Its own status rather than a long-lived "running",
+  // for the same reason Run has one: a review legitimately waiting out a 24-hour
+  // completion window must not look like a call that hung, and every reader of a
+  // review (the panel, the deck, the public site) selects on "completed", so a
+  // queued review is inert until its answer actually lands.
+  status       String  @default("pending")
   errorMessage String?
 
   // The reasoning effort the judge was actually sent, or null for "no reasoning
@@ -558,6 +566,24 @@ model SessionReview {
   costUsd      Float  @default(0)
   rawResponse  String?
 
+  // The OpenRouter batch this review's judge call was submitted to — null for
+  // every review answered synchronously.
+  //
+  // Set at submission alongside status: "queued", and kept afterwards as
+  // provenance: it is the only record that this deck was produced at the batch
+  // endpoint's discounted rate. The reverse mapping needs nothing, exactly as on
+  // Run: the request is submitted with `custom_id` = this review's id, so a
+  // completed batch addresses its own row, and "what is still outstanding" is
+  // the query `status: "queued"`.
+  batchId       String?
+
+  // Why this review went to the endpoint it did — one sentence written by
+  // decideReviewTransport(). Recorded rather than re-derived because the rule
+  // reads the clock and the catalog's prices, and neither is recoverable later:
+  // a review read back next month cannot otherwise say whether it was batched
+  // because it was expensive or because it was fired at midnight.
+  transportNote String?
+
   createdAt DateTime @default(now())
   // @default is required as well as @updatedAt: without it the migration adds a
   // NOT NULL column to a table that already has review rows and fails.
@@ -565,6 +591,7 @@ model SessionReview {
 
   @@index([arenaSessionId])
   @@index([challengeId])
+  @@index([batchId])
 }
 
 model HeadToHeadVote {

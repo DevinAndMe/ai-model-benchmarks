@@ -17,13 +17,17 @@ import {
   blindEntrants,
   buildJudgeUserMessage,
   capabilityLine,
-  extractJsonObject,
+  decideReviewTransport,
+  estimatePromptTokens,
   resolveJudgeModel,
-  salvageReviewPayload,
-  validateReviewPayload,
-  verifyQuotes,
   type ReviewEntrant,
 } from "@/lib/roundReview";
+import {
+  collectQueuedReview,
+  finishReview,
+  submitReviewToBatch,
+} from "@/lib/roundReviewRun";
+import { batchPricing } from "@/lib/openrouterBatch";
 import {
   MAX_REVIEW_ENTRANTS,
   findComparableRuns,
@@ -40,6 +44,13 @@ import type { AudioVerdict } from "@/lib/models";
 // GET   /api/reviews?arenaSessionId=…  → the latest review for that fan-out
 // POST  /api/reviews                   → run a new one
 // PATCH /api/reviews                   → save the operator's correction note
+//
+// A review reaches its judge by one of two endpoints, decided per firing by
+// decideReviewTransport() — synchronously, or through the OpenRouter Batch API
+// at half price and up to a day's wait. Batch is the default; see that function
+// for the rule and lib/roundReviewRun.ts for the machinery. The two paths share
+// finishReview(), so a batched deck is assembled under exactly the same salvage
+// and quote-verification rules as a live one.
 //
 // Nothing here writes to Run.finalScore. That is the whole point of the
 // feature's design and it must stay true: the judge's ranking is a prediction to
@@ -86,6 +97,20 @@ export async function GET(req: NextRequest) {
     where: { arenaSessionId },
     orderBy: { createdAt: "desc" },
   });
+
+  // A queued review is one waiting on the Batch API. Checking here is what makes
+  // the panel's poll work at all: this app runs locally, there is no background
+  // worker, and the alternative is a deck that exists at OpenRouter for hours
+  // before anybody thinks to run `pnpm batch-poll`. Collecting is idempotent and
+  // costs one GET against a batch that is usually still running.
+  if (review?.status === "queued") {
+    const outcome = await collectQueuedReview(review.id);
+    if (outcome.state !== "waiting") {
+      const settled = await prisma.sessionReview.findUnique({ where: { id: review.id } });
+      return NextResponse.json(settled ?? review);
+    }
+    return NextResponse.json({ ...review, queuedDetail: outcome.detail });
+  }
 
   return NextResponse.json(review ?? null);
 }
@@ -424,10 +449,80 @@ export async function POST(req: NextRequest) {
     outputImages.length > 0
   );
 
-  devLog.info("reviews", `judging ${entrants.length} entrants with ${judge}`, {
-    session: arenaSessionId,
-    promptChars: userMessage.length,
-    reasoningEffort: judgeEffort ?? "provider default",
+  const maxTokens = challenge.reviewMaxTokens ?? JUDGE_MAX_TOKENS;
+
+  // Which endpoint this judge call goes to, and why.
+  //
+  // `forwardsMedia` is the hard half: the Batch API rejects every image, audio,
+  // video and file content part, so a review that shows the judge what the
+  // entrants saw has to stay synchronous. `judgeSeesInput` and `outputImages`
+  // between them are exactly the two ways media gets onto this request.
+  const judgePrices = (await batchPricing([judge])).get(judge);
+  const transport = decideReviewTransport({
+    now: new Date(),
+    forwardsMedia: judgeSeesInput || outputImages.length > 0,
+    syncPromptPrice: judgePrices?.syncPrompt ?? null,
+    syncCompletionPrice: judgePrices?.syncCompletion ?? null,
+    hasBatchVariant: Boolean(judgePrices?.hasBatchVariant),
+    promptTokens: estimatePromptTokens(JUDGE_SYSTEM_PROMPT, userMessage),
+  });
+
+  devLog.info(
+    "reviews",
+    `judging ${entrants.length} entrants with ${judge} (${transport.transport})`,
+    {
+      session: arenaSessionId,
+      promptChars: userMessage.length,
+      reasoningEffort: judgeEffort ?? "provider default",
+      projectedUsd: transport.projectedUsd,
+      reason: transport.reason,
+    }
+  );
+
+  if (transport.transport === "batch") {
+    // Half price, up to 24 hours. Nothing is charged until the batch runs, and
+    // nothing about the waiting review depends on this process staying alive:
+    // the answer is collected by whoever asks next, either the panel's poll
+    // through GET above or `pnpm batch-poll`.
+    try {
+      const queued = await submitReviewToBatch({
+        reviewId: review.id,
+        judge,
+        systemPrompt: JUDGE_SYSTEM_PROMPT,
+        userMessage,
+        maxTokens,
+        temperature: JUDGE_TEMPERATURE,
+        reasoningEffort: judgeEffort,
+        transportNote: transport.reason,
+      });
+      // 202: accepted, not done. The panel reads the status, not the code, but
+      // the code should not claim a deck exists.
+      return NextResponse.json(queued, { status: 202 });
+    } catch (error) {
+      // A submission that never landed has cost nothing, so this is a clean
+      // failure rather than a half-spent one — but it must not be silent, or the
+      // review sits "queued" forever against a batch that does not exist.
+      const errMeta = summarizeRunModelError(error);
+      devLog.error("reviews", "batch submission failed", error, { session: arenaSessionId });
+      const failed = await prisma.sessionReview.update({
+        where: { id: review.id },
+        data: {
+          status: "failed",
+          errorMessage: `The judge's request could not be submitted to the batch endpoint: ${formatRunModelError(
+            errMeta
+          )}`,
+        },
+      });
+      return NextResponse.json(
+        { ...failed, details: formatRunModelError(errMeta), upstreamStatus: errMeta.status },
+        { status: 500 }
+      );
+    }
+  }
+
+  await prisma.sessionReview.update({
+    where: { id: review.id },
+    data: { transportNote: transport.reason },
   });
 
   try {
@@ -446,7 +541,7 @@ export async function POST(req: NextRequest) {
       prompt: userMessage,
       // The challenge's own review budget when it states one — a round of fifty-row
       // JSON answers needs a bigger reply than a round of one-line verdicts.
-      maxTokens: challenge.reviewMaxTokens ?? JUDGE_MAX_TOKENS,
+      maxTokens,
       temperature: JUDGE_TEMPERATURE,
       // Already resolved (and already recorded on the review row) above.
       reasoningEffort: judgeEffort,
@@ -459,71 +554,23 @@ export async function POST(req: NextRequest) {
       ...(forwarded.inputAudio.length ? { inputAudio: forwarded.inputAudio } : {}),
     });
 
-    // Strict first. If the reply is merely unfinished — the common failure, and
-    // the one that used to cost a whole segment — rebuild it and carry a note
-    // saying so. A reply in the *wrong shape* still fails, because that is a
-    // different finding and not something bracket-closing can fix.
-    let parsed = validateReviewPayload(extractJsonObject(result.response));
-    let recoveryNote: string | null = null;
-    if (!parsed) {
-      const salvaged = salvageReviewPayload(result.response, result.finishReason);
-      if (salvaged) {
-        parsed = salvaged.payload;
-        recoveryNote = salvaged.note;
-      }
-    }
-
-    if (!parsed) {
-      // The call succeeded and was paid for; only the shape is wrong. Keep the
-      // raw text so the reply is still readable on stream (the panel offers it
-      // verbatim) and the prompt can be fixed against a real example.
-      devLog.warn("reviews", "judge reply did not validate — keeping raw text", {
-        session: arenaSessionId,
-        finishReason: result.finishReason,
-        chars: result.response.length,
-      });
-      const failed = await prisma.sessionReview.update({
-        where: { id: review.id },
-        data: {
-          status: "failed",
-          errorMessage:
-            result.finishReason === "length"
-              ? `The judge ran out of room (${result.outputTokens.toLocaleString()} tokens) and what arrived could not be rebuilt into a review. Raise this challenge's review budget and try again — the raw reply is below.`
-              : "The judge's reply was not valid review JSON.",
-          rawResponse: result.response,
-          inputTokens: result.inputTokens,
-          outputTokens: result.outputTokens,
-          costUsd: result.costUsd,
-        },
-      });
-      return NextResponse.json(failed, { status: 200 });
-    }
-
-    const { checks, payload } = verifyQuotes(parsed, blinded);
-
-    const { hookLine, slides, ...sections } = payload;
-
-    const completed = await prisma.sessionReview.update({
-      where: { id: review.id },
-      data: {
-        status: "completed",
-        hookLine,
-        sections: JSON.stringify(sections),
-        slides: JSON.stringify(slides),
-        quoteChecks: JSON.stringify(checks),
-        // Null on a clean review, so "was this rebuilt?" stays a simple null check.
-        recoveryNote,
-        rawResponse: result.response,
-        inputTokens: result.inputTokens,
-        outputTokens: result.outputTokens,
-        costUsd: result.costUsd,
-      },
+    // Parsing, salvage, quote verification and the completed row all live in
+    // finishReview — shared with the batch path, so a live deck and a batched
+    // one are assembled under identical rules.
+    const completed = await finishReview({
+      reviewId: review.id,
+      result,
+      blinded,
     });
 
-    devLog.info("reviews", `review complete in ${result.durationMs}ms`, {
+    if (completed.status !== "completed") {
+      // The call succeeded and was paid for; only the shape is wrong. 200, not
+      // 500: there is a row to show, and the panel offers its raw text.
+      return NextResponse.json(completed, { status: 200 });
+    }
+
+    devLog.info("reviews", `review answered in ${result.durationMs ?? "?"}ms`, {
       session: arenaSessionId,
-      slides: slides.length,
-      badQuotes: checks.filter((c) => !c.found).length,
       costUsd: result.costUsd,
     });
 

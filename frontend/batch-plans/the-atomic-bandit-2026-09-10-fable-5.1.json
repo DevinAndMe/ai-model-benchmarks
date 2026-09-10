@@ -1,0 +1,15 @@
+{
+  "name": "the-atomic-bandit 2026-09-10 — Claude Fable 5.1 joins the v1.1 round, on the batch API",
+  "maxSpendUsd": 3,
+  "retries": 0,
+  "batchApi": true,
+  "items": [
+    {
+      "label": "the-atomic-bandit +claude-fable-5.1 (fbd17346, v1.1 live — 80k, since the challenge's own budget is 64k)",
+      "extendSession": "fbd17346-11f3-4501-9944-113e1d229540",
+      "add": ["anthropic/claude-fable-5.1"],
+      "maxTokens": 80000,
+      "effort": "medium"
+    }
+  ]
+}

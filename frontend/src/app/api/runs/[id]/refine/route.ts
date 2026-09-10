@@ -149,7 +149,10 @@ export async function POST(req: NextRequest, { params }: Params) {
         resolvedModel: result.resolvedModel,
         finishReason: result.finishReason,
         rawResponse: JSON.stringify(result.rawResponse),
-        startedAt: new Date(Date.now() - result.durationMs),
+        // `?? 0`: these routes only ever hold a synchronous result, which always
+        // carries a measured duration. The null case belongs to batched results,
+        // which never reach here.
+        startedAt: new Date(Date.now() - (result.durationMs ?? 0)),
         completedAt: new Date(),
       },
     });
@@ -211,7 +214,7 @@ export async function POST(req: NextRequest, { params }: Params) {
         totalInputTokens: { increment: result.inputTokens },
         totalOutputTokens: { increment: result.outputTokens },
         totalCostUsd: { increment: result.costUsd },
-        durationMs: { increment: result.durationMs },
+        durationMs: { increment: result.durationMs ?? 0 },
         // Refresh provenance to reflect the latest completion in the run.
         openrouterId: result.openrouterId,
         providerName: result.providerName,

@@ -144,9 +144,20 @@ export default async function RunDetailPage({
           label={run.challenge.chainMode === "sampler" ? "Samples" : "Turns"}
           value={String(run.turns.length)}
         />
+        {/* "Batched" rather than a dash when there is no duration and the run
+            came back from the Batch API: otherwise the blank reads as a
+            recording failure, when in fact nothing measured it and nothing
+            could. OpenRouter reports no latency for a batched generation —
+            see lib/openrouterBatch.ts for the three sources that were checked. */}
         <MetaCard
           label="Duration"
-          value={run.durationMs ? `${(run.durationMs / 1000).toFixed(1)}s` : "\u2014"}
+          value={
+            run.durationMs
+              ? `${(run.durationMs / 1000).toFixed(1)}s`
+              : run.batchId
+                ? "Batched — not timed"
+                : "—"
+          }
         />
         <MetaCard
           label="Total Tokens"
