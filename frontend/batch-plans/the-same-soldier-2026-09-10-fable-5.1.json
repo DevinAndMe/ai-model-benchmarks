@@ -1,0 +1,15 @@
+{
+  "name": "the-same-soldier 2026-09-10 — Claude Fable 5.1 joins the v3.0 round, on the batch API",
+  "maxSpendUsd": 3,
+  "retries": 1,
+  "batchApi": true,
+  "items": [
+    {
+      "label": "the-same-soldier +claude-fable-5.1 (717a7e33, v3.0 live — 60k budget; it hit finish_reason: length at 40k on the v2.0 round)",
+      "extendSession": "717a7e33-6326-40d9-b8a0-48608cda4329",
+      "add": ["anthropic/claude-fable-5.1"],
+      "maxTokens": 60000,
+      "effort": "medium"
+    }
+  ]
+}

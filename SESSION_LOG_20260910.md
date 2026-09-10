@@ -106,3 +106,65 @@ That rules out two whole benchmark families, so they are not in the plan:
   happened to qwen3.8-27b at 64k.
 - Open question left for later: whether to build fresh full-lineup rounds for the
   six challenges dropped in decision 2.
+
+## Second plan — Fable 5.1 on the-same-soldier (batch API)
+
+`frontend/batch-plans/the-same-soldier-2026-09-10-fable-5.1.json`. Also not run.
+
+Target round is **`717a7e33`**, the latest — v3.0, which is live. By the time I
+looked it already held `deepseek/deepseek-v4.1-flash` (out=82,910, `stop`), so
+the first plan has been partly run. Four entrants now: gemini-3.8-flash,
+muse-spark-1.3, gpt-6-astra, deepseek-v4.1-flash. Fable 5.1 is not among them,
+so the extend needs no `--force`.
+
+Superseded the earlier `the-same-soldier-2026-09-01-fable-5.1.json`, which
+targets `fc49fe6e` — the 18-model v2.0 round, and therefore needs `--force`.
+
+### Why batchApi actually pays here
+
+Both gates in `shouldBatch` clear, and this time the discount is real:
+
+| | prompt | completion |
+|---|---|---|
+| `anthropic/claude-fable-5.1` | $10/M | $50/M |
+| `anthropic/claude-fable-5.1:batch` | $5/M | $25/M |
+
+Exactly half on both, unlike the Inkling case in §9a where the `:batch` row was
+priced the same or worse. Default `batchMinPricePerM` ($3) is fine — one model
+in the plan, nothing to keep synchronous, so no override needed. Dry run:
+**$1.50 batched vs $3.01 now.**
+
+The challenge is `type: code` with no input media, so it is not caught by the
+text-only rejection that rules out every vision challenge.
+
+### The 60k budget is the point
+
+On the v2.0 round Fable 5.1 came back **`completed` / `finish_reason: "length"`
+at exactly out=40,000** — it spent the whole budget and never finished. So 60k
+is not padding, it is the fix for a known truncation. It may still not be
+enough; check `finishReason` on collection before treating the column as a result.
+
+Context: `anthropic/claude-fable-5` returned `content_filter` on this same
+challenge with out=174. Fable 5.1 does engage with it — consistent with the
+standing note that Fable 5 refuses security-adjacent prompts and 5.1 does not.
+
+### Effort: medium, deliberately
+
+The round's other four entrants all ran at `null` (provider default). I set
+`medium` anyway, matching Fable 5.1's own earlier attempt on this challenge, so
+the two Fable columns stay comparable to each other. That is a difference from
+the rest of the round — one edit to change if the round-internal match matters
+more.
+
+### Collection
+
+Batched columns do not land when the plan exits. Run `pnpm batch-poll --watch`
+afterwards; the run sits at `status: "queued"` (inert in every leaderboard and
+review) until it does.
+
+### Note on the weeded first plan
+
+Johanna cut the DeepSeek plan to 21 items and raised several to
+`"maxTokens": 240000`. The app clamps to `MAX_OUTPUT_TOKENS_CEILING` (128,000)
+in `clampMaxTokens`, silently — those items will send 128k, not 240k. Left as
+written; flagging so the ledger is not read as proof 240k went out.
