@@ -249,6 +249,42 @@ the challenge type sent. `page.tsx` tells them apart by the input artifact's
 distinction to show a labelled placeholder where a clip session has no
 thumbnail.
 
+#### What restore costs, and the two things keeping it down (2026-09-10)
+
+This is the heaviest screen in the app, and it grows with the lineup rather than
+with the suite — so it is the first place to look when navigation feels slow.
+Reference numbers, `coding/cybertruck-rally` session `b4d77d6c` (24 runs, 17
+unique models after the retry dedupe): **1190KB of RSC payload, ~70ms of server
+render** (`[perf] arena:… [challenge 10ms, restore 51ms] columns=17` — see
+`lib/perf.ts`, dev-only). It was 1831KB before the two rules below.
+
+**1. Reasoning text is shipped only to a column that could display it.**
+`reasoningText` has exactly two render sites in `ArenaView.tsx`, and both are
+inside `{empty && …}`, where `empty = emptyAnswerNote(result)` returns null the
+moment the column has answer text **or** any media. A column that answered
+normally therefore has no way to show its chain of thought — and was being sent
+all of it anyway: 664KB of the old 1831KB on this round, none of it reachable.
+`page.tsx` now reproduces emptyAnswerNote's own condition before calling
+`reasoningFromRaw`.
+
+> If `emptyAnswerNote` ever starts showing reasoning **beside** an answer, widen
+> the condition in `page.tsx` to match. The failure mode is the thinking going
+> missing on restored rounds, and it will look like a storage bug rather than a
+> render-condition drift.
+
+**2. `Turn.rawResponse` is parsed once, not four times.** `usageFromRaw`,
+`reasoningFromRaw`, `refusalFromRaw` and `errorFromRaw` all take `unknown` and
+JSON.parse only when handed a string — convenient, and quietly quadratic. This
+round stores 2.35MB of payloads, so the restore was parsing 9.4MB of JSON.
+`parseRawResponse()` (`lib/openrouter.ts`) does it once; pass every extractor the
+object. It returns `null` for absent or unparseable input, which is the fallback
+each helper already had.
+
+`rawResponse` itself still has to be read in full — it is the only record of
+reasoning tokens, refusals, and the 200-with-`{error}` rows. The artifact select
+is explicit (`type`, `url`, `content`, `metadata`, `turnId`); `content` stays
+because it *is* the rendered page for an html artifact.
+
 ### Focus mode (single-model spotlight)
 For videos themed "model X vs the field": one selected model can be promoted to
 **focus model** (`focusModel` state). While set:
