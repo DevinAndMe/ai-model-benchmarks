@@ -309,3 +309,69 @@ Findings worth keeping (measured, not impressions):
 Cost caveat carried into both docs: recorded costs are day-of prices (Fable 09-04,
 DeepSeek 09-10), not re-priced from tokens, so the ratios are usable and the digits
 are not.
+
+---
+
+## Navigation slowness investigation (afternoon)
+
+**Question asked:** is the DB out of road? Does it need restructuring/migration?
+
+**Answer: no.** Nothing here is a database capacity problem. Measured, not guessed:
+
+- `frontend/dev.db` = 106 MB, but 81.6 MB of that is `Turn.rawResponse` alone
+  (`messages` 7.7 MB, `response` 5.2 MB, `Artifact.content` 2.3 MB). The relational
+  part is tiny.
+- Row counts: Run 723, OpenRouterModel 694, Turn 647, Artifact 603,
+  ChallengeVersion 122, Challenge 82, Benchmark 12. SQLite is not remotely stressed.
+- Dev server (pid 42580) 1.29 GB RSS after 73 min / 184 s CPU — not pathological.
+- `dev.db-wal` 4.1 MB, WAL mode on, busy_timeout 5000 (see `src/lib/db.ts`).
+
+**Measured page timings** (warm, against the running dev server on :3058, curl loopback):
+
+| page | warm | HTML |
+|---|---|---|
+| `/` | 0.17 s | 54 KB |
+| `/benchmarks/coding` | 0.25 s | 105 KB |
+| `/benchmarks/coding/challenges` | 0.22 s | 269 KB |
+| `.../challenges/the-same-soldier` (27 runs) | 0.43 s | 156 KB |
+| `.../challenges/car-identification` (46 runs) | 0.46 s | 158 KB |
+| `.../challenges/stream-audit-consultant` (104 runs) | 1.04 s | 314 KB |
+| `.../two-kilobyte-wonder/arena?session=…` (23 models) | 1.10 s | **1389 KB** |
+| `.../cybertruck-rally/arena?session=…` (24 models) | **1.95 s** | **2710 KB** |
+
+Cold (first-compile) route hits: 1.8–3.3 s. `turbopackFileSystemCacheForDev` is
+deliberately off (see the comment in `next.config.ts`), so that is paid per dev restart.
+
+**The trip Johanna described**, as RSC payloads (what a client navigation actually fetches):
+`coding` 0.20 s / 28 KB → `cybertruck-rally/arena` 0.30 s / **1800 KB** → back to
+`coding` 0.20 s / 28 KB. Repeatable across 3 passes.
+
+**Root causes, in order of impact:**
+
+1. **No loading UI anywhere.** `find src/app -name loading.tsx` → zero. Zero
+   `<Suspense>` in `src/`. 20 routes export `force-dynamic`. Per
+   `node_modules/next/dist/docs/01-app/02-guides/instant-navigation.md`: with no
+   local boundary "the old page stays visible until the server finishes rendering,
+   making the navigation feel unresponsive." That is the reported symptom exactly —
+   the freeze is the whole render time with no feedback.
+2. **Back-navigation never reuses anything.** Client Cache TTL for dynamic pages
+   defaults to **0 s** (`staleTimes` doc; default changed from 30 s in v15.0.0). So
+   "navigate back" is a full server re-render every single time.
+3. **Prefetch is production-only** — "Automatic prefetching runs only in production"
+   (prefetching.md). In dev every navigation is a cold round trip.
+4. **Arena payload scales with the lineup.** Johanna's hypothesis was right. The
+   24-model cybertruck arena ships a 1.8 MB RSC payload. The session-restore query in
+   `arena/page.tsx` selects `turns.rawResponse`, justified by a comment reading "a
+   restored fan-out is at most a dozen rows" — this session has 24, and its turns
+   carry 2352 KB of rawResponse + 635 KB messages + 566 KB response, plus 536 KB of
+   inline `Artifact.content` html. The assumption in that comment has been outgrown.
+
+Also noted (minor, not the cause at this size): no index on `Run.challengeId`,
+`Turn.runId`, `Artifact.runId/turnId/challengeId`. Indexes exist only on
+`Run.arenaSessionId`, `Run.batchId`, and the ChallengeVersion/SessionReview ones.
+
+**Verified against the bundled Next 16.2.3 docs**, per AGENTS.md — `instant-navigation.md`,
+`prefetching.md`, `staleTimes.md`, `loading.md`.
+
+**Pending:** nothing applied yet; staged fix proposed to Johanna (staleTimes +
+loading.tsx first, arena query trim second, indexes third). No DB migration in any stage.
