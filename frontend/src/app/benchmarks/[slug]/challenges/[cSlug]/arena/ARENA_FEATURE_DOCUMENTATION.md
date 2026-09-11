@@ -258,19 +258,28 @@ unique models after the retry dedupe): **1190KB of RSC payload, ~70ms of server
 render** (`[perf] arena:… [challenge 10ms, restore 51ms] columns=17` — see
 `lib/perf.ts`, dev-only). It was 1831KB before the two rules below.
 
-**1. Reasoning text is shipped only to a column that could display it.**
-`reasoningText` has exactly two render sites in `ArenaView.tsx`, and both are
-inside `{empty && …}`, where `empty = emptyAnswerNote(result)` returns null the
-moment the column has answer text **or** any media. A column that answered
-normally therefore has no way to show its chain of thought — and was being sent
-all of it anyway: 664KB of the old 1831KB on this round, none of it reachable.
-`page.tsx` now reproduces emptyAnswerNote's own condition before calling
-`reasoningFromRaw`.
+**1. Reasoning text is fetched, not shipped.** Reasoning is big (664KB of the
+old 1831KB on this round; one nemotron run in `three-bugs-and-a-lie` stored
+117,616 characters on its own) and it is only ever read deliberately. So
+`page.tsx` sends each column `reasoningChars` — the count — and `ReasoningPanel`
+fetches the text from **`GET /api/runs/:id/reasoning`** the first time you open
+it. Collapsed by default, so nothing is fetched unless asked for.
 
-> If `emptyAnswerNote` ever starts showing reasoning **beside** an answer, widen
-> the condition in `page.tsx` to match. The failure mode is the thinking going
-> missing on restored rounds, and it will look like a storage bug rather than a
-> render-condition drift.
+The panel is offered on **every** column that has thinking on record, including
+ones that answered normally and ones that returned only media. That is the point
+of doing it this way: it used to be reachable *only* on a column that returned
+nothing at all, which is not where you usually want it.
+
+Two cases still carry the text inline, both deliberate:
+- a column with no answer and no media, where the thinking is the only thing
+  that happened and `emptyAnswerNote` leads with it (`tone="survived"`);
+- a live column, which came back with `reasoningText` beside its answer and has
+  nothing to fetch.
+
+> Do not "optimize" this back into a gate on the empty-answer case. That was
+> tried on 2026-09-10 and immediately hit the reason it is wrong: wanting to
+> read a model's working on a column that *did* answer is the normal case, not
+> the exception.
 
 **2. `Turn.rawResponse` is parsed once, not four times.** `usageFromRaw`,
 `reasoningFromRaw`, `refusalFromRaw` and `errorFromRaw` all take `unknown` and

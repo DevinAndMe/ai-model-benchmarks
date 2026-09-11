@@ -174,21 +174,24 @@ export default async function ArenaPage({
           // read at all — shows up on a restored round with no re-run.
           const storedRefusal = refusalFromRaw(storedRaw);
 
-          // Reasoning text is shown by exactly one thing: the empty-answer panel
-          // (emptyAnswerNote in ArenaView), which only renders when a column has
-          // no answer text AND no media. So a column that answered normally was
-          // being sent its entire chain of thought for nothing — 664KB of the
-          // 1.8MB payload on the cybertruck round, none of it reachable.
+          // ─── Reasoning: measured here, fetched later ───────────────────
           //
-          // The condition below is emptyAnswerNote's own, deliberately: if that
-          // ever starts showing reasoning next to an answer, this has to widen
-          // to match or the thinking will be missing rather than merely hidden.
-          const couldShowReasoning =
-            !storedText.trim() &&
-            media.images.length === 0 &&
-            media.audio.length === 0 &&
-            media.pages.length === 0;
-          const storedReasoning = couldShowReasoning ? reasoningFromRaw(storedRaw) : "";
+          // Every column with thinking on record can show it (ReasoningPanel in
+          // ArenaView), but sending all of it is what made this page heavy —
+          // 664KB of the old 1.8MB payload on the cybertruck round. So a column
+          // is sent the LENGTH, and fetches the text from
+          // /api/runs/:id/reasoning when the panel is actually opened.
+          //
+          // The one exception is a column with no answer and no media, where
+          // the thinking is not a footnote but the only thing that happened and
+          // `emptyAnswerNote` leads with it. Inline is worth the bytes there,
+          // and it is a small set by definition.
+          const storedReasoning = reasoningFromRaw(storedRaw);
+          const answeredWithSomething =
+            Boolean(storedText.trim()) ||
+            media.images.length > 0 ||
+            media.audio.length > 0 ||
+            media.pages.length > 0;
           // The failure in full, rebuilt from externalMeta when the row only
           // stored OpenRouter's one-liner — see storedRunError.
           const storedError = storedRunError(r);
@@ -231,7 +234,10 @@ export default async function ArenaPage({
                   // say about an empty answer (emptyAnswerNote), and it needs the
                   // reasoning and finish reason below to say something true.
                   text: storedText,
-                  reasoningText: storedReasoning,
+                  // Inline for an empty column (the panel leads with it);
+                  // a character count otherwise (the panel fetches the text).
+                  reasoningText: answeredWithSomething ? "" : storedReasoning,
+                  reasoningChars: storedReasoning.length,
                   refusalText: storedRefusal,
                   durationMs: r.durationMs,
                   costUsd: r.totalCostUsd,

@@ -3016,9 +3016,13 @@ function ResultColumn({
                   </p>
                   <p className="mt-1 text-[10px] leading-snug text-amber-400/70">{empty.detail}</p>
                 </div>
-                {result.reasoningText && (
-                  <ReasoningFallback text={result.reasoningText} size="sm" />
-                )}
+                <ReasoningPanel
+                  text={result.reasoningText}
+                  chars={result.reasoningChars}
+                  runId={result.runId}
+                  size="sm"
+                  tone="survived"
+                />
               </div>
             )}
             {result.text && (
@@ -3061,6 +3065,19 @@ function ResultColumn({
                   </button>
                 )}
               </div>
+            )}
+            {/* A column that answered can still show its working. Collapsed,
+                and the text is not in the page until you open it — see
+                ReasoningPanel. `empty` has its own copy above with the
+                "survived" framing, so this is the other branch, not a second
+                panel on the same column. */}
+            {!empty && (
+              <ReasoningPanel
+                text={result.reasoningText}
+                chars={result.reasoningChars}
+                runId={result.runId}
+                size="sm"
+              />
             )}
           </div>
         )}
@@ -3288,22 +3305,88 @@ function emptyAnswerNote(result: RunResult): { headline: string; detail: string 
  * useful — you can see whether it understood the task at all — but scoring it as
  * output would be scoring something the model never chose to say.
  */
-function ReasoningFallback({ text, size }: { text: string; size: "sm" | "lg" }) {
+/**
+ * The model's thinking, on demand.
+ *
+ * Two ways a column can have reasoning:
+ *
+ *   - `text` — it is already here. A live column gets this with its answer, and
+ *     so does a restored column that returned NOTHING but thinking, where the
+ *     thinking is the whole story and is worth carrying inline.
+ *   - `chars` + `runId` — it exists and we know how much, but the text was left
+ *     on the server. Opening the panel fetches it from
+ *     /api/runs/:id/reasoning. This is the normal case for a restored column
+ *     that answered: 664KB of a 24-column round is reasoning, and almost none
+ *     of it gets read on any given visit.
+ *
+ * Collapsed either way, so the fetch only happens if you actually want it.
+ */
+function ReasoningPanel({
+  text,
+  size,
+  chars,
+  runId,
+  /** "survived" is the empty-answer framing: there is no answer, this is all
+      that came back. "aside" is a column that answered and is offering its
+      working as an extra. */
+  tone = "aside",
+}: {
+  text?: string;
+  size: "sm" | "lg";
+  chars?: number;
+  runId?: string;
+  tone?: "survived" | "aside";
+}) {
   const [open, setOpen] = useState(false);
+  const [fetched, setFetched] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const large = size === "lg";
+
+  const body = text || fetched;
+  // What the header claims before anything is fetched. `chars` is the server's
+  // count of the very text the fetch will return, so the number never changes
+  // under the reader.
+  const total = text ? text.length : (chars ?? 0);
+  if (!total) return null;
+
+  const load = async () => {
+    const next = !open;
+    setOpen(next);
+    if (!next || body || loading || !runId) return;
+    setLoading(true);
+    setFailed(false);
+    try {
+      const res = await fetch(`/api/runs/${runId}/reasoning`);
+      if (!res.ok) throw new Error(String(res.status));
+      const data = await res.json();
+      setFetched(typeof data.reasoning === "string" ? data.reasoning : "");
+    } catch {
+      // Nothing here is worth a thrown error on a livestream — the column keeps
+      // working, the panel says it could not load, and clicking again retries.
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="rounded border border-violet-900/50 bg-violet-950/20 p-2">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={load}
         className={`flex w-full items-center gap-1.5 text-left font-medium text-violet-300 ${
           large ? "text-sm" : "text-[11px]"
         }`}
       >
         <Brain className={large ? "h-4 w-4 shrink-0" : "h-3.5 w-3.5 shrink-0"} />
-        Its thinking survived — {text.length.toLocaleString()} characters
+        {tone === "survived"
+          ? `Its thinking survived — ${total.toLocaleString()} characters`
+          : `Thinking — ${total.toLocaleString()} characters`}
         <ChevronDown
-          className={`ml-auto h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`ml-auto h-3.5 w-3.5 shrink-0 transition-transform ${
+            open ? "rotate-180" : ""
+          }`}
         />
       </button>
       {open && (
@@ -3311,13 +3394,25 @@ function ReasoningFallback({ text, size }: { text: string; size: "sm" | "lg" }) 
           <p className={`mt-1.5 text-violet-400/70 ${large ? "text-sm" : "text-[10px]"}`}>
             Reasoning, not the answer. Do not score it.
           </p>
-          <div
-            className={`mt-1.5 max-h-96 overflow-y-auto whitespace-pre-wrap font-mono text-zinc-400 ${
-              large ? "text-[13px] leading-relaxed" : "text-[10px] leading-snug"
-            }`}
-          >
-            {text}
-          </div>
+          {loading && (
+            <p className={`mt-1.5 animate-pulse text-violet-400/70 ${large ? "text-sm" : "text-[10px]"}`}>
+              Loading the thinking…
+            </p>
+          )}
+          {failed && !loading && (
+            <p className={`mt-1.5 text-amber-400/80 ${large ? "text-sm" : "text-[10px]"}`}>
+              Could not load it — click the header to try again.
+            </p>
+          )}
+          {body && (
+            <div
+              className={`mt-1.5 max-h-96 overflow-y-auto whitespace-pre-wrap font-mono text-zinc-400 ${
+                large ? "text-[13px] leading-relaxed" : "text-[10px] leading-snug"
+              }`}
+            >
+              {body}
+            </div>
+          )}
         </>
       )}
     </div>
@@ -3691,9 +3786,13 @@ function LargeResultModal({
                 <p className="text-xl font-medium leading-snug text-amber-200">{empty.headline}</p>
                 <p className="mt-2 text-base leading-relaxed text-amber-300/80">{empty.detail}</p>
               </div>
-              {result.reasoningText && (
-                <ReasoningFallback text={result.reasoningText} size="lg" />
-              )}
+              <ReasoningPanel
+                text={result.reasoningText}
+                chars={result.reasoningChars}
+                runId={result.runId}
+                size="lg"
+                tone="survived"
+              />
             </div>
           )}
           {/* Large, high-contrast text so it's legible from across the room. */}
@@ -3706,6 +3805,20 @@ function LargeResultModal({
               ) : (
                 <Markdown>{result.text}</Markdown>
               )}
+            </div>
+          )}
+          {/* Same offer at reading size. OUTSIDE the `result.text` block on
+              purpose: an image or audio column has no answer text and is not
+              `empty` either (it produced media), and it is as entitled to show
+              its working as any other. */}
+          {!empty && (
+            <div className="min-w-0 px-6 pb-6">
+              <ReasoningPanel
+                text={result.reasoningText}
+                chars={result.reasoningChars}
+                runId={result.runId}
+                size="lg"
+              />
             </div>
           )}
         </div>

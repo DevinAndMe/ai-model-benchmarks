@@ -334,6 +334,16 @@ export type RunResult = {
    */
   reasoningText?: string;
   /**
+   * How much thinking this column has on record, when the text itself was not
+   * sent. Restored columns get this instead of `reasoningText` so that every
+   * column can OFFER its reasoning without the page carrying all of it — the
+   * text is fetched from /api/runs/:id/reasoning when you open the panel.
+   *
+   * A live column has `reasoningText` already (it came back with the answer)
+   * and does not need this. Zero or absent means there is nothing to show.
+   */
+  reasoningChars?: number;
+  /**
    * The model's written refusal, when it declined to answer at all.
    *
    * A refusal is a RESULT and one of the more interesting ones a benchmark can

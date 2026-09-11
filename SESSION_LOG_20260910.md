@@ -478,3 +478,38 @@ confirmation that stage 1's config took.
 because the arena renders 17 model columns with their pages inline — that is the
 screen doing its job, and it now arrives behind a skeleton. FK indexes (stage 3)
 still buy nothing measurable at 723 runs.
+
+### Reasoning on demand — correcting stage 2's gate
+
+Johanna, on reading the stage 2 note: *"sometimes I wanted to look at reasoning
+text and was frustrated that it's only shown in very special cases. I wish there
+was some button or such to pop up the reasoning info even if the model DID
+return a final result."*
+
+Stage 2 had gated reasoning to the empty-answer case on the grounds that it was
+the only place the UI could render it. True, and the wrong conclusion — the UI
+was the thing that needed fixing. Reverting the gate outright would have put the
+664KB straight back, so instead the text now loads on demand:
+
+- **`GET /api/runs/:id/reasoning`** (new) — turn 1's `rawResponse`, parsed,
+  reasoning extracted. `adminGate()`d like the arena it serves.
+- **`RunResult.reasoningChars`** (new) — the count, so a column knows it HAS
+  thinking and how much without carrying the text.
+- **`ReasoningPanel`** (replaces `ReasoningFallback`) — collapsed; on first open
+  uses `text` if it has it, else fetches by `runId`. Failure is non-fatal and
+  retries on the next click, because this renders on a livestream.
+- Offered on **every** column with reasoning on record — answered, media-only,
+  or empty — in both the column and the large modal. The modal's copy sits
+  outside the `result.text` block so an image/audio column gets it too.
+- Still inline in two cases: the empty-answer column (thinking is the whole
+  story, `tone="survived"`) and any live column (it already has the text).
+
+**Verified:** cybertruck round — 16 of 17 columns now offer "Thinking — N
+characters"; RSC payload unchanged at 1190KB; server render 92ms; the API
+returns real text for an answered run (`cmtbh6u5l0002…`, 442 chars).
+three-bugs-and-a-lie — the empty column keeps its inline thinking and its "Its
+thinking survived" framing, the answered column's reasoning is still absent from
+the HTML, and a bad run id 404s.
+
+`tsc` clean, `eslint` clean. Arena doc §"What restore costs" rewritten, including
+a don't-re-gate-this warning.
