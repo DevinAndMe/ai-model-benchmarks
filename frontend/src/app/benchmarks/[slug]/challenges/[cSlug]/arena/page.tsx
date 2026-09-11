@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { track, weigh } from "@/lib/perf";
 import { isAdminMode } from "@/lib/adminMode";
 import { ArenaView, type RestoredSession, type RunResult } from "./ArenaView";
 import { mediaFromTurnArtifacts } from "./arenaShared";
@@ -28,6 +29,7 @@ export default async function ArenaPage({
 
   const { slug: benchmarkSlug, cSlug } = await params;
   const { session } = await searchParams;
+  const t = track(`arena:${cSlug}${session ? ` session=${session.slice(0, 8)}` : ""}`);
   const challenge = await prisma.challenge.findUnique({
     where: { slug: cSlug },
     select: {
@@ -61,6 +63,7 @@ export default async function ArenaPage({
   });
 
   if (!challenge) notFound();
+  t.mark("challenge");
 
   // Optional session restore (?session=<arenaSessionId>, linked from the arena
   // history page): rebuild the column state from the persisted runs so a past
@@ -242,7 +245,15 @@ export default async function ArenaPage({
         }),
       };
     }
+    t.mark("restore");
   }
+
+  // `initialSession` is the prop that scales with the lineup — a restored
+  // 24-model round measured 1.8MB of RSC payload on 2026-09-10, which is what
+  // made this the slowest screen in the app. If this line starts reporting
+  // megabytes again, that is the regression, not the database.
+  weigh(`arena:${cSlug}`, initialSession);
+  t.done({ columns: initialSession?.results.length ?? 0 });
 
   return (
     <ArenaView

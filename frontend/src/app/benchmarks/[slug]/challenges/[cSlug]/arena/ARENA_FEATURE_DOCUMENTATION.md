@@ -1712,6 +1712,28 @@ from what the button would use now, the panel says so — the same courtesy the
 The deck at `/review/[id]` is deliberately left alone: it is the viewer-facing
 artifact, and the effort is an operator's fact.
 
+### The review may not come back in this sitting (2026-09-10)
+
+`POST /api/reviews` now picks its endpoint per firing. **Batch is the default**:
+half price, up to 24 hours. It stays synchronous only when the judge is being
+shown the entrants' own media (the Batch API is text-only), when the judge has no
+`:batch` catalog row, or when it is 10:00–17:00 Eastern *and* the round projects
+under $0.10. The rule and its numbers are §14 of
+`20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md`.
+
+What that means for this panel:
+
+- POST answers **202** with `status: "queued"` instead of a deck. The panel shows
+  a queued banner carrying the reason it batched and the batch's live progress,
+  and the run button is disabled while it waits.
+- The panel polls `GET /api/reviews` every 30s, and that GET **collects** — it
+  checks the batch before answering. Thirty seconds against a 24-hour window is
+  deliberately unhurried: each poll is a real call to OpenRouter.
+- Closing the tab loses nothing, and the banner says so. The answer is collected
+  next time the round is opened, or by `pnpm batch-poll`.
+- **Auto-review now usually queues rather than answering.** An armed round that
+  finishes at 2 a.m. has no deck at 2:05 a.m. That is the intended trade.
+
 ### What this does NOT buy
 
 Pinning every model to one rung does not make a round apples-to-apples. One

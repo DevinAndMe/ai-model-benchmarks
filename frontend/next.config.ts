@@ -32,6 +32,24 @@ const nextConfig: NextConfig = {
     // Cost of turning it off: slower cold `pnpm dev` start and first compile.
     // Worth it — a route silently disappearing is not a survivable dev loop.
     turbopackFileSystemCacheForDev: false,
+
+    // ─── Client Cache: make "go back" reuse what it already fetched ─────────
+    //
+    // Every page in this app exports `force-dynamic`, and for a dynamic page
+    // Next's Client Cache TTL defaults to ZERO (it was 30s until v15.0.0). So
+    // navigating benchmark -> challenge -> back re-rendered the benchmark page
+    // on the server every single time, from scratch. Measured 2026-09-10: the
+    // coding overview is a ~0.2s server round trip and the 24-model cybertruck
+    // arena is a 1.8MB RSC payload, and NONE of it was being reused.
+    //
+    // 30s is chosen to be shorter than the gap between recording a round and
+    // going to look at it, so a freshly written run is not hidden behind a
+    // stale list. If you ever do see a stale page, it is one router.refresh()
+    // (or F5) away -- lower this number rather than living with it.
+    staleTimes: {
+      dynamic: 30,
+      static: 180,
+    },
   },
 
   // Note: this Next version does not run ESLint during `next build` (verified

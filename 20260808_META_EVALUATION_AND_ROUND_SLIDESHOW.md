@@ -983,3 +983,106 @@ Verified by screenshot at 7 and 12 entrants, which is also how the twelve-row
 token chart was caught losing the "k" off its longest label — the value gutter
 was being scaled proportionally with the type, and a label is glyphs *plus* a
 fixed offset (`gutterFor()`).
+
+---
+
+## 14. Which endpoint the judge is reached on (2026-09-10)
+
+### 14.1 Why
+
+A review is the most expensive single call this app makes, and it is the one
+call with no cheap retry: it reads *every* answer in the round, so re-running it
+buys the whole round's input again. One `cybertruck-rally` review over seventeen
+entrants billed **274,712 input and 33,453 output tokens against Opus 5 — $2.21
+for one click.**
+
+OpenRouter's Batch API bills the identical request at 50% and answers within 24
+hours. For a review that is usually the right trade in a way it is not for a
+run: nobody watches a judge think, and the deck is read hours or days later when
+the round is edited. So **batch is the default**, and synchronous is the
+exception.
+
+### 14.2 The rule
+
+`decideReviewTransport()` in `lib/roundReview.ts`. Two refusals first, then the
+cost/clock test:
+
+1. **Media on the request → sync, always.** The Batch API is text-only: it
+   rejects every image, audio, video and file content part. A review that
+   forwards the entrants' clip or frame to a sighted judge therefore cannot be
+   batched at all. Falling back to synchronous is the right failure — the
+   alternative is a blind judge on a perception challenge, which §7.1 exists to
+   prevent. Because OpenRouter validates batches *asynchronously*, this has to
+   be decided here; a bad request is not refused at submission, it turns up
+   hours later as a failed batch.
+2. **No `:batch` catalog row for the judge → sync.** That is OpenRouter saying
+   the discount is not available for this model, so waiting a day buys nothing.
+3. Otherwise: **sync only if it is 10:00–17:00 on the Eastern clock AND the
+   round projects under $0.10.** Both, or it batches.
+
+The window is read through the IANA zone `America/New_York`, not a fixed −05:00
+"EST": the rule means "while somebody is at the desk", and that clock moves with
+daylight saving. Verified at both ends of the year.
+
+### 14.3 The projection, and why it is not the token ceiling
+
+`Challenge.reviewMaxTokens` runs to 64,000 on some challenges and is deliberately
+far larger than any deck needs (§ — an unused ceiling is free). Projecting
+against it would put *every* review over the gate and make the sync branch dead
+code.
+
+So the projection is prompt tokens (chars ÷ 4) at standard prices, plus a fixed
+**13,000 output tokens** — p75 of what 34 real completed reviews actually
+produced (min 2,295, median 6,557, p75 13,088, max 33,453). p75 rather than the
+median because the safe direction to be wrong in is *over*-estimating: overshoot
+sends a borderline review to the batch endpoint and it lands tomorrow at half
+price, undershoot spends full price now on something that was not cheap after
+all.
+
+What the rule actually selects, against real prices:
+
+| round | judge | projects | verdict |
+| --- | --- | --- | --- |
+| cybertruck-rally, 17 entrants | Opus 5 | $1.70 | batch, at any hour |
+| small round, 18k prompt | gemini-3.7-flash | $0.06 | **sync** inside working hours |
+| same round at midnight | gemini-3.7-flash | $0.06 | batch |
+| 200k prompt | gemini-3.7-flash | $0.20 | batch |
+
+A judge with no catalog price at all is treated as expensive, not free — an
+unpriced row is usually a manual or `script/…` model, and guessing "cheap" would
+spend full price on the strength of a missing number.
+
+### 14.4 What batching costs: the review becomes asynchronous
+
+This is the real change, and it is not small. A batched review is `status:
+"queued"` with a `batchId`, and the deck does not exist yet.
+
+- Every reader of a review already selects on `"completed"`, so a queued review
+  is inert everywhere — the panel, `/review/[id]` (which 404s it), the deck.
+  That is the same reasoning that gave `Run` its own `"queued"` status.
+- **Collection happens wherever someone asks next.** `GET /api/reviews` checks
+  the batch before answering, so the Arena panel's poll lands the deck on its
+  own; `pnpm batch-poll` sweeps reviews alongside columns for the ones fired and
+  walked away from. Both are idempotent.
+- **`finishReview()` is shared by both paths.** Deliberately: the salvage rules
+  (§13) and quote verification (§5.2) are the difference between a deck and a
+  lost round, and two copies would mean a batched review is judged under
+  different rules than a live one.
+- **`blinded` is rebuilt at settle time from `entrantRunIds`,** not re-derived
+  from the session — the same rule as §12.6 and for a sharper reason. A column
+  that lands *after* submission is not in that list and must not be: the judge
+  never read it, and verifying a quote against an answer the judge never saw
+  would turn a real fabrication into a pass.
+
+### 14.5 Auto-review, batched
+
+`autoReview` still fires once a fan-out settles, and now usually queues rather
+than answering. That is the intended consequence — an armed auto-review on an
+overnight batch plan is exactly the case where a day's wait costs nothing — but
+it does mean an armed round finished at 2 a.m. has no deck at 2:05 a.m.
+
+### 14.6 Not batched, and no plans to be
+
+The **sync path when media is forwarded** (14.2 rule 1). Roughly a third of
+recorded reviews are `input-seen`; every one of those stays full price. There is
+no way around it short of OpenRouter accepting media in batches.

@@ -535,10 +535,37 @@ a round never ran.
 
 ### What a batched run does NOT record
 
-- **No duration.** The interval between submission and collection is how long
-  OpenRouter's queue was, not how long the model took. Reporting nine hours
-  beside another column's nine seconds would invite exactly the wrong
-  comparison, so a batched run reports no duration at all.
+- **No duration — recorded as `null`, and it used to be recorded as `0`.**
+  The interval between submission and collection is how long OpenRouter's queue
+  was, not how long the model took. Reporting nine hours beside another column's
+  nine seconds would invite exactly the wrong comparison, so a batched run
+  reports no duration at all.
+
+  Until 2026-09-10 the *intent* was that and the *arithmetic* was not:
+  `persistFirstTurn` computed `completedAt - (startedAt ?? completedAt)`, and the
+  deliberate `startedAt: null` turned "unknown" into a hard **0** — which every
+  screen rendered as `0.0s`. A batched column claimed the fastest answer in the
+  round. It is now null, which is already what every read site renders as "—",
+  and the run page and the deck's speed slide say "batched — not timed" outright.
+
+  **There is no honest number available, and that was settled by probe, not
+  assumed.** All three candidate sources fail:
+
+  - `GET /api/v1/generation?id=…` returns `latency`, `generation_time` and
+    `moderation_latency` as **null** for any generation whose `origin` is
+    `"batch-api"`. That endpoint is where a synchronous run's real inference
+    time would come from; for a batched one it is empty.
+  - The batch object carries `created_at` and `finalized_at`. That span is
+    submission → last request finished: queue wait included, and batch-wide, so
+    it cannot be attributed to one request.
+  - The result body's `created` is stamped by the upstream provider and does not
+    mean the same thing across providers. Over eight real batches,
+    `finalized_at - created` implies 3–79 tok/s for `openai/gpt-6-astra`
+    (plausible) but **784 and 1141 tok/s** for `anthropic/claude-fable-5.1` — for
+    Anthropic that field is the completion stamp, not a start. Unusable.
+
+  If a per-request timing field ever appears in the batch result, this is the
+  place to wire it in. Until then, "not measured" is the only true thing to say.
 - **Cost is per-result where the provider gives one**, and otherwise computed
   from that run's tokens against the `:batch` price. The batch-level `usage.cost`
   covers every request in the submission, so charging it to one run would be a
@@ -575,8 +602,17 @@ Settling is **idempotent**: a run that is no longer `queued` is left exactly as
 it is, so sweeping twice is safe and sweeping a batch that was already collected
 writes nothing.
 
-Three things it is worth knowing that it does:
+Four things it is worth knowing that it does:
 
+- **It collects Round Reviews too.** A review whose judge went to the batch
+  endpoint is `SessionReview.status = "queued"`, and the same sweep settles it,
+  for the same reasons — it is a request with a `custom_id` and a 24-hour
+  window, and the process that submitted it is long gone. Reported on its own
+  line, never folded into the column counts: a review is not a run and never
+  appears in a leaderboard. Most reviews land without this script being run at
+  all, because `GET /api/reviews` collects on the Arena panel's own poll; this
+  catches the ones fired and then walked away from. See §14 of
+  `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` for when a review batches.
 - **A batch it cannot fetch is left queued.** Failing rows over a network blip
   would lose answers already paid for.
 - **A `failed` / `expired` / `cancelled` batch fails its runs**, with the batch's

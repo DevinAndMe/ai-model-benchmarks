@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { track } from "@/lib/perf";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { ModelBadge } from "@/components/ModelBadge";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -23,6 +24,7 @@ export default async function ChallengeDetailPage({
   params: Promise<{ slug: string; cSlug: string }>;
 }) {
   const { slug: benchmarkSlug, cSlug } = await params;
+  const t = track(`challenge:${cSlug}`);
   const challenge = await prisma.challenge.findUnique({
     where: { slug: cSlug },
     include: {
@@ -46,6 +48,7 @@ export default async function ChallengeDetailPage({
   });
 
   if (!challenge) notFound();
+  t.mark("query");
 
   const mode = challenge.mode ?? "automatic";
   const canAutomatic = mode === "automatic" || mode === "both";
@@ -55,6 +58,15 @@ export default async function ChallengeDetailPage({
   const scoredRuns = challenge.runs
     .filter((r) => r.status === "completed" && r.finalScore !== null)
     .sort((a, b) => (b.finalScore ?? 0) - (a.finalScore ?? 0));
+
+  // Run count is the number that moves here: this page renders every run of the
+  // challenge, so it grows with the lineup rather than with the suite.
+  t.done({
+    runs: challenge.runs.length,
+    scored: scoredRuns.length,
+    versions: challenge.versions.length,
+    artifacts: challenge.artifacts.length,
+  });
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">

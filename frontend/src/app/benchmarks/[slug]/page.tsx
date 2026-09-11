@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
+import { track, weigh } from "@/lib/perf";
 import { FlaskConical, Play, GitCompareArrows } from "lucide-react";
 import { isAdminMode } from "@/lib/adminMode";
 import { loadRecentArenaLineups, RECENT_LINEUPS } from "@/lib/recentArenaLineups";
@@ -15,6 +16,7 @@ export default async function BenchmarkPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  const t = track(`benchmark:${slug}`);
   const benchmark = await prisma.benchmark.findUnique({
     where: { slug },
     include: {
@@ -36,11 +38,13 @@ export default async function BenchmarkPage({
   });
 
   if (!benchmark) notFound();
+  t.mark("challenges+runs");
 
   // Same section as the home page, narrowed to this benchmark. Admin-gated at
   // the call site: the arena 404s on the public deploy, so the query that feeds
   // links into it does not run there.
   const lineups = isAdminMode() ? await loadRecentArenaLineups(RECENT_LINEUPS, { benchmarkSlug: slug }) : [];
+  t.mark("lineups");
 
   // Build the model ratings matrix
   // Collect all models and their scores per challenge
@@ -80,6 +84,14 @@ export default async function BenchmarkPage({
   }));
 
   const totalRuns = benchmark.challenges.reduce((sum, c) => sum + c._count.runs, 0);
+
+  t.done({
+    challenges: benchmark.challenges.length,
+    runs: totalRuns,
+    models: allModels.size,
+    cells: matrixRows.length * matrixChallenges.length,
+  });
+  weigh(`benchmark:${slug} matrix`, matrixRows);
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">

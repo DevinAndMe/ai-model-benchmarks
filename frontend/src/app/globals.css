@@ -40,3 +40,14 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), Arial, Helvetica, sans-serif;
 }
+
+/* The navigation progress bar (NavProgress.tsx). Indeterminate on purpose —
+   the App Router reports no progress, so the bar sweeps rather than fills. */
+@keyframes nav-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(400%);
+  }
+}

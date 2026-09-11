@@ -375,3 +375,45 @@ Also noted (minor, not the cause at this size): no index on `Run.challengeId`,
 
 **Pending:** nothing applied yet; staged fix proposed to Johanna (staleTimes +
 loading.tsx first, arena query trim second, indexes third). No DB migration in any stage.
+
+### Stage 1 applied
+
+1. **`frontend/next.config.ts`** — `experimental.staleTimes: { dynamic: 30, static: 180 }`.
+   Dynamic Client Cache TTL was 0, so "back" never reused anything.
+2. **`frontend/src/components/NavProgress.tsx`** (new) — global top progress bar.
+   `loading.tsx` only appears once the router COMMITS; the click→commit gap was
+   the part with no feedback at all. Next's own `useLinkStatus` only works inside
+   a `<Link>` descendant, so this uses a capture-phase document click listener
+   plus `popstate` instead — covers every link, including ones not written yet.
+   120ms delay before showing, so fast navigations don't flash. Mounted in
+   `layout.tsx` inside `<Suspense>` (it reads `useSearchParams`).
+   `pending` is DERIVED from target-vs-committed-URL, not cleared in an effect —
+   the repo already trips `react-hooks/set-state-in-effect` twice, no third.
+3. **Six `loading.tsx` files** + `frontend/src/components/Skeleton.tsx`:
+   `benchmarks/[slug]`, `.../challenges`, `.../challenges/[cSlug]`,
+   `.../challenges/[cSlug]/arena`, `.../runs`, `models`.
+4. **`frontend/src/lib/perf.ts`** (new) — `timed()`, `track()`, `weigh()`.
+   Dev-only, silent in production. Wired into the benchmark overview, the
+   challenge detail page and the arena. Server timings print to the `pnpm dev`
+   terminal as `[perf] …`; client navigation timings print to the browser
+   console as `[nav] /from -> /to  123ms`. Point of all this: next time
+   something feels slow, the numbers are already on screen.
+
+**Result, measured the same way as the diagnosis** — the navigable shell a Link
+now prefetches, vs the full payload:
+
+| route | shell | full |
+|---|---|---|
+| `/benchmarks/coding` | 18 KB / 0.12 s | 39 KB / 0.26 s |
+| `.../challenges/cybertruck-rally` | 18 KB / 0.11 s | 110 KB / 0.47 s |
+| `.../cybertruck-rally/arena?session=…` | **19 KB / 0.12 s** | **1831 KB / 0.30 s** |
+
+The 1.8 MB arena payload is unchanged — it now streams in behind a skeleton
+instead of holding the previous page hostage. Shrinking it is stage 2.
+
+`npx tsc --noEmit` clean, `npx eslint` clean on all touched files, all routes 200.
+
+**Still pending:** stage 2 (arena restore query still does `artifacts: true`,
+pulling 536 KB of `Artifact.content` it only needs `url`/`type`/`metadata` from,
+plus `turns.rawResponse` for all 24 columns — the comment there still claims "at
+most a dozen rows"). Stage 3 (FK indexes) buys nothing measurable at 723 runs.
