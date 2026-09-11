@@ -235,6 +235,27 @@ export function extractRefusal(message: unknown): string {
  * is already persisted per turn, so every run recorded before this was captured
  * shows its refusal with no schema change and no re-run.
  */
+/**
+ * Turn a stored `Turn.rawResponse` into the object the *FromRaw helpers below
+ * want, exactly once.
+ *
+ * Every one of them accepts `unknown` and JSON.parses only when handed a
+ * string, which is convenient and quietly quadratic: the arena's session
+ * restore called four of them per column, so a 24-column round parsed 2.35MB of
+ * payload four times over. Parse here, pass the result to all four.
+ *
+ * Returns null for absent or unparseable input — which is what each helper
+ * already falls back to on a failed parse, so the behavior is unchanged.
+ */
+export function parseRawResponse(raw: string | null | undefined): unknown {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 export function refusalFromRaw(raw: unknown): string {
   let obj: unknown = raw;
   if (typeof raw === "string") {

@@ -7,6 +7,7 @@ import { mediaFromTurnArtifacts } from "./arenaShared";
 import { resolveJudgeModel } from "@/lib/roundReview";
 import {
   errorFromRaw,
+  parseRawResponse,
   reasoningFromRaw,
   refusalFromRaw,
   storedRunError,
@@ -79,12 +80,18 @@ export default async function ArenaPage({
           take: 1,
           // rawResponse carries the reasoning text and the nested token details
           // that Turn has no columns for — see usageFromRaw / reasoningFromRaw.
-          // It is the full completion payload, so this is the one query where
-          // selecting it is worth the bytes: a restored fan-out is at most a
-          // dozen rows, and without it a restored column has to lie about what
-          // the model did (it used to report zero reasoning tokens for every run
-          // and show "(no text stored)" for a run whose whole budget went on
-          // thinking).
+          // Without it a restored column has to lie about what the model did (it
+          // used to report zero reasoning tokens for every run and show "(no
+          // text stored)" for a run whose whole budget went on thinking).
+          //
+          // It is the full completion payload and it is NOT cheap. This comment
+          // used to say "a restored fan-out is at most a dozen rows"; the
+          // cybertruck round has 24, carrying 2.35MB of rawResponse between
+          // them, and it is read in full on every visit. Two consequences are
+          // handled below rather than here, because the column genuinely needs
+          // what is in it: parse each payload ONCE (it used to be four times),
+          // and ship the extracted reasoning only to a column that can display
+          // it.
           select: {
             response: true,
             inputTokens: true,
@@ -92,7 +99,19 @@ export default async function ArenaPage({
             rawResponse: true,
           },
         },
-        artifacts: true,
+        // Only the five fields the restore reads. `content` has to stay — it
+        // IS the rendered page for an html/iframe artifact (536KB across this
+        // round's 17 pages) — but label/mimeType/sizeBytes/createdAt and the
+        // three foreign keys were being read and shipped for nothing.
+        artifacts: {
+          select: {
+            type: true,
+            url: true,
+            content: true,
+            metadata: true,
+            turnId: true,
+          },
+        },
       },
     });
 
@@ -138,15 +157,38 @@ export default async function ArenaPage({
           // the moment it was added to `runOne`.
           const media = mediaFromTurnArtifacts(r.artifacts.filter((a) => a.turnId));
           const storedText = turn?.response ?? "";
+
+          // Parse the completion payload ONCE and hand the object to each
+          // extractor. All four take `unknown` and JSON.parse only when given a
+          // string, so passing them a string meant parsing the same blob four
+          // times — 9.4MB of parsing for this round's 2.35MB of payloads, and
+          // the single biggest cost of restoring it.
+          const storedRaw = parseRawResponse(turn?.rawResponse);
+
           // Recovered from the stored completion payload, so a restored column can
           // say the same true things a live one does about a run that returned no
           // answer text. The live path gets these off the API response.
-          const storedUsage = usageFromRaw(turn?.rawResponse);
-          const storedReasoning = reasoningFromRaw(turn?.rawResponse);
+          const storedUsage = usageFromRaw(storedRaw);
           // Recovered the same way, which means every refusal already recorded —
           // including the ones that rendered as blank columns before this was
           // read at all — shows up on a restored round with no re-run.
-          const storedRefusal = refusalFromRaw(turn?.rawResponse);
+          const storedRefusal = refusalFromRaw(storedRaw);
+
+          // Reasoning text is shown by exactly one thing: the empty-answer panel
+          // (emptyAnswerNote in ArenaView), which only renders when a column has
+          // no answer text AND no media. So a column that answered normally was
+          // being sent its entire chain of thought for nothing — 664KB of the
+          // 1.8MB payload on the cybertruck round, none of it reachable.
+          //
+          // The condition below is emptyAnswerNote's own, deliberately: if that
+          // ever starts showing reasoning next to an answer, this has to widen
+          // to match or the thinking will be missing rather than merely hidden.
+          const couldShowReasoning =
+            !storedText.trim() &&
+            media.images.length === 0 &&
+            media.audio.length === 0 &&
+            media.pages.length === 0;
+          const storedReasoning = couldShowReasoning ? reasoningFromRaw(storedRaw) : "";
           // The failure in full, rebuilt from externalMeta when the row only
           // stored OpenRouter's one-liner — see storedRunError.
           const storedError = storedRunError(r);
@@ -158,7 +200,7 @@ export default async function ArenaPage({
           // words ("The operation was aborted", "Failed to load video from …")
           // sitting unread in Turn.rawResponse. Restore them as the failures they
           // were, so a reopened round says what happened and offers the retry.
-          const payloadError = errorFromRaw(turn?.rawResponse);
+          const payloadError = errorFromRaw(storedRaw);
           const failure = storedError ?? (payloadError || null);
           // A column still with the batch API. Deliberately checked BEFORE the
           // completed/error split: falling through would put it in the error

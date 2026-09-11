@@ -417,3 +417,64 @@ instead of holding the previous page hostage. Shrinking it is stage 2.
 pulling 536 KB of `Artifact.content` it only needs `url`/`type`/`metadata` from,
 plus `turns.rawResponse` for all 24 columns — the comment there still claims "at
 most a dozen rows"). Stage 3 (FK indexes) buys nothing measurable at 723 runs.
+
+### Stage 2 applied — the arena restore query
+
+Measured the 1.8MB payload's composition first (24 runs / 17 unique models,
+session `b4d77d6c`):
+
+| part | size | verdict |
+|---|---|---|
+| answer text | 566 KB | the point of the page — keep |
+| **reasoning text** | **664 KB** | **unreachable — cut** |
+| html artifact `content` | 536 KB | IS the rendered page — keep |
+| `rawResponse` read + parsed | 2352 KB | needed, but was parsed **4×** |
+
+Three changes, all in `arena/page.tsx` + one helper:
+
+1. **Reasoning is shipped only to a column that can display it.** Both render
+   sites (`ArenaView.tsx:3019` and `:3694`) sit inside `{empty && …}`, and
+   `emptyAnswerNote` returns null the moment there is answer text or any media.
+   So every column that answered normally was being sent its entire chain of
+   thought with nothing able to render it. The restore now reproduces
+   emptyAnswerNote's own condition — noted in a comment there, because if that
+   function ever shows reasoning beside an answer this has to widen to match.
+2. **`parseRawResponse()`** (new, `lib/openrouter.ts`) — parse each payload once
+   and hand the object to all four extractors. They each take `unknown` and
+   JSON.parse only on a string, so passing the string parsed 2.35MB four times
+   over. Returns null on absent/unparseable input, which is the same fallback
+   each helper already had, so behavior is identical.
+3. **`artifacts: true` → an explicit five-field select** (type, url, content,
+   metadata, turnId). `content` has to stay — it is the rendered page for an
+   html artifact — but label/mimeType/sizeBytes/createdAt and three foreign keys
+   were being read and shipped for nothing.
+
+**Result (same 24-column round):**
+
+| | before | after |
+|---|---|---|
+| RSC payload | 1831 KB | **1190 KB** (−35%) |
+| full HTML | 2710 KB | 2111 KB |
+| server render | — | **70ms** (`[perf] … [challenge 10ms, restore 51ms] columns=17`) |
+| prefetch shell | 19 KB | 19 KB |
+
+**Correctness checked against a round that needs the reasoning**
+(`coding/three-bugs-and-a-lie`, session `ef3277e6`, nemotron-3.5-lightning
+returned 117,616 chars of thinking and no answer):
+- the empty column's reasoning still renders ("We need to analyze the four
+  complaints…" present in the HTML), and the "Ran out of room before it
+  answered" panel with it;
+- the *answered* column's reasoning (gpt-5.6-terra, 1,714 chars) is now absent
+  from the HTML — grep count 0, previously shipped.
+
+`tsc --noEmit` clean, `eslint` clean, 11 routes smoke-tested 200.
+
+Note: the dev server that had been up since 07:10 was gone by the time stage 2
+was measured (port 3058 empty, pid 42580 no longer existed). Restarted it;
+`staleTimes` shows up in the startup banner's experiments list, which is the
+confirmation that stage 1's config took.
+
+**Remaining, if it ever matters again:** the full page is still 2.1MB of HTML
+because the arena renders 17 model columns with their pages inline — that is the
+screen doing its job, and it now arrives behind a skeleton. FK indexes (stage 3)
+still buy nothing measurable at 723 runs.
