@@ -108,3 +108,45 @@ timeout, not 429s. `--retries 3` buys three attempts instead of one, but if the
 ceiling is the provider's own 5-minute cutoff on long coding prompts
 (120k–240k max tokens), more attempts may just cost more time. Worst case is
 roughly 8 items × 3 attempts × 5 min ≈ 2 hours.
+
+### 17:50 — retry run finished: 1 of 8
+
+`8 rounds · 8 runs (7 failed) · $0.000000 · 117m09s`
+Ledger: `data/batch-runs/stealth-union-alpha-2026-09-16-retry.json`
+
+| Item | Result |
+| --- | --- |
+| a-hundred-thousand | ✗ 4× upstream timeout |
+| cybertruck-rally | **✓ on retry 1/3, 4m54s** |
+| drop-the-slinky | ✗ 502, timeout, timeout, 502 |
+| ship-it-in-1998 | ✗ timeout, 429, timeout, 429 |
+| the-same-soldier | ✗ 4× 429 (whole item in 9s) |
+| the-atomic-bandit | ✗ 4× timeout (240k max tokens) |
+| homeowner-help-center-batch | ✗ 4× timeout (240k max tokens) |
+| name-100-women | ✗ 502 then 3× timeout |
+
+**What the numbers say.** The one success took **4m54s** — six seconds under the
+ceiling every failure hit at ~300.7s. So this is not a model that fails these
+prompts; it is a model whose normal completion time sits right on the timeout,
+losing the coin flip 7 times in 8. The 429s and 502s mixed in say the endpoint is
+also congested. `stealth/union-alpha` is an unreleased free slug
+(`pricing {"prompt":"0","completion":"0"}`, `availableOnOpenRouter=1`).
+
+**Two levers checked and ruled out:**
+
+- **`--batch-api` (24h endpoint, no sync timeout).** Does not apply.
+  `shouldBatch()` in `src/lib/openrouterBatch.ts:143` returns false unless the
+  catalog holds a `:batch` variant for the slug, and there is no
+  `stealth/union-alpha:batch` row. Lowering `batchMinPricePerM` past the $3 gate
+  would not help — the variant check comes first.
+- **Raising a local timeout.** There isn't one. The message is mapped from an
+  HTTP **408/504** off OpenRouter (`arenaShared.ts:583`), so the ~300s ceiling is
+  the gateway's, not ours. `retries` is the only knob this side of it.
+
+**Also noticed:** items 6 and 7 ask for `maxTokens` 240000, but the catalog gives
+`stealth/union-alpha` a `maxCompletionTokens` of 131072 (context 262144). Both
+timed out on all four attempts. Not proven to be the cause, but those two items
+are asking for roughly twice what the model will emit.
+
+**Not re-run.** A third pass is another ~2 hours of wall clock for an expected
+1–2 more columns, so it is a judgment call, not an obvious yes.
