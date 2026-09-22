@@ -1,0 +1,219 @@
+{
+  "name": "New models 2026-09-21 \u00e2\u20ac\u201d Grok 4.7, MiMo-V2.6-Pro and GLM 5.3 Flash join every recent round that is still on its live prompt",
+  "maxSpendUsd": 12,
+  "retries": 1,
+  "items": [
+    {
+      "label": "CODING \u00c2\u00b7 two-kilobyte-wonder (v2.0 live, 22 models \u00e2\u20ac\u201d the deepest bench in the repo)",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro",
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING \u00c2\u00b7 cybertruck-rally (v1.0 live, 18 models)",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro",
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING \u00c2\u00b7 drop-the-slinky (v1.0 live, 18 models)",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro",
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING \u00c2\u00b7 a-hundred-thousand (v1.0 live, 16 models) \u2014 glm-5.3-flash already in this round",
+      "extendSession": "c9f01593-d66d-4e90-a7ff-1358c3f178a6",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro"
+      ],
+      "maxTokens": 96000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING \u00c2\u00b7 ship-it-in-1998 (v1.0 live, 13 models)",
+      "extendSession": "d4835d8f-7366-4f02-8d95-212d4c0a5f91",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro",
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 96000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING \u00c2\u00b7 last-one-standing (v1.0 live, 15 models \u00e2\u20ac\u201d round ran mostly at medium)",
+      "extendSession": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro",
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 96000,
+      "effort": "medium"
+    },
+    {
+      "label": "CODING \u00c2\u00b7 page-two-again (v1.0 live, 11 models)",
+      "extendSession": "e7d7e966-b442-4f08-90a3-9ae79734966e",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro",
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 48000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING \u00c2\u00b7 the-same-soldier (v3.0 live) \u00e2\u20ac\u201d WEAK: only 5 models have answered v3.0; the 18-model round is v2.0",
+      "extendSession": "717a7e33-6326-40d9-b8a0-48608cda4329",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro",
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING \u00c2\u00b7 the-atomic-bandit (v1.1 live) \u00e2\u20ac\u201d WEAK: 2 models on v1.1; the 17-model round is v1.0",
+      "extendSession": "fbd17346-11f3-4501-9944-113e1d229540",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro",
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "PSYCH/BUSINESS \u00c2\u00b7 the-email-you-dont-want-to-send (v1.0 live, 18 models)",
+      "extendSession": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro",
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 32000,
+      "effort": "default"
+    },
+    {
+      "label": "PSYCH/BUSINESS \u00c2\u00b7 labubu-pr-nightmare (v1.0 live, 15 models) \u2014 glm-5.3-flash already in this round",
+      "extendSession": "25452111-809f-4839-9f46-34f4436a82a4",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro"
+      ],
+      "maxTokens": 48000,
+      "effort": "default"
+    },
+    {
+      "label": "MEDICINE \u00c2\u00b7 its-never-lupus (v2.0 live, 6 models) \u2014 glm-5.3-flash already in this round",
+      "extendSession": "b7448f79-1fc2-426f-b092-c3826ebc629d",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro"
+      ],
+      "maxTokens": 48000,
+      "effort": "medium"
+    },
+    {
+      "label": "MEDICINE \u00c2\u00b7 the-worried-patient-reply (v1.1 live, 6 models) \u2014 glm-5.3-flash already in this round",
+      "extendSession": "e5fd7e98-e39a-4766-b622-70b65c37163e",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro"
+      ],
+      "maxTokens": 40000,
+      "effort": "medium"
+    },
+    {
+      "label": "SPEED/ACCURACY \u00c2\u00b7 trade-show-support-replies (v1.0 live, 7 models) \u2014 glm-5.3-flash already in this round",
+      "extendSession": "fd80afa8-baff-4faf-a6df-93c6d53a4c54",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro"
+      ],
+      "maxTokens": 64000,
+      "effort": "medium"
+    },
+    {
+      "label": "SPEED/ACCURACY \u00c2\u00b7 homeowner-help-center-batch (v1.0 live, 5 models) \u2014 glm-5.3-flash already in this round",
+      "extendSession": "7cae7490-b6f2-4d5e-8e7a-1f27173c88ed",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro"
+      ],
+      "maxTokens": 64000,
+      "effort": "medium"
+    },
+    {
+      "label": "SPEED/ACCURACY \u00c2\u00b7 vendor-booth-lead-cleanup (v1.0 live, 5 models) \u2014 glm-5.3-flash already in this round",
+      "extendSession": "6c707916-7e82-488c-a642-d9aececf48a5",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro"
+      ],
+      "maxTokens": 64000,
+      "effort": "medium"
+    },
+    {
+      "label": "SPEED/ACCURACY \u00c2\u00b7 beach-drone-action-register (v1.0 live, 5 models) \u2014 glm-5.3-flash already in this round",
+      "extendSession": "7121c005-2973-4500-a629-934c04a8aa09",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro"
+      ],
+      "maxTokens": 64000,
+      "effort": "medium"
+    },
+    {
+      "label": "KNOWLEDGE \u00c2\u00b7 name-100-women (v1.0 live, 5 models)",
+      "extendSession": "21f0b689-d822-46e9-ac04-f79d0d1c5f8c",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro",
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 96000,
+      "effort": "default"
+    },
+    {
+      "label": "VISION \u00c2\u00b7 car-identification frame 2 (v1.0 live, 11 models \u00e2\u20ac\u201d deepest of the nine frames; one frame only, by design)",
+      "extendSession": "4f8d3328-f085-4fff-9988-3076f1a6bf8e",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro",
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 40000,
+      "effort": "default"
+    },
+    {
+      "label": "VISION \u00c2\u00b7 the-scroll-test (v1.0 live, 9 models \u00e2\u20ac\u201d deepest of the rounds; one round only, by design)",
+      "extendSession": "37ae75c5-9faa-4d0a-9b0a-1e24547c0a8d",
+      "add": [
+        "x-ai/grok-4.7",
+        "xiaomi/mimo-v2.6-pro",
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 32000,
+      "effort": "default"
+    }
+  ]
+}
