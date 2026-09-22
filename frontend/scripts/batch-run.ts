@@ -917,6 +917,11 @@ function duration(ms: number): string {
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m${String(s % 60).padStart(2, "0")}s`;
 }
 
+/** Local wall-clock time, for lines about work that outlives this process. */
+function clock(at: Date = new Date()): string {
+  return at.toTimeString().slice(0, 8);
+}
+
 function plural(n: number, noun: string): string {
   return `${n} ${noun}${n === 1 ? "" : "s"}`;
 }
@@ -1069,7 +1074,7 @@ async function submitBatchColumns(
         ? batchWorstCase(p, item.promptChars / 4, item.maxTokens)
         : 0;
       console.log(
-        `      ⏳ ${model.padEnd(34)} queued  ${submitted.id}` +
+        `      ⏳ ${model.padEnd(34)} submitted ${clock()}  ${submitted.id}` +
           (ceiling ? `  ≤ ${money(ceiling)}` : "")
       );
       outcomes.push({
@@ -1152,10 +1157,30 @@ async function runItem(
   // answered now. Submitting before running means the 24-hour clock starts
   // before the synchronous columns spend their minutes, which is free.
   let batchIds: string[] = [];
+  let queuedHere = 0;
   if (split.batch.length) {
     const submitted = await submitBatchColumns(item, split.batch, pricing);
     batchIds = submitted.batchIds;
     for (const outcome of submitted.outcomes) byModel.set(outcome.model, outcome);
+    queuedHere = submitted.outcomes.filter((o) => o.status === "queued").length;
+  }
+
+  // What the next stretch of silence is. Nothing in this process polls a
+  // submitted batch — the runs sit at "queued" and pnpm batch-poll collects
+  // them later — but the terminal goes quiet here for as long as the
+  // synchronous columns take, and a quiet terminal under two ⏳ lines reads as
+  // a script waiting on the batch endpoint. Say which columns are answering
+  // now, and that the queued ones are not what is being waited for.
+  if (queuedHere) {
+    console.log(
+      `      ${plural(queuedHere, "column")} with the batch API, answering within 24h — ` +
+        `nothing here waits for ${queuedHere === 1 ? "it" : "them"}; collect with \`pnpm batch-poll\``
+    );
+  }
+  if (split.sync.length) {
+    console.log(
+      `      answering now (${clock()}): ${split.sync.join(", ")}`
+    );
   }
 
   for (const outcome of await runModelsOnce(item, split.sync, media, concurrency)) {
