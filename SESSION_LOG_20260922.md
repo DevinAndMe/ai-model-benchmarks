@@ -209,3 +209,35 @@ Arena round:
   face blurred out at speed, four stages that are four ideas.
 - Audio has to be checked live with the volume up; it does not survive a
   screenshot.
+
+## Opus 5.5 plan: taking columns back off the batch endpoint
+
+`frontend/batch-plans/opus-5-5-2026-09-22.json` sent Opus 5.5 into five
+existing rounds with `batchApi: true`, one batch per column, submitted
+16:49 UTC. Ledger: `frontend/data/batch-runs/opus-5-5-2026-09-22.json`.
+Wanted sooner after all.
+
+### Attempt: cancel two batches and rerun them synchronously
+
+Wrote `frontend/scripts/batch-unqueue.ts` to cancel idle batches, mark their runs
+failed and extend the rounds synchronously. It used the existing `cancelBatch`
+in `src/lib/openrouterBatch.ts`, which had never been called.
+
+- `pnpm batch-unqueue ... --limit 2 --anyway --run` at 16:58 UTC: the cancel
+  returned HTTP 404 on both batches (cybertruck-rally, bird-breakdance-animation).
+  No run was touched, no sync plan was written.
+- OpenRouter's batch docs (openrouter.ai/docs/batch-quickstart) list submit,
+  list, get and delete. There is no cancel, and delete refuses an in-flight batch
+  with 409. A submitted batch cannot be taken back.
+- Script and its package.json entry removed. `cancelBatch` now carries a comment
+  saying the endpoint 404s.
+- `pnpm batch-poll` at 16:57 UTC collected two-kilobyte-wonder: $0.13,
+  3,181 chars, 8 minutes after submission.
+- DB backup taken before the attempt, unused:
+  `[local path]`.
+
+### Pending
+
+- Four Opus 5.5 columns still queued (cybertruck-rally, bird-breakdance,
+  escalator-reversal, umbrella-in-high-wind), plus the spinning-cat column.
+  Collect with `pnpm batch-poll` (or `--watch`).

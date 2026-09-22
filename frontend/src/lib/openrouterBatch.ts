@@ -356,7 +356,14 @@ export async function fetchBatch(id: string): Promise<BatchState> {
   };
 }
 
-/** Ask OpenRouter to stop a batch that has not finished. */
+/**
+ * Ask OpenRouter to stop a batch that has not finished.
+ *
+ * This endpoint does not exist. Tried 2026-09-22 on two in-progress Opus 5.5
+ * batches: HTTP 404 on both. The documented batch endpoints are submit, list,
+ * get and delete, and delete refuses an in-flight batch with 409. A submitted
+ * batch cannot be taken back; it answers within 24 hours or expires.
+ */
 export async function cancelBatch(id: string): Promise<void> {
   const res = await fetch(`${BATCH_BASE}/${encodeURIComponent(id)}/cancel`, {
     method: "POST",
