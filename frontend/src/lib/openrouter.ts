@@ -943,10 +943,14 @@ export async function runImageModel(params: RunModelParams): Promise<RunModelRes
 // the budget. Most of the current lineup states 128,000-131,072 as its own
 // completion limit, so this is the number below all of them.
 //
-// This is NOT clamped per model: a model whose own maxCompletionTokens is lower
-// (poolside/laguna-xs-2.1 states 32,768) now receives a request above its limit
-// and depends on the provider clamping rather than refusing.
-export const MAX_OUTPUT_TOKENS_CEILING = 128000;
+// 128,000 -> 200,000 (2026-09-22): spinning-cat-meme asks for a whole page of
+// HTML, canvas animation and Web Audio in one file, and 120,000 was not enough
+// room for Opus 5.5 to think and then write it. Above 128,000 most of the lineup
+// is past its own completion limit, so the ceiling is now paired with a clamp to
+// each model's catalog maxCompletionTokens (resolveMaxTokens below): a model
+// that states 128,000 gets 128,000, and a model that states more (x-ai/grok-4.7
+// states 450,000) gets the full request.
+export const MAX_OUTPUT_TOKENS_CEILING = 200000;
 
 /**
  * The budget a challenge gets when it doesn't state one (Challenge.defaultMaxTokens).
@@ -973,6 +977,29 @@ function clampMaxTokens(requested: number | undefined): number {
       ? requested
       : DEFAULT_MAX_OUTPUT_TOKENS;
   return Math.min(Math.max(Math.floor(n), 1), MAX_OUTPUT_TOKENS_CEILING);
+}
+
+/**
+ * The max_tokens that actually goes on the wire for one model: the app clamp
+ * above, then the model's own catalog maxCompletionTokens when it states one.
+ *
+ * Without the second step a challenge budget above a model's cap is either
+ * clamped silently by the provider or refused with a 400, depending on the
+ * provider. With it, the Run records the number that was sent. A model missing
+ * from the catalog (tuned/…, script models) or with no stated cap keeps the app
+ * clamp.
+ */
+export async function resolveMaxTokens(
+  modelId: string,
+  requested: number | undefined
+): Promise<number> {
+  const clamped = clampMaxTokens(requested);
+  const cached = await prisma.openRouterModel.findUnique({
+    where: { id: modelId },
+    select: { maxCompletionTokens: true },
+  });
+  const cap = cached?.maxCompletionTokens;
+  return typeof cap === "number" && cap > 0 ? Math.min(clamped, cap) : clamped;
 }
 
 function clampTemperature(requested: number | undefined): number {
@@ -1066,7 +1093,9 @@ export async function runModel(params: RunModelParams): Promise<RunModelResult> 
   const request: Record<string, unknown> = {
     model: tuned ? tuned.endpointModel : params.model,
     messages,
-    max_tokens: clampMaxTokens(params.maxTokens),
+    max_tokens: tuned
+      ? clampMaxTokens(params.maxTokens)
+      : await resolveMaxTokens(params.model, params.maxTokens),
     temperature: clampTemperature(params.temperature),
     ...(tuned ? {} : { usage: { include: true } }),
   };
@@ -1158,7 +1187,9 @@ export async function runModelStream(
   const request: Record<string, unknown> = {
     model: tuned ? tuned.endpointModel : params.model,
     messages,
-    max_tokens: clampMaxTokens(params.maxTokens),
+    max_tokens: tuned
+      ? clampMaxTokens(params.maxTokens)
+      : await resolveMaxTokens(params.model, params.maxTokens),
     temperature: clampTemperature(params.temperature),
     ...(tuned
       ? { stream_options: { include_usage: true } }

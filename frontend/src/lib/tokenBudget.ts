@@ -13,7 +13,7 @@
 // an empty answer, and a third stopped mid-JSON. Set the number from the task.
 
 /** Hard ceiling, mirroring MAX_OUTPUT_TOKENS_CEILING in lib/openrouter.ts. */
-export const MAX_TOKENS_CEILING = 128_000;
+export const MAX_TOKENS_CEILING = 200_000;
 
 /** The app-wide default, mirroring DEFAULT_MAX_OUTPUT_TOKENS in lib/openrouter.ts. */
 export const DEFAULT_MAX_TOKENS = 16_000;
@@ -33,6 +33,7 @@ export const BUDGET_GUIDE = [
   { label: "A structured batch — tens of rows of JSON", tokens: 32_000 },
   { label: "A big batch plus a reasoning model's thinking", tokens: 48_000 },
   { label: "A whole page of HTML plus a heavy reasoner running to the wall", tokens: 96_000 },
+  { label: "A page of HTML with animation and audio, for a reasoner that states >128k", tokens: 200_000 },
 ] as const;
 
 /**

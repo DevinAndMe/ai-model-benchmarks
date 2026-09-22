@@ -241,3 +241,22 @@ in `src/lib/openrouterBatch.ts`, which had never been called.
 - Four Opus 5.5 columns still queued (cybertruck-rally, bird-breakdance,
   escalator-reversal, umbrella-in-high-wind), plus the spinning-cat column.
   Collect with `pnpm batch-poll` (or `--watch`).
+
+## 14:10 — spinning-cat-meme budget raised to 200,000
+
+- Asked: arena for `spinning-cat-meme` should allow up to 200k tokens by default.
+  An Opus 5.5 run (120k plan budget) is still in flight and was left alone.
+- App ceiling was 128,000 (`MAX_OUTPUT_TOKENS_CEILING` in `lib/openrouter.ts`,
+  mirrored in `lib/tokenBudget.ts`). Raised both to 200,000.
+- Catalog caps checked: opus-5.5 128,000, gpt-5.6-sol 128,000, mimo-v2.6-pro and
+  glm-5.3-flashx 131,072, gemini-3.8-flash 65,536, grok-4.7 450,000. Opus 5.5
+  cannot use more than 128,000 regardless of the challenge number.
+- Added `resolveMaxTokens()` (openrouter.ts): app clamp, then the model's
+  `maxCompletionTokens`. Used in runModel/runModelStream and in `prepareRun`
+  (so batch bodies and `Run.maxTokensUsed` carry the sent number).
+- `challenge-defs/code-probes.json`: `defaultMaxTokens` 64000 → 200000.
+  `reviewMaxTokens` left at 64000 (judge budget).
+- DB: backed up to `[local path]`,
+  then updated only this row via sqlite. Did not run `create-challenges --update`
+  because it re-syncs all 27 challenges in the file.
+- Pending: Turso/live snapshot not touched.

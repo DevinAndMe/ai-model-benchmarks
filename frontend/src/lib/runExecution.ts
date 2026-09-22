@@ -7,6 +7,7 @@ import {
   runModel,
   resolveModalities,
   resolveReasoningEffort,
+  resolveMaxTokens,
   summarizeRunModelError,
   formatRunModelError,
   upstreamProviderName,
@@ -436,8 +437,12 @@ async function prepareRun(
   // The challenge's own budget when the caller doesn't name one: the task is
   // what decides how much room an answer needs, and a batch job that needs 32k
   // must not silently get the app default because a script forgot to ask.
-  const maxTokens =
-    input.maxTokens ?? challenge.defaultMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS;
+  // Resolved per model here rather than at the call, so the batch body and the
+  // Run's maxTokensUsed both carry the number that went on the wire.
+  const maxTokens = await resolveMaxTokens(
+    model,
+    input.maxTokens ?? challenge.defaultMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS
+  );
 
   const run = await prisma.run.create({
     data: {

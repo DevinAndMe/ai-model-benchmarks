@@ -2319,11 +2319,14 @@ rung actually spends, which you can only find out by running it once.
 | | Where | Value |
 |---|---|---|
 | App default | `DEFAULT_MAX_OUTPUT_TOKENS` / `DEFAULT_MAX_TOKENS` | 16,000 |
-| App ceiling | `MAX_OUTPUT_TOKENS_CEILING` (`lib/openrouter.ts`), mirrored as `MAX_TOKENS_CEILING` (`lib/tokenBudget.ts`) | 128,000 |
+| App ceiling | `MAX_OUTPUT_TOKENS_CEILING` (`lib/openrouter.ts`), mirrored as `MAX_TOKENS_CEILING` (`lib/tokenBudget.ts`) | 200,000 |
 | **The model's own** | `OpenRouterModel.maxCompletionTokens`, from the catalog | per model |
 
 `clampMaxTokens()` silently clamps anything above the app ceiling — a plan asking
-for more does not error, it just gets 128,000.
+for more does not error, it just gets 200,000. Since 2026-09-22 `resolveMaxTokens()`
+then clamps to the model's own `maxCompletionTokens`, so a 200,000 challenge
+budget sends 128,000 to a model that states 128,000, and the Run's
+`maxTokensUsed` records the clamped number.
 
 **The third row is the one people forget, and it is usually the binding one.**
 "Give it 200k, it's cheap" is not always a thing that exists:
