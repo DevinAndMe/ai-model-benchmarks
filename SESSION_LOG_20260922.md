@@ -130,3 +130,48 @@ not a hit — it re-encodes byte for byte.
 `scripts/node-sqlite.d.ts` declares the slice of `node:sqlite` the script uses.
 `@types/node` is pinned at 20 here, which predates the module; the runtime has
 it. Delete that file when the types catch up.
+
+## Spinning cat → Oiia Cat, v2.0
+
+The v1.0 round produced cats that rotated in place on the carpet. The brief said
+"spins on its vertical axis" and that is what came back. What was wanted is the
+lift: the cat off the floor, spinning in midair, escalating.
+
+### Change
+
+`frontend/challenge-defs/prompts/spinning-cat-meme.md`, prompt bumped 1.0 → 2.0.
+
+- New `The reference` section at the top of the prompt names the **Oiia Cat**,
+  spells the loop out as "oiia oiia oiiaiooooiai", and describes the cream-and-
+  white cat staring down the lens, the acceleration into a blur, the vocal
+  climbing with the spin, and the lift off the floor.
+- The build section now requires the cat to leave the floor and spin in midair,
+  and asks for escalation that is crazier rather than only faster. Stage four is
+  aimed at the page someone sends to a friend. The "not a strobing white
+  rectangle" floor stays.
+- The `The reference` *answer* section is gone. It was the recall probe, and
+  naming the meme killed it. Its question moved into the notes as "what you did
+  to make it read as the Oiia cat rather than as a cat that rotates" — five
+  bullets now instead of four.
+- Unchanged: the photoreal opening frame, the four-stage minimum, the Web Audio
+  synthesis requirement, mute, and the house rules.
+
+`code-probes.json`: description says lift-off and names the meme; review note 4
+now says four speed settings of one spin is one idea shown four times; note 5 no
+longer describes a recall probe and instead says what to check — cat off the
+floor, face blurred out at speed.
+
+### Commands
+
+- `pnpm check-prompt-drift` before the edit — no drift, 73 prompts matched.
+- `cp dev.db [local path]` before the write.
+- `pnpm create-challenges challenge-defs/code-probes.json --update` —
+  `spinning-cat-meme` prompt bumped to v2.0, the other 22 metadata only.
+- `pnpm check-prompt-drift` after — no drift.
+
+### Pending
+
+- v1.0 answers were built against a different brief. They are not comparable to
+  a v2.0 round on the spin, only on the opening frame and the audio.
+- Not re-run yet. `frontend/batch-plans/spinning-cat-meme-2026-09-22.json` still
+  points at the challenge and needs no edit to run v2.0.
