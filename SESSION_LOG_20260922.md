@@ -82,3 +82,51 @@ a time, with the volume up. `details` on the challenge says so.
   the ceiling on reasoning. `maxTokens` is 120000 here against the 96000 that
   cut FlashX off twice; its output ceiling is 131,072, so this is the last
   budget that can help. Expect the same two empty columns.
+
+## Dev server died on one arena page — one bad byte in the DB
+
+The symptom: opening
+`/benchmarks/coding/challenges/escalator-reversal-disaster/arena?session=51fe8136-1cce-4d0b-803e-d01d201e9863`
+killed `pnpm dev` outright. Terminal exit code 1, no Next.js error page, no
+stack — the last line was a Rust panic:
+
+```
+thread '<unnamed>' panicked at libsql-0.9.30/src/value.rs:237:40:
+called `Result::unwrap()` on an `Err` value: Utf8Error { valid_up_to: 10, error_len: Some(1) }
+```
+
+### Cause
+
+`Run.errorMessage` on rowid 865 held `Abandoned \x97 the batch-run process was
+terminated by the shell...`. `0x97` is the cp1252 em dash, not UTF-8. The
+libSQL driver converts every TEXT value it reads into a Rust String with an
+`unwrap()`, so an invalid byte is a native panic, not a catchable error — it
+takes the Node process with it. `valid_up_to: 10` is the offset of the byte,
+which is the only clue the panic gives.
+
+The row is a column of the 02:53 spinning-cat/escalator round that was marked
+abandoned by hand after a batch-run was cut off. The em dash was typed into a
+shell argument, and the Windows console encoded it as cp1252 on the way into
+the DB. Nothing in the app writes this way; ad-hoc repair commands do. For
+anything with a character outside ASCII, use a heredoc or a script file rather
+than a `node -e` / `-Command` argv string.
+
+### Fix
+
+- Backed up first: `[local path]`
+  (sqlite `.backup`, so the WAL is included).
+- Rewrote the value as cp1252→UTF-8. Text unchanged, bytes now `\xe2\x80\x94`.
+- Full scan of all 123 text columns across 13 tables: that row was the only one.
+- Page loads: 200, five columns restored, `[perf] arena:... 105ms columns=5`.
+
+### New: `pnpm check-db-utf8`
+
+`frontend/scripts/check-db-utf8.ts`, `-- --fix` to rewrite what it finds. Reads
+raw bytes by casting each column to BLOB, because a plain SELECT hands back an
+already-mangled JS string and hides the thing being looked for. A value that
+genuinely contains U+FFFD (one model wrote one, `Turn.rawResponse` rowid 94) is
+not a hit — it re-encodes byte for byte.
+
+`scripts/node-sqlite.d.ts` declares the slice of `node:sqlite` the script uses.
+`@types/node` is pinned at 20 here, which predates the module; the runtime has
+it. Delete that file when the types catch up.

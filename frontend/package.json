@@ -18,6 +18,8 @@
     "db:studio": "prisma studio",
     "db:sync-models": "tsx scripts/sync-openrouter-models.ts",
     "check-presets": "tsx scripts/check-presets.ts",
+    "check-db-utf8": "tsx scripts/check-db-utf8.ts",
+    "check-db-utf8__comment": "One invalid UTF-8 byte in any TEXT column panics the libSQL driver and kills the dev server outright - no stack, no row, just a byte offset. This finds the row; --fix rewrites it.",
     "check-presets__comment": "Are the Arena's preselected lineups still current? Runs automatically at the end of db:sync-models",
     "db:seed-script-models": "tsx scripts/seed-script-models.ts",
     "db:seed-tuned-models": "tsx scripts/seed-tuned-models.ts",
