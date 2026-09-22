@@ -175,3 +175,37 @@ floor, face blurred out at speed.
   a v2.0 round on the spin, only on the opening frame and the audio.
 - Not re-run yet. `frontend/batch-plans/spinning-cat-meme-2026-09-22.json` still
   points at the challenge and needs no edit to run v2.0.
+
+## First v2.0 round: Opus 5.5, batch endpoint
+
+`anthropic/claude-opus-5.5` was listed on OpenRouter at 16:32 UTC today —
+already in the catalog, `availableOnOpenRouter=1`, $4/M prompt, $20/M
+completion, 128k max output, 1M context. Its description calls it the flagship
+for reasoning, coding and long-horizon agentic work, succeeding Opus 5, so it is
+the right kind of model for a one-file animation build.
+
+Plan: `frontend/batch-plans/spinning-cat-meme-2026-09-22-opus-5.5.json`. One
+item, one column, `maxTokens: 120000` to match the 09-22 round so the two are
+comparable, `effort: default`, `batchApi: true`, `batchMinPricePerM: 3` — at
+$20/M output Opus 5.5 clears that gate, so the column went to the 24-hour
+endpoint at half price.
+
+- Dry run: worst case $1.20 batched against $2.40 synchronous, ceiling $4.
+  Version resolved to v2.0, which is the point of running it now.
+- Submitted 12:44:44. Session `65931746-101d-4b45-af8b-51403ecf5935`,
+  batch `batch-1790095483-AOBG3zO8qysEOskKJSFG`.
+- First poll at 12:44:54: `in_progress · 0/1 done`. Nothing is wrong; the
+  endpoint answers within 24 hours.
+- Ledger: `frontend/data/batch-runs/spinning-cat-meme-2026-09-22-opus-5.5.json`.
+
+Arena round:
+`/benchmarks/coding/challenges/spinning-cat-meme/arena?session=65931746-101d-4b45-af8b-51403ecf5935`
+
+### Pending
+
+- `pnpm batch-poll` to collect it. The run is recorded as `queued` and poll
+  finds it by that, so closing the terminal costs nothing.
+- Score it against the v1.0 round on the lift specifically: cat off the floor,
+  face blurred out at speed, four stages that are four ideas.
+- Audio has to be checked live with the volume up; it does not survive a
+  screenshot.

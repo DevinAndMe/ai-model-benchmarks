@@ -1,0 +1,18 @@
+{
+  "name": "Spinning cat meme v2.0 — first round on the rewritten prompt, one column: anthropic/claude-opus-5.5, listed on OpenRouter this morning. Goes through the 24-hour batch endpoint",
+  "maxSpendUsd": 4,
+  "retries": 1,
+  "batchApi": true,
+  "batchMinPricePerM": 3,
+  "items": [
+    {
+      "label": "spinning-cat-meme (v2.0, new round — the Oiia Cat is named in the prompt now and the cat has to leave the floor)",
+      "challenge": "spinning-cat-meme",
+      "lineup": [
+        "anthropic/claude-opus-5.5"
+      ],
+      "maxTokens": 120000,
+      "effort": "default"
+    }
+  ]
+}
