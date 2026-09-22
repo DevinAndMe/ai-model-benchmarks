@@ -260,3 +260,17 @@ in `src/lib/openrouterBatch.ts`, which had never been called.
   then updated only this row via sqlite. Did not run `create-challenges --update`
   because it re-syncs all 27 challenges in the file.
 - Pending: Turso/live snapshot not touched.
+
+## 17:35 — GPT-6 Sol Pro and Luna Pro plan
+
+- Source: `frontend/openrouter-model-lineup-changes/20260922-1729.md` (10 added,
+  incl. `openai/gpt-6-sol-pro` + `openai/gpt-6-luna-pro` and their `:batch` rows).
+- Plan: `frontend/batch-plans/gpt-6-sol-luna-pro-2026-09-22.json`. Both models,
+  base slugs (the batch code sends base slugs; `:batch` rows are for estimates).
+- Rounds: spinning-cat-meme v2.0 (`65931746-…`, the Opus 5.5 round, 200,000
+  tokens), plus the three coding rounds from the Grok 4.7 plan:
+  two-kilobyte-wonder, cybertruck-rally, drop-the-slinky (120,000 each).
+- `batchApi: true`, `batchMinPricePerM: 0.25`: Luna Pro is $0.50/M output, below
+  the default $3 gate, so it would otherwise run synchronously.
+- Dry run: 8 columns, all batch, worst case $2.94 (vs $5.89 synchronous).
+- Not submitted. Batches cannot be cancelled once submitted.

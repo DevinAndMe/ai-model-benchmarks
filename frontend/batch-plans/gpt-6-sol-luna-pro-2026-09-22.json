@@ -1,0 +1,49 @@
+{
+  "name": "GPT-6 Sol Pro and GPT-6 Luna Pro 2026-09-22 — join the v2.0 spinning-cat round and the three coding rounds Grok 4.7 joined on 09-21. Both go through the 24-hour batch endpoint (batchMinPricePerM lowered to 0.25 so Luna Pro, $0.50/M output, qualifies)",
+  "maxSpendUsd": 12,
+  "retries": 1,
+  "batchApi": true,
+  "batchMinPricePerM": 0.25,
+  "items": [
+    {
+      "label": "CODING · spinning-cat-meme (v2.0) — joins the Opus 5.5 round",
+      "extendSession": "65931746-101d-4b45-af8b-51403ecf5935",
+      "add": [
+        "openai/gpt-6-sol-pro",
+        "openai/gpt-6-luna-pro"
+      ],
+      "maxTokens": 200000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · two-kilobyte-wonder (v2.0 live)",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+        "openai/gpt-6-sol-pro",
+        "openai/gpt-6-luna-pro"
+      ],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · cybertruck-rally (v1.0 live)",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": [
+        "openai/gpt-6-sol-pro",
+        "openai/gpt-6-luna-pro"
+      ],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · drop-the-slinky (v1.0 live)",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": [
+        "openai/gpt-6-sol-pro",
+        "openai/gpt-6-luna-pro"
+      ],
+      "maxTokens": 120000,
+      "effort": "default"
+    }
+  ]
+}
