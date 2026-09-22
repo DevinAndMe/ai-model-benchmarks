@@ -1,0 +1,30 @@
+{
+  "name": "New coding challenges 2026-09-21 — the real lineup. Grok 4.7 synchronously, Gemini 3.8 Flash and GPT-5.6 Sol through the 24-hour batch endpoint",
+  "maxSpendUsd": 9,
+  "retries": 1,
+  "batchApi": true,
+  "batchMinPricePerM": 3,
+  "items": [
+    {
+      "label": "bird-breakdance-animation (v1.0) — joins the 09-21 round",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": ["x-ai/grok-4.7", "google/gemini-3.8-flash", "openai/gpt-5.6-sol"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "escalator-reversal-disaster (v1.0) — joins the 09-21 round",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": ["x-ai/grok-4.7", "google/gemini-3.8-flash", "openai/gpt-5.6-sol"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "umbrella-in-high-wind (v1.0, new round — the smoke pass was killed before it reached this one)",
+      "challenge": "umbrella-in-high-wind",
+      "lineup": ["x-ai/grok-4.7", "google/gemini-3.8-flash", "openai/gpt-5.6-sol"],
+      "maxTokens": 120000,
+      "effort": "default"
+    }
+  ]
+}

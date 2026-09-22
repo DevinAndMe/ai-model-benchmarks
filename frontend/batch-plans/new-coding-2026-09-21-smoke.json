@@ -1,0 +1,29 @@
+{
+  "name": "New coding challenges 2026-09-21 — cheap first pass, to find out whether the three prompts work before the expensive models see them",
+  "maxSpendUsd": 2,
+  "retries": 1,
+  "batchApi": false,
+  "items": [
+    {
+      "label": "bird-breakdance-animation (v1.0, new round)",
+      "challenge": "bird-breakdance-animation",
+      "lineup": ["z-ai/glm-5.3-flashx", "xiaomi/mimo-v2.6-pro"],
+      "maxTokens": 96000,
+      "effort": "default"
+    },
+    {
+      "label": "escalator-reversal-disaster (v1.0, new round)",
+      "challenge": "escalator-reversal-disaster",
+      "lineup": ["z-ai/glm-5.3-flashx", "xiaomi/mimo-v2.6-pro"],
+      "maxTokens": 96000,
+      "effort": "default"
+    },
+    {
+      "label": "umbrella-in-high-wind (v1.0, new round)",
+      "challenge": "umbrella-in-high-wind",
+      "lineup": ["z-ai/glm-5.3-flashx", "xiaomi/mimo-v2.6-pro"],
+      "maxTokens": 96000,
+      "effort": "default"
+    }
+  ]
+}
