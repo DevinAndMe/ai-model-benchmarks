@@ -5,11 +5,13 @@
   "items": [
     {
       "label": "qa pass (preset lineup, challenge's own budget)",
-      "challenge": "the-qa-pass"
+      "challenge": "the-qa-pass",
+      "lineup": "preset"
     },
     {
       "label": "worth a click, thinking hard",
       "challenge": "worth-a-click",
+      "lineup": ["google/gemini-3.5-flash", "openai/gpt-5.6-sol"],
       "effort": "high"
     },
     {

@@ -274,3 +274,23 @@ in `src/lib/openrouterBatch.ts`, which had never been called.
   the default $3 gate, so it would otherwise run synchronously.
 - Dry run: 8 columns, all batch, worst case $2.94 (vs $5.89 synchronous).
 - Not submitted. Batches cannot be cancelled once submitted.
+
+## 19:00 — batch-run refuses malformed plans
+
+- Cause of the stray models in umbrella-in-high-wind round `8d40774d-…`
+  (gpt-6-sol-luna-pro plan, item 3): `"challenge"` + `"add"`. `add` is read only
+  for extendSession, so the item fell back to the saved Arena preset.
+- New `frontend/scripts/batchPlanShape.ts` (`planShapeProblems`), called in
+  batch-run before the reaper and the DB. Refuses: unknown keys (with
+  did-you-mean), `add` on non-extend items, extend without `add`, extend with
+  `lineup`, challenge without `lineup` (`"preset"` must be written out),
+  plan-level `maxTokens`, wrong types, non-`vendor/model` ids, duplicate ids,
+  the same model added to the same session by two items. Comment keys (`_…`,
+  `…__comment`) pass. No --force override.
+- Also: unknown CLI flags refused (`--dryrun` would have spent the plan),
+  invalid JSON gets a clean message, and after resolution every resolved
+  model must be in `OpenRouterModel` and not retired (manual rows exempt).
+- Swept all 91 plans: only `gpt-6-sol-luna-pro-2026-09-22.json` item 3 fails
+  (already ran; left for the user). `example.json` updated to name lineups.
+- Tested: 12-problem bad plan (exit 2), `--dryrun` (exit 2), broken JSON
+  (exit 2), typo'd model id via dry run (exit 1). tsc clean for both files.

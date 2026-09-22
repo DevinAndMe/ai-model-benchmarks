@@ -32,7 +32,7 @@
 //
 // ─── Three kinds of item ────────────────────────────────────────────────────
 //
-//   { "challenge": "the-qa-pass" }
+//   { "challenge": "the-qa-pass", "lineup": ["vendor/model", ...] }
 //       A fresh round, answering whatever prompt is live now (the version is
 //       resolved once, up front, and pinned for every model in the item).
 //
@@ -63,6 +63,12 @@
 //       --force keeps the old behavior in both cases: already-answered models
 //       are skipped, never re-run, and the pinned version is still the one
 //       used. What changes is that the plan has to say so out loud.
+//
+// Every item names its models: "lineup" for a challenge or rerun ("preset" for
+// the saved Arena lineup, on purpose), "add" for an extend. scripts/
+// batchPlanShape.ts refuses a plan that doesn't, along with unknown keys and
+// wrong types, before anything is opened; model ids missing from the catalog
+// are refused after resolution. Neither is overridable — the fix is the file.
 //
 // ─── Deliberately not here ──────────────────────────────────────────────────
 //
@@ -97,6 +103,7 @@ import {
 import { DEFAULT_MAX_OUTPUT_TOKENS } from "@/lib/openrouter";
 import { storeBuffer } from "@/lib/s3";
 import { producedAnswer } from "./roundStatus";
+import { planShapeProblems } from "./batchPlanShape";
 import {
   parseReasoningEffort,
   formatReasoningEffort,
@@ -195,12 +202,25 @@ type Options = {
   force: boolean;
 };
 
+const KNOWN_FLAGS = new Set([
+  "--dry-run",
+  "--resume",
+  "--verbose",
+  "--no-reap",
+  "--yes",
+  "--batch-api",
+  "--force",
+]);
+
 function parseArgs(argv: string[]): Options {
   const args = argv.filter((a) => a !== "--");
   const flags = new Set(args.filter((a) => a.startsWith("--")));
   const positional = args.filter((a) => !a.startsWith("--"));
+  // A misspelled --dry-run is not a dry run: it spends the plan.
+  const unknownFlags = [...flags].filter((f) => !KNOWN_FLAGS.has(f));
 
-  if (positional.length !== 1) {
+  if (positional.length !== 1 || unknownFlags.length) {
+    if (unknownFlags.length) console.error(`unknown flag: ${unknownFlags.join(", ")}\n`);
     console.error(
       "usage: pnpm batch-run <plan.json> [--dry-run] [--resume] [--verbose] [--no-reap] [--yes]\n" +
         "                             [--batch-api]   send expensive columns to the 24h batch endpoint\n" +
@@ -1259,11 +1279,23 @@ async function main() {
     console.error(`plan not found: ${opts.planPath}`);
     process.exit(2);
   }
-  const plan: Plan = JSON.parse(fs.readFileSync(opts.planPath, "utf8"));
-  if (!Array.isArray(plan.items) || plan.items.length === 0) {
-    console.error("plan has no items");
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(fs.readFileSync(opts.planPath, "utf8"));
+  } catch (err) {
+    console.error(`plan is not valid JSON: ${err instanceof Error ? err.message : String(err)}`);
     process.exit(2);
   }
+  // Before the reaper, the database or the catalog: a malformed plan touches nothing.
+  const shapeProblems = planShapeProblems(parsed);
+  if (shapeProblems.length) {
+    console.error(
+      `\n${path.basename(opts.planPath)}: ${plural(shapeProblems.length, "problem")} — fix the file, nothing was run:\n`
+    );
+    console.error(shapeProblems.map((p) => `  ${p}`).join("\n"));
+    process.exit(2);
+  }
+  const plan = parsed as Plan;
 
   console.log(
     `\n${plan.name ?? path.basename(opts.planPath)} — ${plural(plan.items.length, "item")}`
@@ -1292,6 +1324,31 @@ async function main() {
   if (problems.length) {
     console.error(`\n${plural(problems.length, "item")} could not be resolved — nothing was run:\n`);
     console.error(problems.join("\n"));
+    process.exit(1);
+  }
+
+  // A misspelled model id is a run that 404s after the item has started, and a
+  // retired one fails the same way. Presets and reruns are included: this checks
+  // what each item resolved to, not only what the file typed.
+  const known = await prisma.openRouterModel.findMany({
+    where: { id: { in: dedupe(resolved.flatMap((i) => i.models)) } },
+    select: { id: true, availableOnOpenRouter: true, isManual: true },
+  });
+  const knownById = new Map(known.map((m) => [m.id, m]));
+  const modelProblems: string[] = [];
+  for (const item of resolved) {
+    for (const model of item.models) {
+      const row = knownById.get(model);
+      if (!row) {
+        modelProblems.push(`  item ${item.index + 1}: ${model} is not in the model catalog (typo, or run pnpm db:sync-models)`);
+      } else if (!row.availableOnOpenRouter && !row.isManual) {
+        modelProblems.push(`  item ${item.index + 1}: ${model} is retired — no longer offered on OpenRouter`);
+      }
+    }
+  }
+  if (modelProblems.length) {
+    console.error(`\n${plural(modelProblems.length, "model")} cannot be run — fix the plan, nothing was run:\n`);
+    console.error(modelProblems.join("\n"));
     process.exit(1);
   }
 
