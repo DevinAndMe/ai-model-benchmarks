@@ -56,3 +56,11 @@ Read `20260923_CREATIVE_WRITING_BENCHMARK.md` (chat transcript about Aion 3.5 an
 - Sessions confirmed against dev.db as the newest for each challenge on its latest version.
 - Dry run: 7 runs, worst case $0.00. Not run; the user starts it with
   `pnpm batch-run batch-plans/space-bunny-alpha-2026-09-23.json`.
+
+## 11:05 — Space Bunny Alpha, non-coding plan
+
+- Plan: `frontend/batch-plans/space-bunny-alpha-2026-09-23-non-coding.json`, synchronous.
+  Sessions named by the user: car-identification `4f8d3328` (40k), the-scroll-test
+  `d930461b` (32k; the 5-model round, not the 9-model `37ae75c5` earlier plans used),
+  the-weekend-found-footage-movie `4a088f8d` (32k, the challenge default). All v1.0, the latest.
+- Dry run: 3 runs, worst case $0.00. Not run.
