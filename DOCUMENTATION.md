@@ -230,6 +230,7 @@ private data — it simply isn't there.
 | `…/[cSlug]/arena` | **The Arena** — frame fan-out recording tool (see §6) | admin |
 | `…/[cSlug]/arena/history` | Past fan-outs; "Open in arena" restores a session | admin |
 | `…/[cSlug]/headtohead` | **Head-to-head** — two completed runs blind side by side, pick a winner or tie, live Elo standings (`src/lib/elo.ts`) | admin |
+| `…/[cSlug]/takes` | **Takes** — sampler challenges: one model per page, its N independent takes side by side (`?run=<id>`, ←/→ between models); draws missing takes. The Arena fills all N takes per column | admin |
 | `/benchmarks/[slug]/runs` | Runs table (latest 100) | public |
 | `/benchmarks/[slug]/runs/[id]` | Full run detail: metadata, score form, chain controls, turns, artifacts | public (score/chain admin) |
 | `/benchmarks/[slug]/compare` | Compare view: side-by-side / overlay / table. `?challenge=<slug>` or `?runs=id1,id2` (deep-link an exact batch) | public |

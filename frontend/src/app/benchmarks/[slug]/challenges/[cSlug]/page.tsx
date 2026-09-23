@@ -14,7 +14,7 @@ import { HideFromRatingsToggle } from "./HideFromRatingsToggle";
 import { VersionHistoryButton } from "@/components/VersionHistoryModal";
 import { challengeTypeLabel, challengeTypeHint } from "@/lib/types";
 import Link from "next/link";
-import { Upload, Pencil, Film, History, Swords } from "lucide-react";
+import { Upload, Pencil, Film, History, Swords, Layers } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -189,6 +189,15 @@ export default async function ChallengeDetailPage({
               >
                 <History className="h-4 w-4" />
                 Arena history (past fan-outs)
+              </Link>
+            )}
+            {challenge.chainMode === "sampler" && (
+              <Link
+                href={`/benchmarks/${benchmarkSlug}/challenges/${challenge.slug}/takes`}
+                className="inline-flex w-80 items-center justify-center gap-1.5 rounded-md border border-sky-700/60 bg-sky-950/40 px-4 py-2 text-sm font-medium text-sky-200 hover:bg-sky-900/50 transition-colors"
+              >
+                <Layers className="h-4 w-4" />
+                Compare takes (one model per page)
               </Link>
             )}
             {scoredRuns.length >= 2 || challenge.runs.filter((r) => r.status === "completed").length >= 2 ? (

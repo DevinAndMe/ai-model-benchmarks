@@ -413,6 +413,13 @@ export type RunResult = {
   finishReason?: string | null;
   usage?: Usage;
   runId?: string;
+  /**
+   * Sampler challenges only: how many independent takes this column's run
+   * holds, out of Challenge.maxTurns. The column shows take 1; takes 2..N are
+   * fired through /api/runs/:id/resubmit the moment take 1 lands, at the same
+   * temperature, budget and effort, and are compared on the Takes page.
+   */
+  takes?: { have: number; total: number; pending: boolean; error?: string };
   /** Epoch ms when this column started running — drives the live timer. */
   startedAt?: number;
   /** True while tokens are still streaming in (streaming flag). */

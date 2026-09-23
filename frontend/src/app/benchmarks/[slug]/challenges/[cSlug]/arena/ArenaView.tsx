@@ -148,6 +148,7 @@ export function ArenaView({
   defaultMaxTokens,
   defaultReasoningEffort,
   reviewReasoningEffort,
+  samplerTakes = null,
   initialSession = null,
 }: {
   benchmarkSlug: string;
@@ -187,6 +188,13 @@ export function ArenaView({
    * because the judge is the instrument, not one of the things being measured.
    */
   reviewReasoningEffort: string | null;
+  /**
+   * Challenge.maxTurns when the challenge is a sampler ("same prompt, N fresh
+   * generations"), else null. A sampler round is still one column per model;
+   * each column's run collects all N takes, fired as soon as take 1 lands, and
+   * the Takes page lays them side by side.
+   */
+  samplerTakes?: number | null;
   initialSession?: RestoredSession | null;
 }) {
   // The judge catalog is loaded separately from the entrant catalog and must
@@ -1085,9 +1093,71 @@ export function ArenaView({
         // Schema default is private; read it back rather than assuming, so the
         // publish toggle can never claim the wrong state.
         visibility: data.visibility === "public" ? "public" : "private",
+        ...(samplerTakes && samplerTakes > 1
+          ? { takes: { have: 1, total: samplerTakes, pending: true } }
+          : {}),
       });
+      if (samplerTakes && samplerTakes > 1 && typeof data.id === "string") {
+        await fillTakes(data.id, 1, samplerTakes, patch);
+      }
     } catch (err) {
       patch({ status: "error", error: err instanceof Error ? err.message : "Request failed" });
+    }
+  }
+
+  // Sampler challenges: draw takes 2..N for a run whose take 1 just landed.
+  // Temperature and budget are passed explicitly because the resubmit route's
+  // own fallback (0.7) is not what the Arena sent for take 1, and the whole
+  // point of the takes is that they differ only by sampling. Effort needs no
+  // passing: the route reuses the run's recorded one.
+  async function fillTakes(
+    runId: string,
+    have: number,
+    total: number,
+    patch: (p: Partial<RunResult>) => void
+  ) {
+    try {
+      const res = await fetch(`/api/runs/${runId}/resubmit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          count: total - have,
+          temperature: effTemperature,
+          maxTokens: effMaxTokens,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        patch({
+          takes: {
+            have,
+            total,
+            pending: false,
+            error: data.details ?? data.error ?? `HTTP ${res.status}`,
+          },
+        });
+        return;
+      }
+      const now = typeof data.samplesUsed === "number" ? data.samplesUsed : have;
+      patch({
+        takes: {
+          have: now,
+          total,
+          pending: false,
+          ...(Array.isArray(data.failures) && data.failures.length > 0
+            ? { error: `${data.failures.length} take(s) failed: ${data.failures[0]}` }
+            : {}),
+        },
+      });
+    } catch (err) {
+      patch({
+        takes: {
+          have,
+          total,
+          pending: false,
+          error: err instanceof Error ? err.message : "Request failed",
+        },
+      });
     }
   }
 
@@ -1324,6 +1394,8 @@ export function ArenaView({
     Math.ceil(openingPrompt.length / 4) +
     (needsImage ? IMAGE_TOKENS_ESTIMATE : 0) +
     clipTokensEstimate;
+  // A sampler round pays for every take, not just the one the column shows.
+  const takesPerModel = samplerTakes && samplerTakes > 1 ? samplerTakes : 1;
   let costCeiling = 0;
   let unpricedCount = 0;
   for (const id of selected) {
@@ -1332,7 +1404,7 @@ export function ArenaView({
       unpricedCount++;
       continue;
     }
-    costCeiling += m.promptPrice * promptTokensEstimate + m.completionPrice * effMaxTokens;
+    costCeiling += takesPerModel * (m.promptPrice * promptTokensEstimate + m.completionPrice * effMaxTokens);
   }
   const pricedCount = selected.size - unpricedCount;
 
@@ -1344,7 +1416,7 @@ export function ArenaView({
   for (const id of pendingIds) {
     const m = models.find((x) => x.id === id);
     if (!m || m.promptPrice == null || m.completionPrice == null) continue;
-    addCostCeiling += m.promptPrice * promptTokensEstimate + m.completionPrice * effMaxTokens;
+    addCostCeiling += takesPerModel * (m.promptPrice * promptTokensEstimate + m.completionPrice * effMaxTokens);
   }
 
   return (
@@ -1352,23 +1424,28 @@ export function ArenaView({
       {/* Header */}
       <div className="mb-6 flex items-end justify-between gap-4">
         <div>
-          <Link
-            href={`/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}`}
-            className="text-sm text-zinc-500 hover:text-zinc-300"
-          >
-            ← {challengeTitle}
-          </Link>
-          <h1 className="text-3xl font-bold mt-1 flex items-center gap-2">
+          {/* The challenge is what the page is about, so it is the headline;
+              "Arena" is only the tool, and rides above it as a small label. */}
+          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-blue-400">
             {inputMode === "video" ? (
-              <Film className="h-7 w-7 text-blue-400" />
+              <Film className="h-3.5 w-3.5" />
             ) : inputMode === "image" ? (
-              <ImageUp className="h-7 w-7 text-blue-400" />
+              <ImageUp className="h-3.5 w-3.5" />
             ) : inputMode === "clip" ? (
-              <Clapperboard className="h-7 w-7 text-blue-400" />
+              <Clapperboard className="h-3.5 w-3.5" />
             ) : (
-              <Zap className="h-7 w-7 text-blue-400" />
-            )}{" "}
+              <Zap className="h-3.5 w-3.5" />
+            )}
             Arena
+          </p>
+          <h1 className="mt-1 text-3xl font-bold text-white sm:text-4xl">
+            <Link
+              href={`/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}`}
+              className="hover:text-blue-300"
+              title="Open the challenge page"
+            >
+              {challengeTitle}
+            </Link>
           </h1>
           <p className="text-zinc-400 mt-1 text-sm">
             {inputMode === "clip"
@@ -1970,6 +2047,7 @@ export function ArenaView({
                   <>
                     ≈ ${costCeiling < 0.1 ? costCeiling.toFixed(3) : costCeiling.toFixed(2)}{" "}
                     worst-case per fan-out (full {effMaxTokens.toLocaleString()}-token answers
+                    {takesPerModel > 1 && `, ${takesPerModel} takes per model`}
                     {unpricedCount > 0 &&
                       `; ${unpricedCount} model${unpricedCount === 1 ? "" : "s"} without pricing data`}
                     )
@@ -2263,6 +2341,11 @@ export function ArenaView({
                     onOpenImage={setLightboxUrl}
                     onSetVisibility={(v) => setRunsVisibility([id], v)}
                     onRerun={() => rerunOne(id)}
+                    takesHref={
+                      results.get(id)!.runId && samplerTakes && samplerTakes > 1
+                        ? `/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}/takes?run=${results.get(id)!.runId}`
+                        : undefined
+                    }
                   />
                 ))}
               </div>
@@ -2735,6 +2818,7 @@ function ResultColumn({
   onOpenImage,
   onSetVisibility,
   onRerun,
+  takesHref,
 }: {
   model: string;
   /** Names saved pages, so a folder of them says which challenge they answered. */
@@ -2748,6 +2832,8 @@ function ResultColumn({
   onSetVisibility: (v: Visibility) => Promise<void>;
   /** Run this one model again into the same round — see rerunOne. */
   onRerun: () => void;
+  /** Sampler challenges: this run's side-by-side Takes page. */
+  takesHref?: string;
 }) {
   const canExpand = result.status === "done";
   // Memoized because every column re-renders whenever any other column patches
@@ -2906,6 +2992,24 @@ function ResultColumn({
                   className="text-emerald-500/90 hover:text-emerald-400"
                 >
                   saved ✓
+                </Link>
+              )}
+              {result.takes && (
+                <span
+                  className={result.takes.error ? "text-amber-400" : "text-sky-300"}
+                  title={
+                    result.takes.error ??
+                    "Independent takes of the same prompt. This column shows take 1."
+                  }
+                >
+                  {result.takes.pending
+                    ? `take 1 of ${result.takes.total} · drawing ${result.takes.total - result.takes.have} more…`
+                    : `${result.takes.have}/${result.takes.total} takes${result.takes.error ? " ⚠" : ""}`}
+                </span>
+              )}
+              {takesHref && result.takes && !result.takes.pending && (
+                <Link href={takesHref} className="text-sky-400 hover:text-sky-300">
+                  compare takes →
                 </Link>
               )}
               {result.openrouterId && (

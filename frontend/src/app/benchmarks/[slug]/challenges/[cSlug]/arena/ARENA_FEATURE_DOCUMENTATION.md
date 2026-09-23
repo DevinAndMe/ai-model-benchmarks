@@ -2459,3 +2459,33 @@ Authoring guidance for picking a number in the first place:
   128,000/`medium` round on 40,000 and no rung and returned nothing. The runs
   hold the effort already (`Run.reasoningEffort`); the budget would need either a
   `Run.maxTokens` column or to be inferred from a `length` finish.
+
+## 8y. Recent changes (2026-09-23) — sampler challenges, and the title as headline
+
+### 1. The challenge title is the page's `<h1>`
+
+The header used to be a small zinc-500 back link carrying the challenge title,
+above an `<h1>` that said "Arena". The title is now the `<h1>` (still a link to
+the challenge page), and "Arena" is a small uppercase label above it with the
+input-mode icon.
+
+### 2. Sampler challenges draw all N takes per column
+
+A `chainMode: "sampler"` challenge asks for `maxTurns` independent generations
+of the same prompt. The Arena used to ignore that and record one take per model.
+
+- `page.tsx` passes `samplerTakes` (= `maxTurns` for a sampler, else null).
+- `runOne` → when take 1 lands, `fillTakes` calls
+  `POST /api/runs/:id/resubmit { count: N-1, temperature, maxTokens }` with the
+  Arena's own values. They are passed explicitly because the route falls back to
+  0.7 and `Run` has no temperature column, so take 1 and takes 2..N would
+  otherwise be drawn at different temperatures. Effort is not passed: the route
+  reuses `Run.reasoningEffort`.
+- `RunResult.takes { have, total, pending, error? }` drives a chip in the column
+  footer ("take 1 of 3 · drawing 2 more…", then "3/3 takes" + "compare takes →").
+  Restored sessions fill it from `_count.turns`.
+- The cost estimate multiplies each model's ceiling by N.
+- The column still shows take 1 only. Takes are read side by side on
+  `…/[cSlug]/takes?run=<id>` (one model per page, ←/→ to change model, a
+  "draw missing takes" button for runs short of N). That page is admin-only and
+  stripped from the public deploy like the Arena.

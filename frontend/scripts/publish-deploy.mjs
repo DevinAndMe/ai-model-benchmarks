@@ -96,6 +96,7 @@ const EXCLUDE_PATTERNS = [
   // isAdminMode(); stripping them is defense in depth).
   /^src\/app\/benchmarks\/\[slug\]\/challenges\/\[cSlug\]\/arena\//,
   /^src\/app\/benchmarks\/\[slug\]\/challenges\/\[cSlug\]\/headtohead\//,
+  /^src\/app\/benchmarks\/\[slug\]\/challenges\/\[cSlug\]\/takes\//,
   /^src\/app\/models\/lineup\//,
   /^src\/app\/publish\//,
   // The Round Review presentation deck. Admin-only at runtime like the rest of

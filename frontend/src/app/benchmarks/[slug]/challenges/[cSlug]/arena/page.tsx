@@ -59,6 +59,9 @@ export default async function ArenaPage({
       // judge; the route resolves it again authoritatively at call time.
       reviewModel: true,
       autoReview: true,
+      // Sampler challenges collect maxTurns independent takes per column.
+      chainMode: true,
+      maxTurns: true,
       benchmark: { select: { title: true, slug: true, reviewModel: true } },
     },
   });
@@ -69,6 +72,8 @@ export default async function ArenaPage({
   // Optional session restore (?session=<arenaSessionId>, linked from the arena
   // history page): rebuild the column state from the persisted runs so a past
   // fan-out can be pulled up on stream as if it had just been run.
+  const samplerTakes =
+    challenge.chainMode === "sampler" && challenge.maxTurns > 1 ? challenge.maxTurns : null;
   let initialSession: RestoredSession | null = null;
   if (session) {
     const runs = await prisma.run.findMany({
@@ -112,6 +117,9 @@ export default async function ArenaPage({
             turnId: true,
           },
         },
+        // Sampler challenges: how many takes the run holds (the column only
+        // loads take 1 above).
+        _count: { select: { turns: true } },
       },
     });
 
@@ -274,6 +282,9 @@ export default async function ArenaPage({
                   // Same idea for the publish state: a restored fan-out shows
                   // which columns you already marked public.
                   visibility: r.visibility === "public" ? "public" : "private",
+                  ...(samplerTakes
+                    ? { takes: { have: r._count.turns, total: samplerTakes, pending: false } }
+                    : {}),
                 }
               : {
                   status: "error",
@@ -319,6 +330,7 @@ export default async function ArenaPage({
       defaultMaxTokens={challenge.defaultMaxTokens}
       defaultReasoningEffort={challenge.defaultReasoningEffort}
       reviewReasoningEffort={challenge.reviewReasoningEffort}
+      samplerTakes={samplerTakes}
       initialSession={initialSession}
     />
   );
