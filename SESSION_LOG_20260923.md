@@ -42,3 +42,17 @@ Read `20260923_CREATIVE_WRITING_BENCHMARK.md` (chat transcript about Aion 3.5 an
 - Arena text preset still preselects openai/gpt-5.6-terra and anthropic/claude-opus-5
   (older generation) → `pnpm check-presets`.
 - Temperature is not recorded on Run. Would need a `Run.temperature` column (+ Turso migration).
+
+## 10:50 — Space Bunny Alpha plan (stealth model, coding)
+
+- Source: `frontend/openrouter-model-lineup-changes/20260923-1043.md`. Catalog row:
+  `stealth/space-bunny-alpha`, free, 1M ctx, max completion 524,288, text+image+video in.
+- Plan: `frontend/batch-plans/space-bunny-alpha-2026-09-23.json`, synchronous
+  (`batchApi: false`, as asked). Seven extend items, one per coding round from 09-22's plans:
+  spinning-cat-meme v2.0 `65931746` (200k), escalator-reversal `51fe8136`,
+  umbrella-in-high-wind `8d40774d` (latest of its two sessions, per user; the other is
+  `b91f7af2`), bird-breakdance `483e2d94`, two-kilobyte-wonder v2.0 `3cffe64d`,
+  cybertruck-rally `b4d77d6c`, drop-the-slinky `576dc502` (120k each).
+- Sessions confirmed against dev.db as the newest for each challenge on its latest version.
+- Dry run: 7 runs, worst case $0.00. Not run; the user starts it with
+  `pnpm batch-run batch-plans/space-bunny-alpha-2026-09-23.json`.
