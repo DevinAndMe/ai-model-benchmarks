@@ -1,0 +1,58 @@
+{
+  "name": "New models 2026-09-21 — Grok 4.7 and GLM 5.3 FlashX join every recent round that is still on its live prompt (MiMo-V2.6-Pro dropped: it returns an empty answer with the whole reply in the reasoning channel)",
+  "maxSpendUsd": 12,
+  "batchApi": true,
+  "retries": 1,
+  "items": [
+    {
+      "label": "CODING · two-kilobyte-wonder (v2.0 live, 22 models — the deepest bench in the repo)",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+
+        "anthropic/claude-opus-5.5"
+      ],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · cybertruck-rally (v1.0 live, 18 models)",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": [
+
+        "anthropic/claude-opus-5.5"
+      ],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+	{
+      "label": "bird-breakdance-animation (v1.0) — joins the 09-21 round",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": [
+
+        "anthropic/claude-opus-5.5"
+      ],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "escalator-reversal-disaster (v1.0) — joins the 09-21 round",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": [
+
+        "anthropic/claude-opus-5.5"
+      ],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "umbrella-in-high-wind (v1.0)",
+      "extendSession": "b91f7af2-6999-405d-830a-a538c403ae65",
+      "add": [
+
+        "anthropic/claude-opus-5.5"
+      ],
+      "maxTokens": 120000,
+      "effort": "default"
+    }
+  ]
+}

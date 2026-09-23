@@ -1,0 +1,19 @@
+{
+  "name": "GPT-6 Sol Pro and GPT-6 Luna Pro 2026-09-22 — join the v2.0 spinning-cat round and the three coding rounds Grok 4.7 joined on 09-21. Both go through the 24-hour batch endpoint (batchMinPricePerM lowered to 0.25 so Luna Pro, $0.50/M output, qualifies)",
+  "maxSpendUsd": 12,
+  "retries": 1,
+  "batchApi": true,
+  "batchMinPricePerM": 0.25,
+  "items": [
+      {
+      "label": "umbrella-in-high-wind (v1.0, new round — the smoke pass was killed before it reached this one)",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": [
+        "openai/gpt-6-sol-pro",
+        "openai/gpt-6-luna-pro"
+       ],
+      "maxTokens": 120000,
+      "effort": "default"
+    }
+  ]
+}

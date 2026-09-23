@@ -1,5 +1,5 @@
 {
-  "name": "New models 2026-09-21 — Grok 4.7 and GLM 5.3 Flash join every recent round that is still on its live prompt (MiMo-V2.6-Pro dropped: it returns an empty answer with the whole reply in the reasoning channel)",
+  "name": "New models 2026-09-21 — Grok 4.7 and GLM 5.3 FlashX join every recent round that is still on its live prompt (MiMo-V2.6-Pro dropped: it returns an empty answer with the whole reply in the reasoning channel)",
   "maxSpendUsd": 12,
   "retries": 1,
   "items": [
@@ -8,7 +8,7 @@
       "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
       "add": [
         "x-ai/grok-4.7",
-        "z-ai/glm-5.3-flash"
+        "z-ai/glm-5.3-flashx"
       ],
       "maxTokens": 120000,
       "effort": "default"
@@ -18,7 +18,7 @@
       "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
       "add": [
         "x-ai/grok-4.7",
-        "z-ai/glm-5.3-flash"
+        "z-ai/glm-5.3-flashx"
       ],
       "maxTokens": 120000,
       "effort": "default"
@@ -28,7 +28,7 @@
       "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
       "add": [
         "x-ai/grok-4.7",
-        "z-ai/glm-5.3-flash"
+        "z-ai/glm-5.3-flashx"
       ],
       "maxTokens": 120000,
       "effort": "default"
@@ -38,7 +38,7 @@
       "extendSession": "21f0b689-d822-46e9-ac04-f79d0d1c5f8c",
       "add": [
         "x-ai/grok-4.7",
-        "z-ai/glm-5.3-flash"
+        "z-ai/glm-5.3-flashx"
       ],
       "maxTokens": 96000,
       "effort": "default"
@@ -48,7 +48,7 @@
       "extendSession": "4f8d3328-f085-4fff-9988-3076f1a6bf8e",
       "add": [
         "x-ai/grok-4.7",
-        "z-ai/glm-5.3-flash"
+        "z-ai/glm-5.3-flashx"
       ],
       "maxTokens": 40000,
       "effort": "default"
@@ -58,7 +58,7 @@
       "extendSession": "37ae75c5-9faa-4d0a-9b0a-1e24547c0a8d",
       "add": [
         "x-ai/grok-4.7",
-        "z-ai/glm-5.3-flash"
+        "z-ai/glm-5.3-flashx"
       ],
       "maxTokens": 32000,
       "effort": "default"
