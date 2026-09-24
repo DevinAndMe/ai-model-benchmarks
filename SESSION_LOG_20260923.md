@@ -80,3 +80,57 @@ Read `20260923_CREATIVE_WRITING_BENCHMARK.md` (chat transcript about Aion 3.5 an
 - `pnpm check-presets`: nothing behind the catalog, 13 checked. tsc clean.
 - Pending: `pnpm probe-audio` on mimo-v2.6-flash, then unpin and swap. The judge row change needs
   the Turso migration step if it should reach the live site.
+
+---
+
+## Part 2 — creativity probe (preliminary, not canon)
+
+Request: before recording, check whether models produce different stories across takes at all.
+Budget $1–2. Three-sentence concepts instead of treatments, 3 takes per model, several premises,
+temperature varied.
+
+- Script: `frontend/scripts/creativity-probe.ts` → appends to `creativity-probe/results.jsonl`
+  (repo root). No DB writes. Resumable; hard cap via `--budget` (default $2) on recorded spend.
+- Premises: `flooded` (library/water), `grand-central` ("We will meet at Grand Central."),
+  `eagle` ("The eagle was approaching.").
+- Report: `20260923_CREATIVITY_PROBE.md` (repo root).
+
+### Pilot (tag `pilot`): flooded premise, 1 take × 14 models, temp 1.0 — $0.10
+- 12 answered. glm-5.3 spent all 6000 tokens thinking → empty (known pattern, see empty_answer_models);
+  cohere/command-a-plus 429 (provider rate limit, day-old model).
+- Cross-model convergence: 11/12 protagonists are an archivist/librarian/conservator; 10/12 female.
+  **"Mara" in 4 of 12** (deepseek-v4.1-flash, gpt-6-luna, muse-spark-1.3, aion-3.5-mini "Mara Voss");
+  the DeepSeek treatment run in Part 1 also produced "Mara Voss" and "Mara Ellison".
+- Recurring devices: banned/forbidden books + deliberate purge flood (aion-3.5, aion-3.5-mini,
+  muse, gpt-6-sol); writing one's name on a blank page (grok, gpt-6-luna); books-as-memories.
+- Outliers: opus-5.5 (Florence 1966 Arno flood, real event), fable-5.1 (Venice 1791), mimo (monk,
+  alchemy recipe that works), gemini (staircase of books — opus also used a book staircase).
+- Cost per call: fable ~$0.02, opus ~$0.019, gpt-6-sol ~$0.012, rest < $0.006.
+
+### Main run (tag `main`), temp 1.0, 3 premises × 3 takes × 13 models — ~$0.68
+- cohere/command-a-plus: 429 on every call (day-old model, provider rate limit) → dropped.
+- glm-5.3 re-run with `--effort low` (default effort burns the ceiling) → all 9 answered.
+- One aion-3.5 take burned 6000 tokens thinking → retried at 14000, answered.
+- Raw text dump: `creativity-probe/main-t1.txt`.
+
+### Temp 1.5 (grand-central + eagle, 8 models) — ~$0.61
+- aion-3.5 and aion-3.5-mini degenerate into multilingual token soup at 1.5, run to the 10k cap
+  ($0.06/call). muse-spark-1.3: finish "error" on all 6. qwen3.8-max: 2 of 6 burned 10k thinking.
+- Coherent models keep their defaults at 1.5: gpt-6-luna still "Mara" + lighthouse/bell;
+  gemini still Prometheus (liver-eating eagle, now on an asteroid); deepseek still 1944 codebreaker.
+- User raised budget to $3 (spent $1.40 at this point).
+
+### Temp 1.2 (Aion only, grand-central + eagle, 3000-token cap) — $0.07
+- 7 of 12 empty or soup. Temperature 1.0 is the ceiling for a fair comparison.
+
+### Stats
+- `creativity-probe/stats.js` (node, no deps): at temp 1.0, "Mara" in 16/120 answers
+  (gpt-6-luna 8 of its 9 on the first three seeds), "Last" in 36/120 titles, archivist 31/39 on flooded,
+  clock 28/39 and 1943–46 18/39 on grand-central. Opus 5.5 and Fable 5.1 both wrote Teutoburg 9 AD.
+
+### Cake seed ("Nobody at the party knew who had brought the cake.") temp 1.0
+- Added to the script as a no-genre-cue control. Magic cake + recovered memories + dead/lost relative
+  dominate anyway. Opus: lemon cake 3/3, realistic 3/3. Gemini: sci-fi horror 3/3.
+- Report being written: `20260923_CREATIVITY_PROBE.md`.
+- Cake done (40 calls incl. one Aion retry, $0.28). Probe total: 241 calls, $1.86.
+- Report finished: `20260923_CREATIVITY_PROBE.md`.
