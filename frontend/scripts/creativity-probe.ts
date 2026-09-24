@@ -40,6 +40,13 @@ export const PREMISES: Record<string, string> = {
   "perplexed-carlos": "Carlos looked perplexed",
 };
 
+// Complete prompts, sent as-is (no seed wrapper).
+const FULL_PROMPTS: Record<string, string> = {
+  "painting-liam": `"Liam looked perplexed" is the title of a whimsical painting. Imagine what the painting could depict, in one sentence. No writing, letters, numbers, maps or other symbols allowed as part of the image. Give three options.`,
+  // Control: no "whimsical", no ban list.
+  "painting-plain-liam": `"Liam looked perplexed" is the title of a painting. Imagine what the painting could depict, in one sentence. Give three options.`,
+};
+
 function buildOpeningPrompt(opening: string) {
   return `Come up with a concept for a short story in exactly three sentences: how it starts, where it goes, and how it ends. The first sentence must begin with the words "${opening}". You are free to choose the genre, time period, setting, characters, and everything else.
 
@@ -103,7 +110,7 @@ async function main() {
   const effort = effortArg && isReasoningEffort(effortArg) ? effortArg : null;
   const concurrency = Number(arg("concurrency", "8"));
 
-  for (const p of premises) if (!PREMISES[p]) throw new Error(`unknown premise ${p}`);
+  for (const p of premises) if (!PREMISES[p] && !FULL_PROMPTS[p]) throw new Error(`unknown premise ${p}`);
   if (models.length === 0) throw new Error("--models required");
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
@@ -134,7 +141,9 @@ async function main() {
         return;
       }
       const job = jobs[next++];
-      const prompt = job.premise.startsWith("perplexed-")
+      const prompt = FULL_PROMPTS[job.premise]
+        ? FULL_PROMPTS[job.premise]
+        : job.premise.startsWith("perplexed-")
         ? buildOpeningPrompt(PREMISES[job.premise])
         : buildPrompt(PREMISES[job.premise]);
       const base = {

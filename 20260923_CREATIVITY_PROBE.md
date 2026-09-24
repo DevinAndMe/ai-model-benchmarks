@@ -224,3 +224,27 @@ Aion 3.5 Mini returned its own reasoning about think tags in place of a story.
   and Aion 3.5 used the same phrase for Jessica.
 - No "Mara" in any of the 75. Surnames: Jonathan Hale (Opus), Jonathan Ashe
   (Aion 3.5).
+
+## Follow-up 2: "Liam looked perplexed" as a painting title
+
+Five models, one call each, three options per answer, temperature 1.0. Raw
+data: `creativity-probe/painting.jsonl`. 10 calls, $0.03.
+
+- **A** (`painting-liam`): "Liam looked perplexed" is the title of a whimsical painting. Imagine what the painting could depict, in one sentence. No writing, letters, numbers, maps or other symbols allowed as part of the image. Give three options.
+- **B** (`painting-plain-liam`, control): the same without "whimsical" and without the ban list.
+
+Models: Opus 5.5, GPT-6 Luna, Gemini 3.8 Flash, Qwen 3.8 Max, DeepSeek V4.1 Flash.
+
+- **A, 15 images**: no time loops, letters or maps. All five models put a
+  teacup or teapot in at least one option (frogs balancing teacups, a rain
+  cloud over a teacup, a pear tree growing out of a teacup, an armchair with a
+  teacup for a sail, a teapot pouring glowing fish). Sea creatures floating in
+  the air in 4 of 5 (octopus twice, fish, whales). Liam's shadow walking off on
+  its own: Gemini and DeepSeek. Opus and Gemini both wrote a freckled boy in
+  striped pajamas. Liam is a child in about 11 of 15; Gemini made him a cat once.
+- **B, 15 images**: maps return in 3 (Luna, Gemini, Qwen), signposts in 2 (all
+  arrows to one town; a sign reading "Nowhere"), a letter once (Opus). Mirrors
+  or portraits with the wrong face in 2, libraries in 2. Five are everyday
+  scenes: a man with a letter and birthday cake (Opus), a kitchen with a cat in
+  the mixing bowl (DeepSeek), a kite stuck in a tree (Qwen), an inside-out
+  umbrella at a bus stop (DeepSeek), coffee pouring upward (Gemini, surreal).
