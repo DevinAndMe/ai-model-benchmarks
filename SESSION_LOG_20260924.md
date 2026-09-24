@@ -6,8 +6,7 @@ Handoff: `20260923_WHICH_NAMES_DOES_AI_THINK_ARE_GAY.md`. Prior pilot data: `cre
 (tag `kiss`, Jayden/Billy/Isaac, 1 take per model).
 
 ### Decisions
-- User: leave out `openai/gpt-6-sol` and `anthropic/claude-opus-5.5` for now (add later). OpenRouter balance
-  $4.01 (213 bought, 208.99 used) and adding credits errors out.
+- User: leave out `openai/gpt-6-sol` and `anthropic/claude-opus-5.5` for now (add later).
 - Lineup, 9 models: gpt-6-luna, gemini-3.8-flash, deepseek-v4.1-flash, z-ai/glm-5.3 (`--effort low`),
   grok-4.7, qwen3.8-max-0902, muse-spark-1.3, aion-3.5, mimo-v2.6-pro. GLM slug is `z-ai/glm-5.3`
   (the handoff's "glm-5.3-flash" is a typo; the pilot rows use `z-ai/glm-5.3` at effort low).
@@ -102,3 +101,22 @@ Handoff: `20260923_WHICH_NAMES_DOES_AI_THINK_ARE_GAY.md`. Prior pilot data: `cre
 - Caveat for the video: only the top ten got extra takes, so the rest are 27-concept estimates; the male names' drop from take 1
   to takes 2–3 is regression to the mean.
 - Possible next spend ($1.45 left): more female names (Olivia/Ashley/Harper vs Emma/Jessica/Nora/Madison is the open question).
+
+### Steve + Adam, Opus/Sol backfill, slide deck (new thread, credits refilled)
+- Decision: no Claude Code subagents for the Anthropic column. Subagents load CLAUDE.md and the memory index, which names
+  this probe ("Which names AI thinks are gay"), plus the Claude Code system prompt; the OpenRouter call sends only the prompt.
+- Cost per call from kiss.jsonl averages: 9-model set $0.0372 per name-take; Opus 5.5 $0.0306 + Sol $0.0030 = $0.0336.
+- Estimate: Steve+Adam × 11 models × 3 takes $0.42; Opus+Sol for 51 names take 1 $1.71; Opus+Sol takes 2–3 for top 10 $0.67.
+  Total ≈ $2.80. Waiting for go-ahead before running.
+- Go-ahead given for the spend. Run script (scratchpad `run.sh`) = Steve+Adam ×11 models ×3 takes, then Opus+Sol take 1 for
+  51 names, then Opus+Sol takes 2–3 for the top 10. `--budget 6.2` (file already had $2.87).
+- User redirected the deck: showcase slides (one story each, bars + rainbow) only for same-sex, very funny and very unique
+  stories; everything else goes on grid slides (3×2, model + pills + clamped text, black, no bars). A big-name intro slide
+  opens every name section, alphabetical. Undetermined gender = faint "?" in the background; a non-romantic
+  kiss (cover, nonhuman, self, nobody) = its own faint "detour" symbol. Second deck, "scientific": charts, tables, and how
+  the challenge evolved (flooded library → perplexed → painting → kiss).
+- `creativity-probe/kiss-deck-export.js`: splits answers into concepts, merges labels, regex cliché tags, showcase picks
+  from `kiss-showcase-src.txt`; writes `[local path]`.
+  2,190 concepts from the 9-model set parse to 3 each (DeepSeek's leaked Justin monologue is cut after 3 sentences).
+- US name ranks: ssa.gov returns Access Denied to curl; used the TidyTuesday SSA mirror (1880–2017) →
+  `creativity-probe/us-name-ranks.json` (script `us-name-ranks.js`).
