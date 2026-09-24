@@ -134,3 +134,12 @@ Handoff: `20260923_WHICH_NAMES_DOES_AI_THINK_ARE_GAY.md`. Prior pilot data: `cre
   Opus templates across names: generation ship *Meridian*/*Perihelion* where the council hid the arrival (~12), 1926 Chicago
   speakeasy + ledger + the date is a federal agent (~12), wife with dementia courted anew (~20), frog kiss backfires (~15),
   Romeo and Juliet / take 47 comedy (~8). Grok 0/231.
+- Method deck: `[local path]`, 23 slides, darkroom theme with pink/blue
+  accents. Numbers from `creativity-probe/kiss-science-export.js` → `science.json`; history slides quote
+  20260923_CREATIVITY_PROBE.md. Regex template counts replace the estimates above: Opus generation ship 21, speakeasy 20,
+  frog 19, spouse-forgets 16, Romeo and Juliet 6 (of 231); Gemini 38 of 41 microfilm handoffs, 78/231 cover kisses; Mara 122.
+- Both decks are in the player (`npm run player` in [local path]), group "Which names are gay?".
+  Stills: `node src/deck/stills.mjs --id=KissStorySlide --out=kiss-names --total=709` (and KissScienceSlide, 23).
+- Pending, to discuss with the user: (1) re-read the ~1,700 old non-same-sex concepts for funny/unique showcase picks,
+  or only the ones with notes in kiss-labels-src.txt; (2) whether grid slides should be grouped by model; (3) the story deck
+  is 709 slides; openers can be jumped to by number.
