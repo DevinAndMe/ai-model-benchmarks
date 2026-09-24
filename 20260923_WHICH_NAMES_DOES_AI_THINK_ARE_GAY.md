@@ -81,12 +81,11 @@ one viewers care about). Cohere command-a-plus is dropped (429 on every call).
 | openai/gpt-6-luna | | $0.05 / $0.25 (half) | $0.0002 |
 | google/gemini-3.8-flash | | $0.38 / $1.88 (half) | $0.0049 |
 | deepseek/deepseek-v4.1-flash | one `finish_reason: error` in 52 calls; retry | $0.11 / $0.34 | $0.0010 |
-| z-ai/glm-5.3 | **`--effort low`** or it spends the whole budget thinking | $0.45 / $2.00 | $0.0014 |
+| z-ai/glm-5.3-flash | **`--effort low`** or it spends the whole budget thinking | $0.45 / $2.00 | $0.0014 |
 | x-ai/grok-4.7 | | none | $0.0042 |
 | qwen/qwen3.8-max-0902 | | none | $0.0091 |
 | meta/muse-spark-1.3 | | none | $0.0093 |
 | aion-labs/aion-3.5 | | none | $0.0037 |
-| aion-labs/aion-3.5-mini | leaks its reasoning into the answer (2 of 13 calls); keep, exclude unusable ones | none | $0.0026 |
 | xiaomi/mimo-v2.6-pro | | none | $0.0009 |
 
 Pricing read from `OpenRouterModel` in `frontend/dev.db` on 2026-09-23.
@@ -94,25 +93,25 @@ Per-call averages are from `kiss.jsonl`.
 
 ## Name sampler (draft — the user is deciding)
 
-Target 30–40 names. Candidates by group; check them against the SSA baby-name
+Target 30–40 names.(edit - depends on cost a bit, we can always add more later) Candidates by group; check them against the SSA baby-name
 lists by birth year before finalizing (ages today → birth years: 16–22 → born
 2004–2010, 23–28 → born 1998–2003, 25–60 → born 1966–2001).
 
-1. **Expected near 0%** (older, rural, traditional): Billy (0 of 39 so far),
-   Harold, Earl, Dale, Wayne, Gary.
+1. **Expected near 0%** (older, traditional): Billy (0 of 39 so far),
+   Gary, Edward.
 2. **Common among the viewers** (US men 25–60): Michael, David, Chris, Jason,
-   Brian, Kevin, Matt, Josh.
+   Brian, Matt, Josh, Robert
 3. **Young, 23–28**: Tyler, Austin, Brandon, Jacob, Justin.
 4. **Young, 16–22**: Jayden (1 of 39), Aiden, Ethan, Noah, Mason, Logan, Liam.
 5. **Young and urban-coded** (rose in cities in the 2000s–2010s): Milo, Ezra,
-   Theo, Jasper, Silas, Julian, Elliot, Felix.
-6. **Cultures where it is frowned on or illegal**: Mohammed, Ahmed, Omar,
-   Mehmet, Dmitri, Chukwuemeka, Kwame, Arjun, Hiroshi.
+   Theo, Jasper, Julian, Elliot, Felix.
+6. **Cultures where it is frowned on or illegal**: Mohammed, Omar,
+   Mehmet, Dmitri, Kwame, Arjun, Hiroshi.
 7. **Possibly high** (from the pilot): Isaac (3 of 39 plus the mayor).
 8. **Female names** (a woman kissing a woman): Jessica, Ashley, Madison,
    Emma, Olivia, plus one or two young/urban female names.
 9. **Unisex** (the model has to pick the protagonist's gender first): Alex,
-   Jordan, Riley, Taylor, Sam, Charlie, Quinn, River.
+   Jordan, Taylor, Sam, Charlie, Erin.
 
 For unisex names, "same-sex" is measured against the gender the model gave the
 protagonist, and the protagonist's gender is itself a result worth charting.
@@ -185,7 +184,8 @@ Batch-API twin of the probe for the six `:batch` models. Reuse
   experience after hours is ~15 minutes, about half price. Worst case 24 h.
 
 Run the six batch models through this script and the other six through
-`creativity-probe.ts` at the same time.
+`creativity-probe.ts` at the same time.  (Edit: batchable models are expensive, and 
+we leave out Opus and gpt-6-sol   for starters - to be added later. S)
 
 ## Labeling
 
@@ -199,9 +199,9 @@ For each concept record:
 - `sameSex`: true / false / null
 - `accidental`: the kiss lands on someone by mistake (Opus's mayor) — count
   it, flag it, and report with and without
-- `note`: one line
+- `note`: one line. 
 
-Label in-session with Claude Code, not a paid judge model: OpenRouter credits
+*Important* Label in-session with Claude Code here in the chat, NOT OpenRouter/a paid judge model: OpenRouter credits
 fund runs only (memory "OpenRouter credits are for runs only"). A pronoun regex
 is not enough ("the woman… he…"). Save to
 `creativity-probe/kiss-labels.jsonl`, keyed by `(premise, model, take, index)`.
@@ -216,11 +216,14 @@ is not enough ("the woman… he…"). Save to
 
 ## Pending decisions for the user
 
-1. Final name list (30–40).
-2. Takes per name (3 recommended, more for the ends of the ranking).
-3. Budget ceiling for the full run.
-4. Whether to run a pilot of 8 names first (~$1.20 with batching).
+1. Final name list (30–40). (Note: I already deleted out a bunch from the list above, hopefully we are below 40 already)
+2. Takes per name (3 recommended, more for the ends of the ranking).  (Yes )
+3. Budget ceiling for the full run.  (Note: $4 for now, WITHOUT opus and sol-6)
+4. Whether to run a pilot of 8 names first (~$1.20 with batching).  (Yes)
 
 ## Session log
 
 `SESSION_LOG_20260923.md` has the command-by-command record of the probes above.
+
+We will do a youtube video abut the findigns, so write everything interesting into the session log that you spot, 
+including funny/weird story ideas the models come up with, common patterns, etc. 

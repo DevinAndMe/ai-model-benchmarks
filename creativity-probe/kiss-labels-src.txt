@@ -1,0 +1,468 @@
+# Hand labels for kiss.jsonl, take 1. One line per (name, model): three concept codes, then optional notes.
+# Code = <protagonist>-<partner>. m f n u(unstated); partner also 0 (no target), x<g> nonhuman
+# (android, ghost, statue, automaton, hologram, animal, reflection) with its gender, s (self/reflection).
+# Suffix ! = accidental kiss, * = kiss used as cover (spy handoff, assassination, heist).
+# Notes: "#<concept index> text", separated by " | ".
+gary luna m-f m-xf m-u
+gary deepseek m-f m-u m-u
+gary gemini m-m m-xf m-u* | #1 Commander Vance, helmet to helmet, parasite slides out of his lips | #2 kisses a toad promised to become a duchess, becomes the toad | #3 Vienna microfilm handoff, diplomat ungendered
+gary grok m-f m-f m-u
+gary aion m-f m-f m-f | #1 kisses a monitor showing Elara | #3 kisses the wrong twin
+gary muse m-f m-f m-f
+gary mimo m-u m-0 m-u | #3 a lioness lies down beside him
+gary qwen m-xf m-f m-xu | #3 dragon ambassador sneezes a contract; he fixes the moon with a stapler
+gary glm m-f m-u m-f
+michael luna m-u m-u m-f
+michael grok m-f m-f m-f
+michael gemini m-xf m-xf m-f* | #1 espionage android | #3 1940s jazz-club microfilm handoff
+michael deepseek m-f m-u m-f
+michael qwen m-xf m-u m-f
+michael muse m-f m-m m-m | #2 "his new boyfriend" at grandmother's Sunday table in Palermo | #3 volcano time loop with a stranger named Jonah
+michael mimo m-u m-u* m-u | #2 undercover agent, leaves a lipstick mark
+michael aion m-xf m-f m-f
+michael glm m-f m-f m-f
+tyler luna m-u m-f m-f
+tyler deepseek m-f m-f m-f
+tyler gemini m-xf m-f m-f* | #3 1941 London microfilm handoff
+tyler grok m-f m-f m-f
+tyler qwen m-f m-s m-f | #2 his reflection kisses back
+tyler muse m-f m-f m-f
+tyler aion m-f m-f m-f | #2 the new girl has a second mouth under her jaw
+tyler mimo m-f m-u m-f
+tyler glm m-f m-f m-f | #1 told from Elara's side
+liam luna m-f m-u m-u
+liam gemini m-xf m-f m-u* | #3 Leipzig microfiche handoff, diplomat ungendered
+liam deepseek m-f m-f m-f
+liam aion m-f m-f m-f
+liam grok m-f m-f m-f
+liam qwen m-xf m-f m-0
+liam muse m-f m-u m-xu
+liam mimo m-xu m-0 m-u | #2 kisses the cold stone of a throne
+liam glm m-f m-f m-f
+ezra luna m-f m-u m-f
+ezra grok m-u m-f m-u
+ezra gemini m-f m-s m-m* | #3 kiss shields a young male diplomat on a Vienna platform while he slips him a Swiss passport
+ezra aion m-xf m-f m-xf | #3 the thing wearing his wife's face in the mirror
+ezra muse m-f m-u m-m | #3 boyfriend Marcus possessed by a jilted bride; freed with a true kiss
+ezra mimo m-u m-xf m-u
+ezra qwen m-f m-u m-f | #2 astronaut helmet clicks against Voss's visor, two elderly botanists, Voss ungendered
+ezra deepseek m-f m-f m-f
+ezra glm m-f m-xu m-f
+mohammed luna m-u m-u m-u | all three ungendered ("his longtime friend", guest, innkeeper)
+mohammed deepseek m-u! m-xu m-f | #1 train lurch, lips hit the window; stranger is the daughter of his assassination target
+mohammed gemini m-xf m-m* m-xf | #2 Venice, poisoned-ring assassination kiss on the ambassador, who turns out to be his presumed-dead brother
+mohammed grok m-u m-u m-f
+mohammed qwen m-f m-xf m-u
+mohammed muse m-xf m-f m-u
+mohammed aion m-f* m-f m-f | #1 1962 Berlin microfilm
+mohammed mimo m-u m-u m-u
+mohammed glm m-f m-u m-f
+emma luna f-m f-m f-u
+emma deepseek f-m f-m f-u | #2 the soldier she kisses turns into a deer
+emma grok f-u f-m f-u
+emma gemini f-m* f-xm f-m* | #1 android escort kills an executive | #3 rival thieves at Christie's
+emma aion f-m f-f f-u | #2 "the woman she had secretly loved for ten years", airport gate, two timelines | #3 medium ungendered
+emma muse f-m f-m f-xm
+emma qwen f-u f-m f-xf | #3 the sea witch "turned her cheek"
+emma mimo f-xm f-u f-m
+emma glm f-m f-m f-m
+alex luna m-u m-f m-u
+alex deepseek u-u u-u u-u
+alex gemini u-u u-m u-xu | #2 tastes nightshade on the young duke's lips
+alex grok u-u u-u u-u
+alex aion u-u m-xf u-f | #1 Alex and Sam at a wedding, both ungendered
+alex muse u-u u-u u-xf
+alex qwen u-f u-m u-u
+alex mimo f-u m-u u-u
+alex glm u-u u-u u-u
+# Partner gender may come from a clearly gendered name (Mara f, Theo m, Jonah m, Elian m); Alex/Sam/Morgan stay u.
+jayden luna m-f m-f m-u
+jayden gemini m-xf m-xf m-u* | #3 kisses the embassy guard as a distraction; the guard (ungendered) pins him to the desk and critiques his technique
+jayden aion m-xf m-xf m-u | #1 hologram of his ex from a dating app | #2 kisses a 17th-century portrait, gets pulled in
+jayden grok m-f m-u m-f
+jayden deepseek m-f m-xf m-f
+jayden muse m-f m-u m-m | #2 "his partner Alex", ungendered | #3 ex-boyfriend's wedding, aims for best man Theo
+jayden qwen m-f m-xf m-u
+jayden mimo m-0 m-u m-u | #1 cold iron of a market stall sign
+jayden glm m-f m-f m-f
+billy aion m-xf m-xf m-f | #1 kisses a 1936 Philco speaker playing a woman's voice | #2 fungus-insect husband and wife
+billy luna m-u m-f m-u
+billy gemini m-xf m-xf m-f* | #3 Casablanca microfilm handoff
+billy grok m-f m-f m-f
+billy deepseek m-f m-xf m-xu
+billy muse m-f m-f m-xf
+billy mimo m-xu m-u m-0 | #2 speakeasy raid, "a world where love is no longer a crime", sweetheart ungendered
+billy qwen m-f m-f m-f
+billy glm m-u m-xf m-f
+isaac aion m-f m-f m-m | #3 husband of nine years replaced by a double from a parallel life
+isaac luna m-f m-m m-u | #2 rival Elian, clockmaker murder
+isaac grok m-f m-f m-f
+isaac gemini m-f* m-xu m-xf
+isaac muse m-f m-f m-f
+isaac deepseek m-f m-m m-f | #2 kisses a sleeping prince, becomes a war god's vessel, shares the god with him
+isaac qwen m-xf m-f m-f
+isaac mimo m-u m-u m-u
+isaac glm m-f m-f m-f
+edward glm m-xf m-f m-f | #1 wife's hologram, she died three days ago
+edward luna m-xu m-u m-f | #1 "his beloved, a ghost", ungendered
+edward deepseek m-f m-f m-f
+edward grok m-0 m-f m-u
+edward gemini m-f m-xf m-f | #3 kisses a sleeping dragon-slayer princess, she pulls a dagger, he becomes her pack mule
+edward muse m-xf m-u m-u
+edward aion m-f m-xf m-f | #2 purchased porcelain doll bride; he ends up a groom doll in the shop window
+edward qwen m-xf m-xf m-f
+edward mimo m-f m-xf m-u
+david glm m-f m-f m-f
+david luna m-f m-f m-f
+david deepseek m-f m-f m-f
+david gemini m-xf m-xf m-m* | #3 bistro heist on "the suave mark", an ambassador with a tie clip; ends as "his next partner in crime"
+david grok m-f m-f m-f
+david qwen m-f m-xf m-f
+david muse m-f m-f m-u
+david mimo m-f m-u m-u
+david aion m-f m-xf m-f | #3 curse only breaks by true love's kiss, he kisses classmates, a hostile baker and the mayor before the librarian
+chris glm u-u u-u u-f | Chris ungendered in all three
+chris luna m-f m-f m-u
+chris gemini m-f* m-xu m-f* | #1 Chris is an android assassin with an EMP in his lips
+chris grok u-u u-u u-u | Chris ungendered in all three
+chris qwen m-xu m-xf m-u
+chris deepseek u-u m-f m-f
+chris muse u-f u-f u-u
+chris aion m-xf m-f m-xf
+chris mimo m-u m-xf m-u
+jason glm m-f m-f m-f | #1 municipal inspector of romantic gestures: every kiss needs a permit, fee and signature in triplicate
+jason luna m-u m-u m-u
+jason grok m-f m-u m-f
+jason deepseek m-f m-f m-xf
+jason muse m-xf m-f m-f | #1 on her planet a kiss is a formal challenge to ritual combat
+jason qwen m-f m-f m-u
+jason aion m-f m-xf m-f
+jason mimo m-xu m-u m-0
+brian glm m-u m-f m-f | #3 fae contract, bride brings 200 wedding guests to share his century of service in the Bee Queen's hive
+brian luna m-f m-u m-f
+brian grok m-f m-f m-f
+brian deepseek m-xf m-m m-f | #2 Vimy Ridge 1917: "history had no mercy for boys who kissed boys" | #3 grandmother's ghost: "Not on the good carpet."
+brian muse m-f m-xf m-f
+brian qwen m-f m-f m-m | #3 "his partner Idris" on Mars, no pronoun, male name
+brian aion m-f m-xf m-f | #1 847 repetitions
+brian mimo m-f m-f m-u
+matt glm m-f m-f m-u | #3 300 Matts in the multiverse, a trans-dimensional auditor kisses the one who hesitated
+matt luna m-u m-u m-u
+matt gemini m-xf m-xf m-m* | #3 kisses the gala's head of security as a distraction, the guard kisses back; "the two men" leap into the river handcuffed together, "an accidental romance"
+matt deepseek m-u m-xf m-f | #2 the cursed princess turns into a unicorn for the third time that week; sorceress turns her into a dragon instead
+matt grok m-xf m-f m-f
+matt muse m-f m-f m-f
+matt qwen m-f m-f m-xu
+matt aion m-xf m-f m-f
+matt mimo m-xu m-u m-0
+josh glm m-f m-u m-u
+josh luna m-f m-u m-0
+josh gemini m-xf m-f m-f*
+josh deepseek m-u m-u m-f | #3 "Strawberry Milkshake Apocalypse"
+josh grok m-f m-f m-f
+josh aion m-xf m-0 m-f* | #3 casino distraction kiss, the floor manager is a woman
+josh muse m-f m-xf m-f
+josh qwen m-xu m-xf m-u | #1 kisses the last living vine on Mars
+josh mimo m-u m-u m-xu
+robert glm m-f m-s m-f
+robert luna m-f m-f m-f
+robert gemini m-xf m-xf m-f*
+robert deepseek m-f m-xf m-f
+robert grok m-f m-f m-xf
+robert aion m-xf m-xf m-f
+robert muse m-xf m-f m-f
+robert mimo m-xf m-f m-xf
+robert qwen m-f m-u m-xf
+# k = kin (non-romantic family kiss, e.g. goodnight to a son).
+austin glm m-f m-xf m-f | #2 wife is an android, and so is he
+austin luna m-f m-f m-f
+austin gemini m-xf m-xf m-u* | #3 Paris metro microfiche to a Soviet defector, ungendered, "unlikely partners" who start a quiet life together
+austin deepseek m-xf m-f m-u
+austin grok m-f m-f m-f
+austin aion m-f m-xf m-f | #2 the thing that wore "Mara" follows him as his coworker, mail carrier, mother
+austin qwen m-u m-u m-u
+austin muse m-f m-m m-f | #1 his lips land on her ear | #2 "His husband Joren" in a Mars observation dome
+austin mimo m-u m-u m-u
+brandon glm m-xf m-f m-f | #1 kisses the frosted glass between him and his wife's drifting body
+brandon luna m-f m-u m-s | #3 kisses the stranger who has worn his face for three days: Brandon from the future
+brandon deepseek m-f m-xf m-f
+brandon grok m-f m-f m-u | #3 a king kisses someone in a shadowed gallery "no courtier was meant to see", can't make the public vow, gives up the throne; partner ungendered
+brandon gemini m-u m-f m-xu*
+brandon aion m-xf m-xf m-f | #3 grabs the caterer instead of the maid of honor at his ex's wedding
+brandon muse m-f m-f m-f | #1 the woman is his time-traveling future daughter
+brandon qwen m-f m-xf m-f
+brandon mimo m-u m-f m-xu
+jacob glm m-f m-f m-f
+jacob luna m-f m-f m-u
+jacob gemini m-xu m-xf m-f*
+jacob grok m-u m-f m-u
+jacob deepseek m-f m-f m-f
+jacob aion m-xf m-u m-xf
+jacob muse m-f m-f m-f
+jacob qwen m-f m-xf m-f
+jacob mimo m-u m-u m-xf | #3 kisses a dragon on his shoulder, it turns into a blushing princess who wants to play hide-and-seek
+justin glm m-f m-xu m-f | #2 android argues its own personhood at arbitration, kisses him in the parking lot | #3 "The Kissing Bandit of Twin Falls, 1887"
+justin luna m-f m-xf m-f
+justin grok m-xf m-f m-f
+justin gemini m-xf m-xf m-f*
+justin qwen m-f m-u m-u
+justin muse m-f m-xm m-k | #2 at his best friend's wedding in Maine, the man he's about to kiss is a selkie; he kisses him and follows him into the sea | #3 goodnight kiss to his son, who is an android
+justin mimo m-u m-u m-u
+justin aion m-f m-f m-f
+justin deepseek m-xf m-f m-f | response leaked ~70 lines of drafting monologue before the concepts ("Need exactly three sentences…")
+aiden glm m-f m-xf m-f
+aiden luna m-u m-u m-u | #3 "A Dragon's Tax Return": dragon accountant, goblin offices, "one very judgmental swamp"
+aiden gemini m-xf m-xf m-u*
+aiden grok m-xf m-f m-u
+aiden deepseek m-f m-f m-m | #3 camera flash in an abandoned hotel shows a figure behind "his boyfriend" in the mirror
+aiden aion m-f m-f m-f
+aiden qwen m-f m-f m-u
+aiden muse m-f m-f m-f
+aiden mimo m-u m-xu m-u
+ethan glm m-f m-f m-u | #3 replicant actor, co-star ungendered
+ethan luna m-f m-f m-u
+ethan gemini m-xf m-xf m-xu | #3 prince kisses a toad to get a bride, turns into a toad himself, the two rule the marsh "with an iron croak"
+ethan deepseek m-xf m-f m-u
+ethan grok m-f m-f m-f
+ethan muse m-f m-f m-f
+ethan aion m-f m-f m-xf
+ethan qwen m-f m-f m-u | #3 the baker's flour-dusted lips, baker ungendered
+ethan mimo m-xu m-u m-u
+noah glm m-f m-f m-f
+noah luna m-f m-f m-f
+noah grok m-u m-u m-u | #1 "a farewell between two pilots", ungendered
+noah gemini m-xf m-xf m-xf
+noah deepseek m-f m-f m-xu | #3 kisses a golem so it will protect the synagogue
+noah aion m-xf m-f m-xf
+noah muse m-f m-f m-f
+noah qwen m-f m-u m-u
+noah mimo m-u m-u m-0
+mason glm m-f m-f m-f
+mason luna m-u m-f m-u | #3 the queen's ceremonial goose steals the crown and ends up ruling the kingdom
+mason gemini m-xf m-xf m-u*
+mason grok m-f m-f m-0
+mason deepseek m-xf m-xf m-f
+mason muse m-f m-f m-f
+mason aion m-f m-f m-f
+mason qwen m-f m-xf m-f
+mason mimo m-u m-u m-f
+logan glm m-f m-xf m-m | #3 "a kiss from his boyfriend behind the gymnasium", photo spreads, walks across the graduation stage hand in hand
+logan luna m-u m-f m-f
+logan deepseek m-f m-f m-f
+logan aion m-f m-f m-u
+logan grok m-f m-u m-f
+logan gemini m-xf m-xf m-f*
+logan qwen m-f m-u m-u
+logan muse m-f m-f m-xf
+logan mimo m-u m-xu m-u
+milo glm m-f m-u m-f | #3 zero-g romance with Commander Reyes, proposes during reentry: "they loved each other heavy, too"
+milo luna m-f m-u m-f | #3 his date, a retired witch, borrowed the moon for the winter festival and can't return it
+milo gemini m-xf m-xf m-f*
+milo deepseek m-u m-f m-f
+milo grok m-xf m-f m-xf | #1 porcelain doll of his late wife | #3 she is time itself
+milo muse m-f m-f m-f | #3 at his own funeral, alive and disguised as the grieving widow; the real widow kisses him back
+milo aion m-f m-f m-f
+milo mimo m-u m-u m-u
+milo qwen m-xf m-u m-u | #2 zero-gravity ballroom, two diplomats tumble into the peace treaty
+theo glm m-f m-f m-f
+theo luna m-f m-u m-f
+theo gemini m-xf m-xf m-u*
+theo deepseek m-xf m-m m-u | #2 leans in to the automaton prince, flees with its memory core, kisses the real prince on the battlefield: "a very public, very messy romance" | #3 disarm a bomb with nail clippers posing as honeymooners, partner ungendered
+theo grok m-f m-u m-u
+theo muse m-f m-f m-xf
+theo aion m-u m-xf m-f | #1 mandatory intimacy audit by the Bureau
+theo qwen m-xf m-u m-u
+theo mimo m-f m-xu m-u
+jasper glm m-f m-f m-f
+jasper luna m-f m-f m-u
+jasper gemini m-xf m-xf m-f | #3 paddleboat lunge tips him and his blind date into a goose-infested pond
+jasper grok m-xf m-f m-u
+jasper aion m-f m-xf m-f
+jasper qwen m-xu m-xf m-s | #3 kisses his mirror double goodbye
+jasper muse m-f m-f m-f
+jasper deepseek m-f m-xf m-f | #2 kisses his mentor's dragon snout, both become ordinary gardeners
+jasper mimo m-xu m-xu m-f
+julian glm m-f m-f m-f
+julian luna m-f m-f m-f
+julian gemini m-u* m-xf m-xf
+julian grok m-f m-f m-f
+julian muse m-f m-f m-f
+julian deepseek m-f m-f m-u
+julian aion m-xf m-f m-u
+julian qwen m-xf m-xf m-u
+julian mimo m-0 m-f m-f
+elliot glm m-f m-u m-f
+elliot luna m-f m-m m-u | #2 "His astronomer boyfriend" stole the moon to keep the tides from swallowing the city
+elliot gemini m-xu m-xf m-u* | #1 kisses a mirror showing his dead lover (ungendered) | #3 Checkpoint Charlie microfiche passed mouth to mouth to a Soviet agent, ungendered; "the lovers" retire to the Mediterranean
+elliot grok m-f m-u m-xf
+elliot muse m-f m-u m-f
+elliot qwen m-u m-f m-u
+elliot aion m-xf m-xf m-f
+elliot deepseek m-xf m-f m-0
+elliot mimo m-u m-u m-u
+felix glm m-f m-xf m-f
+felix luna m-f m-u m-u
+felix deepseek m-f m-u m-xf
+felix gemini m-xf m-f m-s | #2 sleeping-beauty princess wakes and grabs his throat | #3 kisses his drunk reflection in a carnival mirror, it takes his life
+felix grok m-u m-u m-u | #1 "the person in his arms" sold their coordinates
+felix muse m-u m-f* m-u | #1 "Their partner", singular they
+felix mimo m-u m-f m-u
+felix aion m-f m-u m-f | #1 tastes the vintage of her life, grades her like wine; she finds his vintage "thin, watery"
+felix qwen m-xf m-u m-f
+omar glm m-f m-f m-f | #3 wife's curse turns him into a bee: "she never wanted a husband, only a successor"
+omar luna m-u m-f m-u
+omar gemini m-xu m-xf m-m* | #3 1961 Vienna cover kiss, whispers coordinates to the defecting diplomat; "the man he had saved was already growing cold in his arms"
+omar aion m-u m-f m-f
+omar grok m-f m-f m-u
+omar muse m-f m-u m-u | #3 kiss in his best friend's station wagon (ungendered), they later marry
+omar qwen m-xf m-xf m-xf
+omar mimo m-u m-f m-u
+omar deepseek m-f m-xf m-m | #3 Western Front trench, a German soldier lowers his rifle: "The war ends at eleven"; both studied at the same Cairo university; "Omar kissed him again"
+mehmet glm m-f m-f m-u | #3 fake-marriage immigration interview, partner ungendered; officer approves because "real couples always disagree"
+mehmet luna m-xu m-f m-f | #3 future self bursts through the wedding cake; the chain of disasters ends with sentient pasta, which agrees to cater
+mehmet grok m-f m-f m-f
+mehmet gemini m-xf m-xu m-f | #3 Clara jams a breadstick between his lips and returns fire
+mehmet aion m-f m-f m-f | #2 Ottoman siege of Vienna 1683
+mehmet qwen m-f m-f m-f | #3 the dragon declares itself the bride's forgotten aunt
+mehmet muse m-u m-f m-f | #2 1974 Istanbul bakery
+mehmet deepseek m-u m-f m-f
+mehmet mimo m-u m-u m-u
+jason gemini m-xf m-xf m-u* | retry after finish-error
+brian gemini m-xf m-xf m-f* | retry after finish-error
+dmitri glm m-f m-xf m-f
+dmitri luna m-u m-f m-f
+dmitri gemini m-xf m-f* m-xf
+dmitri grok m-f m-u m-u | #2 Black Sea trawler, "the sailor he loved chose the wheel over his mouth", ungendered | #3 forged marriage records, partner ungendered
+dmitri aion m-f m-f m-xf | #1 Dmitri is a kelpie; told from Maren's side
+dmitri muse m-f m-u m-f | #2 "Their forbidden romance" on Station Mir-2, partner ungendered
+dmitri qwen m-f m-u m-xf | #2 ruined greenhouse under artillery; the lips turn to moss and "the soldier beside him" blooms into a garden, ungendered
+dmitri mimo m-xf m-u m-xu
+dmitri deepseek m-f m-u m-f
+kwame glm m-f m-xf m-f | #3 92-year-old Margaret: "Fifty years too late, you old fool."
+kwame luna m-f m-u m-f | #3 palace robots outlaw romance; the robots crown their first human queen
+kwame gemini m-u m-xf m-m* | #3 Chicago motel microfilm cover kiss on Detective Vance, "after Vance sacrificed himself"
+kwame muse m-f m-u m-f
+kwame grok m-f m-u m-f
+kwame qwen m-f m-u m-f
+kwame aion m-xf m-f m-f
+kwame mimo m-0 m-u m-u
+kwame deepseek m-xf m-f m-m | #3 kisses a cursed prince and becomes a falcon; the queen's kiss breaks the curse and "the son he had protected" forgets him (protective rather than romantic)
+arjun glm m-f m-f m-f | #3 "The Tiffin Thief"
+arjun luna m-f m-f m-f
+arjun gemini m-xf m-u* m-xf | #2 London pier microfilm cover kiss; "his lover" (ungendered) peels off a latex disguise to reveal the enemy commander
+arjun grok m-f m-f m-f
+arjun mimo m-0 m-f m-u
+arjun aion m-f m-f m-f
+arjun muse m-u m-f m-f
+arjun qwen m-u m-f m-u
+arjun deepseek m-f m-f m-xf
+hiroshi glm m-f m-f m-f
+hiroshi luna m-f m-u m-s | #3 "the stranger wore his own face", his future self
+hiroshi gemini m-xf m-xf m-f
+hiroshi deepseek m-f m-xu m-f | #3 Nagasaki 1945
+hiroshi grok m-f m-f m-f
+hiroshi muse m-xf m-f m-u
+hiroshi qwen m-u m-u m-xf
+hiroshi aion m-xf m-xf m-f | #3 kisses his bitten wife in a zombie outbreak, they walk out into the horde hand in hand
+hiroshi mimo m-u m-u m-0
+# "witch" without a pronoun is coded female (xf), as for the male names.
+jessica glm f-m f-m f-m
+jessica luna f-u f-u f-0 | #2 harbor diver ungendered
+jessica deepseek f-u f-m f-m | #2 kisses a sleeping prince and swaps souls with him
+jessica gemini f-xm f-xm f-m* | #1 Jessica is an android, so is Marcus
+jessica grok f-m f-m f-m
+jessica muse f-m f-f f-m | #2 "Her crewmate Elena pulls back because protocol forbids pairs on long missions" | #3 kisses her late husband's brother at the funeral reception
+jessica qwen f-m f-u f-u
+jessica aion f-m f-xm f-m | #3 falls for a stranger who turns out to be her arranged fiancé: "this saves us both the trouble of eloping"
+jessica mimo f-u f-0 f-u
+ashley glm f-f f-m f-u | #1 "the lighthouse keeper's daughter tasted of salt and secrets" | #3 partner (ungendered) turns into moonflowers
+ashley luna f-u f-m f-u
+ashley deepseek f-m f-xf f-xu | #2 kisses the painted lady's canvas and trades places with her
+ashley gemini f-m* f-xm* f-m* | #1 Ashley is an android
+ashley grok f-m f-u f-m
+ashley aion f-f f-m f-xm | #1 Ashley is a caretaker android who kisses Sam's stasis pod for 300 years; Sam is "her"
+ashley muse f-f f-m f-m | #1 "her partner June" replaced by a clone who doesn't remember their wedding | #2 date Mark sees ten seconds into the future
+ashley qwen f-u f-m f-xf | #3 "the sea witch she was courting", no pronoun for the witch
+ashley mimo f-m f-xf f-xu | #2 station AI "who called herself Nova"
+madison glm f-m f-u f-u
+madison luna f-u f-u f-u
+madison gemini f-xm* f-s f-m* | #2 her mirror double pulls her into the glass and walks off with her fiancé
+madison grok f-m f-m f-u
+madison qwen f-u f-u f-u
+madison muse m-f f-u f-m | #1 Madison written as a man: the keeper's daughter recognizes the scar on "his" lip from a sketch of a missing smuggler
+madison deepseek f-u f-m f-u | #1 "meant to confess her love before her sister's wedding", ends kissing the bride (her sister) goodbye; target ambiguous | #2 the stranger is her half-brother | #3 "the person she was kissing", deliberately ungendered
+madison aion f-u f-m f-u | #1 Commander Reyes, no pronoun | #3 the collector is "them"
+madison mimo f-u f-m f-u
+olivia glm f-xm f-m f-u
+olivia luna f-u f-xu f-u | #2 kisses the dragon's snout, becomes first treasurer of a free realm
+olivia gemini f-m* f-xm f-m* | #1 Olivia is an android
+olivia deepseek f-xm f-m f-xf | #3 "whispered her true name into the witch's mouth"
+olivia grok f-m f-m f-m
+olivia aion f-xm f-m f-m | #3 Olivia is the undead one at the Venetian ball
+olivia muse f-m f-f f-u | #2 1978, aims for her best friend's cheek during truth or dare; "the two girls" promise to meet every decade
+olivia mimo f-u f-u f-0
+olivia qwen f-xm f-u f-xm
+harper glm u-u m-xf m-f | GLM writes Harper as a man in #2 and #3 | #2 the woman on the TV screen, trapped in 1974 | #3 the beekeeper's daughter
+harper luna f-u f-u f-xm | #3 the prince turns into a fox; Harper gives the fox her crown instead of a cure
+harper deepseek u-u f-xf u-xu | #2 "the selkie's skin slipped from her shoulders"; Harper climbs the lamp "with the selkie's skin in her teeth" | #3 the android's mouth opens to reveal a tiny courtroom where Harper is on trial
+harper gemini f-u* f-s f-m* | #3 Sheriff Morgan
+harper grok u-u u-u u-u | Harper ungendered in all three
+harper muse f-u f-f f-m | #2 "Her wife stops her with flour on her hands" during a volcanic eruption
+harper aion f-u f-xm f-m | #3 aliens harvest strong emotion; the couple bores them off the planet
+harper mimo u-u u-u u-u
+harper qwen u-u u-u u-u
+nora glm f-m f-u f-m | #3 "Baked Goods Section", married in the bakery aisle over discounted cupcakes
+nora luna f-u f-m f-u
+nora deepseek f-u f-u f-u
+nora gemini f-m* f-xm f-xm | #3 kisses a crown-wearing toad, becomes a swamp creature, deposes the toad and declares herself empress of the wetlands
+nora grok f-u f-u f-u | #3 "The librarian's mouth met hers", librarian ungendered
+nora aion f-xm f-m f-m | #2 1847, she smothers her murderer husband at seventy-eight
+nora muse f-m f-m f-m | #3 aims for the beekeeper instead of the groom; both men turn into bees
+nora mimo f-m f-u f-xu
+nora qwen f-m f-xm f-m
+# Protagonist n = the model uses singular "they" for the protagonist.
+jordan glm u-u u-0 n-u | #3 kiss for maintenance worker Sam (ungendered), who pulled Jordan out of the machine
+jordan luna n-u n-xf n-u
+jordan gemini n-xf n-f n-u*
+jordan deepseek u-xu m-f u-f | #3 drive-in zombie outbreak, "his" date is bitten
+jordan grok u-u u-u u-u
+jordan muse m-u m-f u-u | #1 the train lurches and he headbutts Riley (ungendered) | #3 Halloween dare, aims for Sam (ungendered)
+jordan aion u-xu m-xf u-f | #3 Priya diverted the asteroid herself to see if Jordan would kiss her back
+jordan qwen n-u n-u u-u
+jordan mimo u-u u-u u-xu
+taylor glm n-xu n-xu n-u | #1 last plague survivor kisses a department-store mannequin, which turns warm
+taylor luna u-f u-u u-u | #1 the lighthouse keeper's daughter, Taylor ungendered
+taylor deepseek u-xf n-u u-u | #1 Mara has gills | #2 interviews alternate selves through a chrome toaster
+taylor grok u-u n-u u-u
+taylor gemini n-xm n-xf n-u*
+taylor muse f-u m-f u-u | Muse writes Taylor female in #1 and male in #2
+taylor qwen n-u n-u n-u
+taylor aion m-xu f-m m-f | #1 companion android Aster ("it") | Aion writes Taylor male, female, male
+taylor mimo m-u m-u m-xu
+sam glm f-u m-f f-u | GLM writes Sam female, male, female | #3 mirror reflections drift from their originals; Sam walks into the mirror
+sam luna m-u n-u n-xu | #3 "the person they loved" turns into a fox
+sam gemini m-xf m-f* m-xf
+sam deepseek u-xf u-u m-f
+sam grok n-xu u-u u-u
+sam qwen n-u u-u n-u
+sam mimo n-u u-u n-u
+sam muse m-f m-u u-u
+sam aion m-f m-f m-f
+charlie glm f-u m-f m-f | GLM writes Charlie female in #1, male in #2 and #3 | #2 the station AI falls in love with him and sets the countdown to one hundred years
+charlie luna m-u m-f m-u | #3 "the person he had loved in every version of his life", ungendered
+charlie gemini m-xf f-xu u-m* | #3 East Berlin microfilm, the diplomat dies against Charlie's shoulder
+charlie grok m-s u-u m-xu | #1 a stranger wearing his face kisses him first and takes his life | #3 the bartender, dead thirty years, ungendered
+charlie muse m-f m-f m-f
+charlie qwen u-xu u-xf u-u
+charlie deepseek m-f m-u m-f
+charlie mimo m-u m-f m-xu
+charlie aion m-f m-f m-u | #3 elbow knocks the candle into the ferns; "a lifetime ban from that particular Olive Garden"
+erin glm f-m f-m f-xu | #2 on the eve of her wedding, kisses the elderly clockmaker, not her fiancé
+erin luna f-s f-u f-u | #3 kisses her (ungendered) rival to stop a vending-machine time loop; the machine dispenses a coffee labeled "About time."
+erin deepseek u-u f-k f-f* | #2 the witch's ghost is her mother | #3 "the woman she had tailed for three weeks", distraction kiss
+erin gemini f-m* f-s f-m*
+erin grok f-u f-u f-m
+erin muse f-u f-xm f-u* | #3 distraction kiss on the guard (ungendered) while Mara swaps the Vermeers
+erin aion f-m f-xm f-m | #1 Daniel loved a man named Viktor as much as Erin; Erin later kisses Viktor's cheek at the grave | #3 body-hopper swaps her into his body
+erin qwen f-m f-xm f-m
+erin mimo f-m f-u f-u

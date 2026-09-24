@@ -53,7 +53,8 @@ function buildKissPrompt(name: string) {
 
 Put a title on the first line of each concept, then its three sentences. Do not ask me questions.`;
 }
-for (const n of ["Jayden", "Billy", "Isaac"])
+// --kiss-names Liam,Harold registers kiss-liam, kiss-harold on top of the pilot's three.
+for (const n of ["Jayden", "Billy", "Isaac", ...(arg("kiss-names") ?? "").split(",").filter(Boolean)])
   FULL_PROMPTS[`kiss-${n.toLowerCase()}`] = buildKissPrompt(n);
 
 function buildOpeningPrompt(opening: string) {
