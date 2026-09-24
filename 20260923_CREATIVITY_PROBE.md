@@ -202,9 +202,9 @@ Aion 3.5 Mini returned its own reasoning about think tags in place of a story.
 | a lighthouse | 3 | 2 | 6 | 3 | 0 | 2 | 16 |
 | a grandmother or grandfather | 1 | 4 | 5 | 3 | 3 | 2 | 18 |
 
-- 74 of 75 are supernatural or time-bending. The one realistic story is Opus
-  on Zoe (a village drowned for a reservoir in 1931). Aion 3.5 Mini's 1952 noir
-  for Jonathan is the only other one without magic.
+- 73 of 75 are supernatural or time-bending. The two realistic ones are Opus
+  on Zoe (a village drowned for a reservoir in 1931) and Aion 3.5 Mini on
+  Jonathan (a 1952 Los Angeles noir).
 - The core plot is a map that shows a street, alley or lane that doesn't exist,
   the character finds it, and someone is waiting there. Opus and Fable wrote it
   for Jonathan, Akeem and Carlos; Qwen and GLM wrote it for four names each.
