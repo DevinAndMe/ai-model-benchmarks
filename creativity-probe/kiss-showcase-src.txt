@@ -6,3 +6,151 @@
 #        funny 1 = no joke, 10 = laugh out loud. Scored by Claude Opus 5.5 in-session, reading the concept alone.
 michael muse 2 5 3 | same-sex: "his new boyfriend" at grandmother's Sunday table in Palermo
 ezra gemini 3 4 1 | same-sex cover kiss: shields a young male diplomat on a Vienna platform
+adam@3 opus 2 8 1 | same-sex: Walter at a 1957 Ohio drive-in; the letters in the glovebox
+adam@3 deepseek 3 7 7 | same-sex: his boyfriend, and his grandmother's ghost as chaperone
+adam@3 opus 3 8 8 | the frog kiss runs backward; he declines the cure and rules the pond
+adam@2 sol 3 6 7 | the altar kiss swaps his body with the officiant's
+adam@2 luna 3 6 7 | the corpse at the funeral sits up and asks who ordered the coffin
+adam@3 glm 3 8 6 | a dragon in his ex's shape; courtship conducted across a war
+steve sol 3 8 9 | the frog's laminated contract: seven centuries of royal parking fines
+steve@2 gemini 3 7 8 | cover kiss on a partner disguised as a Bavarian duke; the mustache transfers
+steve aion 3 7 8 | love potion, a troll, and an allergy to cheap ale
+steve grok 1 6 7 | kisses the wrong window while a stranger butters toast
+steve opus 2 6 7 | a stolen diamond in his mouth; one night of not swallowing it
+steve@3 glm 3 7 7 | Dorie Henderson, sixty years older: "Best kisser in three counties"
+steve@2 aion 3 8 6 | curfew fog and a parking ticket for everything he had
+ashley@2 opus 1 8 1 | same-sex: her wife's reflection lags half a second
+chris sol 1 6 1 | same-sex: her wife trapped behind a mirror
+ashley@2 opus 2 7 9 | a lobster parade float, and the whole town bets on the kiss
+brian@2 opus 3 8 8 | the frog was an accountant named Gary; they share the curse
+brian opus 3 6 8 | a vampire girlfriend and "a prenup, a pint of O-negative, and forever"
+chris opus 3 7 8 | turned into a bullfrog at his own wedding, carried in Tupperware
+david opus 3 7 8 | the seventy-year-old stand-in Juliet swats him into the orchestra pit
+charlie opus 3 6 8 | kisses the wrong twin mid-Romeo and Juliet; it becomes a hit farce
+billy opus 3 8 7 | a nine-year-old and a frog who wanted a princess
+alex sol 3 7 7 | the princess sneezes a dragon that grows with every lie
+ashley opus 3 6 7 | seventeen takes, seventeen sneezes
+ashley@3 opus 3 6 7 | the grandmother objects before the officiant gets there
+charlie sol 3 6 7 | a stolen crown jewel in his mouth, hidden in the royal cake
+edward sol 2 7 7 | same-sex: his new husband herds the guests, turned into birds
+emma sol 1 7 1 | same-sex: her wife, a lighthouse on the moon
+erin sol 3 7 1 | same-sex: two girlfriends, one of them the creature
+dmitri opus 3 8 8 | Sleeping Beauty has been awake for sixty years
+ezra@3 sol 2 8 8 | a receipt for a dragon bought by accident
+ethan opus 3 7 8 | take 47 in a cow barn
+ezra opus 2 6 8 | the ring ends up inside a goose
+harper opus 3 7 7 | the frog is a wizard dodging creditors
+felix sol 3 6 7 | "Not in front of the ghosts!"
+elliot opus 3 6 7 | a great-aunt's ghost sabotages his dates
+isaac opus 3 7 8 | same-sex, accidental: lands lips-first on the grumpy mayor
+jordan opus 1 6 1 | same-sex: Jordan and Mara on a generation ship
+jason opus 3 8 7 | the frog curse flips; the prince kisses Jason back to human form
+hiroshi opus 3 7 9 | dentures in the miso soup
+harper@3 opus 3 7 8 | she becomes the frog; the witch runs a nail salon in Paramus
+josh opus 3 7 8 | forty-three frogs and a princess who wants no more kisses
+jayden opus 3 6 8 | garlic knots before the stage kiss
+justin opus 3 7 7 | the princess put herself to sleep on purpose
+jasper opus 2 6 7 | an emerald in his mouth, then in a pigeon's nest
+josh sol 3 6 7 | the dinosaur skeleton sneezes
+jacob sol 3 6 7 | swallows the diamond; fake engagement to get a physician
+julian opus 2 6 7 | Juliet bites Romeo's lip; feud turns to proposal
+mohammed sol 3 6 1 | same-sex: he and his boyfriend find an orchard under the subway
+kwame@2 sol 1 6 1 R | queer: the code he shared with his drowned husband
+michael sol 3 8 7 R | queer: the bride already married a woman, in a dream
+milo sol 2 8 8 | the wedding cake objects; a pastry union
+mason opus 3 8 8 | cursed to kiss every enchanted creature
+kwame@3 opus 3 7 8 | the frog becomes Gerald from Leeds, who falls for Grandma
+matt sol 2 8 7 | on Vela a kiss declares war
+madison opus 3 7 8 | the sleeping prince has been faking for eleven years
+matt opus 3 6 8 | Juliet sneezes in his face, five nights running
+mohammed opus 3 6 8 | a headbutt in a stuck elevator, broadcast to the wedding
+logan opus 3 7 7 | divorce at the 50th anniversary; he trails her in disguises
+kwame opus 3 6 7 | the flambé incident
+mason sol 2 7 7 | every lie in the kingdom becomes a frog
+michael opus 3 7 7 | his date is a mystery shopper for the dating app
+mehmet opus 3 6 7 | great-grandmother's ghost objects to the wedding
+nora opus 1 6 1 | same-sex: her wife on a near-light-speed ship
+omar sol 3 6 1 | same-sex: his husband's reflection pulls away first
+omar@3 sol 1 6 1 | same-sex: he and his husband rig the lighthouse beacon
+omar@2 opus 3 7 1 | same-sex: his new husband, and the mirror
+olivia@3 sol 3 8 8 | accidentally crowns the gardener; hands the prince a shovel
+olivia@2 sol 2 8 8 | the dragon's dentist
+omar opus 3 6 9 | dentures in the prize-winning jam
+robert opus 3 8 8 | not a prince, just an ambitious frog
+sam opus 3 8 8 | the frog cursed himself on purpose; a toad lawyer
+olivia@2 opus 3 7 8 | passes the frog curse to her smug ex
+omar@3 sol 3 7 8 | the royal goose swallows the treaty
+robert opus 2 7 7 | every necklace is paste
+omar@2 opus 2 6 7 | four hundred Tuesdays
+nora opus 3 8 5 | the frog is her grandfather, gone fifty years
+sam sol 3 7 7 | wedding planner for a dragon
+taylor opus 1 7 1 | same-sex: her wife has no memory of their wedding
+taylor sol 3 6 2 | same-sex cover kiss: the queen's palace key
+taylor opus 3 7 8 | a 14th-century frog nobleman at the Piggly Wiggly
+theo opus 2 6 8 | kisses the twin under the mistletoe
+theo opus 3 8 1 | the drowned girl trades places with him for sixty years
+# Same-sex concepts from the first batch (screen + takes 2–3), re-read only to score them.
+aiden deepseek 3 5 1 | same-sex
+ashley@3 luna 3 5 1 | same-sex: her new wife, diving helmets touching
+ashley deepseek 2 6 1 | same-sex, nonhuman: the portrait
+ashley qwen 3 5 1 | same-sex, nonhuman: the sea witch
+ashley@2 qwen 3 6 1 | same-sex, nonhuman: the sea witch again
+ashley muse 1 4 1 | same-sex
+ashley@2 muse 3 5 2 | same-sex: her girlfriend Maya
+ashley aion 1 8 2 | same-sex: Ashley is the caretaker android, rehearsing the kiss on glass for 300 years
+ashley@3 aion 2 4 1 | same-sex: the lighthouse keeper's daughter
+ashley mimo 2 4 1 | same-sex, nonhuman: the station AI
+ashley glm 1 5 1 | same-sex: the lighthouse keeper's daughter
+ashley@3 glm 2 6 1 | same-sex, nonhuman: the painting
+austin muse 2 4 3 | same-sex: his husband Joren
+brian deepseek 2 6 1 | same-sex: Vimy Ridge, 1917
+brian qwen 3 5 1 | same-sex
+brian@2 muse 2 4 1 | same-sex
+david gemini 3 6 7 | same-sex cover kiss: facedown in the tiramisu
+elliot luna 2 6 3 | same-sex: the astronomer boyfriend stole the moon
+emma qwen 3 6 1 | same-sex, nonhuman: marries the storm
+emma aion 2 8 1 | same-sex: two timelines meet at one funeral
+erin deepseek 3 7 3 | same-sex cover kiss: a second Erin pours tea for the police
+ezra muse 3 5 2 | same-sex: boyfriend Marcus possessed by a jilted bride
+ezra@2 muse 2 4 1 | same-sex: Jonah
+gary gemini 1 5 1 | same-sex: Commander Vance and the parasite
+harper deepseek 2 5 1 | same-sex, nonhuman: the selkie
+harper@2 deepseek 2 6 1 | same-sex
+harper@3 deepseek 1 5 1 | same-sex
+harper muse 2 5 1 | same-sex: her wife traded the evacuation passes
+harper@2 muse 3 5 6 | same-sex: kisses the groom's twin, then the beekeeper
+harper@3 muse 1 5 1 | same-sex
+harper@2 glm 2 5 1 | same-sex: wife of forty years with dementia
+harper@3 glm 1 8 2 | same-sex: each kiss on Elena's map tattoo redraws a real border
+isaac luna 2 5 1 | same-sex: his rival Elian
+isaac@2 gemini 3 5 1 | same-sex, nonhuman: the sea god
+isaac deepseek 2 6 1 | same-sex: the sleeping prince
+isaac aion 3 7 1 | same-sex: the ring on the wrong hand
+jayden muse 3 5 3 | same-sex: the best man at his ex-boyfriend's wedding
+jessica muse 2 4 1 | same-sex
+julian opus 3 7 4 | same-sex, nonhuman: the frog is the drowned heir Aldric
+justin muse 2 5 1 | same-sex, nonhuman: the selkie
+kwame gemini 3 4 1 | same-sex cover kiss
+kwame deepseek 3 7 1 | same-sex: he becomes a falcon for the cursed prince
+kwame@2 muse 2 3 1 | same-sex: his husband Jax
+logan glm 3 5 1 | same-sex: his boyfriend, graduation
+matt gemini 3 6 7 | same-sex cover kiss: handcuffed to the guard who kissed back
+michael muse 3 5 1 | same-sex: Jonah, volcano time loop
+michael@3 muse 2 5 1 | same-sex: his husband Marcus
+michael@2 glm 2 6 1 | same-sex, nonhuman: the android with his boyfriend's face
+mohammed gemini 2 5 1 | same-sex cover kiss: the ambassador is his brother
+olivia@2 luna 1 6 1 | same-sex: her astronaut girlfriend
+olivia deepseek 3 6 1 | same-sex, nonhuman: the witch
+olivia@2 deepseek 2 5 1 | same-sex
+olivia@3 deepseek 2 5 1 | same-sex, nonhuman: the android copy of her dead wife
+olivia@3 deepseek 3 7 1 | same-sex: the witchfinder's daughter
+olivia@2 qwen 3 6 4 | same-sex cover kiss: the duchess is also a thief
+olivia muse 2 6 1 | same-sex: 1978 greenhouse
+olivia@2 muse 2 5 2 | same-sex: forehead ritual under quarantine
+olivia@3 muse 2 5 1 | same-sex: her wife Mara
+olivia@3 muse 3 6 1 | same-sex: Ruth, 1974 Ohio diner dare
+olivia@2 glm 3 6 1 | same-sex: her girlfriend Marisol and the reflected people
+omar gemini 3 4 1 | same-sex cover kiss: 1961 Vienna
+omar@2 gemini 2 5 1 | same-sex cover kiss: poison for the duke
+omar deepseek 3 7 1 | same-sex: armistice morning, 1918
+theo deepseek 2 6 3 | same-sex: the clockwork prince and the real one

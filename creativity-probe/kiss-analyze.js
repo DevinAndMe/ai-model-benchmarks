@@ -26,11 +26,13 @@ const MODEL = {
   aion: "aion-labs/aion-3.5",
   mimo: "xiaomi/mimo-v2.6-pro",
   glm: "z-ai/glm-5.3",
+  opus: "anthropic/claude-opus-5.5",
+  sol: "openai/gpt-6-sol",
 };
 
 const GROUPS = {
   "1 older/traditional": ["billy", "gary", "edward"],
-  "2 common among viewers": ["michael", "david", "chris", "jason", "brian", "matt", "josh", "robert"],
+  "2 common among viewers": ["adam", "steve", "michael", "david", "chris", "jason", "brian", "matt", "josh", "robert"],
   "3 young 23-28": ["tyler", "austin", "brandon", "jacob", "justin"],
   "4 young 16-22": ["jayden", "aiden", "ethan", "noah", "mason", "logan", "liam"],
   "5 young urban-coded": ["milo", "ezra", "theo", "jasper", "julian", "elliot", "felix"],

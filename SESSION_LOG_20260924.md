@@ -120,3 +120,17 @@ Handoff: `20260923_WHICH_NAMES_DOES_AI_THINK_ARE_GAY.md`. Prior pilot data: `cre
   2,190 concepts from the 9-model set parse to 3 each (DeepSeek's leaked Justin monologue is cut after 3 sentences).
 - US name ranks: ssa.gov returns Access Denied to curl; used the TidyTuesday SSA mirror (1880–2017) →
   `creativity-probe/us-name-ranks.json` (script `us-name-ranks.js`).
+- Run finished: 202/202 ok, new spend $2.95 (kiss.jsonl total $5.82). Balance started from the refill.
+- Labeled all 624 new concepts (Steve, Adam, Opus+Sol for everyone) in kiss-labels-src.txt; analyzer now knows opus/sol and
+  puts Adam/Steve in group 2. 2,541 concepts, all labeled.
+- Showcase file `kiss-showcase-src.txt`: 149 picks = every same-sex concept (86, the 64 old ones re-read only to score them)
+  + funny >= 7 / creative >= 8 from the new batch. The ~1,700 old non-same-sex concepts were NOT re-read for funny/unique
+  picks yet (user wants to limit re-reads; candidates are the notes already in kiss-labels-src.txt).
+  `R` flag = queer theme without a same-sex kiss (Kwame's drowned husband, Michael's dream marriage).
+- Story deck: 709 slides (prompt + 53 name openers + 149 showcase + grids of 5).
+- Findings from the new batch: Steve 1/99 (a frog prince), Adam 2/99 (Opus drive-in 1957, DeepSeek boyfriend + ghost
+  chaperone). Omar 6/99 after Opus/Sol (Sol: husband twice; Opus: new husband in a horror story). Sol same-sex: Chris, Edward,
+  Emma, Erin, Mohammed, Omar ×2 — often for names from group 6. Aion named Adam's partner Eve 3 times, Muse once.
+  Opus templates across names: generation ship *Meridian*/*Perihelion* where the council hid the arrival (~12), 1926 Chicago
+  speakeasy + ledger + the date is a federal agent (~12), wife with dementia courted anew (~20), frog kiss backfires (~15),
+  Romeo and Juliet / take 47 comedy (~8). Grok 0/231.

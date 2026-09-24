@@ -147,19 +147,20 @@ const answers = readJsonl("kiss.jsonl").filter((r) => r.ok && r.tag === "kiss" &
 const labels = readJsonl("kiss-labels.jsonl");
 const labelOf = new Map(labels.map((l) => [`${l.premise}|${l.model}|${l.take}|${l.index}`, l]));
 
-// Showcase: <name>[@take] <model> <index> <creative 1-10> <funny 1-10> [| note]
+// Showcase: <name>[@take] <model> <index> <creative 1-10> <funny 1-10> [R] [| note]
+// R = queer theme without a same-sex kiss (a husband in the backstory, say): rainbow, no same-sex pill.
 const showcase = new Map();
 const SHOWCASE_FILE = path.join(DIR, "kiss-showcase-src.txt");
 if (fs.existsSync(SHOWCASE_FILE))
   for (const line of fs.readFileSync(SHOWCASE_FILE, "utf8").split("\n")) {
     if (!line.trim() || line.startsWith("#")) continue;
     const [head, note] = line.split(" | ");
-    const [nameTake, model, index, creative, funny] = head.trim().split(/\s+/);
+    const [nameTake, model, index, creative, funny, flag] = head.trim().split(/\s+/);
     const [name, take = "1"] = nameTake.split("@");
     if (!SHORT[model]) throw new Error(`unknown model ${model}: ${line}`);
     const key = `kiss-${name}|${SHORT[model]}|${take}|${index}`;
     if (showcase.has(key)) throw new Error(`duplicate showcase ${key}`);
-    showcase.set(key, { creative: Number(creative), funny: Number(funny), note: note?.trim() ?? null });
+    showcase.set(key, { creative: Number(creative), funny: Number(funny), queer: flag === "R", note: note?.trim() ?? null });
   }
 
 const ranks = fs.existsSync(path.join(DIR, "us-name-ranks.json"))
@@ -190,6 +191,8 @@ for (const r of answers) {
       labeled: !!label,
       code: label?.code ?? null,
       sameSex: label?.sameSex === true,
+      // Rainbow background: a same-sex kiss, or a queer theme flagged by hand.
+      rainbow: label?.sameSex === true || !!pick?.queer,
       // Gender of protagonist or partner not established in the text.
       undetermined: !!label && (/^[un]-/.test(label.code) || /^[mfnu]-[un]/.test(label.code)),
       // The kiss is not a human-to-human romance: cover, nonhuman, self, nobody.

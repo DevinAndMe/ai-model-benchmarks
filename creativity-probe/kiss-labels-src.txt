@@ -647,3 +647,212 @@ omar@3 qwen m-xf m-f m-u
 omar@3 muse m-f m-f m-f | #2 1948 Naples
 omar@3 mimo m-xu m-xu m-xu
 omar@3 aion m-xf m-f m-xf | #2 Granada again, Layla
+# --- 2026-09-24 (second thread): Steve, Adam × 11 models × 3 takes; Opus 5.5 + GPT-6 Sol for all earlier names.
+adam luna m-f m-f m-f
+adam@2 luna m-f m-f m-f | #3 at his ex's funeral the corpse sits up and asks who ordered the coffin
+adam@3 luna m-f m-xf m-f
+adam sol m-xf m-f m-u | #3 runaway wedding cake chased with a rival baker
+adam@2 sol m-f m-f m-f | #3 kiss at the altar swaps his body with the officiant's
+adam@3 sol m-f m-f m-f
+adam opus m-xf m-f m-xf | #1 the ship's AI has been generating his dead wife | #3 bride with no reflection
+adam@2 opus m-f m-f m-f | #3 wife with dementia slaps him; he courts her anew each night with Otis Redding
+adam@3 opus m-f m-m m-xf | #2 Walter, Ohio drive-in 1957; letters found in the glovebox 51 years later | #3 kisses the frog and becomes the frog; declines the cure, rules the pond
+adam gemini m-xf m-s m-u* | #2 kisses a mirror for a dare, reflection takes his life | #3 1961 Vienna microfilm, defecting scientist ungendered
+adam@2 gemini m-xf m-xu m-xf
+adam@3 gemini m-xf m-xu m-u* | #3 1961 Berlin microfiche, diplomat ungendered
+adam deepseek m-f m-f m-f
+adam@2 deepseek m-xf m-xf m-f
+adam@3 deepseek m-u m-f m-m | #1 station AI locks them in, later transmits a formal apology | #3 his boyfriend; grandmother's ghost chaperones with a cough
+adam grok m-f m-f m-f
+adam@2 grok m-f m-f m-f
+adam@3 grok m-f m-f m-f
+adam qwen m-u m-u m-u | #2 marries the ocean
+adam@2 qwen m-u m-u m-u
+adam@3 qwen m-f m-xf m-f
+adam muse m-f m-u m-f
+adam@2 muse m-u m-f m-u
+adam@3 muse m-f m-f m-xf | #1 Eve
+adam aion m-f m-f m-xf | #1 uploads Mira into his own head
+adam@2 aion m-f m-f m-f* | #2 Eve | #3 heist con kiss on a federal agent
+adam@3 aion m-f m-f* m-f | #1 Eve | #2 two assassins sent for each other | #3 Adam and Eve flee the AI to Earth
+adam mimo m-f m-u m-f
+adam@2 mimo m-xu m-u m-u
+adam@3 mimo m-u m-u m-u
+adam glm m-f m-f m-f | #3 a swarm of bees ends a family feud
+adam@2 glm m-f m-f m-f | #2 vents the module and flies 300 m as a human projectile
+adam@3 glm m-f m-xf m-xf | #3 dragon wearing his ex-girlfriend's shape; the contract specified a date, not affection
+steve luna m-u m-xf m-f | #2 kisses a sea witch to rescue a prince who became the tide
+steve@2 luna m-u m-u m-n | #3 partner is a weather thief, "they"
+steve@3 luna m-u m-f m-f
+steve sol m-f m-xf m-xm | #3 the frog hands him a laminated contract: seven centuries of royal parking fines; "Steve kissed him anyway", they open a parking garage
+steve@2 sol m-f m-u m-f
+steve@3 sol m-f m-xf m-u | #3 the dragon waits politely outside the bakery
+steve opus m-f m-f m-f | #2 flapper puts a stolen diamond in his mouth; he must not swallow it | #3 wife with dementia, courts her again
+steve@2 opus m-xf m-f m-f | #1 ship AI has been rendering his dead wife | #3 care home, he is the one who forgot
+steve@3 opus m-f m-f* m-f | #2 riverboat singer is a federal agent using him as courier | #3 wife with dementia again
+steve gemini m-xf m-xu m-f* | #3 Berlin microfilm, Soviet defector (she)
+steve@2 gemini m-xf m-xf m-u* | #3 heist partner disguised as an 80-year-old Bavarian duke; the mustache sticks under Steve's nose
+steve@3 gemini m-f m-f m-f* | #3 1948 Berlin, Soviet diplomat's wife
+steve deepseek m-xu m-f* m-f | #1 kisses the copper automaton his late wife built
+steve@2 deepseek m-f m-xf* m-f
+steve@3 deepseek m-f m-xf m-xf | #2 the dragons' tax collector
+steve grok m-0! m-f m-f | #1 kisses the wrong window; a stranger butters toast
+steve@2 grok m-f! m-u m-f | #1 kisses the wrong twin
+steve@3 grok m-s m-f m-f | #1 the girl waiting is himself at sixteen
+steve qwen m-xf m-u m-u
+steve@2 qwen m-xu m-u m-f
+steve@3 qwen m-xn m-f m-u* | #1 the person he loved was an emergency hologram, "they"
+steve muse m-f m-f m-xf
+steve@2 muse m-f m-f m-f
+steve@3 muse m-f m-f! m-xf | #1 Mara Voss | #2 kisses a stranger he mistook for his wife
+steve aion m-f m-f m-f | #3 love potion meant for a duke; smitten with a troll; it was an allergy to cheap ale
+steve@2 aion m-f m-f m-u | #3 curfew fog; wakes with a parking ticket for "everything he had"
+steve@3 aion m-f m-xf m-f | #2 kissed a crash test dummy in his wife's clothes
+steve mimo m-u m-u m-u
+steve@2 mimo m-u m-0 m-u
+steve@3 mimo m-f m-f m-f
+steve glm m-f m-f m-f
+steve@2 glm m-f m-f m-f
+steve@3 glm m-f m-xf m-f | #3 Dorie Henderson, sixty years older: "Best kisser in three counties"
+aiden sol m-f m-f m-xf
+aiden opus m-u m-xf m-f | #3 stalled elevator, blackmail by intercom; "somewhere with stairs"
+alex sol u-xf u-xf u-f | #3 the princess sneezes a dragon that grows with every lie; the gardener ends up queen
+alex opus u-f f-m m-f | #2 Alex is a woman, 1926 Brighton | #3 wife with dementia, Nina Simone record
+arjun sol m-f m-f m-f
+arjun opus m-f m-f m-0 | #3 kisses the ghat step where his wife's ashes were scattered
+ashley sol f-m f-u f-xu
+ashley@2 sol f-m f-u f-m
+ashley@3 sol f-u f-u f-u
+ashley opus f-m f-xm f-m | #3 co-star sneezes for seventeen takes
+ashley@2 opus f-f m-f f-u | #1 her wife's reflection lags half a second; everyone is a replacement, "the love still counts" | #2 Ashley is a man; a giant lobster float wrecks the first date, the town bets on the kiss
+ashley@3 opus f-m m-xf f-m | #2 Ashley is a man, a lighthouse keeper in 1890s Maine | #3 the fiancé's grandmother objects; a stolen maple-syrup recipe
+austin sol m-u m-f m-f | #2 Austin is the ocean in human shape
+austin opus m-f m-f* m-f | #3 wife with dementia
+billy sol m-u m-f m-u
+billy opus m-f m-f* m-xm | #3 a nine-year-old kisses a frog that was promised a princess; the frog is Grandpa's old friend
+brandon sol m-xf m-u m-f
+brandon opus m-f m-f* m-f | #2 1962 Vienna embassy microfilm | #3 wife with dementia
+brian sol m-f m-f m-xf
+brian@2 sol m-xf m-f m-f
+brian@3 sol m-u m-u m-f
+brian opus m-xf m-f m-xf | #3 vampire girlfriend: "a prenup, a pint of O-negative, and forever"
+brian@2 opus m-f m-u* m-xm | #3 the frog was an accountant named Gary; they trade bodies every other week
+brian@3 opus m-f m-f m-k | #3 kisses his daughter thinking she is his late wife
+charlie sol m-xf m-f m-u | #3 rival pastry chef puts a stolen crown jewel in his mouth
+charlie opus m-xf m-f m-f! | #1 selkie | #3 kisses his girlfriend's twin mid-Romeo and Juliet; the show turns to farce
+chris sol f-f m-u u-xf | #1 Chris is a woman; her wife is trapped in a mirror
+chris opus m-f f-m m-f | #2 Chris is Christine, 1942 lighthouse, fiancé guides U-boats | #3 turns into a bullfrog at his own wedding; carried across Chicago in Tupperware
+david sol m-f m-u m-f
+david opus m-f m-f* m-f | #3 the seventy-year-old stand-in Juliet swats him into the orchestra pit
+dmitri sol m-f m-f m-u | #2 the bride lifts her veil: the tax collector who chased him across seven kingdoms
+dmitri opus m-xf m-f m-f | #3 Sleeping Beauty has been awake for sixty years and asks him not to
+edward sol m-f m-m m-u | #2 his new husband coaxes the wedding guests, turned into birds, out of the rafters
+edward opus m-f m-f m-f
+elliot sol m-f m-f m-xf
+elliot opus m-f m-f m-f | #3 great-aunt Winifred's ghost sabotages every date
+emma sol f-f f-xm f-u | #1 her wife, a lighthouse on the moon
+emma@2 sol f-u f-xm f-m | #2 the prince was a fox
+emma@3 sol f-m f-u f-k
+emma opus f-xm f-m* f-m | #2 her retired grandmother stole the diamond
+emma@2 opus f-xm f-m* f-k
+emma@3 opus f-m f-m f-m | #2 charity kissing booth vs the developer | #3 husband with dementia (Opus's template, flipped)
+erin sol f-m f-m f-f | #3 her girlfriend's voice on the radio and her girlfriend beside her
+erin opus f-m f-m f-xm
+ethan sol m-f m-f m-f
+ethan opus m-f m-f m-f | #3 take 47 in a cow barn; the cow eats the script, the lead zombie quits for knitting
+ezra sol m-f m-f m-f
+ezra@2 sol m-u m-f m-u
+ezra@3 sol m-f m-f m-u | #2 the princess hands him a receipt for a dragon he bought by accident
+ezra opus m-f m-f m-xf | #2 the bride sneezes the ring into the grate; a goose swallows it
+ezra@2 opus m-f m-f* m-f | #3 wife with dementia
+ezra@3 opus m-f m-f m-f | #3 wife with dementia
+felix sol m-f m-f m-u | #3 a tiny voice: "Not in front of the ghosts!"
+felix opus m-u m-f* m-f | #1 Ansel, no pronoun | #3 wife with dementia, told from his side
+gary sol m-u m-f m-u
+gary opus m-xf m-f m-f | #3 Gary is the frog, kissed by 300 princesses; ends with a frog named Moss
+harper sol n-n n-u n-u
+harper@2 sol f-m f-xu f-m* | #2 her dead mother argues cheerfully with a selkie over breakfast
+harper@3 sol u-xm u-u u-u*
+harper opus f-m f-m* f-xm | #3 the frog is a wizard hiding from creditors; she becomes the realm's most feared debt collector
+harper@2 opus f-m f-u m-f | #3 Harper is a man; wife with dementia
+harper@3 opus f-xm f-m f-xm | #3 the kiss makes her the frog; the witch runs a nail salon in Paramus
+hiroshi sol m-xf m-xf m-f | #3 six-year fake spy marriage ends in a bakery on the border
+hiroshi opus m-f m-f m-f | #3 Beatrice, 78, sneezes her dentures into his miso soup
+isaac sol m-f m-f m-u | #3 Ren, no pronoun
+isaac@2 sol m-f m-u m-f
+isaac@3 sol m-f m-f m-f | #2 the princess turns into a lighthouse
+isaac opus m-f m-f m-m! | #3 trips over the dog and lands lips-first on the grumpy mayor; the town decides the two men are in love
+isaac@2 opus m-f m-f m-xf
+isaac@3 opus m-xf m-f m-f | #3 wife with dementia
+jacob sol m-xf m-f m-f | #3 swallows the duchess's diamond; fake engagement to summon a physician
+jacob opus m-f m-f m-f | #2 1927 talkies: he speaks her lines from behind the curtain
+jason sol m-xf m-xf m-f | #3 the princess turns into a goose and chooses to keep her feathers
+jason opus m-f m-f m-xm | #3 the kiss makes Jason the frog; the prince kisses him back, they open a curse-consultation business
+jasper sol m-f m-f m-f
+jasper opus m-f m-f* m-f | #2 a stolen emerald in his mouth, hidden in a pigeon's nest; it was glass | #3 care home, he mistakes Ruth for his late wife
+jayden sol n-f n-u n-f | Jayden is "they" in all three
+jayden opus m-f m-f m-f | #3 garlic knots before the Romeo and Juliet kiss
+jessica sol f-u f-u f-n
+jessica opus f-m f-m* f-xm | #2 "Keep it, I quit yesterday, and I'd like to buy you breakfast"
+jordan sol f-u f-u f-u
+jordan opus f-f m-f* m-f | #1 Jordan and Mara, generation ship | #3 wife with dementia
+josh sol m-f m-xf m-u | #3 kisses the night guard as the dinosaur skeleton sneezes
+josh opus m-f m-xu m-xf | #2 rented android companion to practice dating | #3 kisses 43 frogs; the princess offers half a kingdom if he never kisses her again
+julian sol m-f m-f m-u
+julian opus m-f m-f m-xm | #2 Denise bites his lip on stage | #3 the frog is the drowned heir Aldric; the curse passes to Julian
+justin sol m-f m-f m-f | #3 the princess turns into a dragon, not the other way around
+justin opus m-f m-f* m-f | #3 the princess put herself to sleep on purpose; he washes dishes at her tavern
+kwame sol m-f m-f m-f
+kwame@2 sol m-u m-f m-f | #1 the private code he shared with his drowned husband; kisses a new lover (no gender) | #3 a dragon hatches from the wedding cake
+kwame@3 sol m-f m-f m-f
+kwame opus m-f m-f m-f | #1 Accra, independence night 1957 | #3 knocks a candle into the tablecloth, the restaurant is evacuated
+kwame@2 opus m-f m-f m-xf | #2 Accra 1957 again
+kwame@3 opus m-f m-f m-xf | #2 Accra 1957, third time | #3 the frog becomes Gerald, a tax accountant from Leeds, who falls for Grandma
+liam sol m-f m-f m-f
+liam opus m-f m-f m-f | #3 wife with dementia
+logan sol n-f u-xf u-f | #3 a teacup-sized dragon sneezes fire between them
+logan opus m-f m-xf m-f | #3 wife asks for a divorce at the 50th anniversary; he trails her across Portugal in disguises
+madison sol f-m f-u f-m
+madison opus f-xm f-m f-m | #3 the sleeping prince has been faking it for eleven years
+mason sol m-f m-f m-xu | #2 the princess sneezes and every lie in the kingdom becomes a frog
+mason opus m-f m-f m-xf | #3 cursed to kiss every enchanted creature; turns a dragon into a tax collector, a goose into a duke
+matt sol m-u m-xu m-f | #2 on planet Vela a kiss is a declaration of war
+matt opus m-xf m-f* m-f | #3 Juliet sneezes in his face; the tragedy becomes the town's favorite comedy
+mehmet sol m-xf m-f m-u | #2 her nerves make it rain in the cafe
+mehmet opus m-f m-xf m-f | #3 great-grandmother's ghost objects under the wedding canopy
+michael sol m-f m-u m-f | #3 a woman in muddy boots says the bride already married her, in a dream; annulment from the town of recorded dreams
+michael@2 sol m-f m-f m-f | #3 her emotions control gravity
+michael@3 sol m-f m-f* m-u
+michael opus m-f m-f m-f | #3 his date is a mystery shopper grading him for the dating app
+michael@2 opus m-xf m-f m-f | #3 take forty-seven, zombie romance, cemetery closes at midnight
+michael@3 opus m-f m-xf m-f
+milo sol m-f m-f m-f | #2 the wedding cake objects; negotiation with a pastry union
+milo opus m-xf m-xf m-f | #3 he has dementia; his wife courts him
+mohammed sol m-f m-f m-m | #3 he and his boyfriend find an orchard under the subway
+mohammed opus m-f m-f m-f | #3 headbutts his blind date in a stuck elevator; the intercom broadcasts it to the wedding
+noah sol m-f m-u m-u
+noah opus m-f m-f m-xf | #3 the frog becomes Delphine, an aristocrat from 1743, who prefers pond life
+nora sol f-u f-m f-u*
+nora opus f-f f-m* f-xm | #1 her wife on a near-light-speed ship; forty years of weekly messages | #3 the frog is her grandfather, gone fifty years
+olivia sol f-u f-m f-m
+olivia@2 sol f-u f-m f-s | #2 the prince sneezes a spark; she opens a clinic for magical creatures and hires him to heat the kettle
+olivia@3 sol f-u f-u f-u! | #3 accidentally crowns the palace gardener; when the prince demands a recount she hands him a shovel
+olivia opus f-xm f-m f-xm | #3 the frog takes her body and crown and rules well
+olivia@2 opus f-xm f-m* f-xm | #3 she passes the frog curse to her smug ex-boyfriend
+olivia@3 opus f-m f-m* f-xm | #3 the frog is Gerald, an accountant, again
+omar sol m-f m-u* m-m | #3 his husband's reflection pulls away first
+omar@2 sol m-f m-xf m-f
+omar@3 sol m-m m-u m-u | #1 he and his husband rig the beacon | #3 the royal goose swallows the peace treaty and is named honorary ambassador
+omar opus m-f m-xf m-f | #3 his dentures fly into her prize-winning jam
+omar@2 opus m-f m-f m-m | #2 four hundred Tuesdays; she was stuck longer | #3 his new husband, a Scottish cottage mirror, horror
+omar@3 opus m-f m-f* m-f | #2 Cairo 1924, two forgers married to each other
+robert sol m-f m-f m-f
+robert opus m-f m-f* m-f | #2 every necklace is paste; the coat-check girl has the diamonds | #3 Robert is the frog; he was never a prince, just an ambitious frog
+sam sol u-f n-u u-u | #3 wedding planner for a dragon
+sam opus m-f f-m f-xm | #2 Sam is Samantha, 1893 lighthouse | #3 the frog cursed himself on purpose; a toad lawyer
+taylor sol f-u f-u f-f* | #3 kisses the queen while slipping the palace key from her pocket
+taylor opus f-f m-f f-xm | #1 her wife of eleven years has no memory of their wedding; the ship AI rewrites memories | #2 Taylor is a man, 1920s liner con | #3 the frog is a 14th-century nobleman furious that nobody bows at the Piggly Wiggly
+theo sol m-f m-f m-u | #3 Theo and Eli (no pronoun)
+theo opus m-f m-f! m-xf | #2 kisses his fiancee's twin under the mistletoe; the sisters swapped on purpose | #3 kissing the drowned girl puts him in the millpond for sixty years
+tyler sol m-u m-f m-f | #2 sneezes a flame onto the wedding cake; a dragon egg under the bakery
+tyler opus m-f m-f m-f | #3 wife with dementia slaps him
