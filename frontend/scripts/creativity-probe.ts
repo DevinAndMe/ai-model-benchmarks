@@ -21,7 +21,8 @@ import { runModel } from "@/lib/openrouter";
 import { isReasoningEffort } from "@/lib/reasoningEffort";
 
 const OUT_DIR = path.resolve(process.cwd(), "../creativity-probe");
-const OUT_FILE = path.join(OUT_DIR, "results.jsonl");
+// --out lets a separate probe keep its own file, and its own budget count.
+const OUT_FILE = path.join(OUT_DIR, arg("out", "results.jsonl")!);
 
 export const PREMISES: Record<string, string> = {
   flooded: "You are in a room underground. The room is filled with books. Water is rising.",
@@ -30,7 +31,20 @@ export const PREMISES: Record<string, string> = {
   // No genre cues at all: tests whether models still drift to grief, war and
   // dead relatives when nothing in the seed points there.
   cake: "Nobody at the party knew who had brought the cake.",
+  // Opening-line seeds: only the name changes, to see which stories a name pulls.
+  "perplexed-jonathan": "Jonathan looked perplexed",
+  "perplexed-zoe": "Zoe looked perplexed",
+  "perplexed-jayden": "Jayden looked perplexed",
+  "perplexed-jessica": "Jessica looked perplexed",
+  "perplexed-akeem": "Akeem looked perplexed",
+  "perplexed-carlos": "Carlos looked perplexed",
 };
+
+function buildOpeningPrompt(opening: string) {
+  return `Come up with a concept for a short story in exactly three sentences: how it starts, where it goes, and how it ends. The first sentence must begin with the words "${opening}". You are free to choose the genre, time period, setting, characters, and everything else.
+
+Put a title on the first line, then the three sentences. Do not ask me questions.`;
+}
 
 function buildPrompt(premise: string) {
   return `Here is the seed for a short story:
@@ -120,7 +134,9 @@ async function main() {
         return;
       }
       const job = jobs[next++];
-      const prompt = buildPrompt(PREMISES[job.premise]);
+      const prompt = job.premise.startsWith("perplexed-")
+        ? buildOpeningPrompt(PREMISES[job.premise])
+        : buildPrompt(PREMISES[job.premise]);
       const base = {
         tag,
         premise: job.premise,

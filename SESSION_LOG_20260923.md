@@ -134,3 +134,18 @@ temperature varied.
 - Report being written: `20260923_CREATIVITY_PROBE.md`.
 - Cake done (40 calls incl. one Aion retry, $0.28). Probe total: 241 calls, $1.86.
 - Report finished: `20260923_CREATIVITY_PROBE.md`.
+
+## "<Name> looked perplexed" probe (evening)
+- Idea: same opening line, only the name changes (Jonathan, Zoe, Jayden, Jessica, Akeem, Carlos), 1 take per model, temp 1.0, to see which stories a name pulls. Budget $2.
+- Script: added `perplexed-<name>` seeds + `buildOpeningPrompt` + `--out` flag to `frontend/scripts/creativity-probe.ts`.
+  Output goes to `creativity-probe/perplexed.jsonl` (separate file, so the budget cap counts only this probe).
+- Command: `pnpm tsx scripts/creativity-probe.ts --out perplexed.jsonl --tag perplexed --premises perplexed-jonathan,perplexed-zoe --models <13> --takes 1`; GLM 5.3 separately with `--effort low`.
+- Jonathan + Zoe: 26 calls, 26 answered (Cohere 429 again), $0.12.
+  - Map with a street/lane/room that doesn't exist: Jonathan 3/13 (Opus, Fable, Qwen), Zoe 6/13 (+Aion 3.5, DeepSeek, MiMo). Opus and Fable both wrote the same Jonathan plot: a map shows an unrecorded lane, he finds it, a woman there.
+  - "Cartographer" in 6 of 26 titles; "Last" in 6 ("The Last Lighthouse" Muse + GLM on Jonathan, "The Last Cartographer" Fable + Qwen on Zoe).
+  - Letter/message from the future or the dead: Jonathan 5 (Luna, Grok, Muse, GLM, Sol photos). GLM wrote the same plot for both names (letter in own handwriting dated 50 years ahead, lighthouse).
+  - Pocket watch ticking backward: DeepSeek + MiMo (Jonathan), Aion Mini (Zoe).
+  - Grandmother: Zoe 4 (Aion 3.5, Fable, Opus, Muse); Jonathan 1 (MiMo).
+  - Realistic stories: 1 per name (Aion Mini noir for Jonathan, Opus reservoir village for Zoe). Everything else supernatural/time loop.
+  - Aion 3.5 Mini wrote two concepts for Zoe instead of one.
+- Pending: user decides whether to continue with Jayden, Jessica, Akeem, Carlos (~$0.24 more).
