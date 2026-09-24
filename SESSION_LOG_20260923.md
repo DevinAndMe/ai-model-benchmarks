@@ -64,3 +64,19 @@ Read `20260923_CREATIVE_WRITING_BENCHMARK.md` (chat transcript about Aion 3.5 an
   `d930461b` (32k; the 5-model round, not the 9-model `37ae75c5` earlier plans used),
   the-weekend-found-footage-movie `4a088f8d` (32k, the challenge default). All v1.0, the latest.
 - Dry run: 3 runs, worst case $0.00. Not run.
+
+## 21:00 — Default-model refresh (check-presets findings)
+
+- Verified every replacement in dev.db `OpenRouterModel` (available, modalities, no :batch/:free).
+- text + vision: `openai/gpt-5.6-terra` → `openai/gpt-6-sol` (user: sol, not luna, not pro);
+  `qwen/qwen3.8-max` (retired) → `qwen/qwen3.8-max-0902` (same $2/$6, same modalities).
+- vision: `x-ai/grok-4.6` → `x-ai/grok-4.7`; `deepseek-v4-flash-vision-exp` → `deepseek/deepseek-v4.1-flash`
+  (floor now $0.10/M, range ~50x; comment updated).
+- clip: kept `xiaomi/mimo-v2.5`, added to PRESET_PINS — only probed `hears` model; v2.6-flash is the
+  same-price successor but unprobed. Ultraspeed variants excluded per user.
+- judge: Challenge `the-weekend-found-footage-movie`.reviewModel `openai/gpt-5.6-sol-pro` → `openai/gpt-6-sol-pro`
+  (DB row only; seed.ts does not set challenge judges). DB backed up first to
+  `[local path]`.
+- `pnpm check-presets`: nothing behind the catalog, 13 checked. tsc clean.
+- Pending: `pnpm probe-audio` on mimo-v2.6-flash, then unpin and swap. The judge row change needs
+  the Turso migration step if it should reach the live site.

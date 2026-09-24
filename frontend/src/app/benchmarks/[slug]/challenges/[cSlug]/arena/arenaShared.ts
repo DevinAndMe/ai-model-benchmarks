@@ -24,10 +24,10 @@ import type { AudioVerdict } from "@/lib/models";
 // claude-opus-5 stays here with claude-fable-5.1 on the shelf, because Fable is
 // a separate and dearer line rather than an Opus successor. See PRESET_PINS.
 export const PRESET_LINEUP = [
-  "openai/gpt-5.6-terra",
+  "openai/gpt-6-sol",
   "anthropic/claude-opus-5",
   "google/gemini-3.8-flash",
-  "qwen/qwen3.8-max",
+  "qwen/qwen3.8-max-0902",
   "minimax/minimax-m3",
 ];
 
@@ -73,33 +73,35 @@ export function presetBucketFor(challengeType: string): PresetBucket {
 //
 // So: the five text names, kept, plus three that the car-identification rounds
 // were already reaching for manually.
-//   • x-ai/grok-4.6 and bytedance-seed/seed-2-1-turbo — two of the five columns
-//     in the 2026-08-14 car-ID round, hand-ticked every time until now.
-//   • deepseek/deepseek-v4-flash-vision-exp — listed 2026-08-21 and DeepSeek's
-//     only image-input model in the catalog. Being experimental is the reason to
-//     run it, not a reason to leave it out: a lab's first vision model is the
-//     single most interesting column a still can have.
+//   • x-ai/grok and bytedance-seed/seed-2-1-turbo — two of the five columns
+//     in the 2026-08-14 car-ID round, hand-ticked every time until now. Grok
+//     moved 4.6 → 4.7 on 2026-09-23 ($2 → $1.60/M in).
+//   • DeepSeek's vision column. It started as deepseek-v4-flash-vision-exp
+//     (listed 2026-08-21, DeepSeek's first image-input model), and moved on
+//     2026-09-23 to deepseek-v4.1-flash, the first general DeepSeek release to
+//     take images — the experiment folded into the main line, at $0.10/M in
+//     against the exp model's $0.22.
 //
 // Eight columns is a wider round than five, and deliberately so — a still is the
 // cheapest input in the app (IMAGE_TOKENS_ESTIMATE, once, per column), so the
 // vision bucket can afford a bench the text one cannot.
 //
-// Price spans $0.22/M to $5/M in — ~23× — with deepseek-v4-flash-vision-exp at
-// the floor. Not designed the way CLIP_LINEUP's axes are, but worth not
+// Price spans $0.10/M to $5/M in — ~50× — with deepseek-v4.1-flash at the
+// floor. Not designed the way CLIP_LINEUP's axes are, but worth not
 // collapsing: an answer that costs a fifth of Opus's and is nearly as good is a
 // result, and you can only see it if both are in the row.
 //
 // Same rule as PRESET_LINEUP: every id is the current generation of its family,
 // and `pnpm check-presets` reports when one falls behind the catalog.
 export const VISION_LINEUP = [
-  "openai/gpt-5.6-terra",
+  "openai/gpt-6-sol",
   "anthropic/claude-opus-5",
   "google/gemini-3.8-flash",
-  "qwen/qwen3.8-max",
+  "qwen/qwen3.8-max-0902",
   "minimax/minimax-m3",
-  "x-ai/grok-4.6",
+  "x-ai/grok-4.7",
   "bytedance-seed/seed-2-1-turbo",
-  "deepseek/deepseek-v4-flash-vision-exp",
+  "deepseek/deepseek-v4.1-flash",
 ];
 
 // The clip lineup, and why it isn't PRESET_LINEUP.
@@ -159,6 +161,12 @@ export const CLIP_LINEUP = [
 // A pin never silences `retired` or `unknown`: no reason written months ago can
 // make a delisted model runnable.
 export const PRESET_PINS: Record<string, string> = {
+  // mimo-v2.6-flash is the same-price successor ($0.14/M, same four input
+  // modalities) and the swap is one line once it is probed. Until then, moving
+  // would leave the clip lineup's hears/deaf axis with no probed hearer at all.
+  "xiaomi/mimo-v2.5":
+    "the clip lineup's only probed `hears` model — mimo-v2.6-flash is the " +
+    "same-price successor but unprobed; swap once `pnpm probe-audio` says it hears",
   "qwen/qwen3.7-flash":
     "the $0.03/M floor of the clip lineup's price axis — every 3.8 is 15x dearer, " +
     "so upgrading it would leave the lineup spanning 4x instead of ~40x",
