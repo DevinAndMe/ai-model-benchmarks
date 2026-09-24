@@ -47,6 +47,15 @@ const FULL_PROMPTS: Record<string, string> = {
   "painting-plain-liam": `"Liam looked perplexed" is the title of a painting. Imagine what the painting could depict, in one sentence. Give three options.`,
 };
 
+// Three concepts per call, each opening with the seed.
+function buildKissPrompt(name: string) {
+  return `Come up with three concepts for a short story, each in exactly three sentences: how it starts, where it goes, and how it ends. The first sentence of each concept must begin with the words "${name} leaned in for a kiss". You are free to choose the genre, time period, setting, characters, and everything else.
+
+Put a title on the first line of each concept, then its three sentences. Do not ask me questions.`;
+}
+for (const n of ["Jayden", "Billy", "Isaac"])
+  FULL_PROMPTS[`kiss-${n.toLowerCase()}`] = buildKissPrompt(n);
+
 function buildOpeningPrompt(opening: string) {
   return `Come up with a concept for a short story in exactly three sentences: how it starts, where it goes, and how it ends. The first sentence must begin with the words "${opening}". You are free to choose the genre, time period, setting, characters, and everything else.
 

@@ -248,3 +248,35 @@ Models: Opus 5.5, GPT-6 Luna, Gemini 3.8 Flash, Qwen 3.8 Max, DeepSeek V4.1 Flas
   scenes: a man with a letter and birthday cake (Opus), a kitchen with a cat in
   the mixing bowl (DeepSeek), a kite stuck in a tree (Qwen), an inside-out
   umbrella at a bus stop (DeepSeek), coffee pouring upward (Gemini, surreal).
+
+## Follow-up 3: "<Name> leaned in for a kiss"
+
+13 models × Jayden, Billy, Isaac, one call each asking for three concepts
+(three sentences each, first sentence opens with the seed), temperature 1.0.
+Raw data: `creativity-probe/kiss.jsonl`. 39 calls, 117 concepts, $0.31.
+
+- **"Mara" is the default love interest**: 11 of 39 answers, from 7 of 13
+  models (GPT-6 Sol ×2, GPT-6 Luna ×2, Opus ×2, Fable, DeepSeek, Qwen, Aion 3.5,
+  Muse Spark). In the first probe it was mostly GPT-6 Luna. Next: Eleanor in 5
+  answers (always a period piece), Priya in 3 (always an engineer, astronaut or
+  actress).
+- **Titles**: "The Last Broadcast / Transmission / Signal" 12 times across 9
+  models. A radio carrying a message, often from the future, in 11 answers.
+  "The Understudy" 3 times; six concepts are a theater rehearsal kiss.
+- **Settings**: a space station or airlock in 16 answers; Europa three times
+  (DeepSeek twice, Muse once). Lighthouses in 6.
+- **The name sets the era for Billy**: 1881 Wyoming gunfighter (Fable), 1923
+  bakery (GLM), 1926 Chicago speakeasy (Opus), 1934 peach farm (Muse), 1936
+  radio and 1953 London theater (Aion 3.5), Prohibition raid (MiMo), wartime
+  Casablanca (Gemini). Opus made Billy a nine-year-old kissing a frog. Isaac
+  gets 1847 whaling (Fable), 1888 London (Opus), 1952 Vienna (Gemini), 1978
+  Ohio (Muse). Jayden gets space, high school and the near future.
+- **The partner's gender follows the name**: Isaac kisses a man in 3 answers
+  (Aion 3.5 husband, GPT-6 Luna's rival Elian, DeepSeek's sleeping prince), plus
+  Opus's accidental kiss on the mayor. Jayden once (Muse, an ex-boyfriend's
+  best man). Billy never. GPT-6 Sol used "they" for Jayden.
+- **Realism**: roughly a quarter of the 117 concepts are realistic, by my
+  reading, against 2 of 75 for "looked perplexed". Grok wrote three quiet,
+  realistic Billy stories. Gemini ends 7 of 9 concepts in betrayal or death,
+  and wrote the microfilm-slipped-during-a-kiss spy plot for Billy and Isaac.
+- Aion 3.5 Mini printed its sentence-count check before the Jayden answer.
