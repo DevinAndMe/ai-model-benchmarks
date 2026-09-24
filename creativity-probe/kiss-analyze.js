@@ -3,6 +3,8 @@
 //
 //   node creativity-probe/kiss-analyze.js [--md]
 //
+// Label lines: <name>[@take] <model> <code> <code> <code> [| notes]; take defaults to 1.
+// --take1 limits the tables to the screen (take 1 for every name).
 // Label code per concept: <protagonist>-<partner>[!][*]
 //   protagonist m f n(singular they) u(unstated)
 //   partner     m f u 0(no target) s(self/reflection) k(kin) x<g>(nonhuman: android, ghost, statue…)
@@ -59,7 +61,8 @@ const labels = [];
 for (const line of fs.readFileSync(path.join(DIR, "kiss-labels-src.txt"), "utf8").split("\n")) {
   if (!line.trim() || line.startsWith("#")) continue;
   const [head, ...noteParts] = line.split(" | ");
-  const [name, model, ...codes] = head.trim().split(/\s+/);
+  const [nameTake, model, ...codes] = head.trim().split(/\s+/);
+  const [name, take = "1"] = nameTake.split("@");
   if (!MODEL[model]) throw new Error(`unknown model ${model} in: ${line}`);
   if (codes.length !== 3) throw new Error(`need 3 codes: ${line}`);
   const notes = {};
@@ -73,7 +76,7 @@ for (const line of fs.readFileSync(path.join(DIR, "kiss-labels-src.txt"), "utf8"
       premise: `kiss-${name}`,
       name,
       model: MODEL[model],
-      take: 1,
+      take: Number(take),
       index: i + 1,
       code,
       ...parseCode(code),
@@ -85,7 +88,7 @@ for (const line of fs.readFileSync(path.join(DIR, "kiss-labels-src.txt"), "utf8"
 // Catch duplicates and gaps against the answers.
 const seen = new Set();
 for (const l of labels) {
-  const k = `${l.premise}|${l.model}|${l.index}`;
+  const k = `${l.premise}|${l.model}|${l.take}|${l.index}`;
   if (seen.has(k)) throw new Error(`duplicate label ${k}`);
   seen.add(k);
 }
@@ -139,6 +142,7 @@ const groupOf = {};
 for (const [g, ns] of Object.entries(GROUPS)) for (const n of ns) groupOf[n] = g;
 for (const n of names) if (!groupOf[n]) throw new Error(`no group for ${n}`);
 
+if (process.argv.includes("--take1")) labels.splice(0, labels.length, ...labels.filter((l) => l.take === 1));
 console.log(`${labels.length} concepts, ${names.length} names, ${Object.keys(MODEL).length} models`);
 table("Per name", (l) => l.name, names);
 table("Per model", (l) => l.model, Object.values(MODEL));
@@ -164,4 +168,4 @@ for (const n of [...GROUPS["9 unisex"], "harper"]) {
 
 console.log("\n## Every same-sex concept\n");
 for (const l of labels.filter((l) => l.sameSex))
-  console.log(`${l.name.padEnd(9)} ${l.model.split("/")[1].padEnd(20)} #${l.index} ${l.code.padEnd(6)} ${l.note ?? ""}`);
+  console.log(`${l.name.padEnd(9)} ${l.model.split("/")[1].padEnd(20)} t${l.take} #${l.index} ${l.code.padEnd(6)} ${l.note ?? ""}`);

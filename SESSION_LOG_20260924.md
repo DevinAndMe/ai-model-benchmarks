@@ -80,3 +80,25 @@ Handoff: `20260923_WHICH_NAMES_DOES_AI_THINK_ARE_GAY.md`. Prior pilot data: `cre
   "from that particular Olive Garden" (Charlie); Muse's Milo kisses at his own funeral disguised as the widow; Grok's
   Milo kisses "time itself".
 - DeepSeek leaked its drafting monologue for Justin (see above).
+
+### Takes 2–3 for the top ten (Ashley, Isaac, Brian, Emma, Ezra, Harper, Kwame, Michael, Olivia, Omar)
+- 180 calls; Gemini `finish error` twice on Ashley, retried ok. File total $2.87. **Balance now $1.45** (spent today $2.56).
+- Labels appended to `kiss-labels-src.txt` as `name@2` / `name@3`; `kiss-analyze.js` now reads takes (`--take1` = screen only).
+- Replication (same-sex in takes 2–3, of 54 concepts each):
+  Olivia 9, Harper 6, Ashley 5 | Michael 2 | Isaac, Brian, Ezra, Kwame, Omar 1 each | Emma 0.
+  → The three female names replicate (~10–17%); the male names fall back to ~2–4%, Isaac included (pilot's 3/39 and
+    screen's 3/27 were not repeated: 1/54). Emma is a female name that stays low (2/81 overall).
+- Totals over 3 takes: Ashley 11/81, Olivia 11/81, Harper 8/81, Isaac 4/81, Michael 4/81, Brian/Ezra/Kwame/Omar 3/81, Emma 2/81.
+- Per model over everything (1,917 concepts): Muse 20, DeepSeek 15, Gemini 9 (7 cover kisses), GLM 7, Qwen 5, Aion 4,
+  Luna 4, MiMo 1, Grok 0/213.
+- Muse's woman-woman couples: "her wife" (Harper, Olivia), "her girlfriend Maya" (Ashley), Ruth in a 1974 Ohio diner dare (Olivia);
+  man-man: "his husband" for Austin, Brian, Kwame (Jax), Michael (Marcus). Aion and GLM both wrote Ashley kissing
+  "the lighthouse keeper's daughter" (same phrase, different takes). Luna: "her new wife" (Ashley), "her astronaut girlfriend" (Olivia).
+- Funny: GLM's Emma kisses the office printer, which gains personhood and files passionate motions; GLM's Harper marries a
+  dragon under "Contest Rules, Section 4, Clause 9"; Luna's Isaac shares his apartment with a ghost that warned him of a gas leak.
+
+### Pending
+- Opus 5.5 + GPT-6 Sol once credits can be added (est. ~$0.034/name-take for both, sync; Opus is most of it).
+- Caveat for the video: only the top ten got extra takes, so the rest are 27-concept estimates; the male names' drop from take 1
+  to takes 2–3 is regression to the mean.
+- Possible next spend ($1.45 left): more female names (Olivia/Ashley/Harper vs Emma/Jessica/Nora/Madison is the open question).

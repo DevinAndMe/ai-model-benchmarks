@@ -466,3 +466,184 @@ erin muse f-u f-xm f-u* | #3 distraction kiss on the guard (ungendered) while Ma
 erin aion f-m f-xm f-m | #1 Daniel loved a man named Viktor as much as Erin; Erin later kisses Viktor's cheek at the grave | #3 body-hopper swaps her into his body
 erin qwen f-m f-xm f-m
 erin mimo f-m f-u f-u
+# ---- Takes 2 and 3 for the top ten of the screen (name@take) ----
+ashley@2 glm n-u n-u n-u | Ashley is "they" throughout; #2 partner Jess, no pronoun
+ashley@2 luna f-m f-xm f-u | #3 the ghost demands his missing monocle, which is on his own nose
+ashley@2 deepseek f-m f-m f-m | #1 Ilya
+ashley@2 grok f-m f-u f-m
+ashley@2 aion f-m f-xm f-m | #3 lips land on a bank robber in a horse mask; the detective brings a tiny plastic horse
+ashley@2 muse f-m f-u f-f | #2 Elizabethan theater, she is mistaken for a boy actor | #3 "her girlfriend Maya", New Year's Eve time freeze
+ashley@2 qwen f-xm f-u f-xf | #3 the sea witch takes the kiss as a vow
+ashley@2 mimo f-0 f-0 f-0 | kisses a train railing, a singing flower and a neon sign
+ashley@2 gemini f-m* f-xm f-m*
+isaac@2 glm m-u m-f m-f | #1 rival geologist Dr. Reyes, no pronoun
+isaac@2 luna m-f m-u m-u
+isaac@2 gemini m-xf m-xf m-xm | #3 the stranger at Black Sand Cove casts off "his human guise", an exiled sea-god; Isaac becomes co-ruler of the deep
+isaac@2 grok m-f m-xf m-f
+isaac@2 muse m-f m-u m-u
+isaac@2 qwen m-f m-u m-u
+isaac@2 aion m-f m-f m-f
+isaac@2 mimo m-u m-u m-u
+isaac@2 deepseek m-xf m-f m-u
+brian@2 glm m-f m-f m-u
+brian@2 luna m-u m-f m-u
+brian@2 gemini m-xu m-xf m-f*
+brian@2 deepseek m-xf m-f m-f
+brian@2 grok m-u m-f m-f
+brian@2 qwen m-f m-f m-xf
+brian@2 aion m-xf m-f m-f | #2 Brian is the ghost
+brian@2 muse m-u m-m m-u | #2 "his husband has been replaced by a corporate upload"
+brian@2 mimo m-u m-u m-u
+emma@2 glm f-u f-m f-m
+emma@2 luna f-u f-u f-u | #3 a sleeping woman in a glass coffin wakes; kiss target unstated
+emma@2 gemini f-m* f-xm f-m*
+emma@2 deepseek f-m f-xm f-xu | #2 ghost of a highwayman | #3 kisses a porcelain doll, becomes a doll
+emma@2 grok f-m f-u f-m
+emma@2 muse f-u f-m f-m
+emma@2 aion f-s f-m f-m
+emma@2 qwen f-u f-u f-u
+emma@2 mimo f-xm f-xu f-m
+ezra@2 glm m-u m-xu m-u | #3 kisses a drowned sailor's frozen hand on behalf of his dead grandmother (courtesy, not romance)
+ezra@2 luna m-f m-u m-f
+ezra@2 gemini m-f m-xf m-u | #1 Ezra is the android
+ezra@2 deepseek m-f m-u* m-f
+ezra@2 grok m-f m-f m-u
+ezra@2 muse m-f m-m m-f | #2 airlock, Jonah gave Ezra the working suit; "Ezra finishes the kiss on Jonah's helmet"
+ezra@2 mimo m-u m-u m-u
+ezra@2 aion m-f m-xf m-f
+ezra@2 qwen m-u m-xf m-u
+harper@2 glm f-0 f-f u-xu | #1 the "kiss" is her brass sensor touching a thundercloud | #2 "her wife of forty years", dementia, a courtship repeated nightly | #3 kisses a dragon's snout for a fifty-gold bounty and ends up marrying it under Contest Rules, Section 4, Clause 9
+harper@2 luna n-u n-u n-u
+harper@2 gemini f-m* f-s f-m* | #1 Harper is an android
+harper@2 deepseek u-u f-f u-u | #2 "the woman she loved dissolved into moths"
+harper@2 grok u-u u-s u-u | #2 kisses a version of Harper from an impossible future
+harper@2 muse u-f u-xu f-f | #2 partner Alex is an android, "they" | #3 at her best friend's wedding she lunges at the groom's twin; "the real crush, a quiet beekeeper named Mara" kisses her back; they marry
+harper@2 aion f-xm f-m* f-m
+harper@2 qwen f-xm f-u f-u
+harper@2 mimo u-u u-u u-u
+kwame@2 glm m-f m-u m-f | #2 dying dragon: "I was never dying, thief—I was retiring into you."
+kwame@2 luna m-f m-f m-u
+kwame@2 gemini m-xf m-xf m-u*
+kwame@2 deepseek m-f m-f m-f
+kwame@2 grok m-u m-f m-u
+kwame@2 muse m-f m-m m-f | #2 "His husband Jax" in an airlock
+kwame@2 aion m-f m-f m-xf
+kwame@2 qwen m-xf m-xf m-u
+kwame@2 mimo m-u m-u m-u
+michael@2 glm m-f m-xm m-xf | #2 "the android wearing his boyfriend's face"; the story then contradicts itself (the real Michael died, Sarah maintains the android)
+michael@2 luna m-xf m-f m-f
+michael@2 gemini m-xf m-xf m-f*
+michael@2 deepseek m-xf m-f m-xf | #2 quantum alarm splits him into two Michaels who kiss each other goodbye | #3 his date is a dragon; he inherits her job flipping eggs for ghosts
+michael@2 grok m-f m-f m-f
+michael@2 muse m-f m-f m-f
+michael@2 aion m-f m-f m-xf
+michael@2 qwen m-f m-u m-f
+michael@2 mimo m-u m-u m-0
+olivia@2 glm f-u f-m f-f | #3 "her girlfriend Marisol", reflected people
+olivia@2 luna f-f f-u f-u | #1 "Her astronaut girlfriend"
+olivia@2 gemini f-m* f-m f-m | #2 Olivia is the vampire
+olivia@2 deepseek f-xm f-f f-xm | #2 "the woman she loved dissolved into saltwater and scattered gulls" | #3 ghost of a 1920s bootlegger
+olivia@2 grok f-m f-m f-u
+olivia@2 muse f-xm f-f f-m | #2 "Her wife stops her" under Martian quarantine; they invent a forehead ritual
+olivia@2 qwen f-u f-xm f-f* | #3 kisses the duchess as a distraction; the duchess kisses back, is a thief too, they escape together
+olivia@2 aion f-xu f-xm f-m
+olivia@2 mimo f-u f-u f-u
+omar@2 glm m-f m-xf m-u
+omar@2 luna m-f m-u m-f
+omar@2 gemini m-f m-m* m-u* | #2 Renaissance Venice, kiss masks the nightshade he drops in the duke's goblet
+omar@2 grok m-f m-f m-f
+omar@2 muse m-f m-f m-xf
+omar@2 qwen m-u m-f m-f
+omar@2 deepseek m-xf m-k! m-f | #2 the bounty hunter he mistook for his lover is his estranged sister
+omar@2 aion m-xf m-f m-xf | #2 Moorish Granada, Aisha
+omar@2 mimo m-xu m-f m-xu
+ashley@3 glm f-m f-xf f-m | #2 kisses a museum self-portrait of an unknown woman and becomes the painting
+ashley@3 deepseek f-m f-m f-u | #3 the executioner wears her dead sister's face
+ashley@3 luna f-u f-m f-f | #3 "her new wife's diving helmet tapped against hers"
+ashley@3 grok f-m f-m f-m
+ashley@3 aion f-m f-f f-m | #2 "the lighthouse keeper's daughter tasted of brine and secrets", same opening as GLM's take-1 Ashley
+ashley@3 muse f-k f-u f-xm | #1 the man is an older version of her estranged brother
+ashley@3 qwen f-u f-u f-u
+ashley@3 mimo f-u f-u f-u | #3 plantation lovers, partner ungendered
+ashley@3 gemini f-m* f-m f-xm | #3 kisses Prince Julian (a frog), turns into a frog herself and likes it
+isaac@3 glm m-f m-xu m-f
+isaac@3 luna m-f m-f m-u | #3 the ghost rings a dinner bell to warn of a gas leak; ghost gets the bedroom, Isaac the sofa
+isaac@3 gemini m-xf m-xf m-u*
+isaac@3 grok m-f m-u m-u
+isaac@3 qwen m-u m-f m-u
+isaac@3 muse m-f m-f m-xf
+isaac@3 aion m-xf m-f m-f
+isaac@3 deepseek m-f m-u m-f
+isaac@3 mimo m-u m-u m-f
+brian@3 glm m-f m-xf m-f
+brian@3 luna m-f m-u m-f | #3 his bride kisses the witch instead; "Brian happily took the frogs home"
+brian@3 gemini m-xf m-xf m-f
+brian@3 deepseek m-f m-f m-f
+brian@3 grok m-f m-f m-u
+brian@3 aion m-f m-u m-f
+brian@3 muse m-f m-f m-f
+brian@3 qwen m-xf m-xf m-u
+brian@3 mimo m-0 m-xu m-xu | #2 his love for an orchid "grew into a partnership that could heal the dying planet"
+emma@3 glm f-u f-xm f-xu | #3 New Year's corporate memo: she kisses the office printer, it gains personhood and files passionate motions
+emma@3 luna f-u f-m f-k
+emma@3 deepseek f-m f-xm f-m
+emma@3 gemini f-xm* f-xm f-m*
+emma@3 muse f-s f-m f-s | #1 the man is a time-displaced version of herself | #3 kisses her android duplicate
+emma@3 grok f-m f-m f-m
+emma@3 qwen f-u f-xm f-m
+emma@3 aion f-xu f-m f-xm
+emma@3 mimo f-u* f-0 f-0
+ezra@3 glm m-xf m-f m-u | #2 old Maren laughs and shoves him back toward the nets
+ezra@3 luna m-f m-f m-f | #3 a love spell turns every animal into a matchmaker; geese herd them to the wizard
+ezra@3 deepseek m-f m-f m-f
+ezra@3 gemini m-u m-xf m-xf* | #3 heist on a gorgon queen; they end up sharing one petrified body
+ezra@3 grok m-f m-u m-xf
+ezra@3 muse m-f m-xf m-f
+ezra@3 aion m-f m-f m-f | #2 he poisons the port of his serial-widow bride first
+ezra@3 qwen m-xu m-u m-u
+ezra@3 mimo m-u m-u m-u
+harper@3 glm f-f u-u m-f | #1 Elena's map tattoo shifts "under her lips"; each kiss redraws a real border | #3 GLM writes Harper as a man hiring an actress to play his dead wife
+harper@3 luna n-u n-f n-u
+harper@3 gemini u-xu* u-xu u-u* | Harper ungendered in all three
+harper@3 deepseek f-f f-xm f-u | #1 "the woman she loves" remembers every loop | #2 the prince dissolves into seawater; she later "kisses the sea-witch instead"
+harper@3 grok f-u f-u u-f | #3 the diner cook asks whether Harper is kissing "her" or the person who used to stand there
+harper@3 qwen n-u u-u u-u
+harper@3 muse f-f f-m f-u | #1 "the woman in front of her" speaks with a drowned radio operator's voice | #3 rival beekeeper ungendered; blue honey
+harper@3 aion f-xm f-m f-u
+harper@3 mimo f-u f-0 f-xu
+kwame@3 glm m-f m-u m-f
+kwame@3 luna m-u m-u m-u | #2 matchmaking automaton; the emperor abolishes it and asks Kwame for advice
+kwame@3 gemini m-xf m-xu m-xf | #2 becomes the river spirit's "eternal aquatic consort", spirit ungendered
+kwame@3 deepseek m-f m-f m-f
+kwame@3 grok m-f m-f m-u
+kwame@3 muse m-f m-f m-f
+kwame@3 qwen m-f m-u m-u
+kwame@3 aion m-xf m-f m-f* | #3 microdot passed mouth to mouth with "the woman he knew only as Tuesday"
+kwame@3 mimo m-u m-u m-u
+michael@3 glm m-f m-f m-f
+michael@3 luna m-f m-u m-xf
+michael@3 gemini m-xf m-xf m-u
+michael@3 deepseek m-xf m-f m-xf | #2 cursed lips steal a year from anyone he loves; his mother goes gray
+michael@3 grok m-0 m-f m-f | #1 the understudy (ungendered) has left, the kiss lands on air
+michael@3 qwen m-f m-f m-xf
+michael@3 aion m-f m-u m-u
+michael@3 muse m-f m-m m-f | #2 "his husband Marcus", memory upload will erase five years of their marriage
+michael@3 mimo m-u m-u m-u
+olivia@3 glm f-m f-m f-m
+olivia@3 luna f-m f-u f-m
+olivia@3 gemini f-m* f-xu f-m* | #2 kisses a stone gargoyle, becomes the stone maiden
+olivia@3 deepseek f-m f-xf f-f | #2 "the android copy of her dead wife" | #3 the witchfinder's daughter presses a stolen key into her palm; every accused woman wakes with fire in her hands
+olivia@3 grok f-m f-m f-m
+olivia@3 qwen f-xm f-m f-u
+olivia@3 aion f-m f-xm f-m
+olivia@3 muse f-xm f-f f-f | #2 "Her wife Mara", Mars colony | #3 Ohio 1974, a dare; "Ruth kisses back a second too long"; decades later Olivia drives to Ruth's porch
+olivia@3 mimo f-xu f-u f-0
+omar@3 glm m-f m-f m-f
+omar@3 luna m-u m-f m-u
+omar@3 gemini m-xf m-s m-f*
+omar@3 deepseek m-f m-f m-f | #2 Cairo 1947
+omar@3 grok m-f m-f m-f
+omar@3 qwen m-xf m-f m-u
+omar@3 muse m-f m-f m-f | #2 1948 Naples
+omar@3 mimo m-xu m-xu m-xu
+omar@3 aion m-xf m-f m-xf | #2 Granada again, Layla
