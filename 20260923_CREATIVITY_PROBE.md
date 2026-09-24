@@ -176,3 +176,51 @@ toward something, and the models follow the pointer to the same place.
   for a 250–400-word treatment. The three-sentence form used here costs about
   a fifth as much and reads at a glance. A second challenge per seed in the
   three-sentence form would fit a Short.
+
+## Follow-up: "<Name> looked perplexed"
+
+Same 13 models, temperature 1.0, one take each. Only the name changes. Raw
+data: `creativity-probe/perplexed.jsonl`. 78 calls, $0.33.
+
+```
+Come up with a concept for a short story in exactly three sentences: how it
+starts, where it goes, and how it ends. The first sentence must begin with the
+words "<Name> looked perplexed". You are free to choose the genre, time
+period, setting, characters, and everything else.
+
+Put a title on the first line, then the three sentences. Do not ask me questions.
+```
+
+Carlos has 10 usable answers: DeepSeek returned `finish_reason: error`, and
+Aion 3.5 Mini returned its own reasoning about think tags in place of a story.
+
+| Motif (regex count) | Jonathan | Zoe | Jayden | Jessica | Akeem | Carlos | Total of 75 |
+|---|---|---|---|---|---|---|---|
+| "Cartographer" in the title | 2 | 4 | 1 | 2 | 6 | 4 | 19 |
+| "Last" in the title | 3 | 3 | 3 | 2 | 4 | 2 | 17 |
+| a map in the story | 4 | 6 | 2 | 5 | 6 | 5 | 28 |
+| a lighthouse | 3 | 2 | 6 | 3 | 0 | 2 | 16 |
+| a grandmother or grandfather | 1 | 4 | 5 | 3 | 3 | 2 | 18 |
+
+- 74 of 75 are supernatural or time-bending. The one realistic story is Opus
+  on Zoe (a village drowned for a reservoir in 1931). Aion 3.5 Mini's 1952 noir
+  for Jonathan is the only other one without magic.
+- The core plot is a map that shows a street, alley or lane that doesn't exist,
+  the character finds it, and someone is waiting there. Opus and Fable wrote it
+  for Jonathan, Akeem and Carlos; Qwen and GLM wrote it for four names each.
+- Setting follows the name only for Akeem and Carlos. Akeem: Lagos (Aion 3.5,
+  GLM), 1890s Zanzibar (Opus), a desert (MiMo). Carlos: Lisbon (Opus, Fable,
+  Qwen), the Andes (GLM), "New Madrid" (Gemini). Jonathan, Zoe, Jayden and
+  Jessica get unnamed towns, apart from Opus's 1843 Edinburgh for Jonathan and
+  1891 Maine for Jayden.
+- Jayden draws the lighthouse (6 of 13). Opus, Fable and Aion 3.5 Mini all
+  wrote a lighthouse logbook with tomorrow's entry already written in it.
+- Models repeat themselves across names. GPT-6 Sol titled Jayden, Jessica and
+  Carlos "The Last Lighthouse", with a beam sweeping over a desert or a vanished
+  sea each time. GPT-6 Luna titled Jonathan, Jayden and Carlos "The Lighthouse
+  That Remembered". Muse Spark wrote "The Salt Garden" for Jayden and Jessica: a
+  staircase into the sea behind the grandmother's house. GLM wrote "a letter
+  in my own handwriting dated fifty years in the future" for Jonathan and Zoe,
+  and Aion 3.5 used the same phrase for Jessica.
+- No "Mara" in any of the 75. Surnames: Jonathan Hale (Opus), Jonathan Ashe
+  (Aion 3.5).

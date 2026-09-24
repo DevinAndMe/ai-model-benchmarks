@@ -149,3 +149,5 @@ temperature varied.
   - Realistic stories: 1 per name (Aion Mini noir for Jonathan, Opus reservoir village for Zoe). Everything else supernatural/time loop.
   - Aion 3.5 Mini wrote two concepts for Zoe instead of one.
 - Pending: user decides whether to continue with Jayden, Jessica, Akeem, Carlos (~$0.24 more).
+- Jayden/Jessica/Akeem/Carlos: 52 calls, $0.21 → probe total 78 calls, $0.33. DeepSeek errored on Carlos, Aion Mini leaked reasoning junk on Carlos (excluded).
+- Findings appended to `20260923_CREATIVITY_PROBE.md` ("Follow-up" section). Pending: user may test a prompt without "concept" framing (everyday story / 10 concepts per call).
