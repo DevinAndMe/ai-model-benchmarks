@@ -17,3 +17,11 @@
 ## Pending
 
 - No batch plan and no run. The cheap one-model sanity check (AUTHORING §1) has not been done yet.
+
+## Sonnet 5.5 plan: add the frappuccino round
+
+- Plan: `frontend/batch-plans/claude-sonnet-5-5-2026-09-28.json`. The six existing items each extend an older session with Sonnet 5.5.
+- New item 7 is a new session (`challenge` + `lineup`, no `extendSession`): `neon-unicorn-frappuccino` on claude-sonnet-5.5, claude-opus-5.5, gpt-6-sol-pro, gemini-3.8-flash and grok-4.7, at 120k maxTokens and default effort.
+- All five slugs are confirmed in `OpenRouterModel` with availableOnOpenRouter=1.
+- `--dry-run` worst case is $7.35 for 11 runs ($6.63 of it on the batch API; item 7 is ≤$0.72 sync + $2.63 batch). That is over the plan's `maxSpendUsd: 5`.
+- Pending: the user decides the spend ceiling, then runs the plan.

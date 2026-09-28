@@ -1,0 +1,63 @@
+{
+  "name": "Claude Sonnet 5.5",
+  "maxSpendUsd": 5,
+  "retries": 1,
+  "batchApi": true,
+  "items": [
+    {
+      "label": "CODING · spinning-cat-meme (v2.0) — joins the Opus 5.5 round",
+      "extendSession": "65931746-101d-4b45-af8b-51403ecf5935",
+      "add": ["anthropic/claude-sonnet-5.5"],
+      "maxTokens": 200000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · escalator-reversal-disaster (v1.0) — joins the 09-21 round",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": ["anthropic/claude-sonnet-5.5"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · umbrella-in-high-wind (v1.0) — joins the latest round, 8d40774d (09-22 21:45 UTC)",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": ["anthropic/claude-sonnet-5.5"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · bird-breakdance-animation (v1.0) — joins the 09-21 round",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": ["anthropic/claude-sonnet-5.5"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · two-kilobyte-wonder (v2.0 live)",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": ["anthropic/claude-sonnet-5.5"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · cybertruck-rally (v1.0 live)",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": ["anthropic/claude-sonnet-5.5"],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · neon-unicorn-frappuccino (v1.0) — new round, first run of the challenge",
+      "challenge": "neon-unicorn-frappuccino",
+      "lineup": [
+        "anthropic/claude-sonnet-5.5",
+        "anthropic/claude-opus-5.5",
+        "openai/gpt-6-sol-pro",
+        "google/gemini-3.8-flash",
+        "x-ai/grok-4.7"
+      ],
+      "maxTokens": 120000,
+      "effort": "default"
+    }
+	]
+}
