@@ -28,7 +28,7 @@
     {
       "label": "CODING · bird-breakdance-animation (v1.0) — joins the 09-21 round",
       "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
-      "add": ["unbiased/pareto-26.10-preview", "openai/gpt-6.1-sol-pro"],
+      "add": ["unbiased/pareto-26.10-preview"],
       "maxTokens": 250000,
       "effort": "default"
     },
