@@ -309,7 +309,8 @@ pnpm publish-deploy               # filtered copy → deploy repo → push → V
 
 `publish-snapshot` filters rows **before they leave your machine**
 (`filterSnapshot()`): private challenges take everything under them; private
-runs take their turns/artifacts/tag links. **If you add a new child table under
+runs take their turns/artifacts/tag links; a benchmark with no public challenge
+is withheld too, so the public homepage has no empty cards. **If you add a new child table under
 Run or Challenge, extend `filterSnapshot()` or private data will leak on the
 next publish.** Snapshots replace (never merge) — `dev.db` is the single source
 of truth for published data.
@@ -347,7 +348,8 @@ from deploy where marked ✂), **key** = `x-api-key` must equal `INGEST_API_KEY`
 
 - `runModel()` — single call: prompt or prebuilt `messages[]`, optional
   `inputImages` / `inputVideos` (data/https URLs) and `inputAudio` (base64),
-  optional `modalities`. Clamps `max_tokens` (≤64k) and temperature (0–2).
+  optional `modalities`. Clamps `max_tokens` (≤200k, then to the model's own
+  catalog `maxCompletionTokens` via `resolveMaxTokens()`) and temperature (0–2).
   Passes `usage: {include: true}` so OpenRouter returns actual **cost** on the
   response (no second call). Returns text + images + full token breakdown
   (incl. reasoning/cached) + provenance + raw completion.
@@ -373,7 +375,7 @@ from deploy where marked ✂), **key** = `x-api-key` must equal `INGEST_API_KEY`
   returned)" while holding 26,000 characters of the model's thinking it had
   thrown away. Never streamed to `onDelta`, never scored as output, shown only
   when there is no answer.
-- `DEFAULT_MAX_OUTPUT_TOKENS` (8,000) / `MAX_OUTPUT_TOKENS_CEILING` (64,000) —
+- `DEFAULT_MAX_OUTPUT_TOKENS` (16,000) / `MAX_OUTPUT_TOKENS_CEILING` (200,000) —
   every fallback in the app reads these instead of repeating the literal. Per
   challenge: `Challenge.defaultMaxTokens` (§3).
 

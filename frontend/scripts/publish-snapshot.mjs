@@ -116,7 +116,18 @@ export function filterSnapshot(snapshot) {
     return Array.isArray(ids) && ids.every((id) => publicRunIds.has(id));
   };
 
+  // A benchmark with no public challenge publishes as an empty card on the
+  // public homepage ("0 challenges") that leads nowhere. Decided in the pre-pass
+  // because Benchmark is a parent of Challenge and is filtered first. As of
+  // 2026-10-05 seven of twelve benchmarks were in that state.
+  const benchmarksWithPublicChallenge = new Set(
+    rowsOf("Challenge")
+      .filter((c) => c.visibility === "public")
+      .map((c) => c.benchmarkId)
+  );
+
   const rules = {
+    Benchmark: (row) => benchmarksWithPublicChallenge.has(row.id),
     Challenge: (row) => row.visibility === "public" && keptChallenges.add(row.id),
     ChallengeVersion: (row) => keptChallenges.has(row.challengeId),
     Run: (row) =>
@@ -152,7 +163,7 @@ export function filterSnapshot(snapshot) {
 
   for (const entry of snapshot) {
     const rule = rules[entry.table];
-    if (!rule) continue; // Benchmark, Tag, OpenRouterModel, … publish in full
+    if (!rule) continue; // Tag, OpenRouterModel, … publish in full
     const before = entry.rows.length;
     entry.rows = entry.rows.filter((row) => Boolean(rule(row)));
     if (entry.rows.length !== before) excluded[entry.table] = before - entry.rows.length;

@@ -36,6 +36,11 @@
 // range the lineup is built to span — and a check that cries wolf on a decision
 // already made is a check that gets ignored.
 //
+// A pin carries the date it was decided (`asOf`) and only holds against
+// successors listed on or before that date. A model listed afterwards puts the
+// slot back in the report with the pin shown next to it — the claude-opus-5 pin
+// was written to keep Fable out and then hid claude-opus-5.5 for two weeks.
+//
 // It deliberately does NOT rewrite anything. Picking a lineup is an editorial
 // act — CLIP_LINEUP spreads the hears/deaf axis and a ~40× price range on
 // purpose, and a script that swapped in "whatever is newest" would flatten that
@@ -288,6 +293,8 @@ export type PresetFinding = {
   suggestions: Suggestion[];
   /** Why it is pinned, when it is. */
   pinReason?: string;
+  /** The pin's date, when a successor listed after it reopened the question. */
+  pinOutdatedBy?: string;
   /**
    * Set on a clip-lineup model that has never been through `pnpm probe-audio`.
    * Not staleness — it is what upgrading a clip model *causes*: the lineup is
@@ -363,7 +370,8 @@ export function auditPresets(
   for (const [id, idSlots] of grouped) {
     const row = byId.get(id);
     const listedAt = row ? iso(row.openrouterCreatedAt) : null;
-    const pinReason = PRESET_PINS[id];
+    const pin = PRESET_PINS[id];
+    const pinReason = pin?.reason;
     // A replacement has to work in EVERY slot this id fills — swapping the
     // text lineup must not break the vision one it shares.
     const caps = [...new Set(idSlots.flatMap((s) => s.caps))];
@@ -391,8 +399,14 @@ export function auditPresets(
 
     // A pin is a decision already made, so it silences the nag — but never for
     // `retired` or `unknown`, where the model cannot be run at all and no reason
-    // written months ago can make it runnable.
-    if (pinReason && (status === "superseded" || status === "outranked")) status = "pinned";
+    // written months ago can make it runnable, and never against a successor
+    // listed after the pin was written: that model is not one the decision saw.
+    let pinOutdatedBy: string | undefined;
+    if (pin && (status === "superseded" || status === "outranked")) {
+      const newer = suggestions.filter((s) => s.listedAt > pin.asOf);
+      if (newer.length === 0) status = "pinned";
+      else pinOutdatedBy = pin.asOf;
+    }
 
     const audioUnprobed =
       idSlots.some((s) => s.wantsAudioProbe) && !!row?.availableOnOpenRouter && !row.audioInVideo;
@@ -404,6 +418,7 @@ export function auditPresets(
       listedAt,
       suggestions,
       ...(pinReason ? { pinReason } : {}),
+      ...(pinOutdatedBy ? { pinOutdatedBy } : {}),
       ...(audioUnprobed ? { audioUnprobed: true } : {}),
     });
   }
@@ -550,7 +565,13 @@ export function formatPresetAudit(audit: PresetAudit, opts: { verbose?: boolean 
   for (const f of show) {
     const listed = f.listedAt ? ` listed ${f.listedAt}` : "";
     lines.push(`  ${LABEL[f.status]}  [${f.where.join(", ")}] ${f.id}${listed}`);
-    if (f.pinReason) lines.push(`${" ".repeat(15)}· pinned: ${f.pinReason}`);
+    if (f.pinReason) {
+      lines.push(
+        f.pinOutdatedBy
+          ? `${" ".repeat(15)}· pinned ${f.pinOutdatedBy}, before the model below was listed: ${f.pinReason}`
+          : `${" ".repeat(15)}· pinned: ${f.pinReason}`
+      );
+    }
     if (f.audioUnprobed) {
       lines.push(`${" ".repeat(15)}· audio in video never probed — run \`pnpm probe-audio\``);
     }

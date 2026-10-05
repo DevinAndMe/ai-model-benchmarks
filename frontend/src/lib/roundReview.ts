@@ -27,7 +27,7 @@ import { parseJsonLoose } from "@/lib/jsonSalvage";
  * recorded on every SessionReview row, and a silently-changing default would
  * make that record meaningless across a series.
  */
-export const FALLBACK_JUDGE_MODEL = "anthropic/claude-opus-5";
+export const FALLBACK_JUDGE_MODEL = "anthropic/claude-opus-5.5";
 
 export function resolveJudgeModel(
   challengeReviewModel: string | null | undefined,

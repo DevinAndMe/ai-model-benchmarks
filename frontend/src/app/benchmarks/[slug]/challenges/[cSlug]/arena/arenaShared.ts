@@ -21,11 +21,17 @@ import type { AudioVerdict } from "@/lib/models";
 // `pnpm check-presets` (and the tail of `pnpm db:sync-models`) reports when one
 // of these falls behind the catalog — keep it at zero findings. "Current
 // generation of its family" is the test, not "newest thing the vendor listed":
-// claude-opus-5 stays here with claude-fable-5.1 on the shelf, because Fable is
-// a separate and dearer line rather than an Opus successor. See PRESET_PINS.
+// claude-fable-5.1 stays off this list because Fable is a separate, 2x dearer
+// line rather than an Opus successor, and it returns content_filter on
+// security-adjacent wording (3 of 4 runs as of 2026-09-03 — "sandboxed frame"
+// and "localStorage" were enough), which preselected means an empty column in a
+// filmed round.
+//
+// 2026-10-05: gpt-6-sol → gpt-6.1-sol (same price) and claude-opus-5 →
+// claude-opus-5.5 ($4/$20 per M against $5/$25), here and in VISION_LINEUP.
 export const PRESET_LINEUP = [
-  "openai/gpt-6-sol",
-  "anthropic/claude-opus-5",
+  "openai/gpt-6.1-sol",
+  "anthropic/claude-opus-5.5",
   "google/gemini-3.8-flash",
   "qwen/qwen3.8-max-0902",
   "minimax/minimax-m3",
@@ -94,8 +100,8 @@ export function presetBucketFor(challengeType: string): PresetBucket {
 // Same rule as PRESET_LINEUP: every id is the current generation of its family,
 // and `pnpm check-presets` reports when one falls behind the catalog.
 export const VISION_LINEUP = [
-  "openai/gpt-6-sol",
-  "anthropic/claude-opus-5",
+  "openai/gpt-6.1-sol",
+  "anthropic/claude-opus-5.5",
   "google/gemini-3.8-flash",
   "qwen/qwen3.8-max-0902",
   "minimax/minimax-m3",
@@ -160,28 +166,32 @@ export const CLIP_LINEUP = [
 //
 // A pin never silences `retired` or `unknown`: no reason written months ago can
 // make a delisted model runnable.
-export const PRESET_PINS: Record<string, string> = {
+//
+// `asOf` is the day the decision was made, and a pin only silences successors
+// listed on or before it. A model listed later is a question the pin never
+// answered. Until 2026-10-05 pins had no date, and the claude-opus-5 pin —
+// written on 2026-09-03 to keep claude-fable-5.1 out — went on silencing
+// claude-opus-5.5, the actual Opus successor, for two weeks after it was
+// listed. Both lineups and three benchmark judges stayed one generation behind
+// with the report saying `pinned`.
+export type PresetPin = { reason: string; asOf: string };
+
+export const PRESET_PINS: Record<string, PresetPin> = {
   // mimo-v2.6-flash is the same-price successor ($0.14/M, same four input
   // modalities) and the swap is one line once it is probed. Until then, moving
   // would leave the clip lineup's hears/deaf axis with no probed hearer at all.
-  "xiaomi/mimo-v2.5":
-    "the clip lineup's only probed `hears` model — mimo-v2.6-flash is the " +
-    "same-price successor but unprobed; swap once `pnpm probe-audio` says it hears",
-  "qwen/qwen3.7-flash":
-    "the $0.03/M floor of the clip lineup's price axis — every 3.8 is 15x dearer, " +
-    "so upgrading it would leave the lineup spanning 4x instead of ~40x",
-  // Not a stale-model case at all: claude-opus-5 is still the current generation
-  // of the Opus line, and claude-fable-5.1 is a parallel line at twice the price
-  // ($10/$50 per M against $5/$25) rather than a successor to it. The refusals
-  // are the deciding half — see 20260821 and the Fable runs on last-one-standing
-  // and the-same-soldier, three content_filter refusals in four attempts, two of
-  // them coding prompts whose only sin was the words "sandboxed frame" and
-  // "localStorage". Worth recording deliberately, wrong to preselect.
-  "anthropic/claude-opus-5":
-    "the current generation of the Opus line — claude-fable-5.1 is a parallel, " +
-    "2x dearer line, not an Opus successor, and it returns content_filter on " +
-    "security-adjacent wording (3 of 4 runs so far), which preselected means an " +
-    "empty column in a filmed round and no review at all in the judge slots",
+  "xiaomi/mimo-v2.5": {
+    reason:
+      "the clip lineup's only probed `hears` model — mimo-v2.6-flash is the " +
+      "same-price successor but unprobed; swap once `pnpm probe-audio` says it hears",
+    asOf: "2026-09-23",
+  },
+  "qwen/qwen3.7-flash": {
+    reason:
+      "the $0.03/M floor of the clip lineup's price axis — every 3.8 is 15x dearer, " +
+      "so upgrading it would leave the lineup spanning 4x instead of ~40x",
+    asOf: "2026-09-23",
+  },
 };
 
 // Built-in fallback per bucket. Image and audio start *empty* on purpose: there

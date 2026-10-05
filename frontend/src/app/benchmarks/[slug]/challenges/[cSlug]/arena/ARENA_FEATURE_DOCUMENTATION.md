@@ -387,8 +387,10 @@ preselected id that has fallen behind the synced catalog, and
 the sync is the moment the catalog moves underneath these constants. It reads
 and never rewrites them: picking a lineup is editorial (see `CLIP_LINEUP`'s
 axes below), so it prints a prompt to paste into Claude Code instead. A model
-kept deliberately goes in `PRESET_PINS` with its reason and is reported as
-`pinned` rather than stale. Details in `scripts/presetFreshness.ts`.
+kept deliberately goes in `PRESET_PINS` with its reason and the date of the
+decision (`asOf`), and is reported as `pinned` rather than stale — but only
+against successors listed on or before that date. A model listed later reopens
+the slot. Details in `scripts/presetFreshness.ts`.
 
 **Presets are per bucket, not global.** `presetBucketFor(challengeType)` maps a
 challenge to `text` / `vision` / `clip` / `image` / `audio` using the same cases
@@ -437,9 +439,15 @@ GLM's is 16× cheaper, which lifted a column off the $1.20/$1.25 huddle at the
 top. The audio axis did not: muse-spark 1.2 was one of the two probed `hears`
 entries, so until `pnpm probe-audio` settles the new three, the hearing side of
 the lineup rests on `mimo-v2.5` alone. `claude-opus-5` sat out the same refresh
-and is now pinned — `claude-fable-5.1` is a dearer parallel line rather than an
+and was pinned — `claude-fable-5.1` is a dearer parallel line rather than an
 Opus successor, and it refuses at the classifier on security-adjacent wording,
 which is a fine result to record on purpose and a bad one to preselect.
+
+That pin had no date, and when `claude-opus-5.5` was listed on 2026-09-22 the
+pin silenced it too: the report said `pinned` for two weeks while the text and
+vision lineups and three benchmark judges stayed on `claude-opus-5`. Pins carry
+`asOf` since 2026-10-05, and the same day moved both lineups to
+`claude-opus-5.5` and `gpt-6.1-sol`.
 
 The per-challenge `arena-setup:<slug>` localStorage payload carries a `bucket`
 field for the same reason: a stored lineup is only restored when its bucket

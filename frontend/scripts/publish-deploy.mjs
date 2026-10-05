@@ -88,6 +88,10 @@ const EXCLUDE_PATTERNS = [
   /^src\/app\/api\/turns\//,
   /^src\/app\/api\/artifacts\//,
   /^src\/app\/api\/publish\//,
+  // Admin-gated GETs: the Arena's on-demand reasoning fetch and the Round
+  // Review history. No public page calls either.
+  /^src\/app\/api\/runs\/\[id\]\/reasoning\//,
+  /^src\/app\/api\/reviews\/history\//,
   // Admin-only authoring pages.
   /^src\/app\/benchmarks\/\[slug\]\/challenges\/new\//,
   /^src\/app\/benchmarks\/\[slug\]\/challenges\/\[cSlug\]\/edit\//,

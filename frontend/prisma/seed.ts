@@ -93,15 +93,15 @@ async function main() {
   // (20260816_THE_JUDGE_THAT_RANKED_ITSELF.md — that conflict is wanted, so the
   // judge has to move whenever the lineup does).
   //
-  // NOTE: creative-writing's live row is anthropic/claude-opus-5, not what this
-  // map says, and `updateMany` below would overwrite it on the next seed. Left
-  // as-is rather than guessed at: decide which one is intended before reseeding.
+  // The three text benchmarks moved claude-opus-5 → claude-opus-5.5 on
+  // 2026-10-05. creative-writing follows the live row (Opus, like the other text
+  // suites) rather than the Gemini value this map used to hold.
   const reviewJudges: Record<string, string> = {
     "vision-perception": "google/gemini-3.8-flash",
     "visual-generation": "google/gemini-3.8-flash",
-    coding: "anthropic/claude-opus-5",
-    reasoning: "anthropic/claude-opus-5",
-    "creative-writing": "google/gemini-3.8-flash",
+    coding: "anthropic/claude-opus-5.5",
+    reasoning: "anthropic/claude-opus-5.5",
+    "creative-writing": "anthropic/claude-opus-5.5",
   };
   for (const [slug, reviewModel] of Object.entries(reviewJudges)) {
     await prisma.benchmark.updateMany({ where: { slug }, data: { reviewModel } });
