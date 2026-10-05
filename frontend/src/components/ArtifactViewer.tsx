@@ -5,6 +5,7 @@ import { YouTubeEmbed } from "./YouTubeEmbed";
 import { PageActions } from "./PagePreview";
 import { LivePageFrame } from "./LivePageFrame";
 import { CopyButton } from "./CopyButton";
+import { Markdown } from "./Markdown";
 
 type ArtifactProps = {
   id: string;
@@ -144,6 +145,19 @@ export function ArtifactViewer({
       );
 
     default:
+      // A text artifact that says it is Markdown renders as Markdown — the
+      // agent-run reports (judge, checks, transcript) are written that way.
+      // Everything else stays verbatim, which is what a model's raw text needs.
+      if (artifact.mimeType === "text/markdown" && artifact.content) {
+        return (
+          <div className="rounded-lg border border-zinc-700 bg-zinc-900 p-4">
+            {artifact.label && <div className="text-xs text-zinc-400 mb-2">{artifact.label}</div>}
+            <div className={`${bodyText} text-zinc-300 max-h-[32rem] overflow-y-auto`}>
+              <Markdown>{artifact.content}</Markdown>
+            </div>
+          </div>
+        );
+      }
       return (
         <div className="rounded-lg border border-zinc-700 bg-zinc-900 p-4">
           {artifact.label && (

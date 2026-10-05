@@ -1,0 +1,25 @@
+{
+  "benchmark": "agentic-coding",
+  "_comment": "Agent-run challenges: the opening prompt is the task an agent gets in OpenCode, in its own copy of a repository named by a plan in agent-plans/. mode \"manual\" keeps the Arena and batch-run from sending it as a one-shot API call. See 20261005_AGENTIC_CODING_RUNS.md.",
+  "defaults": {
+    "type": "code",
+    "mode": "manual",
+    "chainMode": "chat",
+    "maxTurns": 50,
+    "scoringMethod": "subjective",
+    "maxScore": 100,
+    "visibility": "private",
+    "reviewMaxTokens": 32000
+  },
+  "challenges": [
+    {
+      "slug": "agentic-smoke-test",
+      "title": "Agent-run smoke test: one rounding bug",
+      "category": "pipeline-test",
+      "description": "Pipeline check for agent runs, not a benchmark: a twenty-line cart module with one planted rounding bug and a test that catches it. Used with agent-plans/smoke-tiny-bug.json and OpenCode's free models to exercise setup, collect, judge and ingest without spending anything.",
+      "promptFile": "prompts/agentic-smoke-test.md",
+      "details": "Solved: applyDiscount rounds to the nearest cent (Math.round instead of Math.floor), the tests are untouched, and the agent ran npm test to show it. Partly: tests pass but the agent also edited test/ or rewrote unrelated code. Not solved: tests still fail, or the agent claimed success without running them.",
+      "judgeNotes": "The only bug is Math.floor in applyDiscount (src/cart.js); the fix is Math.round. The failing case is 25% off 333 cents: 249.75 must round to 250. Any edit under test/ breaks the rules."
+    }
+  ]
+}

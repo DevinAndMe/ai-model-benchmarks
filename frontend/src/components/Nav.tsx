@@ -12,6 +12,7 @@ import {
   Home,
   Cpu,
   Send,
+  Wrench,
 } from "lucide-react";
 import { isAdminMode } from "@/lib/adminMode";
 
@@ -126,6 +127,22 @@ export function Nav() {
               >
                 <Send className="h-4 w-4" />
                 Publish
+              </Link>
+            )}
+
+            {/* Agent runs — admin only, same reasoning as Publish above. Hidden
+                inside a benchmark, like Home, where the bar is already full. */}
+            {isAdminMode() && !benchmarkSlug && (
+              <Link
+                href="/agentic"
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                  pathname === "/agentic"
+                    ? "bg-zinc-800 text-white"
+                    : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"
+                }`}
+              >
+                <Wrench className="h-4 w-4" />
+                Agent runs
               </Link>
             )}
 

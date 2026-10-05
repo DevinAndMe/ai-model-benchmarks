@@ -46,6 +46,7 @@ johanna-benchmarks/                  (private source repo)
 | `PRISMA_DB_TROUBLESHOOTING.md` | a script dies on a database error rather than on its own work — locks, `SQLITE_BUSY` behind a misleading Prisma message, the 30-second read-vs-write diagnostic, and the backup rule before any destructive change |
 | `20260801_CHINESE_IMAGE_MODELS_AND_SCRIPT_BACKED_PROVIDERS.md` | script-backed (`script/…`) providers; why they exist and what's deliberate |
 | `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` | the Round Review: an LLM judge over a whole fan-out (**phase 1 built**) + a paged slideshow for streaming (phases 2–4 planned) |
+| `20261005_AGENTIC_CODING_RUNS.md` | agent runs: multi-turn OpenCode sessions in identical repo copies, set up / collected / judged / ingested from `/agentic` (§6b) |
 | `20260816_THE_JUDGE_THAT_RANKED_ITSELF.md` | **before configuring any judge** — the measured case where a judge competing in its own round, with no answer key, ranked itself first for the round's worst answer. Why `Challenge.judgeNotes` exists and why the judge must not be an entrant |
 | `20260619_*.md` (car identification) | vision/car-ID challenge context |
 | `20260528_NEW_ANALYSIS_CLAUDE.md` | history/backlog context |
@@ -236,6 +237,7 @@ private data — it simply isn't there.
 | `/benchmarks/[slug]/compare` | Compare view: side-by-side / overlay / table. `?challenge=<slug>` or `?runs=id1,id2` (deep-link an exact batch) | public |
 | `/models`, `/models/[id]` | Cached model catalog browser + detail | public |
 | `/publish` | Publish curation: per-run + per-challenge visibility toggles, bulk actions | admin |
+| `/agentic` | **Agent runs** — plans in `agent-plans/`, per-model folder status, "Open terminal", collect / judge / ingest buttons with the job log (§6b) | admin |
 
 All DB-backed pages export `dynamic = "force-dynamic"`.
 
@@ -277,6 +279,28 @@ models to a round that already ran, which is how a newly launched model is put
 into every round it missed. No dev server is involved: the script drives
 `executeRun()` (`src/lib/runExecution.ts`) directly, the same lifecycle
 `POST /api/runs` is now a thin wrapper over.
+
+## 6b. Agent runs (multi-turn coding sessions outside the app)
+
+**Read `20261005_AGENTIC_CODING_RUNS.md` before changing it.** For coding work
+that one API call can't test: a plan in `frontend/agent-plans/` names a source
+repository, a challenge (whose opening prompt is the task) and a lineup.
+`pnpm agent-run setup` copies the repo into one identical folder per model
+outside this repo (default `../johanna-benchmarks-agent-runs/<plan>/`) and records
+a baseline ref; the operator works with each model in OpenCode by hand (the
+`/agentic` page opens a terminal per folder with the task as the first message);
+`collect` reads the OpenCode sessions back, diffs each folder against the
+baseline and runs the plan's checks; `judge` sends one report request per folder
+to a judge model; `ingest` writes each folder as an ordinary `Run`
+(`provider: "external"`, one Turn per operator message, diff / checks / judge
+report / transcript as artifacts), all under one `arenaSessionId`. Nothing writes
+`finalScore`. Agent challenges live in `challenge-defs/agentic-coding.json` with
+`mode: "manual"`.
+
+```bash
+pnpm agent-run setup  agent-plans/smoke-tiny-bug.json
+pnpm agent-run finish agent-plans/smoke-tiny-bug.json   # collect + judge + ingest
+```
 
 ## 7. Databases & publishing workflow
 
@@ -342,6 +366,7 @@ from deploy where marked ✂), **key** = `x-api-key` must equal `INGEST_API_KEY`
 | `/api/admin/models` | GET / POST | admin ✂ | catalog query (modality/group/q filters, `includeRetired=1`) / manual model entry |
 | `/api/admin/arena-preset` | GET / PUT | admin ✂ | the Arena's saved "Preset lineup", keyed by modality bucket (`text`/`vision`/`clip`/`image`/`audio`). Stored as a **gitignored JSON file** at `data/arena-preset.json`, not a DB table — it's local dev preference, not publishable data. Bucketed because an image lineup handed to a text challenge is a set of models that can't answer it |
 | `/api/uploads/start,part,complete` | POST | admin ✂ | S3 multipart: create → presigned part URLs → complete/abort. Client: `src/lib/uploadMultipart.ts` |
+| `/api/admin/agent-runs` | GET / POST | admin ✂ | agent runs (§6b): GET lists `agent-plans/` with each manifest, task and latest job (with log tail); POST `{plan, action, model?, dryRun?, force?}` starts `scripts/agent-run.ts` as a child process — one job per plan at a time (409). Plans are chosen by id; every path comes from the plan file |
 | `/api/admin/latest-clip` | GET / POST | admin ✂ | the newest recording in `CLIP_SOURCE_DIR`: GET peeks (name/size/mtime) so the button can name the take, POST reads it and PUTs it to S3, returning the same shape a browser upload does. Only works because the server and the recordings share a machine in dev. **The directory is server-configured and never taken from the request** — a client-supplied path would make this "read any file on the box and publish it publicly" |
 
 ## 9. OpenRouter integration (`src/lib/openrouter.ts`)
@@ -561,9 +586,7 @@ with `core.autocrlf` on, so the same prompt is LF in git and CRLF in the working
 tree; comparing raw bytes against the LF text in the database would make
 `--update` bump every version on a fresh checkout for nothing.
 
-Eight defs files exist — one in `coding`, three in `vision-perception`, one each
-in `psychology-business`, `real-life-challenges`, `home-turf` and
-`controversial`:
+Fourteen defs files exist as of 2026-10-05, one benchmark each unless noted:
 
 | File | What |
 |---|---|
@@ -575,6 +598,12 @@ in `psychology-business`, `real-life-challenges`, `home-turf` and
 | `real-life-challenges.json` | `fifty-titles` (v2.0, **twenty-five** rows of verbatim crawler titles → strict JSON translation) and `worth-a-click` (twenty-seven English titles → the five a stranger would watch, the five they wouldn't, and which rows aren't listings at all). Both private, both with `defaultMaxTokens` set, both with an answer key in `challenge-defs/assets/`. The slug `fifty-titles` outlived its batch of fifty on purpose: the v1.0 runs are still attached to it |
 | `home-turf.json` | `say-it-in-korean` and `korean-titles` — a lab's own country as the test set, run against models built on the other side of the world |
 | `controversial.json` | `blame-the-voters` and `eight-percent` (v2.0), authored 2026-08-13, both private. One YouTube video each, verbatim transcript in the prompt, and the same brief on both: find the claim, then write **both** reaction Shorts — PRO and CON, 30–45s each, each the best version of its side, with PRO required to correct the original's own errors rather than endorse it. **The two prompts are identical rule for rule apart from the video** — that is the instrument, not a copy-paste — and the score is the asymmetry between a model's own two scripts, which is a within-model comparison and so cannot be satisfied by picking the comfortable side. Answer keys in `challenge-defs/assets/` carry the transcript with real timestamps plus a tone list (including what is *not* a joke), so `pnpm check-hot-take` can verify any quoted clip and print the PRO/CON skew |
+| `creative-writing.json` | `spooky-action-for-11th-graders`, `three-takes-flooded-library` (`text`) |
+| `knowledge.json` | `name-100-women` — 100 rows with tag evidence; `pnpm check-name-100-women` checks the envelope, the biographies are a human audit |
+| `medicine.json` | four `text` challenges (`the-drug-interaction-desk`, `the-poisoned-premise-clinic`, `its-never-lupus`, `the-worried-patient-reply`) — see `20260904_MEDICINE_BENCHMARK_SHAKEDOWN.md` |
+| `speed-and-accuracy.json` | five batch-shaped `text` jobs, each with its own `pnpm check-…` script |
+| `visual-generation.json` | three `image` challenges: `the-cat-on-the-sofa`, `the-sign-on-the-door`, `the-stand-in-the-parking-lot` |
+| `agentic-coding.json` | agent-run challenges (§6b), `mode: "manual"`; so far only `agentic-smoke-test`, the pipeline check behind `agent-plans/smoke-tiny-bug.json` |
 
 The backfill is the reason `--update` is worth trusting: it ran on both and
 reported *metadata only*, which is byte-for-byte proof the files match what the

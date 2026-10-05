@@ -44,3 +44,23 @@ hand in OpenCode; then collect + judge + ingest the results into the DB.
   `the-weekend-found-footage-movie.reviewModel` gpt-6-sol-pro → gpt-6.1-sol-pro (1 row).
   `check-presets` now: nothing behind the catalog, 13 checked.
 - DOCUMENTATION.md drift fixed: token default/ceiling (16k/200k, was 8k/64k).
+
+### 12:05–12:40 · Agent runs (built)
+
+- New: `frontend/scripts/agent-run.ts` (`pnpm agent-run <setup|launch|collect|judge|ingest|finish|status> agent-plans/<plan>.json`),
+  `src/lib/agentRuns.ts`, `src/lib/opencodeSession.ts`, `/api/admin/agent-runs`, `/agentic` page,
+  nav link (admin, outside benchmarks), deploy exclusion, `agent-plans/README.md`,
+  design doc `20261005_AGENTIC_CODING_RUNS.md`, DOCUMENTATION.md §6b + tables.
+- DB: created benchmark `agentic-coding` (`pnpm create-benchmark`, judge opus-5.5) and challenge
+  `agentic-smoke-test` (private, mode manual) from `challenge-defs/agentic-coding.json`.
+- Smoke plan `agent-plans/smoke-tiny-bug.json` + fixture `agent-plans/fixtures/tiny-bug/` (fails 249≠250).
+- Finding: OpenCode free models 403 on headless `opencode run` ("free tier can only be used from
+  within OpenCode"). Did not switch to a paid model for testing. The free models work in the TUI.
+- Verified: setup (2 folders, baseline 032db69), collect (real failed sessions + hand fix: 1 file +1/−1,
+  checks 1/2 vs 2/2), judge --dry-run ($0.0313 worst case), ingest create+update, run page render
+  (screenshots via the lab repo's Playwright on a dev server at :3059), API job start/409/poll.
+- `ArtifactViewer` now renders `mimeType: "text/markdown"` text artifacts as Markdown.
+- Cleaned up: smoke Run row deleted (FK cascade, 0 turns/artifacts left), smoke run folder and
+  `data/agent-runs/` logs removed. Two failed OpenCode sessions remain in OpenCode's own history
+  (directory no longer exists; collect ignores sessions older than a folder's setup).
+- Pending: a real TUI session on the smoke plan + one real judge call (≈$0.03 on gemini-3.8-flash).

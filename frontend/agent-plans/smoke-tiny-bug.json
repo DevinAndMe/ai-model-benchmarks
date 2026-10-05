@@ -1,0 +1,19 @@
+{
+  "name": "Smoke test — tiny rounding bug (OpenCode free models)",
+  "_comment": "Exercises setup → collect → judge → ingest at zero model cost: OpenCode's own free models, a twenty-line fixture repo. The judge step is the only one that spends (one cheap call per folder); run it with --dry-run to spend nothing.",
+  "challenge": "agentic-smoke-test",
+  "source": "agent-plans/fixtures/tiny-bug",
+  "provider": "opencode",
+  "lineup": ["big-pickle", "mimo-v2.6-flash-free"],
+  "followUps": [
+    "Run the tests again and show me the output.",
+    "The tests still fail. Keep going."
+  ],
+  "checks": [
+    { "name": "tests", "command": "npm test", "timeoutSec": 120 },
+    { "name": "tests untouched", "command": "git diff --exit-code refs/agent-run/baseline -- test" }
+  ],
+  "judge": "google/gemini-3.8-flash",
+  "judgeMaxTokens": 8000,
+  "maxJudgeSpendUsd": 0.25
+}

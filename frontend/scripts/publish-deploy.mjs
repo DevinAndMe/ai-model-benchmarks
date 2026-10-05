@@ -103,6 +103,9 @@ const EXCLUDE_PATTERNS = [
   /^src\/app\/benchmarks\/\[slug\]\/challenges\/\[cSlug\]\/takes\//,
   /^src\/app\/models\/lineup\//,
   /^src\/app\/publish\//,
+  // Agent runs: starts local processes and opens terminals; meaningless off
+  // the recording machine. The API side is under api/admin/, stripped above.
+  /^src\/app\/agentic\//,
   // The Round Review presentation deck. Admin-only at runtime like the rest of
   // this group, and stripped for the same reason — but note it is the one here
   // that has a real public future: a review already has a publishing rule
