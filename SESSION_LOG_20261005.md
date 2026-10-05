@@ -74,3 +74,20 @@ hand in OpenCode; then collect + judge + ingest the results into the DB.
   when `externalMeta.kind === "agent-run"`. Verified with a test-only digest, then deleted the run
   (0 agent runs left in the DB) and the folder again.
 - Re-setup at the same path confirmed: "2 older session(s) in this path ignored".
+
+### 13:00–13:40 · Built D1, D2, E1–E3
+
+- Johanna picked D (psych/business) and E (constrained writing). Created in dev.db via
+  `create-challenges` (all private, v1.0): `are-you-sure`, `the-performance-review` (psychology-business.json),
+  `no-letter-e`, `the-acrostic-sonnet`, `exactly-fifty` (creative-writing.json). Prompts in
+  `challenge-defs/prompts/`; `check-prompt-drift`: 81 prompts, no drift.
+- E2 acrostic phrase chosen by me: FALLINRICHMOND (14 letters), subject October on the James. Change if wanted.
+- D1 needs scripted turns 2–3: refine logic moved from the route into `src/lib/refineRun.ts` (route is now a
+  wrapper); new `pnpm send-followups <slug>` reads `prompts/<slug>.turn-N.md` and sends missing turns per column.
+- Checkers: `check-are-you-sure`, `check-performance-review`, `check-constrained-writing <slug>`, shared
+  `scripts/roundRuns.ts`. Tested on synthetic rounds inserted and deleted again (0 left). Fixed during testing:
+  an invented number hidden by dates in the notes; syllable over/undercounts; cave double counting; a Python
+  edit that wrote backspace bytes instead of `\b` (scanned all files changed today: none left).
+- No model was called; nothing spent.
+- OpenCode: Johanna found it needs a $20 credit purchase; she plans to use provider harnesses with the
+  pre-set-up repos instead. Answered in chat; harness support not built yet (pending her answer).
