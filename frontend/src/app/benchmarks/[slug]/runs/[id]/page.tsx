@@ -79,6 +79,7 @@ export default async function RunDetailPage({
   // its space once there's a set to compare.
   const showGallery = galleryImages.length >= 2;
   const runLevelArtifacts = run.artifacts.filter((a) => a.turnId === null);
+  const agent = agentRunMeta(run.externalMeta);
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
@@ -199,6 +200,42 @@ export default async function RunDetailPage({
         {run.finishReason && <MetaCard label="Finish Reason" value={run.finishReason} />}
         {run.openrouterId && <MetaCard label="Generation ID" value={run.openrouterId} />}
       </div>
+      {/* An agent run (20261005_AGENTIC_CODING_RUNS.md): the session happened in
+          OpenCode, so its shape is in externalMeta rather than in the turns. */}
+      {agent && (
+        <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4">
+          <MetaCard
+            label="Operator messages"
+            value={String(agent.operatorTurns)}
+            hint="The first is the task; every later one is steering."
+          />
+          <MetaCard
+            label="Tool calls"
+            value={`${agent.toolCalls}${agent.toolErrors ? ` (${agent.toolErrors} failed)` : ""}`}
+          />
+          <MetaCard
+            label="Files changed"
+            value={`${agent.diff.files} · +${agent.diff.insertions} −${agent.diff.deletions}`}
+          />
+          {agent.checks.length > 0 && (
+            <MetaCard
+              label="Checks passed"
+              value={`${agent.checks.filter((c) => c.exitCode === 0).length} / ${agent.checks.length}`}
+              hint={agent.checks.map((c) => `${c.name}: ${c.exitCode === 0 ? "pass" : c.timedOut ? "timeout" : `exit ${c.exitCode}`}`).join(" · ")}
+            />
+          )}
+          {agent.judge && (
+            <MetaCard
+              label="Judge verdict"
+              value={`${agent.judge.verdict} · ${agent.judge.score ?? "—"}/100`}
+              hint={`${agent.judge.model} — a prediction to compare with the human score, never written to it`}
+            />
+          )}
+          {agent.modelMismatch && (
+            <MetaCard label="Model check" value="Other model answered" hint={agent.modelsSeen.join(", ")} />
+          )}
+        </div>
+      )}
       </Zoomable>
 
       {/* Generated media, all of it, sized to fit on one screen */}
@@ -284,6 +321,38 @@ export default async function RunDetailPage({
       </section>
     </div>
   );
+}
+
+type AgentRunMeta = {
+  operatorTurns: number;
+  toolCalls: number;
+  toolErrors: number;
+  diff: { files: number; insertions: number; deletions: number };
+  checks: Array<{ name: string; exitCode: number | null; timedOut: boolean }>;
+  judge: { model: string; verdict: string; score: number | null } | null;
+  modelMismatch: boolean;
+  modelsSeen: string[];
+};
+
+/** externalMeta written by scripts/agent-run.ts ingest, or null for any other run. */
+function agentRunMeta(raw: string | null): AgentRunMeta | null {
+  if (!raw) return null;
+  try {
+    const m = JSON.parse(raw) as Partial<AgentRunMeta> & { kind?: string };
+    if (m.kind !== "agent-run" || !m.diff) return null;
+    return {
+      operatorTurns: m.operatorTurns ?? 0,
+      toolCalls: m.toolCalls ?? 0,
+      toolErrors: m.toolErrors ?? 0,
+      diff: m.diff,
+      checks: m.checks ?? [],
+      judge: m.judge ?? null,
+      modelMismatch: !!m.modelMismatch,
+      modelsSeen: m.modelsSeen ?? [],
+    };
+  } catch {
+    return null;
+  }
 }
 
 function MetaCard({ label, value, hint }: { label: string; value: string; hint?: string }) {

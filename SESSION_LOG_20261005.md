@@ -64,3 +64,13 @@ hand in OpenCode; then collect + judge + ingest the results into the DB.
   `data/agent-runs/` logs removed. Two failed OpenCode sessions remain in OpenCode's own history
   (directory no longer exists; collect ignores sessions older than a folder's setup).
 - Pending: a real TUI session on the smoke plan + one real judge call (≈$0.03 on gemini-3.8-flash).
+
+### 12:40–12:50 · Proposals, run-page cards
+
+- Wrote `20261005_CHALLENGE_PROPOSALS.md`: 26 candidates in 9 groups (A agentic ×6 + two pipeline
+  additions, B reasoning ×3, C knowledge ×2, D psych ×2, E constrained writing ×3, F vision ×3,
+  G image ×2, H real-life ×2, I speed ×1), each with its mechanical check and what it needs from Johanna.
+- Run page shows agent-run cards (operator messages, tool calls, files changed, checks, judge verdict)
+  when `externalMeta.kind === "agent-run"`. Verified with a test-only digest, then deleted the run
+  (0 agent runs left in the DB) and the folder again.
+- Re-setup at the same path confirmed: "2 older session(s) in this path ignored".
