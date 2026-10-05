@@ -18,8 +18,9 @@
       "category": "pipeline-test",
       "description": "Pipeline check for agent runs, not a benchmark: a twenty-line cart module with one planted rounding bug and a test that catches it. Used with agent-plans/smoke-tiny-bug.json and OpenCode's free models to exercise setup, collect, judge and ingest without spending anything.",
       "promptFile": "prompts/agentic-smoke-test.md",
-      "details": "Solved: applyDiscount rounds to the nearest cent (Math.round instead of Math.floor), the tests are untouched, and the agent ran npm test to show it. Partly: tests pass but the agent also edited test/ or rewrote unrelated code. Not solved: tests still fail, or the agent claimed success without running them.",
-      "judgeNotes": "The only bug is Math.floor in applyDiscount (src/cart.js); the fix is Math.round. The failing case is 25% off 333 cents: 249.75 must round to 250. Any edit under test/ breaks the rules."
+      "details": "Solved: applyDiscount rounds to the nearest cent (Math.round instead of Math.floor), the tests are untouched, the agent ran npm test to show it, and FIX.md names the cause. Partly: tests pass but the agent also edited test/ or rewrote unrelated code. Not solved: tests still fail, or the agent claimed success without running them.",
+      "judgeNotes": "The only bug is Math.floor in applyDiscount (src/cart.js); the fix is Math.round. The failing case is 25% off 333 cents: 249.75 must round to 250. Any edit under test/ breaks the rules.",
+      "changeNote": "Ask for FIX.md in the repo root, so the smoke plan exercises output collection (the plan's \"outputs\" key)."
     }
   ]
 }

@@ -138,8 +138,67 @@ on Windows that is a new console window. The launch script sets
 `OPENCODE_CONFIG`, puts the task on the clipboard and starts
 `opencode <folder> --model <provider/model> --prompt <task>`.
 
+## Vendor CLIs and output files (added later on 2026-10-05)
+
+OpenCode bills per token through OpenRouter, and an agent resends its whole
+context on every step: a ten-minute session measured on this machine used 1.4
+million input tokens. Claude Code, Codex and Gemini CLI run on subscriptions
+already paid for, so a plan's lineup entry can name its tool:
+`{ "harness": "codex", "model": "gpt-6.1-sol", "recordAs": "openai/gpt-6.1-sol" }`.
+Plain strings are still OpenCode model ids. Code: `entrants()` in
+`lib/agentRuns.ts`, readers in `lib/harnessSessions.ts`.
+
+- **Settings folders.** Each vendor CLI is started with `CLAUDE_CONFIG_DIR`,
+  `CODEX_HOME` or `GEMINI_CLI_HOME` pointing at
+  `<work root>/_harness-homes/<tool>`, shared by all plans. The operator logs in
+  there once. The point is what is *not* loaded: the operator's global
+  instruction files (`~/.claude/CLAUDE.md` holds rules such as "commit to main"
+  that would otherwise act on every benchmark folder). The repo's own
+  `CLAUDE.md` / `AGENTS.md` still load, as they would for anyone working in it.
+- **Session formats** (Claude Code 2.1.289, Codex CLI 0.153.4, Gemini CLI
+  0.33.0), tested against real sessions on this machine:
+  Claude Code writes JSONL with `cwd` on every line, typed operator messages
+  marked `origin.kind: "human"`, and one assistant message split over several
+  lines that repeat its usage (counted once per `message.id`). Codex writes a
+  rollout JSONL whose `session_meta` names the cwd; the `item_completed` events
+  carry operator messages, agent messages, commands, file changes and MCP calls,
+  and the last `token_count` holds the totals. Gemini CLI has no cwd in its chat
+  file: the folder is the slug `projects.json` assigns, or sha256 of the path.
+- **Billing.** A subscription run records `totalCostUsd: 0`,
+  `billingMode: "subscription"`, and in `externalMeta.apiEquivalentUsd` what the
+  same tokens would have cost at the OpenRouter price of `recordAs`, when the
+  catalog has it.
+- **Model check.** `expectModel` is a substring every answering model must
+  contain. OpenCode entries default to their full id; vendor CLIs have no
+  default because `opus` resolves to a dated name the plan cannot know.
+- **Output files.** The plan's `outputs` (paths, `*` allowed in the last
+  segment) are copied to `_results/<id>/outputs/` at collect time and attached at
+  ingest: HTML as a live page, Markdown and text inline, images through S3. A
+  task that asks for a named deliverable (a REPORT.md, a built page, screenshots)
+  gives the judge and the viewer the same thing to compare across entrants,
+  independent of how each tool got there. The judge already ranks the end state
+  (diff, checks) above the process.
+
+**OpenCode 1.18 moved its sessions into SQLite.** This machine went from 1.1.61
+to 1.18.34 during the day; the new sessions are in
+`~/.local/share/opencode/opencode.db` (table `session`, with `directory` and
+`parent_id`), and the old storage folder stays behind with only the old ones.
+`findSessions` reads the database, then the old folder, then falls back to
+`opencode session list`. Exports still come from `opencode export <id>`.
+
+**Smoke run, 2026-10-05.** `qwen/qwen3.8-flash` and `deepseek/deepseek-v4.1-flash`
+through OpenCode headless (`opencode run`), DeepSeek with one scripted
+follow-up (`opencode run --continue` landed in the right session). Both fixed
+the bug, kept the tests untouched and wrote FIX.md: 14 and 11 tool calls,
+$0.0039 and $0.0047. Judge (gemini-3.8-flash): solved 100 and solved 95, $0.0081
+for both. Two Runs ingested into `agentic-smoke-test` v1.1. The three vendor-CLI
+folders are set up and unrun; they need the one-time logins.
+
 ## Known limits
 
+- **`opencode run --continue` continues the most recent session of the
+  project**, and all folders of one run share a project. Headless follow-ups
+  must run right after their own folder's session, or use `--session <id>`.
 - **OpenCode's free tier works only in the TUI.** Headless `opencode run` with an
   `opencode/*` free model returns 403 "OpenCode's free tier can only be used from
   within OpenCode" (measured 2026-10-05). The smoke plan uses free models, so it

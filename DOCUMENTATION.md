@@ -295,7 +295,11 @@ to a judge model; `ingest` writes each folder as an ordinary `Run`
 (`provider: "external"`, one Turn per operator message, diff / checks / judge
 report / transcript as artifacts), all under one `arenaSessionId`. Nothing writes
 `finalScore`. Agent challenges live in `challenge-defs/agentic-coding.json` with
-`mode: "manual"`.
+`mode: "manual"`. A lineup entry can name its tool — OpenCode through OpenRouter
+(per token), or Claude Code, Codex and Gemini CLI on subscriptions, each started
+with its own settings folder so the operator's global instruction files stay
+out — and a plan's `outputs` lists files every entrant must produce, which are
+collected and attached to the runs.
 
 ```bash
 pnpm agent-run setup  agent-plans/smoke-tiny-bug.json

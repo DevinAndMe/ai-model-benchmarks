@@ -25,6 +25,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 
 import { prisma } from "@/lib/db";
 import { runModel } from "@/lib/openrouter";
@@ -38,17 +39,20 @@ import {
   DEFAULT_JUDGE_MAX_TOKENS,
   DEFAULT_MAX_JUDGE_SPEND_USD,
   FRONTEND_DIR,
-  harnessModel,
+  entrantIds,
+  entrants as planEntrants,
+  harnessHome,
   isInside,
+  opencodeModel,
   loadPlan,
   readManifest,
-  recordedModel,
   runPaths,
   sourceDir,
   writeManifest,
   type AgentManifest,
   type AgentPlan,
   type CollectedSummary,
+  type Entrant,
   type EntrantState,
   type JudgeSummary,
   type RunPaths,
@@ -56,13 +60,14 @@ import {
 import {
   condensedTranscript,
   digestSessions,
-  modelMatches,
   normalizeForQuote,
   quoteHaystack,
   renderTranscript,
   type OcExport,
   type SessionDigest,
 } from "@/lib/opencodeSession";
+import { readClaudeCode, readCodex, readGeminiCli } from "@/lib/harnessSessions";
+import { storeBuffer } from "@/lib/s3";
 
 // ─── Small helpers ──────────────────────────────────────────────────────────
 
@@ -180,14 +185,18 @@ type Ctx = {
   id: string;
   plan: AgentPlan;
   paths: RunPaths;
+  /** Entrant ids being acted on — keys of manifest.entrants and folder names. */
   models: string[];
+  /** Every entrant of the plan, by id. */
+  entrants: Map<string, Entrant>;
   dryRun: boolean;
   force: boolean;
 };
 
 function selectModels(plan: AgentPlan, only: string | undefined): string[] {
-  if (!only) return plan.lineup;
-  if (!plan.lineup.includes(only)) fail(`--model ${only} is not in this plan's lineup`);
+  const ids = entrantIds(plan);
+  if (!only) return ids;
+  if (!ids.includes(only)) fail(`--model ${only} is not in this plan's lineup (ids: ${ids.join(", ")})`);
   return [only];
 }
 
@@ -246,40 +255,94 @@ function makeBaseline(dir: string): { commit: string; initializedGit: boolean } 
   return { commit, initializedGit };
 }
 
-function opencodeConfig(plan: AgentPlan, model: string) {
-  const provider = plan.provider ?? "openrouter";
+function opencodeConfig(e: Entrant) {
+  const provider = e.provider ?? "openrouter";
   return {
     $schema: "https://opencode.ai/config.json",
-    model: harnessModel(plan, model),
+    model: opencodeModel(e),
     // Title generation and summaries use small_model. Pinned to the entrant so
     // the session's cost is all this model's, and no second provider is needed.
-    small_model: harnessModel(plan, model),
+    small_model: opencodeModel(e),
     autoupdate: false,
     share: "disabled",
     // Declaring the id lets OpenCode use a model released after its own
     // model list was last updated.
-    provider: { [provider]: { models: { [model]: {} } } },
+    provider: { [provider]: { models: { [e.model]: {} } } },
   };
 }
 
-function launchScript(ctx: Ctx, model: string): string {
+/**
+ * The PowerShell line that starts this entrant's tool, plus the environment it
+ * needs. Every vendor CLI gets its shared settings folder (harnessHome), so the
+ * operator's own global instruction files never load into a benchmark session.
+ */
+function harnessCommand(ctx: Ctx, e: Entrant): { env: Array<[string, string]>; command: string; label: string } {
+  const dir = ctx.paths.entrantDir(e.id);
+  const extra = e.args.map(psQuote).join(" ");
+  const tail = (s: string) => (extra ? `${s} ${extra}` : s);
+  switch (e.harness) {
+    case "opencode":
+      return {
+        label: `OpenCode · ${opencodeModel(e)}`,
+        env: [
+          ["OPENCODE_CONFIG", ctx.paths.configFile(e.id)],
+          // OpenCode reads ~/.claude/CLAUDE.md when there is no global
+          // AGENTS.md; this keeps the operator's own rules out of the session.
+          ["OPENCODE_DISABLE_CLAUDE_CODE", "1"],
+        ],
+        command: tail(
+          `opencode ${psQuote(dir)} --model ${psQuote(opencodeModel(e))}` +
+            (e.effort ? ` --variant ${psQuote(e.effort)}` : "") +
+            ` --prompt $task`
+        ),
+      };
+    case "claude-code":
+      return {
+        label: `Claude Code · ${e.model}`,
+        env: [["CLAUDE_CONFIG_DIR", harnessHome("claude-code")]],
+        command: tail(`claude --model ${psQuote(e.model)}` + (e.effort ? ` --effort ${psQuote(e.effort)}` : "")) + " $task",
+      };
+    case "codex":
+      return {
+        label: `Codex · ${e.model}`,
+        env: [["CODEX_HOME", harnessHome("codex")]],
+        command:
+          tail(`codex --model ${psQuote(e.model)}` + (e.effort ? ` -c ${psQuote(`model_reasoning_effort="${e.effort}"`)}` : "")) +
+          " $task",
+      };
+    case "gemini-cli":
+      return {
+        label: `Gemini CLI · ${e.model}`,
+        env: [["GEMINI_CLI_HOME", harnessHome("gemini-cli")]],
+        command: tail(`gemini --model ${psQuote(e.model)}`) + " --prompt-interactive $task",
+      };
+  }
+}
+
+function launchScript(ctx: Ctx, e: Entrant): string {
   const p = ctx.paths;
-  const dir = p.entrantDir(model);
-  const variant = ctx.plan.variant ? ` --variant ${psQuote(ctx.plan.variant)}` : "";
+  const dir = p.entrantDir(e.id);
+  const h = harnessCommand(ctx, e);
+  const dq = (s: string) => s.replace(/"/g, '`"');
   return [
-    `# Agent run "${ctx.plan.name}" — ${model}`,
-    `# Written by pnpm agent-run setup. Opens OpenCode in this model's folder with the task as the first message.`,
-    `$Host.UI.RawUI.WindowTitle = ${psQuote(`agent-run · ${model}`)}`,
-    `$env:OPENCODE_CONFIG = ${psQuote(p.configFile(model))}`,
+    `# Agent run "${ctx.plan.name}" — ${e.id}`,
+    `# Written by pnpm agent-run setup. Opens ${h.label} in this entrant's folder with the task as the first message.`,
+    `$Host.UI.RawUI.WindowTitle = ${psQuote(`agent-run · ${e.id}`)}`,
+    ...h.env.map(([k, v]) => `$env:${k} = ${psQuote(v)}`),
     `Set-Location -LiteralPath ${psQuote(dir)}`,
     `$task = Get-Content -Raw -LiteralPath ${psQuote(p.taskFile)}`,
     `try { Set-Clipboard -Value $task } catch {}`,
     `Write-Host ""`,
-    `Write-Host "  Model   ${harnessModel(ctx.plan, model)}" -ForegroundColor Cyan`,
-    `Write-Host "  Folder  ${dir.replace(/"/g, "`\"")}"`,
-    `Write-Host "  The task is also on the clipboard. Allowed follow-ups: ${path.join(p.runDir, "README.md").replace(/"/g, "`\"")}"`,
+    `Write-Host "  ${dq(h.label)}" -ForegroundColor Cyan`,
+    `Write-Host "  Folder  ${dq(dir)}"`,
+    ...(e.harness === "opencode"
+      ? []
+      : [
+          `Write-Host "  Settings folder ${dq(harnessHome(e.harness))} (log in here once; your own global settings are not used)"`,
+        ]),
+    `Write-Host "  The task is also on the clipboard. Allowed follow-ups: ${dq(path.join(p.runDir, "README.md"))}"`,
     `Write-Host ""`,
-    `opencode ${psQuote(dir)} --model ${psQuote(harnessModel(ctx.plan, model))}${variant} --prompt $task`,
+    h.command,
     "",
   ].join("\r\n");
 }
@@ -296,7 +359,7 @@ function readme(ctx: Ctx, manifest: AgentManifest, task: string): string {
     "",
     "## Folders",
     "",
-    ...ctx.plan.lineup.map(
+    ...entrantIds(ctx.plan).map(
       (m) => `- \`${m}\` → \`${p.entrantDir(m)}\` — start with \`pwsh -File "${p.launchScript(m)}"\``
     ),
     "",
@@ -362,7 +425,7 @@ async function setup(ctx: Ctx) {
     task = v.openingPrompt;
 
     if (ctx.dryRun) {
-      log(`[dry run] would copy ${source} → ${paths.pristineDir}, then ${plan.lineup.length} folders`);
+      log(`[dry run] would copy ${source} → ${paths.pristineDir}, then ${ctx.models.length} folders`);
       return;
     }
     if (fs.existsSync(paths.runDir) && fs.readdirSync(paths.runDir).length > 0) {
@@ -423,8 +486,10 @@ async function setup(ctx: Ctx) {
       }
       e.setupAt = now();
     }
-    writeJsonFile(paths.configFile(model), opencodeConfig(plan, model));
-    fs.writeFileSync(paths.launchScript(model), launchScript(ctx, model), "utf8");
+    const ent = ctx.entrants.get(model)!;
+    if (ent.harness === "opencode") writeJsonFile(paths.configFile(model), opencodeConfig(ent));
+    else fs.mkdirSync(harnessHome(ent.harness), { recursive: true });
+    fs.writeFileSync(paths.launchScript(model), launchScript(ctx, ent), "utf8");
     e.dir = dir;
     writeManifest(paths, manifest);
   }
@@ -469,16 +534,69 @@ const samePath = (a: string, b: string) =>
   path.resolve(a).toLowerCase().replace(/[\\/]+$/, "") === path.resolve(b).toLowerCase().replace(/[\\/]+$/, "");
 
 /**
+ * node:sqlite, loaded only when it is needed and without its "SQLite is an
+ * experimental feature" warning, which otherwise lands in the middle of every
+ * collect log on Node 24.
+ */
+function openSqliteReadOnly(file: string): import("node:sqlite").DatabaseSync {
+  const original = process.emitWarning;
+  process.emitWarning = ((warning: string | Error, ...rest: unknown[]) => {
+    const text = typeof warning === "string" ? warning : warning.message;
+    if (text.includes("SQLite")) return;
+    return (original as (...a: unknown[]) => void).call(process, warning, ...rest);
+  }) as typeof process.emitWarning;
+  try {
+    const { DatabaseSync } = createRequire(__filename)("node:sqlite") as typeof import("node:sqlite");
+    return new DatabaseSync(file, { readOnly: true });
+  } finally {
+    process.emitWarning = original;
+  }
+}
+
+/**
  * Every session OpenCode recorded in `dir`, oldest first, children (subagent
- * sessions) included. Read from OpenCode's storage folder, which is the only
- * place that also lists child sessions; `opencode session list` is the
- * fallback for a version that stores sessions somewhere else.
+ * sessions) included, from three places merged by id:
+ *
+ *   1. opencode.db — OpenCode 1.18+ keeps sessions in SQLite next to the old
+ *      storage folder (found 2026-10-05, the day this machine went from 1.1.61
+ *      to 1.18.34: the storage folder was still there and held none of the new
+ *      sessions). Its `session` table carries `parent_id`, so subagents count.
+ *   2. the storage folder — 1.1.x sessions, one JSON file each.
+ *   3. `opencode session list` — the documented interface, root sessions only,
+ *      used when neither of the above finds anything.
  *
  * The folders of one run share a git root commit, so OpenCode files them all
  * under one project id. The session's `directory` is what tells them apart.
  */
 function findSessions(dir: string): SessionInfo[] {
-  const found: SessionInfo[] = [];
+  const found = new Map<string, SessionInfo>();
+  const add = (s: SessionInfo) => {
+    if (s.id && s.directory && samePath(s.directory, dir) && !found.has(s.id)) found.set(s.id, s);
+  };
+
+  const dbFile = path.join(path.dirname(opencodeStorageDir()), "opencode.db");
+  if (fs.existsSync(dbFile)) {
+    try {
+      // Read-only, while OpenCode may be writing: SQLite in WAL mode allows it.
+      const db = openSqliteReadOnly(dbFile);
+      try {
+        const rows = db.prepare("SELECT id, parent_id, directory, time_created FROM session").all() as Array<{
+          id: string;
+          parent_id: string | null;
+          directory: string;
+          time_created: number;
+        }>;
+        for (const r of rows) {
+          add({ id: r.id, directory: r.directory, parentID: r.parent_id ?? undefined, time: { created: Number(r.time_created) } });
+        }
+      } finally {
+        db.close();
+      }
+    } catch (err) {
+      log(`⚠ could not read ${dbFile}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
   const sessionRoot = path.join(opencodeStorageDir(), "session");
   if (fs.existsSync(sessionRoot)) {
     for (const project of fs.readdirSync(sessionRoot)) {
@@ -487,10 +605,12 @@ function findSessions(dir: string): SessionInfo[] {
       for (const f of fs.readdirSync(pdir)) {
         if (!f.endsWith(".json")) continue;
         const s = readJsonFile<SessionInfo>(path.join(pdir, f));
-        if (s?.id && s.directory && samePath(s.directory, dir)) found.push(s);
+        if (s) add(s);
       }
     }
-  } else {
+  }
+
+  if (found.size === 0) {
     // One string through the shell: `opencode` is a .cmd shim on Windows, and
     // nothing in this command comes from outside the script.
     const res = spawnSync("opencode session list --format json", {
@@ -501,13 +621,13 @@ function findSessions(dir: string): SessionInfo[] {
     });
     try {
       for (const s of JSON.parse(res.stdout) as Array<SessionInfo & { created?: number }>) {
-        if (samePath(s.directory, dir)) found.push({ ...s, time: { created: s.created } });
+        add({ ...s, time: { created: s.created } });
       }
     } catch {
       // nothing listed
     }
   }
-  return found.sort((a, b) => (a.time?.created ?? 0) - (b.time?.created ?? 0));
+  return [...found.values()].sort((a, b) => (a.time?.created ?? 0) - (b.time?.created ?? 0));
 }
 
 /** One session's full export: `opencode export`, else assembled from storage. */
@@ -602,6 +722,99 @@ function diffAgainstBaseline(dir: string, outDir: string) {
 
 // ─── collect ────────────────────────────────────────────────────────────────
 
+/** OpenCode: sessions in `dir`, exported, root sessions as turns and subagent sessions as totals. */
+function readOpencodeSessions(dir: string, since: number, out: string, warnings: string[]): SessionDigest {
+  const all = findSessions(dir);
+  const sessions = all.filter((s) => (s.time?.created ?? 0) >= since);
+  if (sessions.length < all.length) {
+    warnings.push(`${all.length - sessions.length} older session(s) in this path ignored — they predate the folder`);
+  }
+  const roots = sessions.filter((s) => !s.parentID);
+  const children = sessions.filter((s) => s.parentID);
+  if (roots.length === 0) warnings.push("no OpenCode session found in this folder");
+  if (roots.length > 1) warnings.push(`${roots.length} sessions found — read as one piece of work, in order`);
+
+  const rootExports: OcExport[] = [];
+  const childExports: OcExport[] = [];
+  for (const s of sessions) {
+    const exp = exportSession(s.id, dir);
+    if (!exp) {
+      warnings.push(`session ${s.id} could not be exported`);
+      continue;
+    }
+    writeJsonFile(path.join(out, "sessions", `${s.id}.json`), exp);
+    (s.parentID ? childExports : rootExports).push(exp);
+  }
+
+  const digest = digestSessions(rootExports, { rootDir: dir });
+  // Subagent sessions are work and money spent on this task, so they count in
+  // the totals — but their messages are the agent talking to itself, not
+  // exchanges with the operator, so they are not turns.
+  if (childExports.length) {
+    const sub = digestSessions(childExports, { rootDir: dir });
+    digest.costUsd += sub.costUsd;
+    digest.assistantMessages += sub.assistantMessages;
+    digest.toolCalls += sub.toolCalls;
+    digest.toolErrors += sub.toolErrors;
+    digest.activeMs += sub.activeMs;
+    for (const k of Object.keys(digest.tokens) as Array<keyof typeof digest.tokens>) digest.tokens[k] += sub.tokens[k];
+    for (const [t, n] of Object.entries(sub.toolsByName)) digest.toolsByName[t] = (digest.toolsByName[t] ?? 0) + n;
+    digest.modelsSeen = [...new Set([...digest.modelsSeen, ...sub.modelsSeen])].sort();
+    digest.sessionIds.push(...sub.sessionIds);
+    warnings.push(`${children.length} subagent session(s) counted in the totals`);
+  }
+  return digest;
+}
+
+/**
+ * The plan's `outputs` that exist in the folder, copied to _results/<id>/outputs/
+ * with their relative paths kept. A `*` in the last segment matches within
+ * that one directory.
+ */
+function collectOutputs(dir: string, out: string, patterns: string[]): Array<{ path: string; bytes: number }> {
+  const found: Array<{ path: string; bytes: number }> = [];
+  const target = path.join(out, "outputs");
+  fs.rmSync(target, { recursive: true, force: true });
+  for (const pattern of patterns) {
+    const norm = pattern.replace(/\\/g, "/");
+    const parent = path.posix.dirname(norm);
+    const last = path.posix.basename(norm);
+    const re = new RegExp(`^${last.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*")}$`, "i");
+    const base = path.join(dir, parent);
+    if (!fs.existsSync(base) || !fs.statSync(base).isDirectory()) continue;
+    for (const name of fs.readdirSync(base)) {
+      if (!re.test(name)) continue;
+      const src = path.join(base, name);
+      if (!fs.statSync(src).isFile()) continue;
+      const rel = path.posix.join(parent === "." ? "" : parent, name);
+      fs.mkdirSync(path.dirname(path.join(target, rel)), { recursive: true });
+      fs.copyFileSync(src, path.join(target, rel));
+      found.push({ path: rel, bytes: fs.statSync(src).size });
+    }
+  }
+  return found;
+}
+
+/** What `tokens` would cost at the OpenRouter catalog price of `modelId`, or null when unpriced. */
+async function apiEquivalentUsd(modelId: string, t: SessionDigest["tokens"], harness: string): Promise<number | null> {
+  const row = await prisma.openRouterModel.findUnique({ where: { id: modelId }, select: { pricing: true } });
+  if (!row) return null;
+  let p: Record<string, unknown>;
+  try {
+    p = JSON.parse(row.pricing) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+  const inP = Number(p.prompt);
+  const outP = Number(p.completion);
+  if (!Number.isFinite(inP) || !Number.isFinite(outP) || (inP === 0 && outP === 0)) return null;
+  const readP = Number.isFinite(Number(p.input_cache_read)) ? Number(p.input_cache_read) : inP;
+  const writeP = Number.isFinite(Number(p.input_cache_write)) ? Number(p.input_cache_write) : inP;
+  // Gemini CLI reports thinking separately from output; the other tools count it inside output.
+  const output = t.output + (harness === "gemini-cli" ? t.reasoning : 0);
+  return t.input * inP + t.cacheRead * readP + t.cacheWrite * writeP + output * outP;
+}
+
 async function collect(ctx: Ctx) {
   const manifest = requireManifest(ctx);
   for (const model of ctx.models) {
@@ -616,52 +829,29 @@ async function collect(ctx: Ctx) {
     const warnings: string[] = [];
 
     // A folder path can be reused (a run deleted and set up again under the
-    // same plan name), and OpenCode keeps the old sessions, so only sessions
+    // same plan name), and the tools keep old sessions, so only sessions
     // started after this folder was made count.
     const since = e.setupAt ? Date.parse(e.setupAt) - 60_000 : 0;
-    const all = findSessions(dir);
-    const sessions = all.filter((s) => (s.time?.created ?? 0) >= since);
-    if (sessions.length < all.length) {
-      warnings.push(`${all.length - sessions.length} older session(s) in this path ignored — they predate the folder`);
-    }
-    const roots = sessions.filter((s) => !s.parentID);
-    const children = sessions.filter((s) => s.parentID);
-    if (roots.length === 0) warnings.push("no OpenCode session found in this folder");
-    if (roots.length > 1) warnings.push(`${roots.length} sessions found — read as one piece of work, in order`);
-
-    const rootExports: OcExport[] = [];
-    const childExports: OcExport[] = [];
+    const ent = ctx.entrants.get(model)!;
     fs.mkdirSync(path.join(out, "sessions"), { recursive: true });
-    for (const s of sessions) {
-      const exp = exportSession(s.id, dir);
-      if (!exp) {
-        warnings.push(`session ${s.id} could not be exported`);
-        continue;
-      }
-      writeJsonFile(path.join(out, "sessions", `${s.id}.json`), exp);
-      (s.parentID ? childExports : rootExports).push(exp);
+
+    let digest: SessionDigest;
+    if (ent.harness === "opencode") {
+      digest = readOpencodeSessions(dir, since, out, warnings);
+    } else {
+      const reader = { "claude-code": readClaudeCode, codex: readCodex, "gemini-cli": readGeminiCli }[ent.harness];
+      const r = reader(harnessHome(ent.harness), dir, since);
+      if (r.ignoredOlder) warnings.push(`${r.ignoredOlder} older session(s) in this path ignored — they predate the folder`);
+      if (r.files.length === 0) warnings.push(`no ${ent.harness} session found in this folder`);
+      if (r.files.length > 1) warnings.push(`${r.files.length} sessions found — read as one piece of work, in order`);
+      for (const f of r.files) fs.copyFileSync(f, path.join(out, "sessions", path.basename(f)));
+      digest = r.digest;
     }
 
-    const digest = digestSessions(rootExports, { rootDir: dir });
-    // Subagent sessions are work and money spent on this task, so they count in
-    // the totals — but their messages are the agent talking to itself, not
-    // exchanges with the operator, so they are not turns.
-    if (childExports.length) {
-      const sub = digestSessions(childExports, { rootDir: dir });
-      digest.costUsd += sub.costUsd;
-      digest.assistantMessages += sub.assistantMessages;
-      digest.toolCalls += sub.toolCalls;
-      digest.toolErrors += sub.toolErrors;
-      digest.activeMs += sub.activeMs;
-      for (const k of Object.keys(digest.tokens) as Array<keyof typeof digest.tokens>) digest.tokens[k] += sub.tokens[k];
-      for (const [t, n] of Object.entries(sub.toolsByName)) digest.toolsByName[t] = (digest.toolsByName[t] ?? 0) + n;
-      digest.modelsSeen = [...new Set([...digest.modelsSeen, ...sub.modelsSeen])].sort();
-      digest.sessionIds.push(...sub.sessionIds);
-      warnings.push(`${children.length} subagent session(s) counted in the totals`);
-    }
-    const mismatch = digest.modelsSeen.filter((m) => !modelMatches(m, harnessModel(ctx.plan, model)));
-    if (mismatch.length) {
-      warnings.push(`answered by a model other than ${harnessModel(ctx.plan, model)}: ${mismatch.join(", ")}`);
+    if (ent.expectModel) {
+      const want = ent.expectModel.toLowerCase();
+      const mismatch = digest.modelsSeen.filter((m) => !m.toLowerCase().includes(want));
+      if (mismatch.length) warnings.push(`answered by a model other than ${ent.expectModel}: ${mismatch.join(", ")}`);
     }
     writeJsonFile(path.join(out, "digest.json"), digest);
     fs.writeFileSync(path.join(out, "transcript.md"), renderTranscript(digest), "utf8");
@@ -690,7 +880,7 @@ async function collect(ctx: Ctx) {
     e.collected = {
       sessionIds: digest.sessionIds,
       modelsSeen: digest.modelsSeen,
-      modelMismatch: mismatch.length > 0,
+      modelMismatch: warnings.some((w) => w.startsWith("answered by a model other than")),
       userTurns: digest.exchanges.length,
       assistantMessages: digest.assistantMessages,
       toolCalls: digest.toolCalls,
@@ -704,12 +894,25 @@ async function collect(ctx: Ctx) {
       diff: diff.summary,
       checks,
       warnings,
+      harness: ent.harness,
+      billing: ent.billing,
+      apiEquivalentUsd:
+        ent.billing === "subscription" && digest.exchanges.length > 0
+          ? await apiEquivalentUsd(ent.recordAs, digest.tokens, ent.harness)
+          : null,
+      outputs: collectOutputs(dir, out, ctx.plan.outputs ?? []),
     };
+    if ((ctx.plan.outputs ?? []).length && e.collected.outputs!.length === 0) {
+      warnings.push("none of the plan's outputs exist in this folder");
+    }
     e.collectedAt = now();
     writeManifest(ctx.paths, manifest);
     log(
       `${model}: ${digest.exchanges.length} operator turns, ${digest.toolCalls} tool calls, ` +
-        `$${digest.costUsd.toFixed(4)}, ${diff.summary.files} files +${diff.summary.insertions}/−${diff.summary.deletions}` +
+        (ent.billing === "subscription"
+          ? `subscription${e.collected.apiEquivalentUsd != null ? ` (≈$${e.collected.apiEquivalentUsd.toFixed(2)} at API prices)` : ""}`
+          : `$${digest.costUsd.toFixed(4)}`) +
+        `, ${diff.summary.files} files +${diff.summary.insertions}/−${diff.summary.deletions}` +
         (checks.length ? `, checks ${checks.filter((c) => c.exitCode === 0).length}/${checks.length} passed` : "") +
         (warnings.length ? `\n    ⚠ ${warnings.join("\n    ⚠ ")}` : "")
     );
@@ -858,7 +1061,7 @@ async function judge(ctx: Ctx) {
   if (!version) fail(`pinned challenge version is gone`);
 
   const judgeModel = ctx.plan.judge ?? resolveJudgeModel(challenge.reviewModel, challenge.benchmark.reviewModel);
-  if (ctx.plan.lineup.includes(judgeModel)) {
+  if ([...ctx.entrants.values()].some((e) => e.recordAs === judgeModel)) {
     log(`⚠ the judge ${judgeModel} is also an entrant — see 20260816_THE_JUDGE_THAT_RANKED_ITSELF.md`);
   }
   const maxTokens = ctx.plan.judgeMaxTokens ?? DEFAULT_JUDGE_MAX_TOKENS;
@@ -1007,6 +1210,43 @@ const MAX_ARTIFACT_CHARS = 400_000;
 const capText = (s: string, label: string) =>
   s.length > MAX_ARTIFACT_CHARS ? `${s.slice(0, MAX_ARTIFACT_CHARS)}\n\n… [${label} cut at ${MAX_ARTIFACT_CHARS} characters of ${s.length}]` : s;
 
+const HARNESS_NAMES = { opencode: "OpenCode", "claude-code": "Claude Code", codex: "Codex", "gemini-cli": "Gemini CLI" } as const;
+
+const IMAGE_TYPES: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif" };
+const TEXT_TYPES: Record<string, string> = { ".md": "text/markdown", ".txt": "text/plain", ".json": "application/json", ".csv": "text/csv" };
+const MAX_INLINE_OUTPUT = 2 * 1024 * 1024;
+
+/**
+ * The plan's collected outputs as artifacts: an HTML page renders live (the
+ * same sandboxed frame model answers get), Markdown and text inline, images
+ * through S3. Anything else, or anything too big to inline, is listed by name.
+ */
+async function outputArtifacts(dir: string, outputs: Array<{ path: string; bytes: number }>, s3Prefix: string) {
+  const list: Array<{ type: string; label: string; content?: string; url?: string; mimeType?: string; sizeBytes?: number; metadata: string }> = [];
+  for (const o of outputs) {
+    const file = path.join(dir, o.path);
+    const ext = path.extname(o.path).toLowerCase();
+    const metadata = JSON.stringify({ role: "output", kind: "agent-output", path: o.path });
+    try {
+      if ((ext === ".html" || ext === ".htm") && o.bytes <= MAX_INLINE_OUTPUT) {
+        list.push({ type: "html", label: o.path, content: fs.readFileSync(file, "utf8"), mimeType: "text/html", metadata });
+      } else if (TEXT_TYPES[ext] && o.bytes <= MAX_INLINE_OUTPUT) {
+        list.push({ type: ext === ".md" ? "text" : "code", label: o.path, content: fs.readFileSync(file, "utf8"), mimeType: TEXT_TYPES[ext], metadata });
+      } else if (IMAGE_TYPES[ext]) {
+        const stored = await storeBuffer(fs.readFileSync(file), s3Prefix, path.basename(o.path), IMAGE_TYPES[ext]);
+        list.push({ type: "image", label: o.path, url: stored.publicUrl, mimeType: stored.mimeType, sizeBytes: stored.sizeBytes, metadata });
+      } else {
+        list.push({ type: "text", label: o.path, content: `${o.path} — ${o.bytes.toLocaleString("en-US")} bytes, not attached (type or size). It is in the run folder's _results.`, metadata });
+      }
+    } catch (err) {
+      list.push({ type: "text", label: o.path, content: `${o.path} could not be attached: ${err instanceof Error ? err.message : String(err)}`, metadata });
+    }
+  }
+  return list;
+}
+
+const modelSlugOf = (id: string) => id.replace(/[^A-Za-z0-9._-]+/g, "_");
+
 async function ingest(ctx: Ctx) {
   const manifest = requireManifest(ctx);
   for (const model of ctx.models) {
@@ -1022,6 +1262,7 @@ async function ingest(ctx: Ctx) {
       continue;
     }
     const c = e.collected;
+    const ent = ctx.entrants.get(model)!;
     const judgeMd = fs.existsSync(path.join(out, "judge.md")) ? fs.readFileSync(path.join(out, "judge.md"), "utf8") : null;
     const patch = fs.readFileSync(path.join(out, "diff.patch"), "utf8");
     const checksMd = fs.readFileSync(path.join(out, "checks.md"), "utf8");
@@ -1030,7 +1271,10 @@ async function ingest(ctx: Ctx) {
     // Kept free of local paths: a public run's externalMeta ships in the snapshot.
     const externalMeta = {
       kind: "agent-run",
-      harness: "opencode",
+      harness: ent.harness,
+      billing: ent.billing,
+      apiEquivalentUsd: c.apiEquivalentUsd ?? null,
+      outputs: c.outputs ?? [],
       plan: ctx.id,
       sessionIds: c.sessionIds,
       modelsSeen: c.modelsSeen,
@@ -1051,7 +1295,7 @@ async function ingest(ctx: Ctx) {
     const firstAt = c.firstAt ? new Date(c.firstAt) : null;
     const lastAt = c.lastAt ? new Date(c.lastAt) : null;
     const runData = {
-      model: recordedModel(ctx.plan, model),
+      model: ent.recordAs,
       provider: "external",
       status: "completed",
       startedAt: firstAt,
@@ -1059,14 +1303,17 @@ async function ingest(ctx: Ctx) {
       durationMs: firstAt && lastAt ? lastAt.getTime() - firstAt.getTime() : null,
       totalInputTokens: c.tokens.input + c.tokens.cacheRead,
       totalOutputTokens: c.tokens.output,
-      totalCostUsd: c.costUsd,
-      reasoningEffort: ctx.plan.variant ?? null,
+      // A subscription run paid nothing per token; its API-equivalent price
+      // lives in externalMeta, not here, so cost comparisons stay true.
+      totalCostUsd: ent.billing === "api" ? c.costUsd : 0,
+      billingMode: ent.billing,
+      reasoningEffort: ent.effort,
       challengeVersionId: manifest.challenge.versionId,
       arenaSessionId: manifest.arenaSessionId,
       externalId: `agent-run:${ctx.id}:${model}`,
       externalMeta: JSON.stringify(externalMeta),
       manualNotes:
-        `Agent run "${ctx.plan.name}" in OpenCode: ${c.userTurns} operator messages, ${c.toolCalls} tool calls, ` +
+        `Agent run "${ctx.plan.name}" in ${HARNESS_NAMES[ent.harness]} (${ent.model}): ${c.userTurns} operator messages, ${c.toolCalls} tool calls, ` +
         `${c.diff.files} files changed (+${c.diff.insertions} −${c.diff.deletions}).` +
         (c.modelMismatch ? ` WARNING: answered by ${c.modelsSeen.join(", ")}.` : ""),
     };
@@ -1095,6 +1342,7 @@ async function ingest(ctx: Ctx) {
       },
       { type: "text", label: "Checks after the session", content: checksMd, mimeType: "text/markdown", metadata: JSON.stringify({ role: "output", kind: "agent-checks" }) },
       { type: "text", label: "Full transcript (tool calls included)", content: capText(transcript, "transcript"), mimeType: "text/markdown", metadata: JSON.stringify({ role: "output", kind: "agent-transcript" }) },
+      ...(await outputArtifacts(path.join(out, "outputs"), c.outputs ?? [], `agent-runs/${ctx.id}/${modelSlugOf(model)}`)),
     ];
 
     const existing = e.runId ? await prisma.run.findUnique({ where: { id: e.runId }, select: { id: true } }) : null;
@@ -1140,7 +1388,7 @@ function status(ctx: Ctx) {
     return;
   }
   log(`${m.planName} · ${m.challenge.slug} v${m.challenge.version} · round ${m.arenaSessionId}`);
-  for (const model of ctx.plan.lineup) {
+  for (const model of entrantIds(ctx.plan)) {
     const e = m.entrants[model];
     const c = e?.collected;
     const bits = [
@@ -1170,6 +1418,7 @@ async function main() {
     plan: loaded.plan,
     paths: runPaths(loaded.id, loaded.plan),
     models: selectModels(loaded.plan, args.model),
+    entrants: new Map(planEntrants(loaded.plan).map((e) => [e.id, e])),
     dryRun: args.dryRun,
     force: args.force,
   };

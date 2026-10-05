@@ -8,6 +8,9 @@ import { readJson, badRequest } from "@/lib/apiErrors";
 import {
   AGENT_ACTIONS,
   FRONTEND_DIR,
+  entrantIds,
+  entrants,
+  harnessHome,
   JOBS_DIR,
   isPidAlive,
   isPlanId,
@@ -60,7 +63,10 @@ export async function GET(req: NextRequest) {
       error: p.error ?? null,
       plan: p.plan ?? null,
       runDir: paths?.runDir ?? null,
-      launchScripts: p.plan && paths ? Object.fromEntries(p.plan.lineup.map((m) => [m, paths.launchScript(m)])) : {},
+      entrants: p.plan
+        ? entrants(p.plan).map((e) => ({ ...e, home: e.harness === "opencode" ? null : harnessHome(e.harness) }))
+        : [],
+      launchScripts: p.plan && paths ? Object.fromEntries(entrantIds(p.plan).map((m) => [m, paths.launchScript(m)])) : {},
       manifest: paths ? readManifest(paths) : null,
       task: paths && fs.existsSync(paths.taskFile) ? fs.readFileSync(paths.taskFile, "utf8") : null,
       job: jobState(readJob(p.id)),
@@ -95,8 +101,8 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     return badRequest(err instanceof Error ? err.message : String(err));
   }
-  if (model !== undefined && (typeof model !== "string" || !loaded.plan.lineup.includes(model))) {
-    return badRequest("model must be one of the plan's lineup");
+  if (model !== undefined && (typeof model !== "string" || !entrantIds(loaded.plan).includes(model))) {
+    return badRequest("model must be one of the plan's entrant ids");
   }
 
   const previous = readJob(planId);

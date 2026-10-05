@@ -15,12 +15,13 @@ import {
   Wrench,
   Flag,
 } from "lucide-react";
-import type { AgentJob, AgentManifest, AgentPlan, EntrantState } from "@/lib/agentRuns";
+import type { AgentJob, AgentManifest, AgentPlan, Entrant, EntrantState } from "@/lib/agentRuns";
 
 type PlanRow = {
   id: string;
   error: string | null;
   plan: AgentPlan | null;
+  entrants: Array<Entrant & { home: string | null }>;
   runDir: string | null;
   launchScripts: Record<string, string>;
   manifest: AgentManifest | null;
@@ -78,8 +79,16 @@ function Pill({ ok, children }: { ok: boolean | null; children: React.ReactNode 
   return <span className={`rounded border px-1.5 py-0.5 text-[11px] ${cls}`}>{children}</span>;
 }
 
+const HARNESS_LABEL: Record<string, string> = {
+  opencode: "OpenCode",
+  "claude-code": "Claude Code",
+  codex: "Codex",
+  "gemini-cli": "Gemini CLI",
+};
+
 function EntrantRow({
   model,
+  info,
   entrant,
   launchScript,
   runHref,
@@ -87,6 +96,7 @@ function EntrantRow({
   busy,
 }: {
   model: string;
+  info: Entrant & { home: string | null };
   entrant: EntrantState | undefined;
   launchScript: string;
   runHref: string | null;
@@ -100,6 +110,11 @@ function EntrantRow({
     <tr className="border-t border-zinc-800 align-top">
       <td className="py-3 pr-4">
         <div className="font-mono text-sm text-zinc-100">{model}</div>
+        <div className="mt-0.5 text-xs text-zinc-500">
+          {HARNESS_LABEL[info.harness]} · {info.model}
+          {info.effort ? ` · effort ${info.effort}` : ""} · {info.billing === "subscription" ? "subscription" : "per token"}
+          {info.recordAs !== model ? ` · recorded as ${info.recordAs}` : ""}
+        </div>
         <div className="mt-1 flex flex-wrap gap-1">
           <Pill ok={entrant?.setupAt ? true : null}>{entrant?.setupAt ? "folder ready" : "no folder"}</Pill>
           {entrant?.launchedAt && <Pill ok={true}>launched</Pill>}
@@ -128,7 +143,12 @@ function EntrantRow({
               {c.toolErrors ? <span className="text-amber-400"> ({c.toolErrors} failed)</span> : null}
             </div>
             <div className="text-zinc-400">
-              {usd(c.costUsd)} · {mins(c.activeMs)} generating
+              {c.billing === "subscription"
+                ? c.apiEquivalentUsd != null
+                  ? `subscription (≈${usd(c.apiEquivalentUsd)} at API prices)`
+                  : "subscription"
+                : usd(c.costUsd)}{" "}
+              · {mins(c.activeMs)} generating
             </div>
             <div className="text-xs text-zinc-500">{(c.tokens.output / 1000).toFixed(1)}k out · {((c.tokens.input + c.tokens.cacheRead) / 1000).toFixed(0)}k in</div>
           </>
@@ -156,6 +176,11 @@ function EntrantRow({
             {c.checks.length > 0 && (
               <div className="mt-1 text-xs text-zinc-500">
                 {checksPassed}/{c.checks.length} passed
+              </div>
+            )}
+            {c.outputs && c.outputs.length > 0 && (
+              <div className="mt-1 text-xs text-zinc-400" title={c.outputs.map((o) => o.path).join("\n")}>
+                {c.outputs.length} output file{c.outputs.length === 1 ? "" : "s"}
               </div>
             )}
           </>
@@ -273,10 +298,11 @@ export function AgentRunsView() {
           <Wrench className="h-6 w-6 text-teal-400" /> Agent runs
         </h1>
         <p className="mt-1 max-w-3xl text-sm text-zinc-400">
-          Multi-turn coding sessions in OpenCode. Each model gets an identical copy of a repository in its own folder
+          Multi-turn coding sessions in an agent tool: OpenCode through OpenRouter (per token), or Claude Code, Codex
+          and Gemini CLI on your subscriptions. Each entrant gets an identical copy of a repository in its own folder
           outside this repo; you work with it by hand; this page collects the sessions, diffs each folder against the
-          baseline, runs the plan&apos;s checks, has a judge model write a report, and stores each folder as a Run. Plans
-          live in <code className="text-zinc-300">frontend/agent-plans/</code>.
+          baseline, runs the plan&apos;s checks, collects the files the task asked for, has a judge model write a
+          report, and stores each folder as a Run. Plans live in <code className="text-zinc-300">frontend/agent-plans/</code>.
         </p>
       </div>
 
@@ -385,12 +411,14 @@ export function AgentRunsView() {
                 </tr>
               </thead>
               <tbody>
-                {current.plan.lineup.map((model) => {
+                {current.entrants.map((ent) => {
+                  const model = ent.id;
                   const e = current.manifest?.entrants[model];
                   return (
                     <EntrantRow
                       key={model}
                       model={model}
+                      info={ent}
                       entrant={e}
                       launchScript={current.launchScripts[model] ?? ""}
                       runHref={e?.runId && benchmarkSlug ? `/benchmarks/${benchmarkSlug}/runs/${e.runId}` : null}

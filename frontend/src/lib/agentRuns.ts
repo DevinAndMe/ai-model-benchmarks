@@ -81,20 +81,31 @@ export type AgentPlan = {
   exclude?: string[];
   /** Run in each model's folder after the copy, e.g. "pnpm install". */
   setupCommands?: string[];
-  harness?: "opencode";
+  /** Tool for the plain-string lineup entries. Default "opencode". */
+  harness?: Harness;
   /**
-   * The OpenCode provider the lineup ids belong to. Default "openrouter", where
-   * ids are "vendor/model". Any other provider OpenCode knows works too — the
-   * smoke plan uses "opencode" for its free models.
+   * The OpenCode provider the plain-string lineup ids belong to. Default
+   * "openrouter", where ids are "vendor/model". Any other provider OpenCode
+   * knows works too — the smoke plan uses "opencode" for its free models.
    */
   provider?: string;
-  /** Model ids for that provider, one folder each. */
-  lineup: string[];
-  /** Passed to OpenCode as --variant (provider-specific effort: low/high/max…). */
+  /**
+   * One folder each. A string is an OpenCode model id (plan-level harness and
+   * provider); an object names its own tool — see LineupEntry.
+   */
+  lineup: Array<string | LineupEntry>;
+  /** Passed to OpenCode as --variant for the plain-string entries. */
   variant?: string;
   /** Operator nudges every model may be given, so steering stays comparable. */
   followUps?: string[];
   checks?: AgentCheck[];
+  /**
+   * Files the task asks every agent to produce, relative to its folder. A
+   * trailing `*` in the last segment matches a whole directory level
+   * ("screenshots/*.png"). Collected into _results and attached to the Run:
+   * HTML renders live, Markdown and text inline, images through S3.
+   */
+  outputs?: string[];
   /** Judge model. Default: Challenge.reviewModel → Benchmark.reviewModel → fallback. */
   judge?: string;
   judgeMaxTokens?: number;
@@ -102,6 +113,91 @@ export type AgentPlan = {
   /** Refuse to judge when the worst-case estimate for the whole plan exceeds this. */
   maxJudgeSpendUsd?: number;
 };
+
+// ─── Tools (harnesses) ──────────────────────────────────────────────────────
+//
+// OpenCode runs any model through OpenRouter and bills per token. The vendors'
+// own CLIs run on subscriptions already paid for. Each vendor CLI is started
+// with its own settings folder (CLAUDE_CONFIG_DIR / CODEX_HOME /
+// GEMINI_CLI_HOME), shared by every run on this machine: the operator logs in
+// there once, and the global instruction files of everyday use
+// (~/.claude/CLAUDE.md, ~/.codex/AGENTS.md, ~/.gemini/GEMINI.md) never reach a
+// benchmark session.
+
+export const HARNESSES = ["opencode", "claude-code", "codex", "gemini-cli"] as const;
+export type Harness = (typeof HARNESSES)[number];
+
+export type LineupEntry = {
+  harness: Harness;
+  /** What the tool's --model flag gets: "opus", "gpt-6.1-sol", "gemini-3.8-pro", "openai/gpt-6.1-sol" … */
+  model: string;
+  /** OpenCode only: the provider for this entry. Default: the plan's, else "openrouter". */
+  provider?: string;
+  /** Folder and manifest key. Default "<harness>/<model>"; plain-string entries use the model id. */
+  id?: string;
+  /** Run.model in the database. Default: the OpenRouter id for OpenCode+OpenRouter, else "<harness>/<model>". */
+  recordAs?: string;
+  /** opencode: --variant · claude-code: --effort · codex: -c model_reasoning_effort=… · gemini-cli: not supported. */
+  effort?: string;
+  /** Extra flags appended to the tool's command line, e.g. ["--permission-mode", "acceptEdits"]. */
+  args?: string[];
+  /** Substring every model in the session must contain; anything else is reported as another model answering. */
+  expectModel?: string;
+  /** Default "api" for OpenCode, "subscription" for the vendor CLIs. */
+  billing?: "api" | "subscription";
+};
+
+/** A lineup entry with every default filled in. */
+export type Entrant = {
+  id: string;
+  harness: Harness;
+  model: string;
+  provider: string | null;
+  recordAs: string;
+  effort: string | null;
+  args: string[];
+  expectModel: string | null;
+  billing: "api" | "subscription";
+};
+
+export function entrants(plan: AgentPlan): Entrant[] {
+  return plan.lineup.map((raw) => {
+    const e: LineupEntry = typeof raw === "string" ? { harness: plan.harness ?? "opencode", model: raw } : raw;
+    const provider = e.harness === "opencode" ? (e.provider ?? plan.provider ?? "openrouter") : null;
+    const plain = typeof raw === "string";
+    return {
+      id: e.id ?? (plain ? raw : `${e.harness}/${e.model}`),
+      harness: e.harness,
+      model: e.model,
+      provider,
+      recordAs:
+        e.recordAs ??
+        (e.harness === "opencode"
+          ? provider === "openrouter"
+            ? e.model
+            : `${provider}/${e.model}`
+          : `${e.harness}/${e.model}`),
+      effort: e.effort ?? (plain && e.harness === "opencode" ? (plan.variant ?? null) : null),
+      args: e.args ?? [],
+      // A full OpenCode id is checkable as given; a vendor CLI alias ("opus") is not.
+      expectModel: e.expectModel ?? (e.harness === "opencode" ? `${provider}/${e.model}` : null),
+      billing: e.billing ?? (e.harness === "opencode" ? "api" : "subscription"),
+    };
+  });
+}
+
+/** The entrant ids, in lineup order — the keys of manifest.entrants. */
+export function entrantIds(plan: AgentPlan): string[] {
+  return entrants(plan).map((e) => e.id);
+}
+
+/**
+ * The settings folder a vendor CLI runs with, shared across all plans so the
+ * login happens once. Lives beside the run folders, outside this repo.
+ */
+export function harnessHome(harness: Harness): string {
+  return path.join(defaultWorkRoot(), "_harness-homes", harness);
+}
 
 export const DEFAULT_EXCLUDE = ["node_modules", ".next", ".turbo", ".vercel", ".cache"];
 export const DEFAULT_JUDGE_MAX_TOKENS = 32000;
@@ -121,6 +217,7 @@ const PLAN_KEYS = new Set([
   "variant",
   "followUps",
   "checks",
+  "outputs",
   "judge",
   "judgeMaxTokens",
   "judgeEffort",
@@ -173,30 +270,73 @@ export function planProblems(raw: unknown): string[] {
   if (p.provider !== undefined && (typeof p.provider !== "string" || !/^[a-z0-9-]+$/i.test(p.provider))) {
     problems.push(`"provider" must be an OpenCode provider id such as "openrouter"`);
   }
+  const isHarness = (h: unknown): h is Harness => typeof h === "string" && (HARNESSES as readonly string[]).includes(h);
+  if (p.harness !== undefined && !isHarness(p.harness)) {
+    problems.push(`"harness" must be one of ${HARNESSES.join(", ")}`);
+  }
+  const planHarness = isHarness(p.harness) ? p.harness : "opencode";
   const onOpenRouter = (p.provider ?? "openrouter") === "openrouter";
-  if (!stringList(p.lineup) || (p.lineup as string[]).length === 0) {
-    problems.push(`"lineup" must be a non-empty list of model ids`);
+
+  if (!Array.isArray(p.lineup) || p.lineup.length === 0) {
+    problems.push(`"lineup" must be a non-empty list of model ids or { harness, model } entries`);
   } else {
-    const ids = p.lineup as string[];
-    const bad = ids.filter((m) => (onOpenRouter ? !/^[^\s/]+\/\S+$/.test(m) : /\s/.test(m)));
-    if (bad.length) {
-      problems.push(
-        `"lineup" has entries that are not ${onOpenRouter ? '"vendor/model" ids' : "model ids"}: ${bad.join(", ")}`
-      );
-    }
-    const dupes = ids.filter((m, i) => ids.indexOf(m) !== i);
-    if (dupes.length) problems.push(`"lineup" names ${[...new Set(dupes)].join(", ")} more than once`);
-    const slugs = ids.map(modelSlug);
-    if (new Set(slugs).size !== slugs.length) {
-      problems.push(`two lineup ids map to the same folder name — rename one`);
+    const ENTRY_KEYS = new Set(["harness", "model", "provider", "id", "recordAs", "effort", "args", "expectModel", "billing"]);
+    p.lineup.forEach((e, i) => {
+      const where = `lineup[${i}]`;
+      if (typeof e === "string") {
+        if (!e.trim() || /\s/.test(e)) problems.push(`${where} must be a model id without spaces`);
+        else if (planHarness === "opencode" && onOpenRouter && !/^[^\s/]+\/\S+$/.test(e)) {
+          problems.push(`${where} "${e}" is not a "vendor/model" OpenRouter id`);
+        }
+        return;
+      }
+      if (typeof e !== "object" || e === null || Array.isArray(e)) {
+        problems.push(`${where} must be a string or { harness, model, … }`);
+        return;
+      }
+      const o = e as Record<string, unknown>;
+      for (const k of Object.keys(o)) {
+        if (!ENTRY_KEYS.has(k) && !isComment(k)) problems.push(`${where}: unknown key "${k}" (allowed: ${[...ENTRY_KEYS].join(", ")})`);
+      }
+      if (!isHarness(o.harness)) problems.push(`${where}.harness must be one of ${HARNESSES.join(", ")}`);
+      if (typeof o.model !== "string" || !o.model.trim() || /\s/.test(o.model)) {
+        problems.push(`${where}.model must be a model name without spaces`);
+      }
+      for (const k of ["provider", "id", "recordAs", "effort", "expectModel"]) {
+        if (o[k] !== undefined && (typeof o[k] !== "string" || !(o[k] as string).trim())) {
+          problems.push(`${where}.${k} must be a non-empty string`);
+        }
+      }
+      if (o.provider !== undefined && o.harness !== "opencode") problems.push(`${where}.provider only applies to opencode`);
+      if (o.args !== undefined && !stringList(o.args)) problems.push(`${where}.args must be a list of strings`);
+      if (o.billing !== undefined && o.billing !== "api" && o.billing !== "subscription") {
+        problems.push(`${where}.billing must be "api" or "subscription"`);
+      }
+      if (o.effort !== undefined && o.harness === "gemini-cli") {
+        problems.push(`${where}.effort: gemini-cli has no effort flag — put one in "args" if a future version adds it`);
+      }
+    });
+    if (problems.length === 0) {
+      const ids = entrantIds(raw as AgentPlan);
+      const dupes = ids.filter((m, i) => ids.indexOf(m) !== i);
+      if (dupes.length) problems.push(`"lineup" names ${[...new Set(dupes)].join(", ")} more than once — give one an "id"`);
+      const slugs = ids.map(modelSlug);
+      if (new Set(slugs).size !== slugs.length) {
+        problems.push(`two lineup entries map to the same folder name — give one an "id"`);
+      }
     }
   }
 
-  for (const key of ["exclude", "setupCommands", "followUps"] as const) {
+  for (const key of ["exclude", "setupCommands", "followUps", "outputs"] as const) {
     if (p[key] !== undefined && !stringList(p[key])) problems.push(`"${key}" must be a list of strings`);
   }
-  if (p.harness !== undefined && p.harness !== "opencode") {
-    problems.push(`"harness" must be "opencode" (the only one supported so far)`);
+  if (Array.isArray(p.outputs)) {
+    for (const o of p.outputs as string[]) {
+      if (path.isAbsolute(o) || o.split(/[\\/]/).includes("..")) problems.push(`outputs: "${o}" must be a path inside the folder`);
+      if (o.split(/[\\/]/).slice(0, -1).some((seg) => seg.includes("*"))) {
+        problems.push(`outputs: "${o}" — only the last segment may contain *`);
+      }
+    }
   }
   for (const key of ["variant", "judge", "judgeEffort"] as const) {
     if (p[key] !== undefined && (typeof p[key] !== "string" || !(p[key] as string).trim())) {
@@ -282,17 +422,8 @@ export function sourceDir(plan: AgentPlan): string {
 }
 
 /** What OpenCode is told to run: "openrouter/openai/gpt-6.1-sol". */
-export function harnessModel(plan: AgentPlan, model: string): string {
-  return `${plan.provider ?? "openrouter"}/${model}`;
-}
-
-/**
- * What the Run row records as its model. OpenRouter ids stay as they are, so an
- * agent run lines up with every other run of that model; any other provider is
- * prefixed, so "big-pickle" can't pass for an OpenRouter id.
- */
-export function recordedModel(plan: AgentPlan, model: string): string {
-  return (plan.provider ?? "openrouter") === "openrouter" ? model : `${plan.provider}/${model}`;
+export function opencodeModel(e: Entrant): string {
+  return `${e.provider ?? "openrouter"}/${e.model}`;
 }
 
 // ─── The run directory ──────────────────────────────────────────────────────
@@ -360,6 +491,16 @@ export type CollectedSummary = {
   diff: { files: number; insertions: number; deletions: number; binary: number };
   checks: Array<{ name: string; command: string; exitCode: number | null; timedOut: boolean; durationMs: number }>;
   warnings: string[];
+  harness?: Harness;
+  billing?: "api" | "subscription";
+  /**
+   * For a subscription run: what the same tokens would have cost at the
+   * OpenRouter catalog price of `recordAs`, when the catalog has it. Null when
+   * it doesn't. Never written to Run.totalCostUsd — nothing was paid per token.
+   */
+  apiEquivalentUsd?: number | null;
+  /** The plan's `outputs` that existed in the folder, relative paths. */
+  outputs?: Array<{ path: string; bytes: number }>;
 };
 
 export type JudgeSummary = {

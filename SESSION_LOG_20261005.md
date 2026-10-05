@@ -91,3 +91,25 @@ hand in OpenCode; then collect + judge + ingest the results into the DB.
 - No model was called; nothing spent.
 - OpenCode: Johanna found it needs a $20 credit purchase; she plans to use provider harnesses with the
   pre-set-up repos instead. Answered in chat; harness support not built yet (pending her answer).
+
+### 15:00–15:50 · Vendor CLIs, output files, paid smoke run
+
+- Johanna: OpenCode through OpenRouter is fine for cheap tests (≤ $0.20–0.30 a run); for Opus/GPT she
+  wants the subscription CLIs. Built: lineup entries name their tool (`opencode`, `claude-code`, `codex`,
+  `gemini-cli`), each vendor CLI started with its own settings folder
+  (`_harness-homes/<tool>` via CLAUDE_CONFIG_DIR / CODEX_HOME / GEMINI_CLI_HOME) so ~/.claude/CLAUDE.md
+  etc. stay out; readers in `src/lib/harnessSessions.ts`; plan `outputs` collected and attached;
+  subscription runs record $0 + `apiEquivalentUsd`.
+- Installed here: Claude Code 2.1.289, Codex CLI 0.153.4, Gemini CLI 0.33.0, OpenCode 1.18.34
+  (upgraded today from 1.1.61). OpenCode auth.json has an `openrouter` login.
+- Readers tested on real local sessions: Claude Code (AiVideoAvatarSpecialist, 2 turns, 36 tools,
+  claude-opus-5-5), Codex ([account], 2 turns, 44 tools, gpt-6-sol), Gemini (3D_SPOKESPERSON hashed folder,
+  6 turns, 16 tools).
+- Finding: OpenCode 1.18 keeps sessions in `~/.local/share/opencode/opencode.db` (SQLite); the old storage
+  folder only has old sessions. findSessions now reads the db (node:sqlite, read-only), then the folder,
+  then `opencode session list`. `OPENCODE_DISABLE_CLAUDE_CODE` confirmed in the binary.
+- Smoke challenge bumped to v1.1 (asks for FIX.md). Paid smoke run: qwen3.8-flash $0.0039 (14 tools),
+  deepseek-v4.1-flash $0.0047 (11 tools, + one headless follow-up); judge gemini-3.8-flash $0.0081 →
+  solved 100 / solved 95. Total ≈ $0.017. Two Runs ingested (private), with FIX.md attached.
+- Smoke plan judge moved to z-ai/glm-5.3-flash (gemini-3.8-flash is an entrant via gemini-cli).
+- Pending: Johanna logs in once per vendor CLI (launch buttons on /agentic), then a real subscription round.

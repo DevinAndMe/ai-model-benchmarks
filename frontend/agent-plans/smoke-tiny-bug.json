@@ -1,10 +1,15 @@
 {
-  "name": "Smoke test — tiny rounding bug (OpenCode free models)",
-  "_comment": "Exercises setup → collect → judge → ingest at zero model cost: OpenCode's own free models, a twenty-line fixture repo. The judge step is the only one that spends (one cheap call per folder); run it with --dry-run to spend nothing.",
+  "name": "Smoke test — tiny rounding bug",
+  "_comment": "Pipeline check on a twenty-line fixture repo. The two OpenRouter entries cost cents and run headlessly or in the TUI; the three vendor-CLI entries show the shape of a subscription lineup and run on your own logins (each tool asks you to log in once in its settings folder under _harness-homes).",
   "challenge": "agentic-smoke-test",
   "source": "agent-plans/fixtures/tiny-bug",
-  "provider": "opencode",
-  "lineup": ["big-pickle", "mimo-v2.6-flash-free"],
+  "lineup": [
+    "qwen/qwen3.8-flash",
+    "deepseek/deepseek-v4.1-flash",
+    { "harness": "claude-code", "model": "sonnet", "recordAs": "anthropic/claude-sonnet-5.5", "expectModel": "sonnet" },
+    { "harness": "codex", "model": "gpt-6.1-sol", "recordAs": "openai/gpt-6.1-sol", "expectModel": "gpt-6.1-sol" },
+    { "harness": "gemini-cli", "model": "gemini-3.8-flash", "recordAs": "google/gemini-3.8-flash", "expectModel": "gemini-3.8-flash" }
+  ],
   "followUps": [
     "Run the tests again and show me the output.",
     "The tests still fail. Keep going."
@@ -13,7 +18,8 @@
     { "name": "tests", "command": "npm test", "timeoutSec": 120 },
     { "name": "tests untouched", "command": "git diff --exit-code refs/agent-run/baseline -- test" }
   ],
-  "judge": "google/gemini-3.8-flash",
+  "outputs": ["FIX.md"],
+  "judge": "z-ai/glm-5.3-flash",
   "judgeMaxTokens": 8000,
   "maxJudgeSpendUsd": 0.25
 }

@@ -258,7 +258,7 @@ export function digestSessions(exports: OcExport[], opts: { rootDir?: string } =
  * Scans a slash-flattened lowercase copy, which has the same length as the
  * original, so its indexes address the original string.
  */
-function relativizer(rootDir: string): (s: string) => string {
+export function relativizer(rootDir: string): (s: string) => string {
   const root = rootDir.replace(/[\\/]+$/, "").replace(/\\/g, "/").toLowerCase();
   return (s) => {
     const flat = s.replace(/\\/g, "/").toLowerCase();
