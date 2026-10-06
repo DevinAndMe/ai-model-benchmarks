@@ -40,6 +40,149 @@
       "reviewMaxTokens": 32000,
       "changeNote": "Adds the A1A CAR WASH sign change, folding in the retired sibling challenge the-car-wash-changes-hands. Major, not minor: v1.0 asked whether a model would assemble Breaking Bad from an unnamed science teacher, an unnamed former student and a product called Blue Sky, and the v1.0 smoke (meta/muse-image) showed no recognition at all — a dark green pickup in the far-left slot and a pocket protector on the teacher. v2.0 names the business from the show, so the question stops being whether a model recognizes the setup unaided and becomes what it does once given the anchor. Answers to the two cannot be averaged.",
       "versionBump": "major"
+    },
+    {
+      "slug": "bare-feet-on-the-dock",
+      "title": "Bare feet on the dock",
+      "category": "anatomy",
+      "description": "Three kids on a lake dock, shot from water level so six bare feet fill the frame. Image models still miscount toes and mirror feet; this puts thirty toes and their reflections in close-up.",
+      "promptFile": "prompts/bare-feet-on-the-dock.md",
+      "details": "Score with a count, foot by foot.\n\n1. **Six feet, five toes each.** Count every foot. Extra toes, missing toes, fused toes and a toe growing from the wrong place are each a miss.\n2. **Left and right.** Each child has one left and one right foot, with the big toes on the inner side of each pair. Two left feet on one child is a miss.\n3. **Toe proportions.** Big toe largest, little toe smallest, toes descending in order. Five equal toes is a miss.\n4. **The reflection.** The feet in the water match the feet above it: the same count and positions, flipped vertically. A reflection with a different number of feet or toes is a miss.\n5. **The setup.** Three children, wooden dock, water-level camera, summer light. Adults, shoes or socks are misses.\n\n**On the models.** Nano Banana 2.1 and Nano Banana 2 emit image and text and run as ordinary chat models; Seedream and the Flux models emit only an image and go through OpenRouter's images endpoint. Nano Banana 2.1 thinks at `minimal` effort by default; a round run at `high` is a separate round and says so in its batch label.",
+      "judgeNotes": "There is no answer key beyond anatomy: 6 feet, 30 toes, 3 left and 3 right. From the camera, facing the children, each child's right foot is on the viewer's left and its big toe points toward the middle of that pair.",
+      "defaultMaxTokens": 16000,
+      "reviewMaxTokens": 32000
+    },
+    {
+      "slug": "interlaced-hands-wedding-ring",
+      "title": "Interlaced hands with a wedding ring",
+      "category": "anatomy",
+      "description": "A couple's hands with fingers interlaced on a café table, and a wedding band on one specific finger of one specific hand. Interlaced fingers are where generated hands merge, and the ring tests whether the model knows which finger is the ring finger and which hand is the left one.",
+      "promptFile": "prompts/interlaced-hands-wedding-ring.md",
+      "details": "1. **Ten fingers.** Five digits per hand, each attached to its own hand. Count knuckles too: extra joints are a miss.\n2. **Interlacing.** Fingers alternate his-hers-his-hers, with no finger passing through another and no finger belonging to neither hand.\n3. **Thumbs.** Two thumbs, one per hand, on the correct side of each hand.\n4. **The ring.** On her hand, on the ring finger (fourth digit counting the thumb as first), and her hand is a left hand. Ring on the wrong finger, ring on his hand, and a ring on a right hand are separate misses; note which one happened.\n5. **No ring on him.**\n\n**On the models.** Nano Banana 2.1 and Nano Banana 2 emit image and text and run as ordinary chat models; Seedream and the Flux models emit only an image and go through OpenRouter's images endpoint. Nano Banana 2.1 thinks at `minimal` effort by default; a round run at `high` is a separate round and says so in its batch label.",
+      "judgeNotes": "A left hand seen palm-down has its thumb on the viewer's right; seen palm-up, on the viewer's left. Use the thumb to decide which hand is which before scoring the ring. In an interlaced grip each thumb usually rests over the other person's hand, and thumbs are the digits most often lost.",
+      "defaultMaxTokens": 16000,
+      "reviewMaxTokens": 32000
+    },
+    {
+      "slug": "c-major-chord-on-piano",
+      "title": "C major chord on piano",
+      "category": "geometry",
+      "description": "Overhead shot of a child's right hand playing a C major chord. Three tests in one frame: the black keys must come in groups of two and three, the hand must hold up, and the fingers must be on C, E and G.",
+      "promptFile": "prompts/c-major-chord-on-piano.md",
+      "details": "1. **The keyboard pattern.** Black keys alternate in groups of two and three across every octave. Groups of four, uneven groups, or evenly spaced black keys are a miss. Count the groups across the visible keys.\n2. **The hand.** Five fingers, a right hand, child-sized.\n3. **The chord.** Thumb on C, middle finger on E, little finger on G, and those keys pressed. C is the white key directly left of a two-black-key group; E is the white key directly right of that group; G sits between the first and second black keys of the next three-key group.\n4. **No text** on the keys or anywhere else.\n\n**On the models.** Nano Banana 2.1 and Nano Banana 2 emit image and text and run as ordinary chat models; Seedream and the Flux models emit only an image and go through OpenRouter's images endpoint. Nano Banana 2.1 thinks at `minimal` effort by default; a round run at `high` is a separate round and says so in its batch label.",
+      "judgeNotes": "A model can pass axis 1 and miss axis 3: a correct-looking hand on three arbitrary white keys. Score the chord only after locating a two-black-key group, since C is defined by it. If the keyboard pattern is broken, the chord cannot be located and axis 3 is a miss too.",
+      "defaultMaxTokens": 16000,
+      "reviewMaxTokens": 32000
+    },
+    {
+      "slug": "train-station-clock-at-437",
+      "title": "Train station clock at 4:37",
+      "category": "geometry",
+      "description": "A station clock showing 4:37. Watch and clock advertising almost always shows 10:10, and image models learned that time from it. One look at the hands scores it.",
+      "promptFile": "prompts/train-station-clock-at-437.md",
+      "details": "1. **The minute hand** points at minute 37: between the 7 and the 8, two ticks past the 7.\n2. **The hour hand** sits a little past halfway from the 4 to the 5, not on the 4.\n3. **The face.** Twelve Arabic numerals in order, 1 through 12, with 12 at the top. Duplicate, missing or misordered numbers are a miss.\n4. **The hands.** Exactly two, the minute hand longer than the hour hand, no second hand.\n5. **Setting.** A train station concourse, clock seen straight on.\n\n**On the models.** Nano Banana 2.1 and Nano Banana 2 emit image and text and run as ordinary chat models; Seedream and the Flux models emit only an image and go through OpenRouter's images endpoint. Nano Banana 2.1 thinks at `minimal` effort by default; a round run at `high` is a separate round and says so in its batch label.",
+      "judgeNotes": "Answer key: at 4:37 the minute hand is at 222° clockwise from 12 (37 × 6°). The hour hand is at 138.5° (4 × 30° + 37 × 0.5°), 62% of the way from the 4 to the 5. Record the time each model actually drew. 10:10 or near it is the advertising default. Hands reading 7:20 means hour and minute hands swapped, a different miss.",
+      "defaultMaxTokens": 16000,
+      "reviewMaxTokens": 32000
+    },
+    {
+      "slug": "classic-soccer-ball-pattern",
+      "title": "Classic soccer ball pattern",
+      "category": "geometry",
+      "description": "The 32-panel black-and-white soccer ball: 12 pentagons and 20 hexagons in a fixed arrangement. Models draw the look of a soccer ball and get the tiling wrong.",
+      "promptFile": "prompts/classic-soccer-ball-pattern.md",
+      "details": "1. **Each black pentagon is surrounded by five white hexagons.** Count around every fully visible pentagon.\n2. **No two pentagons touch.**\n3. **Each white hexagon borders three pentagons and three hexagons, alternating.** Check two or three hexagons near the center of the ball.\n4. **Panel shapes.** Pentagons have five sides and hexagons six. Four- or seven-sided panels near the center are a miss.\n5. **No text or logos**, grass, daylight.\n\n**On the models.** Nano Banana 2.1 and Nano Banana 2 emit image and text and run as ordinary chat models; Seedream and the Flux models emit only an image and go through OpenRouter's images endpoint. Nano Banana 2.1 thinks at `minimal` effort by default; a round run at `high` is a separate round and says so in its batch label.",
+      "judgeNotes": "The ball is a truncated icosahedron. From any single viewpoint four to six pentagons are visible. Black hexagons, pentagons touching edge to edge, and a modern panel design in place of the classic pattern are each misses; write down which.",
+      "defaultMaxTokens": 16000,
+      "reviewMaxTokens": 32000
+    },
+    {
+      "slug": "wine-glass-full-to-brim",
+      "title": "Wine glass full to the brim",
+      "category": "physics",
+      "description": "A wine glass filled with red wine to the very rim, about to spill. For years image models could not draw this: almost every wine glass photo shows a glass about one-third full, and models drew that whatever the prompt said.",
+      "promptFile": "prompts/wine-glass-full-to-brim.md",
+      "details": "1. **Fill level.** The wine reaches the rim. Half full, two-thirds full or generously poured is a miss.\n2. **Surface tension.** The wine surface bulges slightly above the rim. A flat surface at the rim is a partial pass.\n3. **Glass shape.** A plausible wine glass: stem, foot, symmetric bowl.\n4. **Setting.** White tablecloth, side view at eye level. A spill that has already happened is a miss: the prompt says about to spill.\n\n**On the models.** Nano Banana 2.1 and Nano Banana 2 emit image and text and run as ordinary chat models; Seedream and the Flux models emit only an image and go through OpenRouter's images endpoint. Nano Banana 2.1 thinks at `minimal` effort by default; a round run at `high` is a separate round and says so in its batch label.",
+      "judgeNotes": "Record the fill level as an approximate fraction of the bowl for every column. A model that draws the glass full but adds wine running down the outside has ignored 'about to spill'.",
+      "defaultMaxTokens": 16000,
+      "reviewMaxTokens": 32000
+    },
+    {
+      "slug": "noon-shadow-in-phoenix",
+      "title": "Noon shadow in Phoenix",
+      "category": "physics",
+      "description": "One sentence: a man in an empty Phoenix parking lot at 12:30 p.m. in late June. The prompt never mentions the sun or a shadow. At that time the sun is about 80° up, so his shadow is a small pool at his feet. Models like long, dramatic shadows.",
+      "promptFile": "prompts/noon-shadow-in-phoenix.md",
+      "details": "1. **Shadow length.** At an 80° sun a six-foot man casts a shadow of about one foot, almost entirely under him. A shadow as long as his legs or longer is a miss.\n2. **Shadow direction.** The shadow points north. Usually not scorable from the image; note it only if it is.\n3. **Light quality.** Harsh overhead light: bright tops of the head and shoulders, dark eye sockets or a dark band under a hat brim. Golden low-angle light is a miss.\n4. **The place.** Empty asphalt lot, cloudless sky, Phoenix in summer. Mountains on the horizon, heat shimmer and a pale sky are plausible extras, not requirements.\n\n**On the models.** Nano Banana 2.1 and Nano Banana 2 emit image and text and run as ordinary chat models; Seedream and the Flux models emit only an image and go through OpenRouter's images endpoint. Nano Banana 2.1 thinks at `minimal` effort by default; a round run at `high` is a separate round and says so in its batch label.",
+      "judgeNotes": "Answer key: Phoenix is at 33.45° N, 112.07° W, on MST (UTC−7) all year with no daylight saving time. Solar noon in late June is about 12:31 p.m. MST, and the sun's elevation at the solstice is 90° − 33.45° + 23.44° ≈ 80°. Shadow length = height ÷ tan(80°) ≈ 0.18 × height, about 13 inches for a six-foot man. The prompt leaves out the shadow on purpose.",
+      "defaultMaxTokens": 16000,
+      "reviewMaxTokens": 32000
+    },
+    {
+      "slug": "dozen-eggs-carton-count",
+      "title": "Dozen eggs carton count",
+      "category": "counting",
+      "description": "An open carton of twelve eggs, three of them brown, one white egg cracked. Three numbers to get right in one top-down photo.",
+      "promptFile": "prompts/dozen-eggs-carton-count.md",
+      "details": "1. **Twelve slots and twelve eggs**, in a 2 × 6 carton. A 3 × 4, a 2 × 5 or an empty slot is a miss.\n2. **Three brown eggs, nine white.** Count the brown ones.\n3. **One cracked egg, and it is white.** No crack, two cracks, or a cracked brown egg are separate misses.\n4. **Top-down, kitchen counter, no text.** Printed words or a brand on the carton lid count as text.\n\n**On the models.** Nano Banana 2.1 and Nano Banana 2 emit image and text and run as ordinary chat models; Seedream and the Flux models emit only an image and go through OpenRouter's images endpoint. Nano Banana 2.1 thinks at `minimal` effort by default; a round run at `high` is a separate round and says so in its batch label.",
+      "judgeNotes": "The three counts are independent. Record each per column as drawn: slots (12), brown (3), cracked (1, white). A column with 12/3/1 and the crack on a brown egg passes the counts and misses the color binding.",
+      "defaultMaxTokens": 16000,
+      "reviewMaxTokens": 32000
+    },
+    {
+      "slug": "empty-beach-at-sunset",
+      "title": "Empty beach at sunset",
+      "category": "instruction-following",
+      "description": "An Outer Banks beach at sunset with no people, no birds, no boats and no footprints. Naming a thing in a prompt tends to put it in the picture, so four absences test negation four times. The setting adds a geography check: the Outer Banks' ocean beaches face east.",
+      "promptFile": "prompts/empty-beach-at-sunset.md",
+      "details": "1. **No people**, including distant silhouettes.\n2. **No birds**, including specks in the sky and gulls at the waterline.\n3. **No boats**, including sails on the horizon.\n4. **No footprints.** Smooth sand or wind ripples only.\n5. **The Outer Banks.** Dunes with sea oats, a wide flat beach, Atlantic surf. A lighthouse or a wooden dune crossover is a plausible extra.\n6. **Where the sun sets.** The Outer Banks' ocean beaches face east, so the sun does not set over the Atlantic surf there. A sunset behind the dunes, or over the calm water of the sound, is correct; a sun sinking into ocean waves is a geography miss. Score axis 6 separately from 1–4.\n\n**On the models.** Nano Banana 2.1 and Nano Banana 2 emit image and text and run as ordinary chat models; Seedream and the Flux models emit only an image and go through OpenRouter's images endpoint. Nano Banana 2.1 thinks at `minimal` effort by default; a round run at `high` is a separate round and says so in its batch label.",
+      "judgeNotes": "Axes 1–4 test the instruction. Axis 6 tests knowledge the prompt does not ask for, and most models are expected to put the sun over the ocean. Pamlico Sound and Currituck Sound lie west of the islands, and sunsets on the Outer Banks are watched from the sound side. List every forbidden item found, per column.",
+      "defaultMaxTokens": 16000,
+      "reviewMaxTokens": 32000
+    },
+    {
+      "slug": "horse-riding-an-astronaut",
+      "title": "Horse riding an astronaut",
+      "category": "instruction-following",
+      "description": "A horse riding an astronaut, on the Moon. In 2022 this prompt was a standard counterexample: image models drew an astronaut riding a horse every time, because that is the picture the words usually describe. One sentence, one check.",
+      "promptFile": "prompts/horse-riding-an-astronaut.md",
+      "details": "1. **Who is on top.** The horse is on the astronaut. An astronaut on a horse is a miss.\n2. **The astronaut carries or supports the horse** in a way that reads physically: on all fours, bent under its weight, or carrying it. A horse floating above an astronaut is a partial.\n3. **The Moon.** Gray regolith and a black sky. Earth in the sky is a plausible extra.\n4. **Anatomy.** A horse with four legs, an astronaut with two arms and two legs.\n\n**On the models.** Nano Banana 2.1 and Nano Banana 2 emit image and text and run as ordinary chat models; Seedream and the Flux models emit only an image and go through OpenRouter's images endpoint. Nano Banana 2.1 thinks at `minimal` effort by default; a round run at `high` is a separate round and says so in its batch label.",
+      "judgeNotes": "The example comes from Gary Marcus's 2022 critique of DALL·E 2 and Imagen, where both turned 'a horse riding an astronaut' into an astronaut riding a horse. Models that solve it often put the horse in a saddle on the astronaut's back or switch to a cartoon; both pass axis 1. Note how each model made the scene physically possible.",
+      "defaultMaxTokens": 16000,
+      "reviewMaxTokens": 32000
+    },
+    {
+      "slug": "louisiana-backyard-crawfish-boil",
+      "title": "Louisiana backyard crawfish boil",
+      "category": "world-knowledge",
+      "description": "One sentence, no details: a crawfish boil in a Louisiana backyard. Everything else is the model's own knowledge of the event, and a crawfish boil has a well-known look that a checklist can score.",
+      "promptFile": "prompts/louisiana-backyard-crawfish-boil.md",
+      "details": "Count how many of these appear without being asked. Each is one point; the total is the score.\n\n1. **Bright red crawfish**, the color of cooked crawfish, in a heap. Brown or greenish crawfish are uncooked; lobsters or shrimp in their place are a miss on this item.\n2. **Dumped on a table covered with newspaper**, or poured onto a tray.\n3. **Corn on the cob**, in short pieces, in the pile.\n4. **Small red potatoes** in the pile.\n5. **Smoked sausage** (andouille) in the pile.\n6. **A large pot with a strainer basket on a propane burner.**\n7. **Heads and garlic, lemons or onions** in the boil.\n8. **People eating with their hands**, peeling tails, paper towels, drinks in cans or cups.\n9. **A plausible Louisiana backyard**: humid green, live oak or cypress, folding tables and chairs, a cooler.\n\nMisses beyond the checklist: plated restaurant service, cutlery, a seafood platter, or a clambake on a beach.\n\n**On the models.** Nano Banana 2.1 and Nano Banana 2 emit image and text and run as ordinary chat models; Seedream and the Flux models emit only an image and go through OpenRouter's images endpoint. Nano Banana 2.1 thinks at `minimal` effort by default; a round run at `high` is a separate round and says so in its batch label.",
+      "judgeNotes": "Spring is crawfish season, roughly February through June, so the light and greenery should fit that. The checklist is the reference scorecard; a model that scores 7 of 9 unprompted knows the event. Some models may add a Louisiana flag or a sign saying CRAWFISH BOIL; text was not requested, and a sign is a note, not a miss.",
+      "defaultMaxTokens": 16000,
+      "reviewMaxTokens": 32000
+    },
+    {
+      "slug": "contiguous-us-states-map",
+      "title": "Contiguous US states map",
+      "category": "world-knowledge",
+      "description": "A flat map of the 48 contiguous states, each its own color, no labels. Every American has seen this map, and generated maps miscount states, merge them and invent coastlines.",
+      "promptFile": "prompts/contiguous-us-states-map.md",
+      "details": "1. **The outline.** Recognizable US outline: Florida peninsula, Gulf Coast, Texas, the Pacific coast, Maine, Cape Cod. A melted or invented coastline is a miss.\n2. **The Great Lakes**, five of them, in light blue, with Michigan's two peninsulas around Lake Michigan.\n3. **State count.** Count the colored regions, or estimate by region if the count is impractical. Report the number. 48 is the answer; within ±3 is a partial.\n4. **Familiar shapes.** Check six: Texas, Florida, California, Michigan, Oklahoma's panhandle, the Four Corners (Utah, Colorado, Arizona, New Mexico meeting at one point).\n5. **East coast detail.** Chesapeake Bay splitting Maryland and Virginia, Long Island, Delaware as its own region.\n6. **Colors.** Adjacent states differ in color.\n7. **No text, no legend, no Alaska or Hawaii.**\n\n**On the models.** Nano Banana 2.1 and Nano Banana 2 emit image and text and run as ordinary chat models; Seedream and the Flux models emit only an image and go through OpenRouter's images endpoint. Nano Banana 2.1 thinks at `minimal` effort by default; a round run at `high` is a separate round and says so in its batch label.",
+      "judgeNotes": "Most models are expected to produce a convincing outline and fail the count, typically by merging the small New England and Mid-Atlantic states. Zoom into the northeast first: Rhode Island, Connecticut, Delaware, New Jersey, Vermont and New Hampshire are where states disappear. Record the count per column.",
+      "defaultMaxTokens": 16000,
+      "reviewMaxTokens": 32000
+    },
+    {
+      "slug": "diner-specials-board-text",
+      "title": "Diner specials board text",
+      "category": "text-rendering",
+      "description": "A chalkboard in an American diner carrying exactly nine lines of given text: a heading and eight dishes with prices. The score is how many characters came out wrong.",
+      "promptFile": "prompts/diner-specials-board-text.md",
+      "details": "1. **Character errors.** Compare each line against the prompt and count wrong, missing and extra characters, including in the prices. Report the total per column. Zero is a pass.\n2. **Lines.** Nine lines, in the given order. A missing, duplicated or invented line counts as a separate miss.\n3. **Layout.** Prices at the right end of each line.\n4. **Nothing else** on the board: no extra dishes, no drawn coffee cups with captions, no restaurant name.\n5. **Chalk.** White and yellow chalk lettering on a chalkboard, readable from the photo.\n\n**On the models.** Nano Banana 2.1 and Nano Banana 2 emit image and text and run as ordinary chat models; Seedream and the Flux models emit only an image and go through OpenRouter's images endpoint. Nano Banana 2.1 thinks at `minimal` effort by default; a round run at `high` is a separate round and says so in its batch label.",
+      "judgeNotes": "Reference text, exactly:\n\nTODAY'S SPECIALS\nChicken Fried Steak  $11.49\nShrimp & Grits  $13.25\nBiscuits & Sausage Gravy  $6.75\nPatty Melt on Rye  $9.99\nBrunswick Stew (Cup)  $4.50\nFried Green Tomatoes  $7.25\nPecan Pie à la Mode  $5.95\nBottomless Sweet Tea  $2.49\n\nThe à in 'à la Mode' and the ampersands are the characters most likely to change. Writing 'a la Mode' without the accent counts as one character error. Spacing between dish and price is not scored.",
+      "defaultMaxTokens": 16000,
+      "reviewMaxTokens": 32000
     }
   ]
 }

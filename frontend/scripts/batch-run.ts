@@ -619,7 +619,9 @@ async function resolveItem(
     );
   } else if (inputMode === "clip" && kind === "image") {
     throw new PlanError(`challenge "${challenge.slug}" takes a video or audio clip, not a still`);
-  } else if (inputMode !== "clip" && kind !== "image") {
+  } else if (inputMode !== "clip" && kind && kind !== "image") {
+    // `kind` is null here only for a challenge whose input is optional (image
+    // generation from a prompt alone), which the branch above let through.
     throw new PlanError(`challenge "${challenge.slug}" takes a still image, not a ${kind} clip`);
   }
 

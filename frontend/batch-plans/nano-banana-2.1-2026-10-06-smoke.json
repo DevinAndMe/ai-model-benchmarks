@@ -1,0 +1,17 @@
+{
+  "name": "Nano Banana 2.1 smoke — the two models this app has not run before, on the 4:37 clock",
+  "maxSpendUsd": 0.2,
+  "retries": 0,
+  "batchApi": false,
+  "items": [
+    {
+      "label": "SMOKE REPAIR · train-station-clock-at-437 (v1.0) — NB 2.1 + FLUX.3 Image into the 17:12 smoke round, whose two columns failed 402 at a $0.22 balance; the main plan adds NB 2, Seedream 5.0 Pro and FLUX.2 Klein 4B to this round",
+      "extendSession": "4361c699-f9a3-40be-8363-5733e54751f5",
+      "add": [
+        "google/gemini-nano-banana-2.1",
+        "black-forest-labs/flux-3-image"
+      ],
+      "effort": "default"
+    }
+  ]
+}

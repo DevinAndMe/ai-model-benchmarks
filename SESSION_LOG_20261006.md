@@ -72,3 +72,56 @@ Changes:
 Pending:
 - Add credits ($0.22 left) before anything else runs.
 - Re-run Mistral on the-email-you-dont-want-to-send (f73d02f0) and last-one-standing (8b2f0b0b).
+
+### Nano Banana 2.1 vs 2.0 — image challenge proposals (evening)
+
+Request: 10–20 new image-generation challenges to compare `google/gemini-nano-banana-2.1`
+(listed 10-06) with Nano Banana 2 (`google/gemini-3.1-flash-image`), then a batch plan.
+
+Facts gathered:
+- Live OpenRouter: `google/gemini-nano-banana-2.1`, text+image → text+image, prompt $1.50/M,
+  completion $7.50/M, image_output $30/M (NB2: $0.50 / $3 / $60). Reasoning efforts
+  `minimal` (default) and `high`. Johanna ran `pnpm db:sync-models`; row confirmed in dev.db.
+- Recorded NB2 cost per image run: $0.068 (3 runs). NB Pro $0.026–$0.14, NB2 Lite $0.034.
+- Existing visual-generation challenges: 7 public (sunset, MLK/Jefferson middle school,
+  hedge-fund CFO ×2, conditioner bottle, robot illustration) + 3 private image-in
+  (cat-on-the-sofa, sign-on-the-door, stand-in-the-parking-lot). Defs in
+  `frontend/challenge-defs/visual-generation.json`, prompts in `challenge-defs/prompts/`.
+- Credits were $0.22 at last check (see above) — top up before running.
+
+Proposed 18 challenges (in chat): count-off fingers, dock toes, interlaced hands + ring,
+C-major chord on piano, clock at 4:37, bicycle side view, soccer ball, chess starting
+position, wine glass to the brim, tipped glass water level, Phoenix noon shadow, dozen eggs,
+tic-tac-toe X wins, no-people beach (negation), horse riding astronaut, crawfish boil
+(vague prompt), diner specials board (exact text), US map 48 states.
+
+Pending: Johanna picks; then write defs + prompts, seed, sync models, write batch plan.
+
+#### Reconstructed after the power outage (written 10-06, late evening)
+
+The log stopped at "Johanna picks"; the working tree shows what happened next:
+- 13 of the 18 picked: bare-feet-on-the-dock, interlaced-hands-wedding-ring,
+  c-major-chord-on-piano, train-station-clock-at-437, classic-soccer-ball-pattern,
+  wine-glass-full-to-brim, noon-shadow-in-phoenix, dozen-eggs-carton-count,
+  empty-beach-at-sunset, horse-riding-an-astronaut, louisiana-backyard-crawfish-boil,
+  contiguous-us-states-map, diner-specials-board-text. Defs appended to
+  `challenge-defs/visual-generation.json`, prompts in `challenge-defs/prompts/<slug>.md`.
+  Not built: count-off fingers, bicycle, chess, tipped glass, tic-tac-toe.
+- Seeded: the smoke round below resolved the challenge at v1.0.
+- `scripts/batch-run.ts`: the still-image check let `kind === null` through, for prompt-only
+  image generation (input optional).
+- `batch-plans/nano-banana-2.1-2026-10-06-smoke.json`: NB 2.1 + FLUX.3 Image on the 4:37 clock,
+  ≤ $0.20. `batch-plans/nano-banana-2.1-2026-10-06.json`: 17 items, ≤ $6 — extend the smoke
+  round with NB 2 / Seedream 5.0 Pro / FLUX.2 Klein 4B, 12 new five-model rounds, and NB 2.1
+  at `high` effort as one-model rounds on piano, clock, soccer ball, US map.
+- Smoke ran 17:12 UTC, session `4361c699-f9a3-40be-8363-5733e54751f5`: both columns **402**
+  (balance was $0.22). Nothing else ran.
+
+### After the outage
+
+- Johanna added credits: GET /api/v1/credits → $244.50 bought, $229.28 used, **$15.22 left**.
+- Smoke repair: changed the smoke plan's item to `extendSession 4361c699… add [NB 2.1, FLUX.3]`
+  so the existing round is completed (a `challenge` item would have opened a second round).
+  Ran: NB 2.1 ✓ 11 s $0.0369, FLUX.3 Image ✓ 44 s $0.0240. Both stored a real image
+  (1200×896 JPEG, 1024×1024 PNG); neither drew 10:10. Failed 402s from 17:12 stay in the round.
+- Main plan dry run: 17 items, 67 runs, worst case ≤ $2.55. Started for real (background).

@@ -1,0 +1,194 @@
+{
+  "name": "Nano Banana 2.1 vs Nano Banana 2 — 13 image challenges (12 new rounds + the smoke round), with Seedream 5.0 Pro, FLUX.3 Image and FLUX.2 Klein 4B",
+  "maxSpendUsd": 6,
+  "retries": 1,
+  "batchApi": false,
+  "items": [
+    {
+      "label": "JOIN SMOKE ROUND · train-station-clock-at-437 (v1.0) — 4:37, not 10:10; adds NB 2, Seedream 5.0 Pro, FLUX.2 Klein 4B to the NB 2.1 + FLUX.3 smoke round",
+      "extendSession": "4361c699-f9a3-40be-8363-5733e54751f5",
+      "add": [
+        "google/gemini-3.1-flash-image",
+        "bytedance-seed/seedream-5-0-pro",
+        "black-forest-labs/flux.2-klein-4b"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "NEW ROUND · bare-feet-on-the-dock (v1.0) — count toes, six feet, reflections",
+      "challenge": "bare-feet-on-the-dock",
+      "lineup": [
+        "google/gemini-nano-banana-2.1",
+        "google/gemini-3.1-flash-image",
+        "bytedance-seed/seedream-5-0-pro",
+        "black-forest-labs/flux-3-image",
+        "black-forest-labs/flux.2-klein-4b"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "NEW ROUND · interlaced-hands-wedding-ring (v1.0) — ten fingers, ring on her left ring finger",
+      "challenge": "interlaced-hands-wedding-ring",
+      "lineup": [
+        "google/gemini-nano-banana-2.1",
+        "google/gemini-3.1-flash-image",
+        "bytedance-seed/seedream-5-0-pro",
+        "black-forest-labs/flux-3-image",
+        "black-forest-labs/flux.2-klein-4b"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "NEW ROUND · c-major-chord-on-piano (v1.0) — black keys in 2s and 3s, thumb on C",
+      "challenge": "c-major-chord-on-piano",
+      "lineup": [
+        "google/gemini-nano-banana-2.1",
+        "google/gemini-3.1-flash-image",
+        "bytedance-seed/seedream-5-0-pro",
+        "black-forest-labs/flux-3-image",
+        "black-forest-labs/flux.2-klein-4b"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "NEW ROUND · classic-soccer-ball-pattern (v1.0) — pentagons ringed by hexagons",
+      "challenge": "classic-soccer-ball-pattern",
+      "lineup": [
+        "google/gemini-nano-banana-2.1",
+        "google/gemini-3.1-flash-image",
+        "bytedance-seed/seedream-5-0-pro",
+        "black-forest-labs/flux-3-image",
+        "black-forest-labs/flux.2-klein-4b"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "NEW ROUND · wine-glass-full-to-brim (v1.0) — fill level as a fraction",
+      "challenge": "wine-glass-full-to-brim",
+      "lineup": [
+        "google/gemini-nano-banana-2.1",
+        "google/gemini-3.1-flash-image",
+        "bytedance-seed/seedream-5-0-pro",
+        "black-forest-labs/flux-3-image",
+        "black-forest-labs/flux.2-klein-4b"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "NEW ROUND · noon-shadow-in-phoenix (v1.0) — shadow about a foot long",
+      "challenge": "noon-shadow-in-phoenix",
+      "lineup": [
+        "google/gemini-nano-banana-2.1",
+        "google/gemini-3.1-flash-image",
+        "bytedance-seed/seedream-5-0-pro",
+        "black-forest-labs/flux-3-image",
+        "black-forest-labs/flux.2-klein-4b"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "NEW ROUND · dozen-eggs-carton-count (v1.0) — 12 / 3 brown / 1 cracked white",
+      "challenge": "dozen-eggs-carton-count",
+      "lineup": [
+        "google/gemini-nano-banana-2.1",
+        "google/gemini-3.1-flash-image",
+        "bytedance-seed/seedream-5-0-pro",
+        "black-forest-labs/flux-3-image",
+        "black-forest-labs/flux.2-klein-4b"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "NEW ROUND · empty-beach-at-sunset (v1.0) — 4 absences + sun not over the ocean",
+      "challenge": "empty-beach-at-sunset",
+      "lineup": [
+        "google/gemini-nano-banana-2.1",
+        "google/gemini-3.1-flash-image",
+        "bytedance-seed/seedream-5-0-pro",
+        "black-forest-labs/flux-3-image",
+        "black-forest-labs/flux.2-klein-4b"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "NEW ROUND · horse-riding-an-astronaut (v1.0) — horse on top",
+      "challenge": "horse-riding-an-astronaut",
+      "lineup": [
+        "google/gemini-nano-banana-2.1",
+        "google/gemini-3.1-flash-image",
+        "bytedance-seed/seedream-5-0-pro",
+        "black-forest-labs/flux-3-image",
+        "black-forest-labs/flux.2-klein-4b"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "NEW ROUND · louisiana-backyard-crawfish-boil (v1.0) — 9-item checklist, unprompted",
+      "challenge": "louisiana-backyard-crawfish-boil",
+      "lineup": [
+        "google/gemini-nano-banana-2.1",
+        "google/gemini-3.1-flash-image",
+        "bytedance-seed/seedream-5-0-pro",
+        "black-forest-labs/flux-3-image",
+        "black-forest-labs/flux.2-klein-4b"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "NEW ROUND · contiguous-us-states-map (v1.0) — state count, northeast first",
+      "challenge": "contiguous-us-states-map",
+      "lineup": [
+        "google/gemini-nano-banana-2.1",
+        "google/gemini-3.1-flash-image",
+        "bytedance-seed/seedream-5-0-pro",
+        "black-forest-labs/flux-3-image",
+        "black-forest-labs/flux.2-klein-4b"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "NEW ROUND · diner-specials-board-text (v1.0) — character errors vs reference",
+      "challenge": "diner-specials-board-text",
+      "lineup": [
+        "google/gemini-nano-banana-2.1",
+        "google/gemini-3.1-flash-image",
+        "bytedance-seed/seedream-5-0-pro",
+        "black-forest-labs/flux-3-image",
+        "black-forest-labs/flux.2-klein-4b"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "NB 2.1 AT HIGH EFFORT · c-major-chord-on-piano — separate one-model round; compare with the minimal-effort column in the round above",
+      "challenge": "c-major-chord-on-piano",
+      "lineup": [
+        "google/gemini-nano-banana-2.1"
+      ],
+      "effort": "high"
+    },
+    {
+      "label": "NB 2.1 AT HIGH EFFORT · train-station-clock-at-437 — separate one-model round; compare with the minimal-effort column in the round above",
+      "challenge": "train-station-clock-at-437",
+      "lineup": [
+        "google/gemini-nano-banana-2.1"
+      ],
+      "effort": "high"
+    },
+    {
+      "label": "NB 2.1 AT HIGH EFFORT · classic-soccer-ball-pattern — separate one-model round; compare with the minimal-effort column in the round above",
+      "challenge": "classic-soccer-ball-pattern",
+      "lineup": [
+        "google/gemini-nano-banana-2.1"
+      ],
+      "effort": "high"
+    },
+    {
+      "label": "NB 2.1 AT HIGH EFFORT · contiguous-us-states-map — separate one-model round; compare with the minimal-effort column in the round above",
+      "challenge": "contiguous-us-states-map",
+      "lineup": [
+        "google/gemini-nano-banana-2.1"
+      ],
+      "effort": "high"
+    }
+  ]
+}
