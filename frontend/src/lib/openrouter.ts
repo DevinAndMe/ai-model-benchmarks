@@ -582,6 +582,28 @@ export function storedRunError(run: {
   return run.errorMessage;
 }
 
+/**
+ * The upstream status of a run row already in the database, so a restored
+ * Arena column can headline its failure through friendlyError the way a live
+ * one does. externalMeta has it when the row was written by the run route;
+ * otherwise the SDK's "402 This request …" prefix on the message does.
+ */
+export function storedRunErrorStatus(run: {
+  errorMessage: string | null;
+  externalMeta: string | null;
+}): number | null {
+  if (run.externalMeta) {
+    try {
+      const status = (JSON.parse(run.externalMeta) as RunModelErrorMeta)?.status;
+      if (typeof status === "number" && Number.isFinite(status)) return status;
+    } catch {
+      /* not our shape — fall through to the message */
+    }
+  }
+  const match = run.errorMessage?.match(/^\s*(\d{3})\s/);
+  return match ? Number(match[1]) : null;
+}
+
 /** Which provider actually rejected the call, when the error names one. */
 export function upstreamProviderName(meta: RunModelErrorMeta): string | null {
   return upstreamAttempts(meta)[0]?.provider ?? null;

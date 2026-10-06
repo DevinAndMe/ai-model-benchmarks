@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { track, weigh } from "@/lib/perf";
 import { isAdminMode } from "@/lib/adminMode";
 import { ArenaView, type RestoredSession, type RunResult } from "./ArenaView";
-import { mediaFromTurnArtifacts } from "./arenaShared";
+import { friendlyError, mediaFromTurnArtifacts } from "./arenaShared";
 import { resolveJudgeModel } from "@/lib/roundReview";
 import {
   errorFromRaw,
@@ -11,6 +11,7 @@ import {
   reasoningFromRaw,
   refusalFromRaw,
   storedRunError,
+  storedRunErrorStatus,
   usageFromRaw,
 } from "@/lib/openrouter";
 
@@ -293,9 +294,12 @@ export default async function ArenaPage({
                   // storedRunError rebuilds that from externalMeta for rows
                   // that failed before it did. So a restored round shows the
                   // same headline + raw block a live one does.
-                  error:
-                    (failure ?? "").split("\n").find((l) => l.trim())?.trim() ||
-                    `Run ${r.status}`,
+                  // The headline goes through friendlyError like a live
+                  // column's, so a reopened round that ran out of credits says
+                  // so instead of quoting "402 This request would exceed…".
+                  error: failure
+                    ? friendlyError(storedRunErrorStatus(r), failure)
+                    : `Run ${r.status}`,
                   errorDetail: failure ?? undefined,
                   runId: r.id,
                   visibility: r.visibility === "public" ? "public" : "private",

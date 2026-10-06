@@ -557,6 +557,33 @@ export function newSessionId(): string {
   }
 }
 
+// OpenRouter's 402 comes in two shapes, and they need different fixes. Both
+// seen on 2026-10-06 with $0.22 left on the account:
+//   "This request requires more credits, or fewer max_tokens. You requested up
+//    to 48000 tokens, but can only afford 39348." — the balance itself is short.
+//   "This request would exceed your available credits given your current
+//    in-flight requests." — each running request reserves its max_tokens worth
+//    of credit up front, so a five-model fan-out can be refused on a balance
+//    that would cover any one of them; the retry after the others settle
+//    went through.
+function creditError(status: number | null | undefined, details: string): string | null {
+  const text = details ?? "";
+  if (/in-flight requests/i.test(text) && /credits/i.test(text)) {
+    return "Not enough OpenRouter credits for all the requests running at once (402) — each in-flight request reserves its max_tokens up front. Add credits, or retry once the others finish.";
+  }
+  const afford = text.match(/requested up to (\d+) tokens, but can only afford (\d+)/i);
+  if (afford) {
+    return `Not enough OpenRouter credits remaining (402) — the balance covers ${afford[2]} of the ${afford[1]} max_tokens requested. Add credits at openrouter.ai/settings/credits, or lower max tokens.`;
+  }
+  if (
+    status === 402 ||
+    /insufficient[_ ](credits|quota|balance)|requires more credits|add more credits/i.test(text)
+  ) {
+    return "Not enough OpenRouter credits remaining (402) — add credits at openrouter.ai/settings/credits.";
+  }
+  return null;
+}
+
 // Turn an upstream HTTP status into a short, stream-friendly explanation.
 export function friendlyError(status: number | null | undefined, details: string): string {
   // `details` is multi-line now: OpenRouter's own line ("400 Provider returned
@@ -581,13 +608,17 @@ export function friendlyError(status: number | null | undefined, details: string
   if (/reasoning is mandatory/i.test(details)) {
     return 'This model can\'t turn thinking off — it rejects effort "none". Use "minimal" for the shortest thinking it will do.';
   }
+  // Credit errors are matched on the text as well as the status, because the
+  // status is not reliable: a credit failure that arrives as a 200-with-`{error}`
+  // carries a non-numeric code and reaches here as throwIfErrorPayload's 502
+  // stand-in, which would otherwise read "provider error, usually transient".
+  const credits = creditError(status, details);
+  if (credits) return credits;
   switch (status) {
     case 429:
       return "Rate-limited / overloaded (429) — the endpoint (often a free one) is busy. Wait a moment and retry, or pick a paid model.";
     case 404:
       return "No endpoints available (404) — this model isn't currently servable on OpenRouter (or its id changed).";
-    case 402:
-      return "Out of credits (402) — top up your OpenRouter balance.";
     case 401:
       return "Auth error — check OPENROUTER_API_KEY.";
     // 403 is NOT a key problem, and saying it is sends you to the one place the
@@ -608,8 +639,17 @@ export function friendlyError(status: number | null | undefined, details: string
     case 504:
       return "Upstream timeout — the provider took too long. Try again.";
     default:
+      // With upstream text, the headline names who failed ("Mistral (503):
+      // Service unavailable.") — a bare "Provider error (503)" on 2026-10-06 was
+      // read as OpenRouter running out of credits, which is a 402, never a 5xx.
       if (typeof status === "number" && status >= 500)
-        return `Provider error (${status}) — usually transient. Try again.`;
+        return lines.length > 1
+          ? `${firstLine.replace(/[.\s]+$/, "")} — provider-side, usually transient. Try again.`
+          : `Provider error (${status}) — usually transient. Try again.`;
+      // undici's whole message when the connection closes mid-body. Three
+      // Mistral attempts on last-one-standing died this way after 82–205 s.
+      if (!status && /^terminated$/i.test(firstLine))
+        return 'Connection closed mid-response ("terminated") — OpenRouter or the provider dropped the stream before the answer finished. Try again.';
       // Everything else: the upstream text says it better than any label we
       // could invent, so lead with its first line. The full text — including
       // the earlier attempts OpenRouter made — is rendered underneath.
