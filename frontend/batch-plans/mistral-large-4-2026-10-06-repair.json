@@ -1,0 +1,21 @@
+{
+  "name": "Mistral Large 4 repair — the two rounds where the rest plan's Mistral column failed (503, dropped connection)",
+  "maxSpendUsd": 2,
+  "retries": 1,
+  "batchApi": false,
+  "items": [
+    {
+      "label": "REPAIR · the-email-you-dont-want-to-send — Mistral failed 503 (provider) at 14:55 and 14:56 UTC",
+      "extendSession": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
+      "add": ["mistralai/mistral-large-4-0"],
+      "effort": "default"
+    },
+    {
+      "label": "REPAIR · last-one-standing — three Mistral attempts ended 'terminated' after 82–205 s",
+      "extendSession": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
+      "add": ["mistralai/mistral-large-4-0"],
+      "maxTokens": 120000,
+      "effort": "default"
+    }
+  ]
+}

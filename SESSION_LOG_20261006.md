@@ -125,3 +125,7 @@ The log stopped at "Johanna picks"; the working tree shows what happened next:
   Ran: NB 2.1 ✓ 11 s $0.0369, FLUX.3 Image ✓ 44 s $0.0240. Both stored a real image
   (1200×896 JPEG, 1024×1024 PNG); neither drew 10:10. Failed 402s from 17:12 stay in the round.
 - Main plan dry run: 17 items, 67 runs, worst case ≤ $2.55. Started for real (background).
+- Mistral repair: `batch-plans/mistral-large-4-2026-10-06-repair.json` (extend f73d02f0 and
+  8b2f0b0b with Mistral; last-one-standing keeps maxTokens 120000). Dry run ≤ $0.30.
+  Ran: email ✓ 7 s $0.0010 (1,497-char answer), last-one-standing ✓ 6m02s $0.0345
+  (51,020 chars). Both rounds now have a Mistral column.
