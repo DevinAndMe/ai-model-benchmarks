@@ -273,6 +273,89 @@ export const MAX_FRAME_EDGE = 1536;
 // Providers tile/cap differently; this is deliberately a coarse ballpark.
 export const IMAGE_TOKENS_ESTIMATE = 1100;
 
+// ─── Image generation: the worst case for one image ─────────────────────────
+//
+// The token formula (prompt × prompt price + completion × the output ceiling)
+// prices an image model at almost nothing, because image output is billed on a
+// separate `image_output` price it never reads. Image-only models (Flux,
+// Seedream, …) list "0" for prompt and completion, so they came out free —
+// and free is not "unpriced", so nothing flagged them. Measured on the 2026-10-06
+// Nano Banana 2.1 plan: "≤ $0.1682" per five-model round, $0.2315 billed.
+//
+// `image_output` is $/image-token, and how many image tokens one image costs is
+// per model and not in the catalog: Gemini bills 1,120 at its default size, the
+// images endpoint reports 4,096–16,384 for Flux/Seedream and then bills a flat
+// per-image price that matches neither. So the number to trust is what this app
+// has actually been billed for that model before (ImageRunHistory). Our request
+// shape never changes — model, prompt, n=1, no size — so the history describes
+// the next call. Without history it falls back to a deliberately high guess.
+
+/** What one model's completed image-generation runs here have actually cost. */
+export type ImageRunHistory = {
+  runs: number;
+  maxCostUsd: number;
+  /** Largest `completion_tokens_details.image_tokens` reported; null if never reported. */
+  maxImageTokens: number | null;
+};
+
+/** No history, chat-path model (image + text out): Gemini's 4K image is ~2,000 tokens. */
+export const ASSUMED_IMAGE_TOKENS_CHAT = 2000;
+/** No history, images-endpoint model: Seedream reports 16,384, the most seen. */
+export const ASSUMED_IMAGE_TOKENS_IMAGE_ONLY = 16384;
+
+/**
+ * Worst-case cost of one image-generation call, or null when nothing about the
+ * model is priced. `imageOnly` is the images-endpoint discriminator (outputs
+ * image and not text — see usesImagesEndpoint).
+ *
+ * Image-only: the most it has been billed, else image_output × 16,384.
+ * Chat path (image + text): the token ceiling as for any text model — a
+ * reasoning image model can spend it all thinking (NB 2.1 at high effort did) —
+ * plus image_output × the most image tokens it has reported, and never less than
+ * the most it has been billed.
+ */
+export function imageRunWorstCaseUsd(opts: {
+  modelId: string;
+  pricing: Record<string, unknown>;
+  imageOnly: boolean;
+  promptTokens: number;
+  maxTokens: number;
+  history?: ImageRunHistory | null;
+}): { usd: number | null; basis: "recorded" | "assumed" } {
+  const { pricing, history } = opts;
+  const recorded = history && history.runs > 0 ? history : null;
+  const imageOut = parsePrice(pricing.image_output);
+
+  // script/… rows store image_output as dollars per IMAGE (see isScriptModelId).
+  if (isScriptModelId(opts.modelId)) {
+    if (recorded) return { usd: recorded.maxCostUsd, basis: "recorded" };
+    return { usd: imageOut, basis: "assumed" };
+  }
+
+  if (opts.imageOnly) {
+    if (recorded) return { usd: recorded.maxCostUsd, basis: "recorded" };
+    return {
+      usd: imageOut != null ? imageOut * ASSUMED_IMAGE_TOKENS_IMAGE_ONLY : null,
+      basis: "assumed",
+    };
+  }
+
+  const prompt = parsePrice(pricing.prompt);
+  const completion = parsePrice(pricing.completion);
+  if (prompt == null && completion == null && imageOut == null) {
+    return { usd: recorded?.maxCostUsd ?? null, basis: recorded ? "recorded" : "assumed" };
+  }
+  const imageTokens = recorded?.maxImageTokens ?? ASSUMED_IMAGE_TOKENS_CHAT;
+  const formula =
+    (prompt ?? 0) * opts.promptTokens +
+    (completion ?? 0) * opts.maxTokens +
+    (imageOut ?? 0) * imageTokens;
+  return {
+    usd: Math.max(formula, recorded?.maxCostUsd ?? 0),
+    basis: recorded?.maxImageTokens != null ? "recorded" : "assumed",
+  };
+}
+
 // Clip input is billed by *duration*, not by file size, and it is the one thing
 // in the arena that can quietly cost real money — a minute of video is worth
 // more input tokens than the entire prompt history of a text challenge. These
@@ -494,6 +577,10 @@ export type PickedModel = {
   // $-per-token (OpenRouter pricing strings, parsed). Null when unknown.
   promptPrice: number | null;
   completionPrice: number | null;
+  /** Image out and not text: served by the images endpoint. Prices an image round. */
+  imageOnly: boolean;
+  /** What this model's image runs have been billed here. Sent on image catalogs only. */
+  imageRunHistory: ImageRunHistory | null;
   // OpenRouter listing date (ISO) — drives the stale-sink / "> N days" filter
   // and the "listed" fact in the info panel.
   openrouterCreatedAt: string;

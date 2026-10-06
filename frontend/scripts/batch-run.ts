@@ -84,6 +84,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { prisma } from "@/lib/db";
+import { loadImageRunHistory } from "@/lib/imageRunHistory";
 import {
   executeRun,
   prepareRunForBatch,
@@ -119,6 +120,8 @@ import {
   newSessionId,
   friendlyError,
   IMAGE_TOKENS_ESTIMATE,
+  imageRunWorstCaseUsd,
+  type ImageRunHistory,
   VIDEO_TOKENS_PER_SECOND,
   AUDIO_TOKENS_PER_SECOND,
   ASSUMED_CLIP_SECONDS,
@@ -259,6 +262,8 @@ type ResolvedItem = {
   challengeId: string;
   challengeSlug: string;
   challengeTitle: string;
+  /** Challenge.type — "image" items are priced per image, not per token. */
+  challengeType: string;
   benchmarkSlug: string;
   challengeVersionId: string;
   versionLabel: string;
@@ -715,6 +720,7 @@ async function resolveItem(
     challengeId: challenge.id,
     challengeSlug: challenge.slug,
     challengeTitle: challenge.title,
+    challengeType: challenge.type,
     benchmarkSlug: challenge.benchmark.slug,
     challengeVersionId: version.id,
     versionLabel: `v${version.majorVersion}.${version.minorVersion}`,
@@ -750,10 +756,25 @@ function liveVersion(challengeId: string, majorVersion: number, minorVersion: nu
 // uses when the browser hasn't read it yet — showing $0.00 for an unmeasured
 // clip is the one wrong answer.
 
-type Catalog = Map<string, { prompt: number | null; completion: number | null }>;
+type Catalog = Map<
+  string,
+  {
+    prompt: number | null;
+    completion: number | null;
+    /** The whole pricing map, for image_output. */
+    pricing: Record<string, unknown>;
+    /** Image out and not text — the images endpoint. */
+    imageOnly: boolean;
+    /** What its image runs have been billed here; see imageRunWorstCaseUsd. */
+    imageRunHistory: ImageRunHistory | null;
+  }
+>;
 
 async function loadCatalog(): Promise<Catalog> {
-  const rows = await prisma.openRouterModel.findMany({ select: { id: true, pricing: true } });
+  const rows = await prisma.openRouterModel.findMany({
+    select: { id: true, pricing: true, outputModalities: true },
+  });
+  const history = await loadImageRunHistory();
   const catalog: Catalog = new Map();
   for (const row of rows) {
     let pricing: Record<string, unknown> = {};
@@ -762,9 +783,19 @@ async function loadCatalog(): Promise<Catalog> {
     } catch {
       // A row with unparseable pricing counts as "no pricing data", below.
     }
+    let outputs: unknown = [];
+    try {
+      outputs = JSON.parse(row.outputModalities);
+    } catch {
+      // Unparseable modalities: treated as a chat model, the safe default.
+    }
+    const out = Array.isArray(outputs) ? outputs : [];
     catalog.set(row.id, {
       prompt: parsePrice(pricing.prompt),
       completion: parsePrice(pricing.completion),
+      pricing,
+      imageOnly: out.includes("image") && !out.includes("text"),
+      imageRunHistory: history.get(row.id) ?? null,
     });
   }
   return catalog;
@@ -834,6 +865,22 @@ function estimateItem(
       }
     }
     const price = catalog.get(model);
+    // Image generation is billed per image, which the token formula below
+    // cannot see: it priced Flux and Seedream at $0 and the 2026-10-06 Nano
+    // Banana plan at $2.55 for $3.08 billed. See imageRunWorstCaseUsd.
+    if (item.challengeType === "image" && price) {
+      const image = imageRunWorstCaseUsd({
+        modelId: model,
+        pricing: price.pricing,
+        imageOnly: price.imageOnly,
+        promptTokens,
+        maxTokens: item.maxTokens,
+        history: price.imageRunHistory,
+      });
+      if (image.usd == null) unpriced.push(model);
+      else usd += image.usd;
+      continue;
+    }
     if (!price || (price.prompt === null && price.completion === null)) {
       unpriced.push(model);
       continue;

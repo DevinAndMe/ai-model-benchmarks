@@ -99,9 +99,12 @@ import {
   ASSUMED_CLIP_SECONDS,
   CLIP_WARN_SECONDS,
   CLIP_WARN_BYTES,
+  imageRunWorstCaseUsd,
 } from "./arenaShared";
+import { normalizeChallengeType } from "@/lib/types";
 import type {
   ClipKind,
+  ImageRunHistory,
   PickedModel,
   RunResult,
   RestoredSession,
@@ -407,6 +410,8 @@ export function ArenaView({
             pricing?: Record<string, unknown>;
             openrouterCreatedAt: string;
             inputModalities?: string[];
+            outputModalities?: string[];
+            imageRunHistory?: ImageRunHistory | null;
             supportedParameters?: string[];
             curatorSummary?: string | null;
             curatorNote?: string | null;
@@ -422,6 +427,10 @@ export function ArenaView({
               group: m.group,
               promptPrice: parsePrice(m.pricing?.prompt),
               completionPrice: parsePrice(m.pricing?.completion),
+              imageOnly:
+                (m.outputModalities ?? []).includes("image") &&
+                !(m.outputModalities ?? []).includes("text"),
+              imageRunHistory: m.imageRunHistory ?? null,
               openrouterCreatedAt: m.openrouterCreatedAt,
               description: m.description ?? "",
               contextLength: m.contextLength ?? null,
@@ -1398,15 +1407,34 @@ export function ArenaView({
     clipTokensEstimate;
   // A sampler round pays for every take, not just the one the column shows.
   const takesPerModel = samplerTakes && samplerTakes > 1 ? samplerTakes : 1;
+  // One model's worst case, or null when it is unpriced. An image challenge is
+  // priced per image (imageRunWorstCaseUsd): the token formula alone called
+  // Flux and Seedream free.
+  const generatesImages = normalizeChallengeType(challengeType) === "image";
+  const worstCaseFor = (m: PickedModel | undefined): number | null => {
+    if (!m) return null;
+    if (generatesImages) {
+      return imageRunWorstCaseUsd({
+        modelId: m.id,
+        pricing: m.pricing,
+        imageOnly: m.imageOnly,
+        promptTokens: promptTokensEstimate,
+        maxTokens: effMaxTokens,
+        history: m.imageRunHistory,
+      }).usd;
+    }
+    if (m.promptPrice == null || m.completionPrice == null) return null;
+    return m.promptPrice * promptTokensEstimate + m.completionPrice * effMaxTokens;
+  };
   let costCeiling = 0;
   let unpricedCount = 0;
   for (const id of selected) {
-    const m = models.find((x) => x.id === id);
-    if (!m || m.promptPrice == null || m.completionPrice == null) {
+    const usd = worstCaseFor(models.find((x) => x.id === id));
+    if (usd == null) {
       unpricedCount++;
       continue;
     }
-    costCeiling += takesPerModel * (m.promptPrice * promptTokensEstimate + m.completionPrice * effMaxTokens);
+    costCeiling += takesPerModel * usd;
   }
   const pricedCount = selected.size - unpricedCount;
 
@@ -1416,9 +1444,9 @@ export function ArenaView({
   // answers instead of eight.
   let addCostCeiling = 0;
   for (const id of pendingIds) {
-    const m = models.find((x) => x.id === id);
-    if (!m || m.promptPrice == null || m.completionPrice == null) continue;
-    addCostCeiling += takesPerModel * (m.promptPrice * promptTokensEstimate + m.completionPrice * effMaxTokens);
+    const usd = worstCaseFor(models.find((x) => x.id === id));
+    if (usd == null) continue;
+    addCostCeiling += takesPerModel * usd;
   }
 
   return (

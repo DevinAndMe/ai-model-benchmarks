@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { isAdminMode } from "@/lib/adminMode";
 import { serializeModel, rankCatalog } from "@/lib/models";
 import { readJson, badRequest } from "@/lib/apiErrors";
+import { loadImageRunHistory } from "@/lib/imageRunHistory";
 
 export const dynamic = "force-dynamic";
 
@@ -50,7 +51,16 @@ export async function GET(req: NextRequest) {
 
   // Picker-friendly order: latest generation per vendor first, router aliases
   // last — every model picker inherits this. See rankCatalog in lib/models.ts.
-  return NextResponse.json(rankCatalog(rows).map(serializeModel));
+  // An image catalog carries what each model has been billed per image here,
+  // which is what the Arena's worst-case estimate prices an image round from
+  // (imageRunWorstCaseUsd). The catalog's own prices can't say it.
+  const history = outputModality === "image" ? await loadImageRunHistory() : null;
+  return NextResponse.json(
+    rankCatalog(rows).map((m) => {
+      const serialized = serializeModel(m);
+      return history ? { ...serialized, imageRunHistory: history.get(m.id) ?? null } : serialized;
+    })
+  );
 }
 
 // POST /api/admin/models — manual entry (for models not on OpenRouter)

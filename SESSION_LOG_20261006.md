@@ -177,3 +177,20 @@ challenge. Budget: up to $1 of test spend. Decision on real runs comes after the
   without an image: 1 hit (cmuwyx8ns005l18unue9e6ll3, the NB 2.1 US map) → set failed.
 - Tested with fake results on throwaway rows: no image → failed; bad source → failed + file,
   then reupload-images → completed with image; good PNG → completed. Rows deleted. tsc + eslint clean.
+
+#### (2) Why the dry run under-estimated image rounds — fixed
+
+- Cause: estimate = prompt × promptTokens + completion × maxTokens. Image output is billed on
+  `image_output`, which it never read. Flux/Seedream list prompt/completion "0" → estimated $0
+  and not flagged unpriced. Per-run estimate vs billed: FLUX.3 $0 / $0.024, Klein $0 / $0.014,
+  Seedream $0 / $0.090, NB 2 $0.048 / $0.067, NB 2.1 $0.12 / $0.036.
+- Catalog/list prices don't predict the bill either: `GET /api/v1/images/models/<id>/endpoints`
+  lists FLUX.3 at $0.041–$0.607 per image by resolution (billed $0.024), Seedream $0.045 default
+  / $0.09 high-res (billed $0.09).
+- Fix: `imageRunWorstCaseUsd` (arenaShared.ts), used by batch-run's estimateItem and the Arena's
+  Run-button ceiling. Images endpoint → max billed per run here (history), else image_output ×
+  16,384. Chat path → token ceiling + image_output × max reported image tokens (else 2,000), never
+  below max billed. History: `src/lib/imageRunHistory.ts` (raw SQL with json_extract; Turn.rawResponse
+  totals ~150 MB on image runs). /api/admin/models attaches it when outputModality=image.
+- Re-estimate of the same 16 runnable items: ≤ $0.397 per five-model round (billed $0.231),
+  ≤ $5.38 total. tsc + eslint clean.
