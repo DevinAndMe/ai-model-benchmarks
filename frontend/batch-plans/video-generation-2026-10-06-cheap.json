@@ -1,0 +1,54 @@
+{
+  "name": "Video generation — cheap lineup: Grok Imagine Video (original), Wan 3.0 and HappyHorse 1.1 join the four test rounds; body-cam-carjacking runs those three plus Grok 1.5 Lite. No AtlasCloud-served models (5 s billing minimum), none of the priciest per clip.",
+  "maxSpendUsd": 7,
+  "retries": 1,
+  "batchApi": false,
+  "items": [
+    {
+      "label": "JOIN · scottish-fold-knocks-the-glass (v1.0) — Grok original, Wan 3.0, HappyHorse 1.1",
+      "extendSession": "63cae9fe-9c61-47a1-9dbd-bd278615054a",
+      "add": [
+        "x-ai/grok-imagine-video",
+        "alibaba/wan-3.0",
+        "alibaba/happyhorse-1.1"
+      ]
+    },
+    {
+      "label": "JOIN · count-to-five-on-her-fingers (v1.0) — Grok original, Wan 3.0, HappyHorse 1.1",
+      "extendSession": "ffa3ef19-a46b-4c7e-88db-80dde9905851",
+      "add": [
+        "x-ai/grok-imagine-video",
+        "alibaba/wan-3.0",
+        "alibaba/happyhorse-1.1"
+      ]
+    },
+    {
+      "label": "JOIN · typewriter-types-richmond (v1.0) — Grok original, Wan 3.0, HappyHorse 1.1",
+      "extendSession": "b76d0620-8313-47dd-ad86-57741b7d470f",
+      "add": [
+        "x-ai/grok-imagine-video",
+        "alibaba/wan-3.0",
+        "alibaba/happyhorse-1.1"
+      ]
+    },
+    {
+      "label": "JOIN · the-clown-in-the-storm-drain (v1.0) — Grok original, Wan 3.0, HappyHorse 1.1",
+      "extendSession": "9a62aca5-ea9e-4e29-bab5-99381c76eadb",
+      "add": [
+        "x-ai/grok-imagine-video",
+        "alibaba/wan-3.0",
+        "alibaba/happyhorse-1.1"
+      ]
+    },
+    {
+      "label": "NEW ROUND · body-cam-carjacking (v1.0) — Grok 1.5 Lite, Grok original, Wan 3.0, HappyHorse 1.1",
+      "challenge": "body-cam-carjacking",
+      "lineup": [
+        "x-ai/grok-imagine-video-1.5-lite",
+        "x-ai/grok-imagine-video",
+        "alibaba/wan-3.0",
+        "alibaba/happyhorse-1.1"
+      ]
+    }
+  ]
+}

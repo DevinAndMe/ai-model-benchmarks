@@ -256,3 +256,14 @@ Pending:
 - Johanna: credits/decision on the complete plan; body-cam has no runs yet.
 - Image-to-video benchmark: type support exists (first frame), no challenges picked yet.
 - Round Review is not sent the clips.
+
+### Cheap video lineup (dry run only)
+
+- Johanna: omit every model that bills a minimum above 3 s, and the most expensive ones.
+- Providers (GET /api/v1/models/<id>/endpoints): Kling 3.0 Std/Pro and Wan 2.7 → AtlasCloud (both
+  measured 5 s minimums were AtlasCloud); Wan 3.0 / 3.0 Prime / HappyHorse → Alibaba; Grok → xAI
+  (billed exact seconds); Runway → Runway.
+- Plan `batch-plans/video-generation-2026-10-06-cheap.json`: add Grok original, Wan 3.0, HappyHorse
+  1.1 to the four rounds; body-cam with those + Grok 1.5 Lite. Omitted: Kling Std/Pro, Wan 2.7
+  (AtlasCloud), Grok 1.5, Wan 3.0 Prime, Runway (priciest per clip). Dry run ≤ $6.11 for 16 runs
+  (assumes 5 s minimum on the Alibaba models); ≈ $4.12 if they bill exact seconds. Not run.
