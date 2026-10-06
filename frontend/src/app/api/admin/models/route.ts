@@ -3,7 +3,9 @@ import { prisma } from "@/lib/db";
 import { isAdminMode } from "@/lib/adminMode";
 import { serializeModel, rankCatalog } from "@/lib/models";
 import { readJson, badRequest } from "@/lib/apiErrors";
-import { loadImageRunHistory } from "@/lib/imageRunHistory";
+import { loadImageRunHistory, loadMediaRunHistory } from "@/lib/imageRunHistory";
+import { loadVideoModelSpecs } from "@/lib/videoModels";
+import { resolveVideoSettings } from "@/lib/videoGeneration";
 
 export const dynamic = "force-dynamic";
 
@@ -54,11 +56,38 @@ export async function GET(req: NextRequest) {
   // An image catalog carries what each model has been billed per image here,
   // which is what the Arena's worst-case estimate prices an image round from
   // (imageRunWorstCaseUsd). The catalog's own prices can't say it.
-  const history = outputModality === "image" ? await loadImageRunHistory() : null;
+  const history =
+    outputModality === "image"
+      ? await loadImageRunHistory()
+      : outputModality === "video"
+        ? await loadMediaRunHistory("video")
+        : null;
+
+  // A video catalog lists only the models that can make the clip every video
+  // challenge asks for (VIDEO_DEFAULTS: 3 seconds), each with OpenRouter's row
+  // for it — durations and pricing SKUs are not in the main catalog. Editors,
+  // upscalers and models with a longer minimum drop out here rather than
+  // failing one by one in the Arena.
+  let videoSpecs: Awaited<ReturnType<typeof loadVideoModelSpecs>> | null = null;
+  if (outputModality === "video") {
+    try {
+      videoSpecs = await loadVideoModelSpecs();
+    } catch {
+      videoSpecs = null; // No list, no filter: the run path still refuses with the reason.
+    }
+  }
+  const ranked = rankCatalog(rows).filter(
+    (m) => !videoSpecs || resolveVideoSettings(videoSpecs.get(m.id)).ok
+  );
   return NextResponse.json(
-    rankCatalog(rows).map((m) => {
+    ranked.map((m) => {
       const serialized = serializeModel(m);
-      return history ? { ...serialized, imageRunHistory: history.get(m.id) ?? null } : serialized;
+      if (!history) return serialized;
+      return {
+        ...serialized,
+        imageRunHistory: history.get(m.id) ?? null,
+        ...(videoSpecs ? { videoSpec: videoSpecs.get(m.id) ?? null } : {}),
+      };
     })
   );
 }

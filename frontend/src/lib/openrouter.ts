@@ -120,6 +120,8 @@ export type RunModelResult = {
    */
   refusalText: string;
   images: InlineImage[];
+  /** Generated video clips (video challenges), as data URLs. Absent elsewhere. */
+  videos?: InlineImage[];
   inputTokens: number;
   outputTokens: number;
   /** Hidden reasoning tokens (reasoning models). Billed as output; 0 if none. */
@@ -951,6 +953,180 @@ export async function runImageModel(params: RunModelParams): Promise<RunModelRes
       endpoint: "/api/v1/images",
     },
   };
+}
+
+// ─── The videos endpoint ────────────────────────────────────────────────────
+//
+// Video generation is asynchronous: POST /api/v1/videos answers 202 with a job
+// id, GET /api/v1/videos/{id} reports pending → in_progress → completed |
+// failed, and GET /api/v1/videos/{id}/content?index=0 (with the API key) is the
+// mp4. Measured 2026-10-06: 33–66 s per 2–3 s clip, and a finished job could be
+// downloaded again by id afterwards — which is what makes a run interrupted by a
+// crash or a closed tab recoverable (`pnpm video-poll`). How long OpenRouter
+// keeps a finished video is not documented.
+//
+// The request carries only what VIDEO_DEFAULTS and the model's own limits
+// decided (resolveVideoSettings): duration, resolution, aspect_ratio when the
+// model lists it, generate_audio when the model has the switch. A still
+// attached to the run becomes the first frame.
+
+const VIDEO_POLL_MS = 10_000;
+const VIDEO_TIMEOUT_MS = 20 * 60 * 1000;
+
+export type VideoJobRequest = Record<string, unknown>;
+
+/** Submit one clip. Returns the job id; the body is what was sent, minus image data. */
+export async function submitVideoJob(opts: {
+  model: string;
+  prompt: string;
+  settingsRequest: Record<string, unknown>;
+  firstFrame?: InlineImage | null;
+}): Promise<{ id: string; request: VideoJobRequest }> {
+  const body: Record<string, unknown> = {
+    model: opts.model,
+    prompt: opts.prompt,
+    ...opts.settingsRequest,
+  };
+  if (opts.firstFrame) {
+    body.frame_images = [
+      { type: "image_url", image_url: { url: opts.firstFrame.source }, frame_type: "first_frame" },
+    ];
+  }
+  const res = await fetch("https://openrouter.ai/api/v1/videos", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.OPENROUTER_API_KEY ?? ""}`,
+      "Content-Type": "application/json",
+      "HTTP-Referer": process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3058",
+      "X-Title": process.env.NEXT_PUBLIC_SITE_NAME ?? "Johanna Benchmarks",
+    },
+    body: JSON.stringify(body),
+  });
+  const text = await res.text();
+  let payload: unknown;
+  try {
+    payload = JSON.parse(text);
+  } catch {
+    payload = null;
+  }
+  const id = pickString(payload, "id");
+  if (!res.ok || !id) {
+    const message =
+      pickString((payload as { error?: unknown })?.error, "message") ??
+      (text.slice(0, 500) || `Video request failed (${res.status})`);
+    throw new OpenRouterHttpError(message, res.ok ? 502 : res.status, payload ?? text.slice(0, 2000));
+  }
+  // A data-URL first frame is megabytes; the run already keeps it as an input artifact.
+  const request = { ...body };
+  if (opts.firstFrame?.source.startsWith("data:")) {
+    request.frame_images = [{ frame_type: "first_frame", image_url: "<data URL: stored as the run's input>" }];
+  }
+  return { id, request };
+}
+
+export type VideoJobState =
+  | { status: "pending" | "in_progress"; payload: unknown }
+  | { status: "failed"; message: string; payload: unknown }
+  | { status: "completed"; result: RunModelResult };
+
+/** Look at a job once; when it has finished, download the clip(s). */
+export async function checkVideoJob(
+  id: string,
+  ctx: { model: string; request?: VideoJobRequest; startedAtMs?: number }
+): Promise<VideoJobState> {
+  const auth = { Authorization: `Bearer ${process.env.OPENROUTER_API_KEY ?? ""}` };
+  const res = await fetch(`https://openrouter.ai/api/v1/videos/${encodeURIComponent(id)}`, { headers: auth });
+  const text = await res.text();
+  let payload: unknown;
+  try {
+    payload = JSON.parse(text);
+  } catch {
+    payload = null;
+  }
+  if (!res.ok) {
+    throw new OpenRouterHttpError(
+      pickString((payload as { error?: unknown })?.error, "message") ?? `Video job lookup failed (${res.status})`,
+      res.status,
+      payload ?? text.slice(0, 2000)
+    );
+  }
+  const status = pickString(payload, "status");
+  if (status === "failed") {
+    const err = (payload as { error?: unknown })?.error;
+    const message =
+      (typeof err === "string" ? err : pickString(err, "message")) ??
+      pickString(payload, "message") ??
+      "Video generation failed (no reason given).";
+    return { status: "failed", message, payload };
+  }
+  if (status !== "completed") {
+    return { status: status === "in_progress" ? "in_progress" : "pending", payload };
+  }
+
+  const urls = (payload as { unsigned_urls?: unknown })?.unsigned_urls;
+  const videos: InlineImage[] = [];
+  for (const url of Array.isArray(urls) ? urls : []) {
+    if (typeof url !== "string") continue;
+    const v = await fetch(url, { headers: auth });
+    if (!v.ok) throw new OpenRouterHttpError(`Video download failed (${v.status})`, v.status, null);
+    const mimeType = (v.headers.get("content-type") ?? "video/mp4").split(";")[0].trim();
+    const b64 = Buffer.from(await v.arrayBuffer()).toString("base64");
+    videos.push({ source: `data:${mimeType};base64,${b64}`, mimeType });
+  }
+  const usage = (payload as { usage?: unknown })?.usage;
+  return {
+    status: "completed",
+    result: {
+      response: "",
+      reasoningText: "",
+      refusalText: "",
+      images: [],
+      videos,
+      inputTokens: 0,
+      outputTokens: 0,
+      reasoningTokens: 0,
+      cachedInputTokens: 0,
+      totalTokens: 0,
+      durationMs: ctx.startedAtMs ? Date.now() - ctx.startedAtMs : null,
+      costUsd: pickNumber(usage, "cost") ?? 0,
+      openrouterId: id,
+      providerName: null,
+      resolvedModel: ctx.model,
+      finishReason: null,
+      rawResponse: { endpoint: "/api/v1/videos", request: ctx.request ?? null, job: payload },
+    },
+  };
+}
+
+/**
+ * Submit a clip and wait for it. `onSubmitted` runs as soon as the job id
+ * exists — the caller writes it to the Run there, so a process that dies while
+ * waiting leaves a job `pnpm video-poll` can still collect.
+ */
+export async function runVideoModel(opts: {
+  model: string;
+  prompt: string;
+  settingsRequest: Record<string, unknown>;
+  firstFrame?: InlineImage | null;
+  onSubmitted?: (job: { id: string; request: VideoJobRequest }) => Promise<void>;
+}): Promise<RunModelResult> {
+  const startedAtMs = Date.now();
+  const job = await submitVideoJob(opts);
+  await opts.onSubmitted?.(job);
+  for (;;) {
+    await new Promise((r) => setTimeout(r, VIDEO_POLL_MS));
+    const state = await checkVideoJob(job.id, { model: opts.model, request: job.request, startedAtMs });
+    if (state.status === "completed") return state.result;
+    if (state.status === "failed") {
+      throw new OpenRouterHttpError(state.message, 502, state.payload);
+    }
+    if (Date.now() - startedAtMs > VIDEO_TIMEOUT_MS) {
+      throw new Error(
+        `Video job ${job.id} still ${state.status} after ${VIDEO_TIMEOUT_MS / 60000} minutes — ` +
+          "`pnpm video-poll` collects it when it finishes."
+      );
+    }
+  }
 }
 
 // Defensive bounds so a caller can't request a pathologically expensive

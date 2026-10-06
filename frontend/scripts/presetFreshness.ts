@@ -102,7 +102,8 @@ export type Capability =
   | "video-in"
   | "audio-in"
   | "image-out"
-  | "audio-out";
+  | "audio-out"
+  | "video-out";
 
 const BUCKET_CAPS: Record<PresetBucket, Capability[]> = {
   text: ["text-out"],
@@ -110,6 +111,7 @@ const BUCKET_CAPS: Record<PresetBucket, Capability[]> = {
   clip: ["video-in", "text-out"],
   image: ["image-out"],
   audio: ["audio-out"],
+  video: ["video-out"],
 };
 
 /** What a judge for this challenge type has to be able to do. */
@@ -144,6 +146,8 @@ function can(row: FreshnessRow, cap: Capability): boolean {
       return outMod.includes("image");
     case "audio-out":
       return outMod.includes("audio");
+    case "video-out":
+      return outMod.includes("video");
   }
 }
 

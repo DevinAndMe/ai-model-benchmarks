@@ -199,6 +199,7 @@ export default async function ArenaPage({
           const answeredWithSomething =
             Boolean(storedText.trim()) ||
             media.images.length > 0 ||
+            media.videos.length > 0 ||
             media.audio.length > 0 ||
             media.pages.length > 0;
           // The failure in full, rebuilt from externalMeta when the row only
@@ -237,6 +238,7 @@ export default async function ArenaPage({
               ? {
                   status: "done",
                   images: media.images,
+                  videos: media.videos,
                   audio: media.audio,
                   pages: media.pages,
                   // Verbatim, including empty — the arena column decides what to

@@ -63,6 +63,9 @@ prisma/dev.db-journal
 # `pnpm reupload-images` stores them. See persistFirstTurn.
 /data/unstored-images/
 
+# Disk copy of GET /api/v1/videos/models — see lib/videoModels.ts.
+/data/video-models.json
+
 # Retry plans written by `pnpm batch-retry`. Generated, and stale the moment a
 # column lands: they name the outstanding columns AS OF the second they were
 # written. Regenerating is the instruction, so committing one only invites

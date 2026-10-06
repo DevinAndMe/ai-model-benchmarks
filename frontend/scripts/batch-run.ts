@@ -84,7 +84,9 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { prisma } from "@/lib/db";
-import { loadImageRunHistory } from "@/lib/imageRunHistory";
+import { loadImageRunHistory, loadMediaRunHistory } from "@/lib/imageRunHistory";
+import { loadVideoModelSpecs } from "@/lib/videoModels";
+import { resolveVideoSettings, videoCostUsd, type VideoModelSpec } from "@/lib/videoGeneration";
 import {
   executeRun,
   prepareRunForBatch,
@@ -704,6 +706,10 @@ async function resolveItem(
     );
     batchApi = false;
   }
+  if (batchApi && challenge.type === "video") {
+    notes.push("batch API skipped for this item: video clips go through the asynchronous videos endpoint");
+    batchApi = false;
+  }
   if (batchApi && (challenge.type === "image" || challenge.type === "tts")) {
     notes.push(
       `batch API skipped for this item: a "${challenge.type}" challenge needs the \`modalities\` ` +
@@ -767,14 +773,20 @@ type Catalog = Map<
     imageOnly: boolean;
     /** What its image runs have been billed here; see imageRunWorstCaseUsd. */
     imageRunHistory: ImageRunHistory | null;
+    /** Video models only: OpenRouter's row (durations, SKUs) and the most one clip has cost here. */
+    videoSpec: VideoModelSpec | null;
+    videoRunHistory: ImageRunHistory | null;
   }
 >;
 
-async function loadCatalog(): Promise<Catalog> {
+async function loadCatalog(opts: { video?: boolean } = {}): Promise<Catalog> {
   const rows = await prisma.openRouterModel.findMany({
     select: { id: true, pricing: true, outputModalities: true },
   });
   const history = await loadImageRunHistory();
+  // Only fetched for a plan that has a video item: it is a network call.
+  const videoSpecs = opts.video ? await loadVideoModelSpecs() : null;
+  const videoHistory = opts.video ? await loadMediaRunHistory("video") : null;
   const catalog: Catalog = new Map();
   for (const row of rows) {
     let pricing: Record<string, unknown> = {};
@@ -796,6 +808,8 @@ async function loadCatalog(): Promise<Catalog> {
       pricing,
       imageOnly: out.includes("image") && !out.includes("text"),
       imageRunHistory: history.get(row.id) ?? null,
+      videoSpec: videoSpecs?.get(row.id) ?? null,
+      videoRunHistory: videoHistory?.get(row.id) ?? null,
     });
   }
   return catalog;
@@ -838,6 +852,7 @@ function estimateItem(
   // estimated as one — that is the difference between a $2 batch and a $20 one,
   // and the spend cap is checked against this number before anything is spent.
   const imageCount = item.localInputs.length || item.media.imageUrls.length || 1;
+  const imageInputs = item.localInputs.length || item.media.imageUrls.length;
   const mediaTokens =
     kind === "image"
       ? IMAGE_TOKENS_ESTIMATE * imageCount
@@ -865,6 +880,18 @@ function estimateItem(
       }
     }
     const price = catalog.get(model);
+    // A clip is billed per second of video. List price from the SKUs, never
+    // below what one clip from this model has actually cost here.
+    if (item.challengeType === "video") {
+      const resolved = resolveVideoSettings(price?.videoSpec);
+      const list = resolved.ok
+        ? videoCostUsd(price?.videoSpec, resolved.settings, { inputImages: imageInputs }).usd
+        : null;
+      const usdClip = list ?? price?.videoRunHistory?.maxCostUsd ?? null;
+      if (usdClip == null) unpriced.push(model);
+      else usd += Math.max(usdClip, price?.videoRunHistory?.maxCostUsd ?? 0);
+      continue;
+    }
     // Image generation is billed per image, which the token formula below
     // cannot see: it priced Flux and Seedream at $0 and the 2026-10-06 Nano
     // Banana plan at $2.55 for $3.08 billed. See imageRunWorstCaseUsd.
@@ -1402,7 +1429,7 @@ async function main() {
   }
 
   // ── Estimate ──
-  const catalog = await loadCatalog();
+  const catalog = await loadCatalog({ video: resolved.some((i) => i.challengeType === "video") });
   // Standard AND `:batch` prices for every model in the plan, in one query.
   const pricing = await batchPricing(dedupe(resolved.flatMap((i) => i.models)));
   const minPricePerM = plan.batchMinPricePerM ?? DEFAULT_BATCH_MIN_PRICE_PER_M;

@@ -18,6 +18,9 @@ import {
 import type { RunModelResult, RunModelErrorMeta } from "@/lib/openrouter";
 import { isReasoningEffort, type ReasoningEffort } from "@/lib/reasoningEffort";
 import { isScriptModel, runScriptModel } from "@/lib/scriptModels";
+import { runVideoModel } from "@/lib/openrouter";
+import { getVideoModelSpec } from "@/lib/videoModels";
+import { resolveVideoSettings } from "@/lib/videoGeneration";
 import {
   assertBatchable,
   describeResultError,
@@ -162,24 +165,27 @@ export async function persistFirstTurn(opts: {
   // cannot be stored is written to disk (see saveUnstoredImages) rather than
   // dropped: it was paid for, and the response that carried it is gone the
   // moment this function returns — rawResponse keeps no image bytes.
+  // Clips from a video challenge take the same path; storeImageArtifact files
+  // anything with a video/* type as a `video` artifact.
+  const media = [...result.images, ...(result.videos ?? [])];
   let storedImages = 0;
   const unstored: Array<{ index: number; source: string; error: string }> = [];
-  for (let i = 0; i < result.images.length; i++) {
+  for (let i = 0; i < media.length; i++) {
     try {
       await storeImageArtifact({
         runId,
         turnId: turn.id,
         turnNumber: turn.turnNumber,
         index: i,
-        source: result.images[i].source,
+        source: media[i].source,
         model,
         logTag,
       });
       storedImages++;
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Unknown error uploading generated image";
-      devLog.error(logTag, `image ${i + 1} upload failed`, err, { run: runId });
-      unstored.push({ index: i, source: result.images[i].source, error: message });
+      const message = err instanceof Error ? err.message : "Unknown error uploading generated media";
+      devLog.error(logTag, `media ${i + 1} upload failed`, err, { run: runId });
+      unstored.push({ index: i, source: media[i].source, error: message });
       await prisma.artifact.create({
         data: {
           runId,
@@ -202,16 +208,18 @@ export async function persistFirstTurn(opts: {
     where: { id: runId },
     select: { challenge: { select: { type: true } } },
   });
+  // The same rule for a video challenge: a run with no stored clip failed.
+  const noun = challenge.type === "video" ? "video" : "image";
   let missingImage: string | null = null;
-  if (challenge.type === "image" && storedImages === 0) {
+  if ((challenge.type === "image" || challenge.type === "video") && storedImages === 0) {
     if (unstored.length > 0) {
       const file = saveUnstoredImages({ runId, turnId: turn.id, model, images: unstored });
       missingImage =
-        `The model returned ${unstored.length === 1 ? "an image" : `${unstored.length} images`} ` +
+        `The model returned ${unstored.length === 1 ? `a ${noun}` : `${unstored.length} ${noun}s`} ` +
         `but storing it failed: ${unstored[0].error}. Saved to ${file}; ` +
         "`pnpm reupload-images` stores it and marks the run completed.";
     } else {
-      missingImage = describeMissingImage(result);
+      missingImage = describeMissingImage(result, noun);
     }
   }
 
@@ -272,7 +280,8 @@ export async function storeImageArtifact(opts: {
   let stored: Awaited<ReturnType<typeof storeGeneratedImage>> | undefined;
   for (let attempt = 1; ; attempt++) {
     try {
-      stored = await storeGeneratedImage(source, `runs/${runId}`, `image-${turnNumber}-${index + 1}`);
+      const kind = source.startsWith("data:video/") ? "video" : "image";
+      stored = await storeGeneratedImage(source, `runs/${runId}`, `${kind}-${turnNumber}-${index + 1}`);
       break;
     } catch (err) {
       if (attempt >= UPLOAD_ATTEMPTS) throw err;
@@ -283,7 +292,8 @@ export async function storeImageArtifact(opts: {
       await new Promise((r) => setTimeout(r, attempt * 2000));
     }
   }
-  devLog.info(logTag, `image ${index + 1} uploaded → ${stored.key}`, {
+  const type = stored.mimeType.startsWith("video/") ? "video" : "image";
+  devLog.info(logTag, `${type} ${index + 1} uploaded → ${stored.key}`, {
     run: runId,
     sizeBytes: stored.sizeBytes,
   });
@@ -291,11 +301,11 @@ export async function storeImageArtifact(opts: {
     data: {
       runId,
       turnId,
-      type: "image",
+      type,
       url: stored.publicUrl,
       mimeType: stored.mimeType,
       sizeBytes: stored.sizeBytes,
-      label: `${model} — image ${index + 1}`,
+      label: `${model} — ${type} ${index + 1}`,
     },
   });
 }
@@ -325,8 +335,8 @@ function saveUnstoredImages(opts: Omit<UnstoredImagesFile, "savedAt">): string {
   return path.relative(process.cwd(), file);
 }
 
-/** The failure text for an image run that returned no image at all. */
-function describeMissingImage(result: RunModelResult): string {
+/** The failure text for an image or video run that returned none at all. */
+function describeMissingImage(result: RunModelResult, noun: "image" | "video" = "image"): string {
   const parts = [
     result.finishReason ? `finish_reason ${result.finishReason}` : null,
     `${result.outputTokens.toLocaleString("en-US")} output tokens`,
@@ -339,7 +349,7 @@ function describeMissingImage(result: RunModelResult): string {
     : result.refusalText.trim()
       ? ` Refusal: "${result.refusalText.trim().slice(0, 200)}"`
       : "";
-  return `No image returned (${parts.join(", ")}).${said}`;
+  return `No ${noun} returned (${parts.join(", ")}).${said}`;
 }
 
 export async function markRunFailed(opts: {
@@ -348,6 +358,15 @@ export async function markRunFailed(opts: {
   errMeta: RunModelErrorMeta;
 }) {
   const failedAt = new Date();
+  // A video run's job record (externalMeta.videoJob) outlives a failure: a run
+  // that timed out waiting can still finish, and video-poll reads it back.
+  const prior = await prisma.run.findUnique({ where: { id: opts.runId }, select: { externalMeta: true } });
+  let videoJob: unknown;
+  try {
+    videoJob = prior?.externalMeta ? JSON.parse(prior.externalMeta).videoJob : undefined;
+  } catch {
+    videoJob = undefined;
+  }
   await prisma.run.update({
     where: { id: opts.runId },
     data: {
@@ -362,7 +381,7 @@ export async function markRunFailed(opts: {
       // show, and it never said what to fix. externalMeta still holds the
       // untouched structure for anything that wants to parse it.
       errorMessage: formatRunModelError(opts.errMeta),
-      externalMeta: JSON.stringify(opts.errMeta),
+      externalMeta: JSON.stringify(videoJob ? { ...opts.errMeta, videoJob } : opts.errMeta),
     },
   });
 }
@@ -620,6 +639,8 @@ export async function executeRun(input: ExecuteRunInput): Promise<ExecuteRunOutc
     let result;
     if (isScriptModel(model)) {
       result = await runScriptModel(model, { prompt: openingPrompt });
+    } else if (challenge.type === "video") {
+      result = await runVideoForRun({ runId: run.id, model, prompt: openingPrompt, media, logTag });
     } else {
       // Pick modalities from the model's actual outputModalities (cached) so
       // pure-image models like Flux get ["image"] and image+caption models get
@@ -715,6 +736,49 @@ export async function executeRun(input: ExecuteRunInput): Promise<ExecuteRunOutc
       runId: run.id,
     };
   }
+}
+
+// ─── Video: submit, record the job, wait ────────────────────────────────────
+//
+// Every clip is made at VIDEO_DEFAULTS, adjusted only where the model's own
+// limits force it (resolveVideoSettings). A model that cannot make the clip
+// length fails here, before any money moves, with the reason on the column.
+//
+// The job id goes onto the Run (externalId) the moment it exists, together with
+// the request, so a run whose process died mid-wait is still collectable:
+// `pnpm video-poll` finds runs with a `gen-vid-…` externalId and no turn.
+
+export const VIDEO_JOB_PREFIX = "gen-vid-";
+
+async function runVideoForRun(opts: {
+  runId: string;
+  model: string;
+  prompt: string;
+  media: RunInputMedia;
+  logTag: string;
+}): Promise<RunModelResult> {
+  const spec = await getVideoModelSpec(opts.model);
+  const resolved = resolveVideoSettings(spec);
+  if (!resolved.ok) throw new Error(resolved.reason);
+  const first = opts.media.imageUrls[0];
+  return runVideoModel({
+    model: opts.model,
+    prompt: opts.prompt,
+    settingsRequest: resolved.request,
+    firstFrame: first ? { source: first, mimeType: null } : null,
+    onSubmitted: async (job) => {
+      devLog.info(opts.logTag, `video job ${job.id} submitted`, { run: opts.runId, model: opts.model });
+      await prisma.run.update({
+        where: { id: opts.runId },
+        data: {
+          externalId: job.id,
+          externalMeta: JSON.stringify({
+            videoJob: { id: job.id, request: job.request, settings: resolved.settings, submittedAt: new Date().toISOString() },
+          }),
+        },
+      });
+    },
+  });
 }
 
 // ─── The batch path: queue a run now, settle it hours later ─────────────────

@@ -1,0 +1,1 @@
+A gray Scottish fold cat sits on a wooden kitchen table next to a single full glass of water. The cat pushes the glass off the edge of the table with one front paw. The glass falls and shatters on the white tile floor, and the water splashes outward across the tiles. Side view at table height, daylight from a window, one continuous shot.

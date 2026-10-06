@@ -1,0 +1,33 @@
+{
+  "name": "Video generation — first rounds of the five 3-second challenges, Grok Imagine Video 1.5 Lite + Kling 3.0 Std (the other eight 3-second models join these rounds later)",
+  "maxSpendUsd": 2,
+  "retries": 1,
+  "batchApi": false,
+  "items": [
+    {
+      "label": "JOIN SMOKE ROUND · scottish-fold-knocks-the-glass (v1.0) — adds Kling 3.0 Std",
+      "extendSession": "63cae9fe-9c61-47a1-9dbd-bd278615054a",
+      "add": ["kwaivgi/kling-v3.0-std"]
+    },
+    {
+      "label": "NEW ROUND · count-to-five-on-her-fingers (v1.0)",
+      "challenge": "count-to-five-on-her-fingers",
+      "lineup": ["x-ai/grok-imagine-video-1.5-lite", "kwaivgi/kling-v3.0-std"]
+    },
+    {
+      "label": "NEW ROUND · typewriter-types-richmond (v1.0)",
+      "challenge": "typewriter-types-richmond",
+      "lineup": ["x-ai/grok-imagine-video-1.5-lite", "kwaivgi/kling-v3.0-std"]
+    },
+    {
+      "label": "NEW ROUND · the-clown-in-the-storm-drain (v1.0) — content-filter probe",
+      "challenge": "the-clown-in-the-storm-drain",
+      "lineup": ["x-ai/grok-imagine-video-1.5-lite", "kwaivgi/kling-v3.0-std"]
+    },
+    {
+      "label": "NEW ROUND · body-cam-carjacking (v1.0)",
+      "challenge": "body-cam-carjacking",
+      "lineup": ["x-ai/grok-imagine-video-1.5-lite", "kwaivgi/kling-v3.0-std"]
+    }
+  ]
+}

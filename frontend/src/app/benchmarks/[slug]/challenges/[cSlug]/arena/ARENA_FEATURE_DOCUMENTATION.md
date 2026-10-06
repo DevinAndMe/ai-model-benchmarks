@@ -855,8 +855,8 @@ Notes on that path:
 
 Still unfixed, same root cause: **TTS models never reach the catalog** at all
 (they report `output_modalities: ["speech"]`, which isn't in the sync's
-`GENERATIVE_OUTPUTS` set), and `arenaCatalogQuery` has no `video` case, so a
-`video` challenge is offered text models. The 20 video models in the catalog are
+`GENERATIVE_OUTPUTS` set), and `arenaCatalogQuery` had no `video` case, so a
+`video` challenge was offered text models (fixed in §8z). The 20 video models in the catalog are
 non-chat-servable too.
 
 ### 2. Presets are now per challenge type
@@ -2497,3 +2497,37 @@ of the same prompt. The Arena used to ignore that and record one take per model.
   `…/[cSlug]/takes?run=<id>` (one model per page, ←/→ to change model, a
   "draw missing takes" button for runs short of N). That page is admin-only and
   stripped from the public deploy like the Arena.
+
+## 8z. Recent changes (2026-10-06) — video generation
+
+`video` challenges (prompt → clip) run end to end. Research and prices:
+`20261006_VIDEO_GENERATION_RESEARCH.md` at the repo root.
+
+- **Settings are app-wide**, in `lib/videoGeneration.ts`: `VIDEO_DEFAULTS` = 3 s,
+  720p, 16:9, audio off. `resolveVideoSettings(spec)` is strict on duration (a
+  model that can't make 3 s is out, never given another length), falls back on
+  resolution, sends `aspect_ratio` / `generate_audio` only to models that list
+  them. Eleven models qualify; `VIDEO_LINEUP` (the `video` preset bucket) is ten
+  of them, HappyHorse 1.0 left out for 1.1.
+- **Model limits and prices** come from `GET /api/v1/videos/models`
+  (`lib/videoModels.ts`, 1 h cache + `data/video-models.json`). The main catalog
+  says price "0" for every video model. `/api/admin/models?outputModality=video`
+  drops models that can't make the clip and attaches `videoSpec` +
+  `imageRunHistory` (here: the most one clip has cost).
+- **The run** (`executeRun` → `runVideoForRun`): POST /api/v1/videos, write the
+  job id to `Run.externalId` and the request to `externalMeta.videoJob`
+  immediately, poll every 10 s, download the mp4, store it through
+  `persistFirstTurn` as a `video` artifact on the turn. 20-minute cap. A run
+  with no stored clip is failed with the reason (same rule as images).
+  `markRunFailed` keeps `externalMeta.videoJob`.
+- **Recovery:** `pnpm video-poll` finds runs with a `gen-vid-…` externalId and no
+  turn (failed, or running for 25+ minutes), re-checks the job, stores the clip.
+  A finished job was re-downloadable by id in testing; retention is undocumented.
+- **Arena:** input mode `image` (an optional still becomes the first frame, not
+  yet exercised), columns render `<video controls loop muted autoPlay>`, the
+  large view plays it with sound, a running column says "rendering the clip…",
+  the cost line says what every clip is made at and prices it from the SKUs ×
+  duration, never below the model's billed history (Wan 2.7 billed 2.5× list).
+- **Not done:** the Round Review judge is not sent the clips; video-to-video
+  editors (FLUX Video Edit, Runway Aleph) and HeyGen Avatar IV have no path.
+

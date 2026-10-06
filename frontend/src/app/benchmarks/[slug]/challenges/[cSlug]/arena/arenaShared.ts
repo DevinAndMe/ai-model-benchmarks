@@ -3,6 +3,7 @@
 
 import { normalizeChallengeType } from "@/lib/types";
 import type { AudioVerdict } from "@/lib/models";
+import { VIDEO_LINEUP, type VideoModelSpec } from "@/lib/videoGeneration";
 
 // Fallback preset lineup (see 20260619_CAR_ID_VISION_MODELS.md): three Western
 // frontier labs + two Chinese challengers. Only used until a preset has been
@@ -46,7 +47,7 @@ export const PRESET_LINEUP = [
 // The buckets deliberately mirror arenaCatalogQuery's cases: same challenge type
 // in, same partition out, so what the preset selects is always a subset of what
 // the picker offers.
-export type PresetBucket = "text" | "vision" | "clip" | "image" | "audio";
+export type PresetBucket = "text" | "vision" | "clip" | "image" | "audio" | "video";
 
 export function presetBucketFor(challengeType: string): PresetBucket {
   // Retired stored values ("vision", "vision-video") normalise to their current
@@ -61,6 +62,8 @@ export function presetBucketFor(challengeType: string): PresetBucket {
       return "image";
     case "tts":
       return "audio";
+    case "video":
+      return "video";
     default:
       return "text";
   }
@@ -210,6 +213,9 @@ export const PRESET_BUCKETS: Record<PresetBucket, string[]> = {
   clip: CLIP_LINEUP,
   image: [],
   audio: [],
+  // The models that can make a 3-second clip (VIDEO_DEFAULTS), newest version
+  // of each family. See lib/videoGeneration.ts for who is out and why.
+  video: VIDEO_LINEUP,
 };
 
 export function defaultPresetFor(challengeType: string): string[] {
@@ -235,6 +241,9 @@ export function arenaInputMode(challengeType: string): ArenaInputMode {
     // draw FROM — the same still-upload UI as a vision challenge, pointed at the
     // other end of the pipe. See inputIsOptional for why it is not the same mode.
     case "image":
+    // A video challenge may hand the model a still to start the clip from (its
+    // first frame) — the same optional upload as image generation.
+    case "video":
       return "image";
     case "vision-clip":
       return "clip";
@@ -261,7 +270,8 @@ export function arenaInputMode(challengeType: string): ArenaInputMode {
 // contract and it surfaces as a normal run error in the column, which is the
 // right place for it — it is not something the challenge type can promise.
 export function inputIsOptional(challengeType: string): boolean {
-  return normalizeChallengeType(challengeType) === "image";
+  const t = normalizeChallengeType(challengeType);
+  return t === "image" || t === "video";
 }
 
 // Cap the long edge of grabbed frames. Vision models tile/cap images anyway, so
@@ -476,6 +486,8 @@ export type RunResult = {
   reasoningEffort?: string | null;
   /** Output media (image-gen / TTS challenges): artifact URLs from the turn. */
   images?: string[];
+  /** Generated clips (video challenges). */
+  videos?: string[];
   audio?: string[];
   /**
    * Complete HTML documents the model returned (code challenges), as inline
@@ -581,6 +593,8 @@ export type PickedModel = {
   imageOnly: boolean;
   /** What this model's image runs have been billed here. Sent on image catalogs only. */
   imageRunHistory: ImageRunHistory | null;
+  /** OpenRouter's video model row (durations, pricing SKUs). Sent on video catalogs only. */
+  videoSpec: VideoModelSpec | null;
   // OpenRouter listing date (ISO) — drives the stale-sink / "> N days" filter
   // and the "listed" fact in the info panel.
   openrouterCreatedAt: string;
@@ -767,6 +781,8 @@ export function arenaCatalogQuery(challengeType: string, clipKind?: ClipKind | n
         : "inputModality=video&outputModality=text";
     case "image":
       return "outputModality=image";
+    case "video":
+      return "outputModality=video";
     case "tts":
       return "outputModality=audio";
     default:
@@ -831,6 +847,7 @@ export const STALE_MODEL_DAYS: Record<PresetBucket, number> = {
   clip: 365,
   image: 365,
   audio: 365,
+  video: 365,
 };
 
 // Leading '>' marks an age constraint anywhere in the box; unit word optional.
@@ -947,16 +964,18 @@ export function applyPickerFilter<T extends { id: string; openrouterCreatedAt: s
 // the loop: hoisting it would silently drop every page.
 export function mediaFromTurnArtifacts(
   artifacts: Array<{ type: string; url: string | null; content?: string | null }> | undefined
-): { images: string[]; audio: string[]; pages: string[] } {
+): { images: string[]; audio: string[]; pages: string[]; videos: string[] } {
   const images: string[] = [];
   const audio: string[] = [];
   const pages: string[] = [];
+  const videos: string[] = [];
   for (const a of artifacts ?? []) {
     if (a.type === "image" && a.url) images.push(a.url);
+    else if (a.type === "video" && a.url) videos.push(a.url);
     else if (a.type === "audio" && a.url) audio.push(a.url);
     else if ((a.type === "html" || a.type === "iframe") && a.content) pages.push(a.content);
   }
-  return { images, audio, pages };
+  return { images, audio, pages, videos };
 }
 
 // ─── Split verdicts ─────────────────────────────────────────────────────────

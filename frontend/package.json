@@ -31,6 +31,7 @@
     "agent-run__comment": "Agent runs: multi-turn coding sessions in OpenCode, one identical repo copy per model, set up / collected / judged / ingested from here. pnpm agent-run <setup|launch|collect|judge|ingest|finish|status> agent-plans/<plan>.json [--model id] [--dry-run] [--force]. Same buttons on /agentic. Doc: 20261005_AGENTIC_CODING_RUNS.md",
     "batch-poll": "tsx scripts/batch-poll.ts",
     "reupload-images": "tsx scripts/reupload-images.ts",
+    "video-poll": "tsx scripts/video-poll.ts",
     "batch-poll-comment": "collects columns sent to the OpenRouter Batch API by `pnpm batch-run --batch-api`; add --watch to keep sweeping",
     "batch-run-comment": "e.g. pnpm batch-run batch-plans/coding-2026-08-14-smoke.json",
     "batch-run-sample": "tsx scripts/batch-run.ts batch-plans/atomic-bandit-2026-08-25-more.json --batch-api",

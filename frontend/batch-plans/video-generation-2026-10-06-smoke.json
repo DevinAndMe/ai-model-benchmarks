@@ -1,0 +1,13 @@
+{
+  "name": "Video smoke — the new pipeline end to end: one clip, Grok Imagine Video 1.5 Lite, Scottish fold",
+  "maxSpendUsd": 0.2,
+  "retries": 0,
+  "batchApi": false,
+  "items": [
+    {
+      "label": "SMOKE · scottish-fold-knocks-the-glass (v1.0) — Grok Imagine Video 1.5 Lite; the main plan joins this round",
+      "challenge": "scottish-fold-knocks-the-glass",
+      "lineup": ["x-ai/grok-imagine-video-1.5-lite"]
+    }
+  ]
+}

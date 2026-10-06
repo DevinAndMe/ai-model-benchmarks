@@ -101,6 +101,7 @@ import {
   CLIP_WARN_BYTES,
   imageRunWorstCaseUsd,
 } from "./arenaShared";
+import { resolveVideoSettings, videoCostUsd, VIDEO_DEFAULTS, type VideoModelSpec } from "@/lib/videoGeneration";
 import { normalizeChallengeType } from "@/lib/types";
 import type {
   ClipKind,
@@ -412,6 +413,7 @@ export function ArenaView({
             inputModalities?: string[];
             outputModalities?: string[];
             imageRunHistory?: ImageRunHistory | null;
+            videoSpec?: VideoModelSpec | null;
             supportedParameters?: string[];
             curatorSummary?: string | null;
             curatorNote?: string | null;
@@ -431,6 +433,7 @@ export function ArenaView({
                 (m.outputModalities ?? []).includes("image") &&
                 !(m.outputModalities ?? []).includes("text"),
               imageRunHistory: m.imageRunHistory ?? null,
+              videoSpec: m.videoSpec ?? null,
               openrouterCreatedAt: m.openrouterCreatedAt,
               description: m.description ?? "",
               contextLength: m.contextLength ?? null,
@@ -1080,6 +1083,7 @@ export function ArenaView({
       patch({
         status: "done",
         images: media.images,
+        videos: media.videos,
         audio: media.audio,
         pages: media.pages,
         // Verbatim, including empty. The column decides what to *say* about an
@@ -1411,8 +1415,19 @@ export function ArenaView({
   // priced per image (imageRunWorstCaseUsd): the token formula alone called
   // Flux and Seedream free.
   const generatesImages = normalizeChallengeType(challengeType) === "image";
+  const generatesVideo = normalizeChallengeType(challengeType) === "video";
   const worstCaseFor = (m: PickedModel | undefined): number | null => {
     if (!m) return null;
+    // A clip is priced per second off OpenRouter's SKUs, never below what the
+    // model has actually been billed for one here (Wan 2.7 billed 2.5× its
+    // list price on 2026-10-06).
+    if (generatesVideo) {
+      const resolved = resolveVideoSettings(m.videoSpec);
+      if (!resolved.ok) return null;
+      const list = videoCostUsd(m.videoSpec, resolved.settings, { inputImages: frameUrl ? 1 : 0 }).usd;
+      if (list == null) return m.imageRunHistory?.maxCostUsd ?? null;
+      return Math.max(list, m.imageRunHistory?.maxCostUsd ?? 0);
+    }
     if (generatesImages) {
       return imageRunWorstCaseUsd({
         modelId: m.id,
@@ -2076,7 +2091,10 @@ export function ArenaView({
                 {pricedCount > 0 ? (
                   <>
                     ≈ ${costCeiling < 0.1 ? costCeiling.toFixed(3) : costCeiling.toFixed(2)}{" "}
-                    worst-case per fan-out (full {effMaxTokens.toLocaleString()}-token answers
+                    worst-case per fan-out (
+                    {generatesVideo
+                      ? `${VIDEO_DEFAULTS.duration} s clips at ${VIDEO_DEFAULTS.resolution}, ${VIDEO_DEFAULTS.aspectRatio}, audio ${VIDEO_DEFAULTS.generateAudio ? "on" : "off"} where it can be switched`
+                      : `full ${effMaxTokens.toLocaleString()}-token answers`}
                     {takesPerModel > 1 && `, ${takesPerModel} takes per model`}
                     {unpricedCount > 0 &&
                       `; ${unpricedCount} model${unpricedCount === 1 ? "" : "s"} without pricing data`}
@@ -2360,6 +2378,7 @@ export function ArenaView({
                     model={id}
                     challengeSlug={challengeSlug}
                     result={results.get(id)!}
+                    runningNote={generatesVideo ? "rendering the clip — 30 s to a few minutes…" : undefined}
                     isFocus={id === focusModel}
                     onToggleFocus={() => setFocusModel((prev) => (prev === id ? null : id))}
                     runHref={
@@ -2841,6 +2860,7 @@ function ResultColumn({
   model,
   challengeSlug,
   result,
+  runningNote,
   isFocus,
   onToggleFocus,
   runHref,
@@ -2854,6 +2874,8 @@ function ResultColumn({
   /** Names saved pages, so a folder of them says which challenge they answered. */
   challengeSlug: string;
   result: RunResult;
+  /** What a running column says instead of "thinking…" (a video is rendering, not thinking). */
+  runningNote?: string;
   isFocus: boolean;
   onToggleFocus: () => void;
   runHref?: string;
@@ -3077,7 +3099,7 @@ function ResultColumn({
       <div className="p-3 flex-1 min-h-[120px]">
         {result.status === "running" && (
           <div className="flex h-full items-center justify-center px-3 text-center text-xs text-zinc-600">
-            {result.queuedNote ?? "thinking…"}
+            {result.queuedNote ?? runningNote ?? "thinking…"}
           </div>
         )}
         {result.status === "error" && (
@@ -3127,6 +3149,21 @@ function ResultColumn({
                 alt={`${model} — generated image ${i + 1}`}
                 onClick={() => onOpenImage(url)}
                 className="w-full cursor-zoom-in rounded border border-zinc-800 bg-zinc-950"
+              />
+            ))}
+            {/* Muted autoplay loop, so a row of clips plays side by side on
+                camera; controls bring the sound back for the ones that have it. */}
+            {result.videos?.map((url, i) => (
+              <video
+                key={url}
+                src={url}
+                controls
+                loop
+                muted
+                autoPlay
+                playsInline
+                aria-label={`${model} — video ${i + 1}`}
+                className="w-full rounded border border-zinc-800 bg-zinc-950"
               />
             ))}
             {result.audio?.map((url, i) => (
@@ -3394,7 +3431,7 @@ function JsonBlock({
  */
 function emptyAnswerNote(result: RunResult): { headline: string; detail: string } | null {
   const hasMedia = Boolean(
-    result.images?.length || result.audio?.length || result.pages?.length
+    result.images?.length || result.videos?.length || result.audio?.length || result.pages?.length
   );
   if (result.text?.trim() || hasMedia) return null;
 
@@ -3894,8 +3931,22 @@ function LargeResultModal({
               "0" on screen. `images` is always an array once a run completes,
               so without the coercion every text-only answer opened with a
               stray zero above it. */}
-          {Boolean(result.images?.length || result.audio?.length || result.pages?.length) && (
+          {Boolean(
+            result.images?.length || result.videos?.length || result.audio?.length || result.pages?.length
+          ) && (
             <div className="min-w-0 space-y-4 px-6 pt-6">
+              {result.videos?.map((url, i) => (
+                <video
+                  key={url}
+                  src={url}
+                  controls
+                  loop
+                  autoPlay
+                  playsInline
+                  aria-label={`Generated video ${i + 1}`}
+                  className="mx-auto max-h-[70vh] w-auto rounded-lg border border-zinc-800"
+                />
+              ))}
               {result.images?.map((url, i) => (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img

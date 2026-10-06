@@ -13,6 +13,18 @@ import type { ImageRunHistory } from "@/app/benchmarks/[slug]/challenges/[cSlug]
 export async function loadImageRunHistory(
   modelIds?: string[]
 ): Promise<Map<string, ImageRunHistory>> {
+  return loadMediaRunHistory("image", modelIds);
+}
+
+/**
+ * The same for any generated medium: `type` is both the challenge type and the
+ * output artifact type ("image" or "video"). For video the cost is per clip at
+ * VIDEO_DEFAULTS, and maxImageTokens is always null.
+ */
+export async function loadMediaRunHistory(
+  type: "image" | "video",
+  modelIds?: string[]
+): Promise<Map<string, ImageRunHistory>> {
   const rows = await prisma.$queryRaw<
     Array<{ model: string; runs: number | bigint; maxCost: number | null; maxImageTokens: number | bigint | null }>
   >`
@@ -23,9 +35,9 @@ export async function loadImageRunHistory(
     FROM Run r
     JOIN Challenge c ON c.id = r.challengeId
     LEFT JOIN Turn t ON t.runId = r.id AND t.turnNumber = 1
-    WHERE c.type = 'image'
+    WHERE c.type = ${type}
       AND r.status = 'completed'
-      AND EXISTS (SELECT 1 FROM Artifact a WHERE a.runId = r.id AND a.type = 'image')
+      AND EXISTS (SELECT 1 FROM Artifact a WHERE a.runId = r.id AND a.type = ${type})
     GROUP BY r.model`;
   const wanted = modelIds ? new Set(modelIds) : null;
   const out = new Map<string, ImageRunHistory>();

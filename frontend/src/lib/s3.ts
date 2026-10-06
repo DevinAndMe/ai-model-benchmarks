@@ -64,6 +64,10 @@ const MIME_EXT: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/webp": "webp",
   "image/gif": "gif",
+  // Generated video clips go through the same path (storeGeneratedImage takes a
+  // data URL or an https URL of any media type).
+  "video/mp4": "mp4",
+  "video/webm": "webm",
 };
 
 export type StoredImage = {

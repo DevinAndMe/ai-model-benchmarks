@@ -214,3 +214,25 @@ challenge. Budget: up to $1 of test spend. Decision on real runs comes after the
 Pending:
 - Johanna decides on lineup/budget; nothing video-related is built in the app.
 - Re-check that job A (`gen-vid-1791315688-keLx1yGtqJbUcxrWuYiM`) is still downloadable later.
+
+### Video challenges: build (night)
+
+Johanna's picks: models that can make a **3-second** clip (supported_durations includes 3):
+Grok Imagine Video / 1.5 / 1.5 Lite, Wan 3.0 / 3.0 Prime / 2.7, HappyHorse 1.0 / 1.1,
+Kling 3.0 Pro / Std, Runway Gen-4.5. Challenges: glass knocked off a table by a **Scottish fold**
+shatters on tile; count to five; typewriter; scary clown lures a child to a storm drain with a
+balloon and pulls them in; shaky police body-cam, officer on foot running toward a carjacking in
+progress. Remaining test allowance: $0.24.
+- Built (uncommitted at this point): lib/videoGeneration.ts (VIDEO_DEFAULTS 3 s / 720p / 16:9 /
+  audio off, VIDEO_LINEUP, resolveVideoSettings, videoCostUsd), lib/videoModels.ts (GET
+  /api/v1/videos/models, 1 h cache + data/video-models.json), openrouter.ts submit/check/run
+  video job, executeRun video branch (job id → Run.externalId at submit), persistFirstTurn stores
+  video artifacts and fails a run with no clip, `pnpm video-poll`, Arena (catalog filter to
+  3 s-capable models, video preset bucket, <video> in columns + large view, cost line), batch-run
+  (per-second estimate, batch API off for video).
+- `pnpm create-benchmark video-generation …` + `pnpm create-challenges challenge-defs/video-generation.json`:
+  5 challenges v1.0, private.
+- Smoke (batch-plans/video-generation-2026-10-06-smoke.json): Grok 1.5 Lite on the fold, $0.09,
+  35 s, session 63cae9fe. 1280×720 24 fps 3.04 s, stored as video artifact. One glass; water spills
+  before the paw touches; glass lands intact. Test spend now $0.85.
+- Main plan batch-plans/video-generation-2026-10-06.json: 9 runs, dry run ≤ $1.62. Running.

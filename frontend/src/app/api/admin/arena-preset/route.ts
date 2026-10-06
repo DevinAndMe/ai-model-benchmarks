@@ -20,7 +20,7 @@ export const dynamic = "force-dynamic";
 // challenges a set of models that can't answer them (and vice versa).
 const PRESET_FILE = path.join(process.cwd(), "data", "arena-preset.json");
 
-const BUCKETS = ["text", "vision", "clip", "image", "audio"] as const;
+const BUCKETS = ["text", "vision", "clip", "image", "audio", "video"] as const;
 
 function isBucket(raw: unknown): raw is PresetBucket {
   return typeof raw === "string" && (BUCKETS as readonly string[]).includes(raw);

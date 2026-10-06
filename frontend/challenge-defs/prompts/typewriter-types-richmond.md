@@ -1,0 +1,1 @@
+Close-up of a sheet of white paper in a black manual typewriter. The typebars strike one at a time and type the word RICHMOND in capital letters, one letter per keystroke, from left to right, as the carriage shifts one space with each letter. At the end the paper shows the single word RICHMOND and nothing else. Warm desk-lamp light, shallow depth of field.
