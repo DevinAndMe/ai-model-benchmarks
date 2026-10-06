@@ -129,3 +129,23 @@ The log stopped at "Johanna picks"; the working tree shows what happened next:
   8b2f0b0b with Mistral; last-one-standing keeps maxTokens 120000). Dry run ≤ $0.30.
   Ran: email ✓ 7 s $0.0010 (1,497-char answer), last-one-standing ✓ 6m02s $0.0345
   (51,020 chars). Both rounds now have a Mistral column.
+- Main plan in progress. The dry-run ceiling is below the actual cost for image rounds: bare-feet
+  cost $0.2315 against "≤ $0.1682" (Seedream 5.0 Pro $0.090/image, NB 2 $0.067/image).
+  Projected total ≈ $3.30; the plan's maxSpendUsd $6 is still the hard cap. Cause of the
+  under-estimate not yet looked at (likely flat per-image pricing not in the token-based estimate).
+- Main plan finished: 17 rounds, 67 runs, **$3.08**, 24 min (dry run said ≤ $2.55; maxSpendUsd
+  $6 not reached). FLUX.3 Image failed three times ("fetch failed" ×2 on interlaced-hands and
+  soccer-ball, 503 on empty-beach); each retry succeeded.
+- DB check: 66 of 67 completed runs stored one image. The exception was NB 2.1 at `high` on
+  contiguous-us-states-map (session f8aa633e): finish_reason `length` / native `MAX_TOKENS` at
+  1,289 reasoning tokens, 0 image tokens, 58 s, $0.00975, though max_tokens on the wire was
+  16,000 (catalog cap 58,982). batch-run printed ✓ because status is `completed`. The other three
+  high-effort runs used 2,376–2,923 tokens and produced images.
+- Repair: `batch-plans/nano-banana-2.1-2026-10-06-map-repair.json` (extend f8aa633e, effort high):
+  ✓ 18 s $0.0406, `stop`, 2,343 tokens, 1 image. The empty first attempt stays in the round.
+- Balance after everything: **$12.04**.
+
+Pending:
+- batch-run reports a completed image-generation run with zero images as ✓; it should flag it.
+- Dry-run ceiling under-estimates image rounds by ~27% (cause not investigated).
+- Johanna reviews the 13 image rounds in the Arena and publishes the ones to keep.

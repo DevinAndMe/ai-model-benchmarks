@@ -1,0 +1,14 @@
+{
+  "name": "Nano Banana 2.1 high-effort US map repair — the first attempt stopped at MAX_TOKENS after 1,289 reasoning tokens with no image",
+  "maxSpendUsd": 0.2,
+  "retries": 0,
+  "batchApi": false,
+  "items": [
+    {
+      "label": "NB 2.1 AT HIGH EFFORT · contiguous-us-states-map — repair: first attempt (17:44 UTC) returned no image, finish_reason length",
+      "extendSession": "f8aa633e-db22-458a-af42-0bfb21909811",
+      "add": ["google/gemini-nano-banana-2.1"],
+      "effort": "high"
+    }
+  ]
+}
