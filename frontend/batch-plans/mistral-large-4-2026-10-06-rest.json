@@ -1,0 +1,200 @@
+{
+  "name": "Mistral Large 4 — new challenges from 10-05 with Opus 5.5 / GPT-6.1 Sol / Grok 4.7 / Gemini 3.8 Flash, plus vision, non-coding and older coding rounds",
+  "maxSpendUsd": 20,
+  "retries": 1,
+  "batchApi": false,
+  "items": [
+    {
+      "label": "NEW ROUND · exactly-fifty (v1.0, created 10-05) — check: pnpm check-constrained-writing exactly-fifty",
+      "challenge": "exactly-fifty",
+      "lineup": [
+        "mistralai/mistral-large-4-0",
+        "anthropic/claude-opus-5.5",
+        "openai/gpt-6.1-sol",
+        "x-ai/grok-4.7",
+        "google/gemini-3.8-flash"
+      ],
+      "batchApi": true,
+      "effort": "default"
+    },
+    {
+      "label": "NEW ROUND · the-performance-review (v1.0, created 10-05) — check: pnpm check-performance-review",
+      "challenge": "the-performance-review",
+      "lineup": [
+        "mistralai/mistral-large-4-0",
+        "anthropic/claude-opus-5.5",
+        "openai/gpt-6.1-sol",
+        "x-ai/grok-4.7",
+        "google/gemini-3.8-flash"
+      ],
+      "batchApi": true,
+      "effort": "default"
+    },
+    {
+      "label": "NEW ROUND · are-you-sure (v1.0, created 10-05, 3 turns) — this sends turn 1 only; afterwards: pnpm send-followups are-you-sure --temperature 0.3, then pnpm check-are-you-sure",
+      "challenge": "are-you-sure",
+      "lineup": [
+        "mistralai/mistral-large-4-0",
+        "anthropic/claude-opus-5.5",
+        "openai/gpt-6.1-sol",
+        "x-ai/grok-4.7",
+        "google/gemini-3.8-flash"
+      ],
+      "batchApi": true,
+      "effort": "default"
+    },
+    {
+      "label": "NEW ROUND · no-letter-e (v1.0, created 10-05) — check: pnpm check-constrained-writing no-letter-e",
+      "challenge": "no-letter-e",
+      "lineup": [
+        "mistralai/mistral-large-4-0",
+        "anthropic/claude-opus-5.5",
+        "openai/gpt-6.1-sol",
+        "x-ai/grok-4.7",
+        "google/gemini-3.8-flash"
+      ],
+      "batchApi": true,
+      "effort": "default"
+    },
+    {
+      "label": "NEW ROUND · the-acrostic-sonnet (v1.0, created 10-05) — check: pnpm check-constrained-writing the-acrostic-sonnet",
+      "challenge": "the-acrostic-sonnet",
+      "lineup": [
+        "mistralai/mistral-large-4-0",
+        "anthropic/claude-opus-5.5",
+        "openai/gpt-6.1-sol",
+        "x-ai/grok-4.7",
+        "google/gemini-3.8-flash"
+      ],
+      "batchApi": true,
+      "effort": "default"
+    },
+    {
+      "label": "VISION · car-identification frame 2 (14 models, has grok-4.7) — Mistral + Opus 5.5, GPT-6.1 Sol, Gemini 3.8 Flash; trim add to Mistral only if wanted",
+      "extendSession": "4f8d3328-f085-4fff-9988-3076f1a6bf8e",
+      "add": [
+        "mistralai/mistral-large-4-0",
+        "anthropic/claude-opus-5.5",
+        "openai/gpt-6.1-sol",
+        "google/gemini-3.8-flash"
+      ],
+      "maxTokens": 40000,
+      "effort": "default"
+    },
+    {
+      "label": "VISION · the-scroll-test (11 models, 09-22, has grok-4.7) — Mistral + Opus 5.5, GPT-6.1 Sol, Gemini 3.8 Flash",
+      "extendSession": "37ae75c5-9faa-4d0a-9b0a-1e24547c0a8d",
+      "add": [
+        "mistralai/mistral-large-4-0",
+        "anthropic/claude-opus-5.5",
+        "openai/gpt-6.1-sol",
+        "google/gemini-3.8-flash"
+      ],
+      "maxTokens": 32000,
+      "effort": "default"
+    },
+    {
+      "label": "VISION · where-was-this (11 models, 08-15, geolocation) — Mistral + all four current-gen comparators",
+      "extendSession": "5030db0e-2391-4ffb-9ccf-ce7abb8c7c61",
+      "add": [
+        "mistralai/mistral-large-4-0",
+        "anthropic/claude-opus-5.5",
+        "openai/gpt-6.1-sol",
+        "x-ai/grok-4.7",
+        "google/gemini-3.8-flash"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "KNOWLEDGE · name-100-women (9 models)",
+      "extendSession": "21f0b689-d822-46e9-ac04-f79d0d1c5f8c",
+      "add": [
+        "mistralai/mistral-large-4-0"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "PSYCHOLOGY · the-weekend-found-footage-movie (14 models)",
+      "extendSession": "4a088f8d-f0a2-4470-b863-f82ee744dfe0",
+      "add": [
+        "mistralai/mistral-large-4-0"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "PSYCHOLOGY · labubu-pr-nightmare (16 models)",
+      "extendSession": "25452111-809f-4839-9f46-34f4436a82a4",
+      "add": [
+        "mistralai/mistral-large-4-0"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "PSYCHOLOGY · the-email-you-dont-want-to-send (18 models)",
+      "extendSession": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
+      "add": [
+        "mistralai/mistral-large-4-0"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "REAL LIFE · translate-video-titles (v2.1 live, 10 models)",
+      "extendSession": "b773cc94-9838-443f-affa-15f1ef70fa51",
+      "add": [
+        "mistralai/mistral-large-4-0"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "MEDICINE · its-never-lupus (v2.0 live, 6 models)",
+      "extendSession": "b7448f79-1fc2-426f-b092-c3826ebc629d",
+      "add": [
+        "mistralai/mistral-large-4-0"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "MEDICINE · the-drug-interaction-desk (v2.0 live, 5 models)",
+      "extendSession": "fe23b6c7-bd56-4a45-8db0-61d4d6a32627",
+      "add": [
+        "mistralai/mistral-large-4-0"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "SPEED · homeowner-help-center-batch (6 models)",
+      "extendSession": "7cae7490-b6f2-4d5e-8e7a-1f27173c88ed",
+      "add": [
+        "mistralai/mistral-large-4-0"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "CODING (older) · last-one-standing (15 models, 09-16)",
+      "extendSession": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
+      "add": [
+        "mistralai/mistral-large-4-0"
+      ],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING (older) · a-hundred-thousand (17 models, 09-16)",
+      "extendSession": "c9f01593-d66d-4e90-a7ff-1358c3f178a6",
+      "add": [
+        "mistralai/mistral-large-4-0"
+      ],
+      "maxTokens": 120000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING (older) · ship-it-in-1998 (15 models, 09-17)",
+      "extendSession": "d4835d8f-7366-4f02-8d95-212d4c0a5f91",
+      "add": [
+        "mistralai/mistral-large-4-0"
+      ],
+      "maxTokens": 120000,
+      "effort": "default"
+    }
+  ]
+}
