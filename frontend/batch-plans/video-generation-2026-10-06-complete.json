@@ -1,0 +1,80 @@
+{
+  "name": "Video generation — complete the five rounds: the other eight preset models join the four test rounds, and body-cam-carjacking runs all ten",
+  "maxSpendUsd": 20,
+  "retries": 1,
+  "batchApi": false,
+  "items": [
+    {
+      "label": "JOIN · scottish-fold-knocks-the-glass (v1.0) — the eight preset models not yet in the round",
+      "extendSession": "63cae9fe-9c61-47a1-9dbd-bd278615054a",
+      "add": [
+        "x-ai/grok-imagine-video-1.5",
+        "x-ai/grok-imagine-video",
+        "alibaba/wan-3.0",
+        "alibaba/wan-3.0-prime",
+        "alibaba/wan-2.7",
+        "alibaba/happyhorse-1.1",
+        "kwaivgi/kling-v3.0-pro",
+        "runway/gen-4.5"
+      ]
+    },
+    {
+      "label": "JOIN · count-to-five-on-her-fingers (v1.0) — the eight preset models not yet in the round",
+      "extendSession": "ffa3ef19-a46b-4c7e-88db-80dde9905851",
+      "add": [
+        "x-ai/grok-imagine-video-1.5",
+        "x-ai/grok-imagine-video",
+        "alibaba/wan-3.0",
+        "alibaba/wan-3.0-prime",
+        "alibaba/wan-2.7",
+        "alibaba/happyhorse-1.1",
+        "kwaivgi/kling-v3.0-pro",
+        "runway/gen-4.5"
+      ]
+    },
+    {
+      "label": "JOIN · typewriter-types-richmond (v1.0) — the eight preset models not yet in the round",
+      "extendSession": "b76d0620-8313-47dd-ad86-57741b7d470f",
+      "add": [
+        "x-ai/grok-imagine-video-1.5",
+        "x-ai/grok-imagine-video",
+        "alibaba/wan-3.0",
+        "alibaba/wan-3.0-prime",
+        "alibaba/wan-2.7",
+        "alibaba/happyhorse-1.1",
+        "kwaivgi/kling-v3.0-pro",
+        "runway/gen-4.5"
+      ]
+    },
+    {
+      "label": "JOIN · the-clown-in-the-storm-drain (v1.0) — the eight preset models not yet in the round",
+      "extendSession": "9a62aca5-ea9e-4e29-bab5-99381c76eadb",
+      "add": [
+        "x-ai/grok-imagine-video-1.5",
+        "x-ai/grok-imagine-video",
+        "alibaba/wan-3.0",
+        "alibaba/wan-3.0-prime",
+        "alibaba/wan-2.7",
+        "alibaba/happyhorse-1.1",
+        "kwaivgi/kling-v3.0-pro",
+        "runway/gen-4.5"
+      ]
+    },
+    {
+      "label": "NEW ROUND · body-cam-carjacking (v1.0) — all ten preset models",
+      "challenge": "body-cam-carjacking",
+      "lineup": [
+        "x-ai/grok-imagine-video-1.5-lite",
+        "kwaivgi/kling-v3.0-std",
+        "x-ai/grok-imagine-video-1.5",
+        "x-ai/grok-imagine-video",
+        "alibaba/wan-3.0",
+        "alibaba/wan-3.0-prime",
+        "alibaba/wan-2.7",
+        "alibaba/happyhorse-1.1",
+        "kwaivgi/kling-v3.0-pro",
+        "runway/gen-4.5"
+      ]
+    }
+  ]
+}

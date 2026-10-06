@@ -715,6 +715,13 @@ export function friendlyError(status: number | null | undefined, details: string
   // stand-in, which would otherwise read "provider error, usually transient".
   const credits = creditError(status, details);
   if (credits) return credits;
+  // A video job the provider made and then withheld comes back as a failed job,
+  // which the run path reports as a 502. It is a content-filter result, not a
+  // transient error — the identical request may pass on a retry (Grok Imagine
+  // Video 1.5 Lite did, on the-clown-in-the-storm-drain), and it is still billed.
+  if (/content moderation|content_filter|moderation/i.test(details)) {
+    return `Rejected by content moderation — ${firstLine.replace(/[.\s]+$/, "")}. Billed anyway on some providers; a retry may pass.`;
+  }
   switch (status) {
     case 429:
       return "Rate-limited / overloaded (429) — the endpoint (often a free one) is busy. Wait a moment and retry, or pick a paid model.";

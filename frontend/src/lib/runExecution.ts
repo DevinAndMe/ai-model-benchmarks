@@ -18,7 +18,7 @@ import {
 import type { RunModelResult, RunModelErrorMeta } from "@/lib/openrouter";
 import { isReasoningEffort, type ReasoningEffort } from "@/lib/reasoningEffort";
 import { isScriptModel, runScriptModel } from "@/lib/scriptModels";
-import { runVideoModel } from "@/lib/openrouter";
+import { runVideoModel, videoJobBilling } from "@/lib/openrouter";
 import { getVideoModelSpec } from "@/lib/videoModels";
 import { resolveVideoSettings } from "@/lib/videoGeneration";
 import {
@@ -761,12 +761,15 @@ async function runVideoForRun(opts: {
   const resolved = resolveVideoSettings(spec);
   if (!resolved.ok) throw new Error(resolved.reason);
   const first = opts.media.imageUrls[0];
-  return runVideoModel({
+  let jobId: string | null = null;
+  try {
+    return await runVideoModel({
     model: opts.model,
     prompt: opts.prompt,
     settingsRequest: resolved.request,
     firstFrame: first ? { source: first, mimeType: null } : null,
     onSubmitted: async (job) => {
+      jobId = job.id;
       devLog.info(opts.logTag, `video job ${job.id} submitted`, { run: opts.runId, model: opts.model });
       await prisma.run.update({
         where: { id: opts.runId },
@@ -777,6 +780,25 @@ async function runVideoForRun(opts: {
           }),
         },
       });
+    },
+    });
+  } catch (err) {
+    // A failed job can still have been billed (moderation rejects a finished
+    // clip); record what was charged before the caller marks the run failed.
+    if (jobId) await recordVideoJobBilling(opts.runId, jobId);
+    throw err;
+  }
+}
+
+/** Write OpenRouter's billed cost and finish reason for a video job onto its run. */
+export async function recordVideoJobBilling(runId: string, jobId: string): Promise<void> {
+  const billing = await videoJobBilling(jobId);
+  if (billing.costUsd == null && !billing.finishReason) return;
+  await prisma.run.update({
+    where: { id: runId },
+    data: {
+      ...(billing.costUsd != null ? { totalCostUsd: billing.costUsd } : {}),
+      ...(billing.finishReason ? { finishReason: billing.finishReason } : {}),
     },
   });
 }

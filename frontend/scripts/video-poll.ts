@@ -16,7 +16,7 @@
 import "dotenv/config";
 import { prisma } from "@/lib/db";
 import { checkVideoJob, type VideoJobState } from "@/lib/openrouter";
-import { markRunFailed, persistFirstTurn, VIDEO_JOB_PREFIX } from "@/lib/runExecution";
+import { markRunFailed, persistFirstTurn, recordVideoJobBilling, VIDEO_JOB_PREFIX } from "@/lib/runExecution";
 
 const LIVE_WAIT_MS = 25 * 60 * 1000;
 
@@ -72,6 +72,7 @@ async function main() {
       if (!dryRun && run.status !== "failed") {
         await markRunFailed({ runId: run.id, startedAt: run.startedAt, errMeta: { message: state.message } });
       }
+      if (!dryRun) await recordVideoJobBilling(run.id, jobId);
       continue;
     }
     if (state.status !== "completed") continue;

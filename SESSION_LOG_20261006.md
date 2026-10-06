@@ -236,3 +236,23 @@ progress. Remaining test allowance: $0.24.
   35 s, session 63cae9fe. 1280×720 24 fps 3.04 s, stored as video artifact. One glass; water spills
   before the paw touches; glass lands intact. Test spend now $0.85.
 - Main plan batch-plans/video-generation-2026-10-06.json: 9 runs, dry run ≤ $1.62. Running.
+- Main plan result: 4 rounds, 7 runs, $1.95; stopped before body-cam (plan cap $2). Kling 3.0 Std
+  billed **$0.42** per 3.04 s clip (= 5 × $0.084, a 5 s minimum charge), delivered 1920×1080 for a
+  720p request. Clown: Grok 1.5 Lite attempt 1 "Generated video rejected by content moderation"
+  (billed $0.09 per /api/v1/generation, recorded $0 → fixed row + code), retry passed.
+  Sessions: fold 63cae9fe, count ffa3ef19, typewriter b76d0620, clown 9a62aca5.
+- Clip notes: fold — Grok water spills before paw, glass intact; Kling upright ears (no fold),
+  top-down. Count — Grok 1→2→5; Kling 1→2→1→3→5. Typewriter — Grok word present from frame 1;
+  Kling types RIC…RICHMOND in order, handwritten-looking font, carriage static. Clown — Grok red
+  balloon + yellow raincoat (It), round manhole; Kling yellow balloon, dark raincoat, curb inlet.
+- Fixes: failed video jobs record billed cost/finish_reason (videoJobBilling, recordVideoJobBilling,
+  also in video-poll); friendlyError names content moderation; videoCostUsd assumes a 5 s billing
+  minimum except Grok (measured exact).
+- Test spend by balance: $12.04 → $9.08 = **$2.96** of the $3. Body-cam not run.
+- `batch-plans/video-generation-2026-10-06-complete.json` (not run): joins the other 8 preset
+  models to the 4 rounds + body-cam with all 10. Dry run ≤ $20.43 (≤ $4.49 per full round).
+
+Pending:
+- Johanna: credits/decision on the complete plan; body-cam has no runs yet.
+- Image-to-video benchmark: type support exists (first frame), no challenges picked yet.
+- Round Review is not sent the clips.

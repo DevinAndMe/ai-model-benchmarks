@@ -153,6 +153,10 @@ function summarizeDurations(d: number[]): string {
   return contiguous && s.length > 2 ? `${s[0]}–${s[s.length - 1]} s` : `${s.join(", ")} s`;
 }
 
+const MIN_BILLED_SECONDS = 5;
+/** Model id prefixes measured billing the clip's actual length. */
+const EXACT_SECOND_BILLING = ["x-ai/grok-imagine-video"];
+
 const DIMS: Record<string, [number, number]> = {
   "480p": [864, 480],
   "720p": [1280, 720],
@@ -216,7 +220,14 @@ export function videoCostUsd(
     n("cents_per_image_input") != null ? n("cents_per_image_input")! / 100 : null,
     n("reference_images")
   );
-  let usd = perSecond * settings.duration + (perImage ?? 0) * (opts.inputImages ?? 0);
+  // Kling 3.0 Std billed $0.42 for a 3.04 s clip (5 × $0.084) and Wan 2.7 $0.50
+  // for 2 s (5 × $0.10) on 2026-10-06: a 5-second minimum charge the SKUs do not
+  // state. Grok billed exact seconds. Models not yet measured are assumed to
+  // carry the minimum — this is a worst-case figure.
+  const billedSeconds = EXACT_SECOND_BILLING.some((p) => spec.id.startsWith(p))
+    ? settings.duration
+    : Math.max(settings.duration, MIN_BILLED_SECONDS);
+  let usd = perSecond * billedSeconds + (perImage ?? 0) * (opts.inputImages ?? 0);
   const minimum = n("minimum_cents_per_generation");
   if (minimum != null) usd = Math.max(usd, minimum / 100);
   return { usd, basis };

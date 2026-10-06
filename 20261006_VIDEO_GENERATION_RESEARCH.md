@@ -39,6 +39,9 @@ its docs, and seven test calls ($0.76 spent; balance afterward $11.21).
 | Real faces | Seedance 2.0 Fast rejected a photoreal portrait of a **fictional** person: `InputImageSensitiveContentDetected.PrivacyInformation` — "may contain real person". Assume every Seedance model refuses photos of Johanna. Veo exposes a `personGeneration` passthrough; untested. Grok and Wan accepted the photoreal portraits. |
 | Aspect ratio with a first frame | Grok 1.5 Lite returned 544×544 for a 16:9 request because the first-frame image was square. The output follows the input image. |
 | Audio | Grok returns an AAC track whether asked or not (`generate_audio: null` in its listing). Veo and Kling price audio separately. Wan 2.7 also returned audio. |
+| 5-second billing minimum | Measured on the first video rounds: Kling 3.0 Std billed $0.42 for a 3.04 s clip (5 × $0.084/s). With Wan 2.7's $0.50 for 2 s (5 × $0.10) this is a minimum charge the SKUs do not state. Grok bills exact seconds. Estimates now assume the minimum for every non-Grok model. |
+| Moderation is billed | Grok Imagine Video 1.5 Lite rejected one clown clip after generating it ("Generated video rejected by content moderation", `finish_reason: content_filter`) and billed $0.09. The identical retry passed. |
+| Output resolution | Kling 3.0 Std returned 1920×1080 for a 720p request. |
 | Billing surprises | Wan 2.7 billed $0.50 for a 2-second 720p reference-to-video clip; its listed price is $0.10/s. Consistent with a 5-second minimum charge or a separate reference-to-video rate; the generation record carries no breakdown. Grok billed exactly its listed price (3 s × $0.02 = $0.06; + $0.01 per input image). |
 
 ## Cost of one video per model
@@ -184,3 +187,11 @@ together):
 Sources: [OpenRouter video generation guide](https://openrouter.ai/docs/guides/overview/multimodal/video-generation),
 [reference-to-video cookbook](https://openrouter.ai/docs/cookbook/video-generation/reference-to-video),
 `GET https://openrouter.ai/api/v1/videos/models` (2026-10-06).
+
+## Update, same night: built and first rounds
+
+Video generation is built (`bf435e2`): benchmark `video-generation`, five 3-second challenges,
+first rounds with Grok Imagine Video 1.5 Lite and Kling 3.0 Std on four of them. Completing all
+five rounds with the ten-model preset: `batch-plans/video-generation-2026-10-06-complete.json`,
+dry run ≤ $20.43 (≤ $4.49 per full round).
+

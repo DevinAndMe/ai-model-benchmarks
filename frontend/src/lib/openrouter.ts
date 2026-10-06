@@ -1099,6 +1099,30 @@ export async function checkVideoJob(
 }
 
 /**
+ * What OpenRouter billed for a video job, from GET /api/v1/generation. A job
+ * that FAILED can still be billed: Grok Imagine Video 1.5 Lite's
+ * "Generated video rejected by content moderation" on 2026-10-06 cost $0.09
+ * (finish_reason content_filter) — the clip was made, then withheld.
+ */
+export async function videoJobBilling(
+  id: string
+): Promise<{ costUsd: number | null; finishReason: string | null }> {
+  try {
+    const res = await fetch(`https://openrouter.ai/api/v1/generation?id=${encodeURIComponent(id)}`, {
+      headers: { Authorization: `Bearer ${process.env.OPENROUTER_API_KEY ?? ""}` },
+    });
+    if (!res.ok) return { costUsd: null, finishReason: null };
+    const data = ((await res.json()) as { data?: unknown }).data;
+    return {
+      costUsd: pickNumber(data, "total_cost") ?? pickNumber(data, "usage"),
+      finishReason: pickString(data, "finish_reason"),
+    };
+  } catch {
+    return { costUsd: null, finishReason: null };
+  }
+}
+
+/**
  * Submit a clip and wait for it. `onSubmitted` runs as soon as the job id
  * exists — the caller writes it to the Run there, so a process that dies while
  * waiting leaves a job `pnpm video-poll` can still collect.
