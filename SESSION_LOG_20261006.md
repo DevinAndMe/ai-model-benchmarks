@@ -194,3 +194,23 @@ challenge. Budget: up to $1 of test spend. Decision on real runs comes after the
   totals ~150 MB on image runs). /api/admin/models attaches it when outputModality=image.
 - Re-estimate of the same 16 runnable items: ≤ $0.397 per five-model round (billed $0.231),
   ≤ $5.38 total. tsc + eslint clean.
+
+#### (3) Video generation research
+
+- Doc: `20261006_VIDEO_GENERATION_RESEARCH.md` (API, restrictions, cost table for 24 models at
+  one 5 s video each, test results, 16 proposed challenges, build outline).
+- Source of model capabilities/prices: `GET https://openrouter.ai/api/v1/videos/models`
+  (durations, frame images, resolutions, `pricing_skus`). The catalog rows have price "0".
+- Tests (scratch script, not in repo), fictional portrait front+profile from FLUX.2 Klein ($0.029),
+  stored at S3 `probes/video-2026-10-06/`:
+  A Grok 1.5 Lite T2V 3 s 480p $0.06 (two glasses, glass doesn't break); B Grok 1.5 Lite first
+  frame $0.07 (identity held, 544×544 despite 16:9); C Grok 1.5 Lite refs → 400 not supported;
+  D Seedance 2.0 Fast refs → 400 "may contain real person" (fictional face); E Wan 2.7 refs 2 s
+  720p **$0.50** (listed $0.10/s); F Grok Imagine Video refs 2 s 480p $0.104 (best identity);
+  G Veo 3.1 Lite refs → 400 integration doesn't support refs. Rejections cost $0.
+- Re-download of a finished job by id works (2 min after); retention undocumented.
+- Spent $0.76 of the $1 allowance. Balance **$11.21**.
+
+Pending:
+- Johanna decides on lineup/budget; nothing video-related is built in the app.
+- Re-check that job A (`gen-vid-1791315688-keLx1yGtqJbUcxrWuYiM`) is still downloadable later.
