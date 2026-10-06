@@ -121,6 +121,10 @@ export async function POST(req: NextRequest) {
             upstreamStatus: outcome.upstreamStatus,
             upstreamProvider: outcome.upstreamProvider,
             code: outcome.code,
+            // A failed run can still have thinking on record (an image run that
+            // stopped before drawing), and the column offers it like any other.
+            runId: outcome.runId,
+            latestReasoning: outcome.reasoningText ?? "",
           },
       { status: outcome.httpStatus }
     );

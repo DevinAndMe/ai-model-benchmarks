@@ -1051,6 +1051,8 @@ export function ArenaView({
           error: friendlyError(data.upstreamStatus, raw),
           errorDetail: raw,
           errorProvider: typeof data.upstreamProvider === "string" ? data.upstreamProvider : null,
+          runId: typeof data.runId === "string" ? data.runId : undefined,
+          reasoningText: typeof data.latestReasoning === "string" ? data.latestReasoning : "",
         });
         return;
       }
@@ -3072,6 +3074,15 @@ function ResultColumn({
                 </div>
               </div>
             )}
+            {/* A failure can still have thinking on record: an image run that
+                stopped at its ceiling before drawing anything. */}
+            <ReasoningPanel
+              text={result.reasoningText}
+              chars={result.reasoningChars}
+              runId={result.runId}
+              size="sm"
+              tone="survived"
+            />
           </div>
         )}
         {result.status === "done" && (

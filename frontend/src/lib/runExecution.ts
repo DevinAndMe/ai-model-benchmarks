@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { prisma } from "@/lib/db";
 import { storeGeneratedImage } from "@/lib/s3";
 import { devLog } from "@/lib/devLog";
@@ -155,41 +157,61 @@ export async function persistFirstTurn(opts: {
 
   // Persist any images returned by the model. Uploaded to S3 and linked as
   // artifacts on both the run and this turn.
+  //
+  // An upload is retried before it is given up on, and an image that still
+  // cannot be stored is written to disk (see saveUnstoredImages) rather than
+  // dropped: it was paid for, and the response that carried it is gone the
+  // moment this function returns — rawResponse keeps no image bytes.
+  let storedImages = 0;
+  const unstored: Array<{ index: number; source: string; error: string }> = [];
   for (let i = 0; i < result.images.length; i++) {
     try {
-      const stored = await storeGeneratedImage(
-        result.images[i].source,
-        `runs/${runId}`,
-        `image-${turn.turnNumber}-${i + 1}`
-      );
-      devLog.info(logTag, `image ${i + 1} uploaded → ${stored.key}`, {
-        run: runId,
-        sizeBytes: stored.sizeBytes,
+      await storeImageArtifact({
+        runId,
+        turnId: turn.id,
+        turnNumber: turn.turnNumber,
+        index: i,
+        source: result.images[i].source,
+        model,
+        logTag,
       });
-      await prisma.artifact.create({
-        data: {
-          runId,
-          turnId: turn.id,
-          type: "image",
-          url: stored.publicUrl,
-          mimeType: stored.mimeType,
-          sizeBytes: stored.sizeBytes,
-          label: `${model} — image ${i + 1}`,
-        },
-      });
+      storedImages++;
     } catch (err) {
-      // Don't fail the whole run on upload error; record as a text artifact instead.
+      const message = err instanceof Error ? err.message : "Unknown error uploading generated image";
       devLog.error(logTag, `image ${i + 1} upload failed`, err, { run: runId });
+      unstored.push({ index: i, source: result.images[i].source, error: message });
       await prisma.artifact.create({
         data: {
           runId,
           turnId: turn.id,
           type: "text",
           label: "Image upload failed",
-          content:
-            err instanceof Error ? err.message : "Unknown error uploading generated image",
+          content: message,
         },
       });
+    }
+  }
+
+  // An image challenge whose run stored no image has failed, whatever the call
+  // returned. Recorded `completed`, it rendered as an empty column and batch-run
+  // printed ✓ for it: gemini-nano-banana-2.1 at high effort on
+  // contiguous-us-states-map (2026-10-06) stopped at MAX_TOKENS after 1,289
+  // reasoning tokens with no image. The turn, tokens and cost stay recorded —
+  // the money was spent, and the reasoning is the only explanation there is.
+  const { challenge } = await prisma.run.findUniqueOrThrow({
+    where: { id: runId },
+    select: { challenge: { select: { type: true } } },
+  });
+  let missingImage: string | null = null;
+  if (challenge.type === "image" && storedImages === 0) {
+    if (unstored.length > 0) {
+      const file = saveUnstoredImages({ runId, turnId: turn.id, model, images: unstored });
+      missingImage =
+        `The model returned ${unstored.length === 1 ? "an image" : `${unstored.length} images`} ` +
+        `but storing it failed: ${unstored[0].error}. Saved to ${file}; ` +
+        "`pnpm reupload-images` stores it and marks the run completed.";
+    } else {
+      missingImage = describeMissingImage(result);
     }
   }
 
@@ -210,7 +232,8 @@ export async function persistFirstTurn(opts: {
   const updatedRun = await prisma.run.update({
     where: { id: runId },
     data: {
-      status: "completed",
+      status: missingImage ? "failed" : "completed",
+      errorMessage: missingImage,
       completedAt,
       // Null, not 0, when there is no start time to subtract from. `startedAt`
       // is null for exactly one caller — settleRunFromBatch, which passes it
@@ -232,7 +255,91 @@ export async function persistFirstTurn(opts: {
     include: RUN_INCLUDE,
   });
 
-  return { turn, updatedRun };
+  return { turn, updatedRun, missingImage };
+}
+
+/** Upload one generated image and link it to the run and turn, retrying the upload. */
+export async function storeImageArtifact(opts: {
+  runId: string;
+  turnId: string;
+  turnNumber: number;
+  index: number;
+  source: string;
+  model: string;
+  logTag: string;
+}) {
+  const { runId, turnId, turnNumber, index, source, model, logTag } = opts;
+  let stored: Awaited<ReturnType<typeof storeGeneratedImage>> | undefined;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      stored = await storeGeneratedImage(source, `runs/${runId}`, `image-${turnNumber}-${index + 1}`);
+      break;
+    } catch (err) {
+      if (attempt >= UPLOAD_ATTEMPTS) throw err;
+      devLog.warn(logTag, `image ${index + 1} upload attempt ${attempt} failed, retrying`, {
+        run: runId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+      await new Promise((r) => setTimeout(r, attempt * 2000));
+    }
+  }
+  devLog.info(logTag, `image ${index + 1} uploaded → ${stored.key}`, {
+    run: runId,
+    sizeBytes: stored.sizeBytes,
+  });
+  await prisma.artifact.create({
+    data: {
+      runId,
+      turnId,
+      type: "image",
+      url: stored.publicUrl,
+      mimeType: stored.mimeType,
+      sizeBytes: stored.sizeBytes,
+      label: `${model} — image ${index + 1}`,
+    },
+  });
+}
+
+const UPLOAD_ATTEMPTS = 3;
+
+/**
+ * Where images that came back but could not be stored are kept until
+ * `pnpm reupload-images` stores them. One JSON file per run, holding each
+ * image's source exactly as the model returned it (a data URL or an https URL).
+ */
+export const UNSTORED_IMAGES_DIR = path.join(process.cwd(), "data", "unstored-images");
+
+export type UnstoredImagesFile = {
+  runId: string;
+  turnId: string;
+  model: string;
+  savedAt: string;
+  images: Array<{ index: number; source: string; error: string }>;
+};
+
+function saveUnstoredImages(opts: Omit<UnstoredImagesFile, "savedAt">): string {
+  fs.mkdirSync(UNSTORED_IMAGES_DIR, { recursive: true });
+  const file = path.join(UNSTORED_IMAGES_DIR, `${opts.runId}.json`);
+  const body: UnstoredImagesFile = { ...opts, savedAt: new Date().toISOString() };
+  fs.writeFileSync(file, JSON.stringify(body), "utf8");
+  return path.relative(process.cwd(), file);
+}
+
+/** The failure text for an image run that returned no image at all. */
+function describeMissingImage(result: RunModelResult): string {
+  const parts = [
+    result.finishReason ? `finish_reason ${result.finishReason}` : null,
+    `${result.outputTokens.toLocaleString("en-US")} output tokens`,
+    result.reasoningTokens
+      ? `${result.reasoningTokens.toLocaleString("en-US")} of them reasoning`
+      : null,
+  ].filter(Boolean);
+  const said = result.response.trim()
+    ? ` The model wrote: "${result.response.trim().slice(0, 200)}"`
+    : result.refusalText.trim()
+      ? ` Refusal: "${result.refusalText.trim().slice(0, 200)}"`
+      : "";
+  return `No image returned (${parts.join(", ")}).${said}`;
 }
 
 export async function markRunFailed(opts: {
@@ -329,6 +436,8 @@ export type ExecuteRunOutcome =
       upstreamProvider: string | null;
       code: string | null;
       runId: string | null;
+      /** The model's thinking, when a call that came back still failed (no image). */
+      reasoningText?: string;
     };
 
 // ─── prepareRun: everything up to the moment money would be spent ───────────
@@ -537,7 +646,7 @@ export async function executeRun(input: ExecuteRunInput): Promise<ExecuteRunOutc
       images: result.images.length,
     });
 
-    const { updatedRun } = await persistFirstTurn({
+    const { updatedRun, missingImage } = await persistFirstTurn({
       runId: run.id,
       model,
       openingPrompt,
@@ -545,6 +654,24 @@ export async function executeRun(input: ExecuteRunInput): Promise<ExecuteRunOutc
       result,
       logTag,
     });
+
+    // Already recorded as failed by persistFirstTurn, with the turn kept. Report
+    // it as a failure so the Arena shows it and batch-run retries it.
+    if (missingImage) {
+      devLog.warn(logTag, `run ${run.id} returned no stored image`, { model, missingImage });
+      return {
+        ok: false,
+        kind: "failed",
+        httpStatus: 502,
+        error: "Run failed",
+        details: missingImage,
+        upstreamStatus: null,
+        upstreamProvider: null,
+        code: "no_image",
+        runId: run.id,
+        reasoningText: result.reasoningText,
+      };
+    }
 
     devLog.info(logTag, `run ${run.id} completed in ${updatedRun.durationMs}ms`, {
       reasoningTokens: result.reasoningTokens,
@@ -736,7 +863,7 @@ export async function settleRunFromBatch(opts: {
 
   const result = resultToRunModelResult(opts.item, { fallbackCost: opts.fallbackCost });
 
-  const { updatedRun } = await persistFirstTurn({
+  const { updatedRun, missingImage } = await persistFirstTurn({
     runId: run.id,
     model: run.model,
     openingPrompt: run.challengeVersion?.openingPrompt ?? "",
@@ -750,6 +877,10 @@ export async function settleRunFromBatch(opts: {
     result,
     logTag,
   });
+
+  if (missingImage) {
+    return { ok: false, runId: run.id, model: run.model, error: missingImage };
+  }
 
   devLog.info(logTag, `run ${run.id} settled from batch`, {
     model: run.model,

@@ -301,6 +301,7 @@ export default async function ArenaPage({
                     ? friendlyError(storedRunErrorStatus(r), failure)
                     : `Run ${r.status}`,
                   errorDetail: failure ?? undefined,
+                  reasoningChars: storedReasoning.length,
                   runId: r.id,
                   visibility: r.visibility === "public" ? "public" : "private",
                 };

@@ -177,7 +177,7 @@ export async function POST(req: NextRequest) {
               : await runModelStream(call, (text) => send({ type: "delta", text }));
         }
 
-        const { updatedRun } = await persistFirstTurn({
+        const { updatedRun, missingImage } = await persistFirstTurn({
           runId: run.id,
           model,
           openingPrompt,
@@ -185,6 +185,12 @@ export async function POST(req: NextRequest) {
           result,
           logTag: "runs.stream",
         });
+
+        // persistFirstTurn already marked the run failed and kept the turn.
+        if (missingImage) {
+          send({ type: "error", error: "Run failed", details: missingImage, code: "no_image", runId: run.id });
+          return;
+        }
 
         devLog.info("runs.stream", `run ${run.id} completed in ${updatedRun.durationMs}ms`, {
           outputTokens: result.outputTokens,

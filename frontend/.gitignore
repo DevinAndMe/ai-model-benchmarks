@@ -59,6 +59,10 @@ prisma/dev.db-journal
 # produced it is the part worth keeping, and that lives in batch-plans/.
 /data/batch-runs/
 
+# Generated images a run received but could not upload to S3 — the only copy until
+# `pnpm reupload-images` stores them. See persistFirstTurn.
+/data/unstored-images/
+
 # Retry plans written by `pnpm batch-retry`. Generated, and stale the moment a
 # column lands: they name the outstanding columns AS OF the second they were
 # written. Regenerating is the instruction, so committing one only invites

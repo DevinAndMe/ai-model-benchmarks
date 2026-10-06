@@ -149,3 +149,31 @@ Pending:
 - batch-run reports a completed image-generation run with zero images as ✓; it should flag it.
 - Dry-run ceiling under-estimates image rounds by ~27% (cause not investigated).
 - Johanna reviews the 13 image rounds in the Arena and publishes the ones to keep.
+
+### Image-run integrity, dry-run estimate, video generation research (late evening)
+
+Request: (1) batch-run must fail an image run that returned no image, or re-fetch it when the
+result was interrupted; (2) why the dry run under-estimated image rounds; (3) research
+text-to-video and image-to-video categories on OpenRouter (new: `x-ai/grok-imagine-video-1.5-lite`):
+models, prices, minimum durations, how many reference images, a "me from front/side photos"
+challenge. Budget: up to $1 of test spend. Decision on real runs comes after the cost picture.
+
+#### (1) Image runs without an image now fail
+
+- `persistFirstTurn` (runExecution.ts): reads the run's challenge type; an `image` challenge with
+  zero stored images is written `failed` with the reason ("No image returned (finish_reason
+  length, 1,289 output tokens, 1,289 of them reasoning)."). Turn, tokens, cost kept. Returns
+  `missingImage`; executeRun returns a failed outcome (code `no_image`) so batch-run prints ✗ and
+  retries; stream route sends an error event; settleRunFromBatch returns ok:false.
+- S3 upload: `storeImageArtifact` retries 3× (2 s, 4 s). Still failing → image source written to
+  `data/unstored-images/<runId>.json` (gitignored), run failed with that path in the message.
+  `pnpm reupload-images [--dry-run]` uploads, drops the "Image upload failed" placeholder,
+  marks the run completed.
+- Sync image calls cannot be re-fetched after a crash mid-call: OpenRouter returns the image only
+  in the response. The batch-run reaper marks such rows failed after an hour, as before.
+- Arena: a failed column now shows the ReasoningPanel too (live: POST /api/runs failure body
+  carries runId + latestReasoning; restored: reasoningChars).
+- DB backup `[local path]`. Scan for completed image runs
+  without an image: 1 hit (cmuwyx8ns005l18unue9e6ll3, the NB 2.1 US map) → set failed.
+- Tested with fake results on throwaway rows: no image → failed; bad source → failed + file,
+  then reupload-images → completed with image; good PNG → completed. Rows deleted. tsc + eslint clean.
