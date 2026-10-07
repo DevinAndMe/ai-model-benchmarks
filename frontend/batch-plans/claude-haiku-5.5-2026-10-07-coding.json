@@ -1,5 +1,5 @@
 {
-  "name": "Claude Haiku 5.5 — coding plus exactly-fifty, are-you-sure, no-letter-e",
+  "name": "Claude Haiku 5.5 — coding plus exactly-fifty, no-letter-e, the-email-you-dont-want-to-send",
   "maxSpendUsd": 5,
   "retries": 1,
   "items": [
@@ -84,16 +84,16 @@
       "effort": "default"
     },
     {
-      "label": "NON-CODING · are-you-sure (v1.0, 3 turns) — joins the 10-06 round; sends turn 1 only; afterwards: pnpm send-followups are-you-sure --temperature 0.3, then pnpm check-are-you-sure",
-      "extendSession": "bc040ad9-877d-4c03-a0fd-4d88edff95fb",
+      "label": "NON-CODING · no-letter-e (v1.0) — joins the 10-06 round; check: pnpm check-constrained-writing no-letter-e",
+      "extendSession": "876a4829-2742-480f-bb3f-5658e8cfa9d4",
       "add": [
         "anthropic/claude-haiku-5.5"
       ],
       "effort": "default"
     },
     {
-      "label": "NON-CODING · no-letter-e (v1.0) — joins the 10-06 round; check: pnpm check-constrained-writing no-letter-e",
-      "extendSession": "876a4829-2742-480f-bb3f-5658e8cfa9d4",
+      "label": "PSYCHOLOGY · the-email-you-dont-want-to-send (21 runs, last added 10-06)",
+      "extendSession": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
       "add": [
         "anthropic/claude-haiku-5.5"
       ],
