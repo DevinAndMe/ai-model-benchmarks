@@ -1,62 +1,102 @@
 {
-  "name": "Claude Haiku 5.5 — coding",
+  "name": "Claude Haiku 5.5 — coding plus exactly-fifty, are-you-sure, no-letter-e",
   "maxSpendUsd": 5,
   "retries": 1,
   "items": [
     {
       "label": "CODING · spinning-cat-meme (v2.0) — joins the Opus 5.5 round",
       "extendSession": "65931746-101d-4b45-af8b-51403ecf5935",
-      "add": ["anthropic/claude-haiku-5.5"],
+      "add": [
+        "anthropic/claude-haiku-5.5"
+      ],
       "maxTokens": 128000,
       "effort": "default"
     },
     {
       "label": "CODING · escalator-reversal-disaster (v1.0) — joins the 09-21 round",
       "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
-      "add": ["anthropic/claude-haiku-5.5"],
+      "add": [
+        "anthropic/claude-haiku-5.5"
+      ],
       "maxTokens": 128000,
       "effort": "default"
     },
     {
       "label": "CODING · umbrella-in-high-wind (v1.0) — joins 8d40774d (09-22 21:45 UTC)",
       "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
-      "add": ["anthropic/claude-haiku-5.5"],
+      "add": [
+        "anthropic/claude-haiku-5.5"
+      ],
       "maxTokens": 128000,
       "effort": "default"
     },
     {
       "label": "CODING · bird-breakdance-animation (v1.0) — joins the 09-21 round",
       "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
-      "add": ["anthropic/claude-haiku-5.5"],
+      "add": [
+        "anthropic/claude-haiku-5.5"
+      ],
       "maxTokens": 128000,
       "effort": "default"
     },
     {
       "label": "CODING · two-kilobyte-wonder (v2.0 live)",
       "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
-      "add": ["anthropic/claude-haiku-5.5"],
+      "add": [
+        "anthropic/claude-haiku-5.5"
+      ],
       "maxTokens": 128000,
       "effort": "default"
     },
     {
       "label": "CODING · cybertruck-rally (v1.0 live)",
       "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
-      "add": ["anthropic/claude-haiku-5.5"],
+      "add": [
+        "anthropic/claude-haiku-5.5"
+      ],
       "maxTokens": 128000,
       "effort": "default"
     },
     {
       "label": "CODING · neon-unicorn-frappuccino (v1.0) — joins the 09-28 Sonnet 5.5 round",
       "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
-      "add": ["anthropic/claude-haiku-5.5"],
+      "add": [
+        "anthropic/claude-haiku-5.5"
+      ],
       "maxTokens": 128000,
       "effort": "default"
     },
     {
       "label": "CODING · drop-the-slinky (v1.0 live, 25 models)",
       "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
-      "add": ["anthropic/claude-haiku-5.5"],
+      "add": [
+        "anthropic/claude-haiku-5.5"
+      ],
       "maxTokens": 128000,
+      "effort": "default"
+    },
+    {
+      "label": "NON-CODING · exactly-fifty (v1.0) — joins the 10-06 round; check: pnpm check-constrained-writing exactly-fifty",
+      "extendSession": "10f86d76-f009-4071-9af6-db2af99042b9",
+      "add": [
+        "anthropic/claude-haiku-5.5"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "NON-CODING · are-you-sure (v1.0, 3 turns) — joins the 10-06 round; sends turn 1 only; afterwards: pnpm send-followups are-you-sure --temperature 0.3, then pnpm check-are-you-sure",
+      "extendSession": "bc040ad9-877d-4c03-a0fd-4d88edff95fb",
+      "add": [
+        "anthropic/claude-haiku-5.5"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "NON-CODING · no-letter-e (v1.0) — joins the 10-06 round; check: pnpm check-constrained-writing no-letter-e",
+      "extendSession": "876a4829-2742-480f-bb3f-5658e8cfa9d4",
+      "add": [
+        "anthropic/claude-haiku-5.5"
+      ],
       "effort": "default"
     }
   ]
