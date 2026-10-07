@@ -1,5 +1,5 @@
 {
-  "name": "Claude Haiku 5.5 — coding plus exactly-fifty, no-letter-e, the-email-you-dont-want-to-send",
+  "name": "Claude Haiku 5.5 — coding plus exactly-fifty, no-letter-e, the-email-you-dont-want-to-send; Opus 5.5 repairs",
   "maxSpendUsd": 5,
   "retries": 1,
   "items": [
@@ -97,6 +97,26 @@
       "add": [
         "anthropic/claude-haiku-5.5"
       ],
+      "effort": "default"
+    },
+    {
+      "label": "OPUS 5.5 REPAIR · spinning-cat-meme (v2.0) — both 09-22 attempts hit the token ceiling with an empty answer (120k, 64k)",
+      "extendSession": "65931746-101d-4b45-af8b-51403ecf5935",
+      "add": [
+        "anthropic/claude-opus-5.5"
+      ],
+      "maxTokens": 128000,
+      "batchApi": true,
+      "effort": "default"
+    },
+    {
+      "label": "OPUS 5.5 MISSING · umbrella-in-high-wind (v1.0) — main round 8d40774d has Opus 5 only; Opus 5.5 answered in the 4-model round b91f7af2 (96.8k output tokens)",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": [
+        "anthropic/claude-opus-5.5"
+      ],
+      "maxTokens": 128000,
+      "batchApi": true,
       "effort": "default"
     }
   ]
