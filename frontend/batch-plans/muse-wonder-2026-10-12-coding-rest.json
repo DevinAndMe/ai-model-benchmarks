@@ -1,0 +1,43 @@
+{
+  "name": "Meta Muse Wonder — the other 4 coding rounds Haiku 5.5 joined",
+  "maxSpendUsd": 12,
+  "retries": 0,
+  "items": [
+    {
+      "label": "CODING · bird-breakdance-animation (v1.0) — joins the 09-21 round",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": [
+        "meta/muse-wonder"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · two-kilobyte-wonder (v2.0 live)",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+        "meta/muse-wonder"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · neon-unicorn-frappuccino (v1.0) — joins the 09-28 Sonnet 5.5 round",
+      "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
+      "add": [
+        "meta/muse-wonder"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · drop-the-slinky (v1.0 live, 25 models)",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": [
+        "meta/muse-wonder"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    }
+  ]
+}
