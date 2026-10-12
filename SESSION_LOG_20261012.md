@@ -11,3 +11,5 @@
 - Pending: top up OpenRouter credits, then re-run the plan without `--resume` (it would skip nothing anyway, since the ledger items are failed).
 - After a top-up the user re-ran the plan (with `retries` edited to 0). By 13:46: spinning-cat-meme 9295 tok $0.189, escalator 15660 tok $0.315, umbrella 12332 tok $0.248, all `stop`; cybertruck-rally still running.
 - Second plan `frontend/batch-plans/muse-wonder-2026-10-12-coding-rest.json`: the 4 cut rounds (bird-breakdance-animation, two-kilobyte-wonder, neon-unicorn-frappuccino, drop-the-slinky), maxTokens 128000, retries 0, maxSpendUsd 12. Dry run: worst case ≤ $10.25. At the observed ≈ $0.25/run, expect ≈ $1.
+- Ran the second plan at the user's request, 13:53–14:00: 4/4 completed (`stop`), $1.01 total. bird-breakdance 15714 tok $0.315, two-kilobyte-wonder 9530 tok $0.193, neon-unicorn 16223 tok $0.327, drop-the-slinky 8522 tok $0.173. First plan's cybertruck-rally also completed: 8079 tok $0.164.
+- Muse Wonder is now in all 8 coding rounds, $1.93 total across both plans. All runs are private, waiting for curation at /publish and then `pnpm db:publish-snapshot`.
