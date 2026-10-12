@@ -7,3 +7,5 @@
 - Output tokens in these 8 rounds (completed runs): Muse Spark 1.2/1.3 avg 11.5k–17.7k, Opus 5.5 avg 74.6k. At $20/M that's ≈ $0.30/run (≈ $2.40 total) at Muse Spark length, ≈ $1.50/run (≈ $12) at Opus 5.5 length.
 - Pending: user runs the plan themselves.
 - User capped spend at $12: cut bird-breakdance-animation, two-kilobyte-wonder, neon-unicorn-frappuccino, drop-the-slinky; `maxSpendUsd` 25 → 12. Dry run: 4 runs, worst case ≤ $10.25. Without spinning-cat-meme it would be 3 runs, ≤ $7.69. Plan renamed to "4 of the coding rounds".
+- User ran the plan 13:38: all 4 items failed with OpenRouter 402 before any tokens were generated ($0 spent). The balance covered 109278 of 128000 max_tokens, about $2.19 at $20/M. 4 `failed` Run rows now sit in the rounds. `producedAnswer()` does not count them, so a re-run extends normally.
+- Pending: top up OpenRouter credits, then re-run the plan without `--resume` (it would skip nothing anyway, since the ledger items are failed).
