@@ -1,0 +1,62 @@
+{
+  "name": "Summarize transcripts: ScaleDown Summarize vs. six general models",
+  "_comment": "Four summarization challenges, one round each. batchApi is on, and batchMinPricePerM 8 sends only the models with an output price of $8/M or more to the 24-hour batch endpoint: openai/gpt-6.1-sol ($10/M) and anthropic/claude-opus-5.5 ($20/M). Gemini 3.8 Flash ($3.75/M), Haiku 5.5 ($0.50/M) and DeepSeek V4 Pro 0813 stay synchronous, and Grok 4.7 and ScaleDown have no batch variant. Batched jobs can't be cancelled once submitted. Their columns land with `pnpm batch-poll`.",
+  "maxSpendUsd": 5,
+  "retries": 1,
+  "batchApi": true,
+  "batchMinPricePerM": 8,
+  "items": [
+    {
+      "label": "One sentence: mafia song text (160 words)",
+      "challenge": "summarize-one-sentence-mafia-song",
+      "lineup": [
+        "scaledown/summarize",
+        "google/gemini-3.8-flash",
+        "anthropic/claude-haiku-5.5",
+        "deepseek/deepseek-v4-pro-0813",
+        "x-ai/grok-4.7",
+        "openai/gpt-6.1-sol",
+        "anthropic/claude-opus-5.5"
+      ]
+    },
+    {
+      "label": "AI and Mathematics (13:21, about 250 words)",
+      "challenge": "summarize-transcript-ai-and-mathematics",
+      "lineup": [
+        "scaledown/summarize",
+        "google/gemini-3.8-flash",
+        "anthropic/claude-haiku-5.5",
+        "deepseek/deepseek-v4-pro-0813",
+        "x-ai/grok-4.7",
+        "openai/gpt-6.1-sol",
+        "anthropic/claude-opus-5.5"
+      ]
+    },
+    {
+      "label": "Hood Warfare stream (1:52:29, about 400 words)",
+      "challenge": "summarize-transcript-hood-warfare-stream",
+      "lineup": [
+        "scaledown/summarize",
+        "google/gemini-3.8-flash",
+        "anthropic/claude-haiku-5.5",
+        "deepseek/deepseek-v4-pro-0813",
+        "x-ai/grok-4.7",
+        "openai/gpt-6.1-sol",
+        "anthropic/claude-opus-5.5"
+      ]
+    },
+    {
+      "label": "Age of Scorpius review (9:38:58, about 800 words, ~120K input tokens)",
+      "challenge": "summarize-transcript-age-of-scorpius",
+      "lineup": [
+        "scaledown/summarize",
+        "google/gemini-3.8-flash",
+        "anthropic/claude-haiku-5.5",
+        "deepseek/deepseek-v4-pro-0813",
+        "x-ai/grok-4.7",
+        "openai/gpt-6.1-sol",
+        "anthropic/claude-opus-5.5"
+      ]
+    }
+  ]
+}

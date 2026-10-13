@@ -76,3 +76,21 @@ the ProfGioScarciotti transcript (3 chapters).
 - ScaleDown probe: 19,656 in / 644 out, 9.3 s, $0.00079, 385 words, no refusal.
 - A second ScaleDown run of the ai-and-mathematics prompt gave a different summary (now mentions Navier–Stokes,
   still no Euler), so output varies run to run even though temperature is ignored.
+
+## One-sentence challenge + batch plan
+
+- `[local path]` (JJJacksfilms "Mafia Music for Empty Minds", which
+  parodies AI lyrics). Cleaned with the script (13 segments). The prompt is just "Summarize the text below in one
+  sentence" with the text as one paragraph: no `[music]` tags, no line breaks, no title, source or "lyrics".
+  Confirmed that runs send only `openingPrompt` (runExecution has no system prompt), so `description`/`details`
+  can name the song without the models seeing it.
+- New challenge `summarize-one-sentence-mafia-song` v1.0 private, defaultMaxTokens 8000.
+- Batch plan `frontend/batch-plans/summarize-transcripts-2026-10-13.json`: 4 items × 7 models
+  (scaledown/summarize, gemini-3.8-flash, claude-haiku-5.5, deepseek-v4-pro-0813, grok-4.7, gpt-6.1-sol,
+  claude-opus-5.5).
+  - batchApi true with batchMinPricePerM 8, so only Sol ($10/M out) and Opus ($20/M out) are batched.
+    The default $3 gate would also have batched Gemini Flash ($3.75/M).
+  - "Latest larger DeepSeek" is V4 Pro 0813. V4.1 exists only as Flash.
+  - Grok 4.7 is the newest Grok.
+  - Dry run: worst case $2.96 for 28 runs ($1.54 of it batched). maxSpendUsd 5.
+- Not yet run. Dev server stopped (port 3058 free) so Johanna can start her own.
