@@ -94,3 +94,18 @@ the ProfGioScarciotti transcript (3 chapters).
   - Grok 4.7 is the newest Grok.
   - Dry run: worst case $2.96 for 28 runs ($1.54 of it batched). maxSpendUsd 5.
 - Not yet run. Dev server stopped (port 3058 free) so Johanna can start her own.
+
+## Fifth transcript: Mean Girls in Nursing (conversational tone)
+
+- `[local path]` → QOtMK58oXRI.json/.txt +
+  `-clean.md`: 144 of 144 segments, no chapters, 17:54.
+- Cleanup script: the watch-page buttons Share/Ask/Save/Download/Clip are dropped, but only where no caption is expected.
+  "Ask" had been landing at the end of the description.
+- Builder:
+  - `--extra "<instruction>"` adds one bullet for a single transcript.
+  - The "split into chapters" sentence only appears when the body has `## ` headings.
+  - Rebuilding the three existing prompts gives identical files.
+- New challenge `summarize-transcript-mean-girls-in-nursing` v1.0 private, about 300 words, plus the extra bullet "very
+  conversational tone ... over coffee ... not clinical or neutral". defaultMaxTokens 16000.
+- Batch plan extended to 5 items (nursing is item 3): worst case $3.43 for 35 runs, $1.79 of it batched.
+  No summarize-* run exists yet, so it runs fresh.

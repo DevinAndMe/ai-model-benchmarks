@@ -5,6 +5,7 @@
 //     --json [local path] \
 //     --md   [local path] \
 //     --words 800 --slug summarize-transcript-age-of-scorpius
+//     [--extra "Write it in a very conversational tone ..."]   # one more bullet
 //
 // Both inputs come from cleanup_copied_pasted_yt_transcript.py (run it with
 // --md) in [local path]
@@ -28,8 +29,11 @@ const jsonPath = arg("json");
 const mdPath = arg("md");
 const words = Number(arg("words"));
 const slug = arg("slug");
+// One more instruction bullet for this transcript only (a tone, a focus).
+// Omitted, the prompt is the shared one, byte for byte.
+const extra = arg("extra");
 if (!jsonPath || !mdPath || !words || !slug) {
-  console.error("usage: --json <videoId>.json --md <name>-clean.md --words N --slug summarize-transcript-...");
+  console.error("usage: --json <videoId>.json --md <name>-clean.md --words N --slug summarize-transcript-... [--extra \"one more instruction\"]");
   process.exit(1);
 }
 
@@ -58,14 +62,20 @@ const masked = body.includes("[ __ ]")
   ? ` \`[ __ ]\` marks a word YouTube's captions filtered out.`
   : "";
 
+// A video without chapters is one block of paragraphs; don't promise headings.
+const chaptered = /^## /m.test(body)
+  ? "It is split into the video's own chapters, each with its start time in parentheses. "
+  : "";
+
 const prompt = `Summarize the YouTube video transcript below for someone deciding whether to watch the video.
 
 - Length: about ${words} words.
 - Plain prose. Use a list only where the video itself is a list.
 - Cover the main argument or storyline, and the points, examples and conclusions the video spends the most time on, in the order the video presents them.
 - Use only what the transcript says. Do not add facts from outside it.
-
-The transcript was copied from YouTube's transcript panel. It is split into the video's own chapters, each with its start time in parentheses. The captions may contain transcription errors.${masked}
+${extra ? `- ${extra}
+` : ""}
+The transcript was copied from YouTube's transcript panel. ${chaptered}The captions may contain transcription errors.${masked}
 
 <video>
 Title: ${cache.metadata?.videoTitle ?? ""}
