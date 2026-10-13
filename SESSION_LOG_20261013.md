@@ -120,3 +120,12 @@ the ProfGioScarciotti transcript (3 chapters).
 - Observed output in these rounds: Gemini 3.8 Flash 12k–41k (avg ≈ 22k), Opus 5.5 31k–128k. At $10/M:
   ≈ $0.22/run (≈ $1.80 total) at Flash length; anything Opus-length hits the 65536 cap ($0.66).
 - Pending: user runs the plan themselves.
+
+## LiquidAI LFM2.5-24B-A2B: evaluated, no batch plan
+
+- Source: `frontend/openrouter-model-lineup-changes/20261013-1351.md` (`liquid/lfm-2.5-24b-a2b`, released 2026-10-13).
+- OpenRouter endpoints: one provider (Liquid, fp8), 128k ctx, max completion 8192, $0.10 in / $1.00 out per M.
+  MoE with 24B total / 2.45B active, always reasons, positioned for tool-calling agents.
+- No `liquid/*` run exists in dev.db.
+- Decision: no coding batch plan. Reasoning and answer share the 8192-token ceiling, and the answers alone in
+  these coding rounds run 12k–41k tokens (Gemini 3.8 Flash), so runs would end truncated or empty.
