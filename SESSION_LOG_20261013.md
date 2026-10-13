@@ -33,3 +33,29 @@ the ProfGioScarciotti transcript (3 chapters).
 ## Pending
 
 - Decide whether to build a transcript-summary challenge (proposed in chat). Nothing has been built yet.
+
+## Transcript-summary challenges (built)
+
+- New paste: `[local path]` (690 KB, 9:38:58). Cleaned to
+  `bdnF-UDQPtY.json/.txt` + `transcript-KrimsonRogue-clean.md` (96,554 words) in the same folder.
+- `frontend/scripts/build-transcript-summary-prompt.ts` (`pnpm build-transcript-summary-prompt`) wraps a cleaned
+  transcript in the shared instructions and writes `challenge-defs/prompts/<slug>.md`.
+- Two challenges in `real-life-challenges.json`, category `summarization`, created v1.0 private:
+  - `summarize-transcript-ai-and-mathematics`: ProfGio, 13:21, about 250 words, defaultMaxTokens 16000.
+  - `summarize-transcript-age-of-scorpius`: KrimsonRogue, 9:38:58, about 800 words, 528 KB prompt, defaultMaxTokens 32000.
+- Decision, per a request: no judgeNotes, autoReview off, and scoring by hand plus speed and cost from the run pills.
+- Challenges send one user message (there is no per-challenge system prompt), so ScaleDown receives instructions and
+  transcript together.
+- Direct probe of ScaleDown with each prompt (not recorded as runs):
+  - ai-and-mathematics: 2,847 in / 452 out, 2.7 s, $0.00011, 260 words. The summary is generic: no Euler, Mars flag
+    or Navier–Stokes, and it attributes a "teleportation device" analogy to AI. The earlier probe, without instructions
+    in the message, covered Euler.
+  - age-of-scorpius: 119,556 in / 1,323 out, 13.7 s, $0.0048, 780 words, finish=stop.
+  - max_tokens 32000 was accepted even though the listed max completion is 4000.
+- Lineup asked for: gemini-3.8-flash, haiku-5.5, "luna 6.1". No Luna 6.1 exists on OpenRouter today. The newest
+  Luna is `openai/gpt-6-luna` (also `-pro`), and GPT-6.1 exists only as `gpt-6.1-sol` / `-sol-pro`. Asked the user.
+- All three have a 1M+ context.
+- Pages load on the dev server: challenge page 200 (29 s first compile, 1.9 MB HTML), arena 200 in 5 s.
+
+### Pending
+- The user runs both in the Arena: scaledown/summarize, google/gemini-3.8-flash, anthropic/claude-haiku-5.5, plus the Luna pick.
