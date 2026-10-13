@@ -109,3 +109,14 @@ the ProfGioScarciotti transcript (3 chapters).
   conversational tone ... over coffee ... not clinical or neutral". defaultMaxTokens 16000.
 - Batch plan extended to 5 items (nursing is item 3): worst case $3.43 for 35 runs, $1.79 of it batched.
   No summarize-* run exists yet, so it runs fresh.
+
+## Gemini 4 Argon coding batch plan (not run)
+
+- Source: `frontend/openrouter-model-lineup-changes/20261013-1216.md` (`google/gemini-4-argon`, $2.00 in / $10.00 out per M,
+  1M ctx, catalog max completion 65536, supports `reasoning` / `reasoning_effort`).
+- `frontend/batch-plans/gemini-4-argon-2026-10-13-coding.json`: the 8 CODING items from both Muse Wonder plans, model swapped.
+  `maxTokens` 128000 → 65536 (the catalog max), `effort: default`, `retries` 0, `maxSpendUsd` 8, no `batchApi`.
+- Dry run: 8 runs, 1 model each, no effort warnings, worst case ≤ $5.25 ($0.66 each at the 65536 ceiling).
+- Observed output in these rounds: Gemini 3.8 Flash 12k–41k (avg ≈ 22k), Opus 5.5 31k–128k. At $10/M:
+  ≈ $0.22/run (≈ $1.80 total) at Flash length; anything Opus-length hits the 65536 cap ($0.66).
+- Pending: user runs the plan themselves.
