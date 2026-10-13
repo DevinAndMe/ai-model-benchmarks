@@ -52,6 +52,12 @@ const body = fs
   .replace(/^Source: .*\n+/, "")
   .trim();
 
+// YouTube's auto-captions mask profanity and slurs as "[ __ ]". Explained only
+// when the transcript has any, so the other prompts stay byte-identical.
+const masked = body.includes("[ __ ]")
+  ? ` \`[ __ ]\` marks a word YouTube's captions filtered out.`
+  : "";
+
 const prompt = `Summarize the YouTube video transcript below for someone deciding whether to watch the video.
 
 - Length: about ${words} words.
@@ -59,7 +65,7 @@ const prompt = `Summarize the YouTube video transcript below for someone decidin
 - Cover the main argument or storyline, and the points, examples and conclusions the video spends the most time on, in the order the video presents them.
 - Use only what the transcript says. Do not add facts from outside it.
 
-The transcript was copied from YouTube's transcript panel. It is split into the video's own chapters, each with its start time in parentheses. The captions may contain transcription errors.
+The transcript was copied from YouTube's transcript panel. It is split into the video's own chapters, each with its start time in parentheses. The captions may contain transcription errors.${masked}
 
 <video>
 Title: ${cache.metadata?.videoTitle ?? ""}

@@ -59,3 +59,20 @@ the ProfGioScarciotti transcript (3 chapters).
 
 ### Pending
 - The user runs both in the Arena: scaledown/summarize, google/gemini-3.8-flash, anthropic/claude-haiku-5.5, plus the Luna pick.
+
+## Third transcript: Asmongold stream
+
+- Paste: `[local path]` (1:52:29, 954 lines).
+  Its description has its own chapter list (`0:00 THE CONTROVERSY`), and the views and date are on separate lines.
+  The cleanup script was fixed for both (0174d9c+ in that repo). Result: 910 of 910 segments, 2 chapters, full metadata,
+  and 339 `[ __ ]` caption masks.
+- The builder adds "`[ __ ]` marks a word YouTube's captions filtered out." only when the transcript contains one.
+  Age of Scorpius has 136, so it went to v1.1 with a changeNote. It had no runs, and the DB text was confirmed to equal
+  HEAD before `--update`. check-prompt-drift had flagged it as "app newer", which was wrong in this case because the
+  file was the newer copy.
+- `--update` also re-synced the four older real-life challenges. Their metadata was compared against
+  `[local path]` and is identical, so nothing was overwritten.
+- New challenge `summarize-transcript-hood-warfare-stream` v1.0 private, about 400 words, defaultMaxTokens 16000. Arena page 200.
+- ScaleDown probe: 19,656 in / 644 out, 9.3 s, $0.00079, 385 words, no refusal.
+- A second ScaleDown run of the ai-and-mathematics prompt gave a different summary (now mentions Navier–Stokes,
+  still no Euler), so output varies run to run even though temperature is ignored.
