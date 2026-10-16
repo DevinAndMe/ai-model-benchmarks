@@ -45,3 +45,19 @@
   effort medium answered (11743 tokens, 20,007 chars). the-atomic-bandit errored again (15587 tokens, 439 s, $0);
   set to `failed`. Not retried further — two Nebius stream errors at ~14–16k tokens on the same prompt.
 - Total spent on Beam: ~$0.45. Pending: the-atomic-bandit column empty; review/publish rounds.
+
+## the-atomic-bandit: sheet art through Muse Image
+
+- Decision (user): leave the-atomic-bandit out of future model batches; its art pass spends fal credit.
+- Found: the fal spend was the 4x4 symbol sheet via `generate_image_via_fal_ai_nano_banana.py` (nano-banana-2, 2K).
+  `generate_image.py` already defaulted to Muse Image; it only drew cabinet extras (with z-image-turbo pinned).
+- Test ($0.01): google-gemini-3.8-flash's staged sheet prompt through Muse → clean 4x4, flat black, no text, 1600x1600.
+- Changed `scripts/contactSheetArt.ts`: `sheetMuseRequest()`; `artPassScript` options `sheetModel` / `sheetPx`;
+  `-Model muse` sends `<sheet>-muse.json` through generate_image.py and upscales to `sheetPx` with ffmpeg (lanczos).
+  turn-two-cards keeps nano-banana-2 as its default (no options passed).
+- `stage-the-atomic-bandit.ts` writes `symbols-muse.json`, defaults to muse at 2048px. Already-staged machines keep
+  their old art-pass.ps1 until restaged.
+- Verified end-to-end: staged run cmtka5dm2000hckuncdba7sch to scratchpad, `art-pass.ps1 -Only symbols` → 2048x2048,
+  grid intact ($0.01). Total fal spend for both tests: $0.02.
+- New model seen: `xingchen-agi/xing4.0-29b-a4b:free` (China Telecom TeleAI, 29B/4B active, text only, 262k ctx,
+  free). Not run.

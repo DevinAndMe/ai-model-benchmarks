@@ -12,7 +12,8 @@
 // Then, in one machine's directory:
 //
 //   ./art-pass.ps1 -Draft    the sheet drawn cheap, to prove the pipeline
-//   ./art-pass.ps1           the real sheet, nano-banana, plus the cabinet art
+//   ./art-pass.ps1           the real sheet, Muse Image ($0.01), plus the cabinet art
+//   ./art-pass.ps1 -Model 2  the sheet through nano-banana-2 instead (the pre-2026-10-16 default)
 //
 // ─── Why this exists ────────────────────────────────────────────────────────
 //
@@ -52,6 +53,7 @@ import {
   extraRequest,
   extraSize,
   sheetDraftRequest,
+  sheetMuseRequest,
   sheetPrompt,
   sheetRequest,
   stubSheet,
@@ -285,6 +287,7 @@ function stage(columns: Column[], outDir: string, scope: string): string[] {
     const prompt = symbolSheetPrompt(c.spec);
     fs.writeFileSync(path.join(artDir, "symbols.png"), stubSheet(c.spec?.sheet?.cells ?? [], SHEET_GRID));
     fs.writeFileSync(path.join(stageDir, "symbols.json"), sheetRequest(prompt, stageDir, "symbols"), "utf8");
+    fs.writeFileSync(path.join(stageDir, "symbols-muse.json"), sheetMuseRequest(prompt, stageDir, "symbols"), "utf8");
     fs.writeFileSync(path.join(stageDir, "symbols-draft.json"), sheetDraftRequest(prompt, stageDir, "symbols"), "utf8");
 
     const cabinet = (c.spec?.cabinet ?? []).filter((a) => a && typeof a.id === "string" && a.prompt);
@@ -305,9 +308,12 @@ function stage(columns: Column[], outDir: string, scope: string): string[] {
         extras: cabinet,
         what: [
           "The symbol sheet is the whole machine's art in one call: a 4x4 grid, sixteen cells. It goes",
-          "through nano-banana because a grid instruction is a prompt-following job. The cabinet pieces",
-          "are backdrops and toppers with no layout to obey, so they go to Z-Image Turbo instead.",
+          "through Muse Image ($0.01) by default, which held the grid in a 2026-10-16 test; -Model 2 sends",
+          "it to nano-banana-2 instead. The cabinet pieces are backdrops and toppers with no layout to obey,",
+          "so they go to Z-Image Turbo.",
         ],
+        sheetModel: "muse",
+        sheetPx: SHEET_GRID.px,
         closing:
           "Open index.html. If the reels show the wrong objects, the sheet is sliced wrong, not drawn wrong.",
       }),
