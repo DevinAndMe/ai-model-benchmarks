@@ -1534,6 +1534,15 @@ export function ArenaView({
         </div>
       )}
 
+      {/* The recency window (page.tsx). Kept outside the restored notice,
+          which clears on Run, so paging back stays reachable all session. */}
+      {initialSession && (initialSession.window.hiddenModels > 0 || initialSession.window.months === null) && (
+        <SessionWindowBar
+          session={initialSession}
+          arenaHref={`/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}/arena`}
+        />
+      )}
+
       {/* `min-w-0` on both tracks. A grid item's automatic minimum size is its
           min-content width, and a model answer routinely carries a fenced HTML
           page — one 3,000px line that no amount of `overflow-x-auto` further
@@ -4650,5 +4659,53 @@ function RatingSidebar({
         </div>
       )}
     </aside>
+  );
+}
+
+/**
+ * "Showing the last N months · M older columns hidden" with links that page the
+ * restore back. Plain navigations: the window is applied server-side, so a wider
+ * one is a new page load with the heavier payload only when asked for.
+ */
+function SessionWindowBar({
+  session,
+  arenaHref,
+}: {
+  session: RestoredSession;
+  arenaHref: string;
+}) {
+  const { months, hiddenModels, totalModels, newestHidden } = session.window;
+  const base = `${arenaHref}?session=${encodeURIComponent(session.id)}`;
+  const linkClass = "text-sky-400 hover:text-sky-300 underline-offset-2 hover:underline";
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-xs text-zinc-400">
+      <History className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
+      {months === null ? (
+        <>
+          <span>All {totalModels} columns of this round.</span>
+          <Link href={base} className={linkClass}>
+            Only the last 2 months
+          </Link>
+        </>
+      ) : (
+        <>
+          <span>
+            Last {months} month{months === 1 ? "" : "s"} · {hiddenModels} of {totalModels} column
+            {totalModels === 1 ? "" : "s"} hidden as older
+            {newestHidden &&
+              ` (newest from ${new Date(newestHidden).toLocaleDateString(undefined, {
+                dateStyle: "medium",
+              })})`}
+            .
+          </span>
+          <Link href={`${base}&months=${months + 2}`} className={linkClass}>
+            Load 2 more months
+          </Link>
+          <Link href={`${base}&months=all`} className={linkClass}>
+            Load all
+          </Link>
+        </>
+      )}
+    </div>
   );
 }

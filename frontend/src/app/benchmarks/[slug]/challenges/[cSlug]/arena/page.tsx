@@ -25,12 +25,13 @@ export default async function ArenaPage({
   searchParams,
 }: {
   params: Promise<{ slug: string; cSlug: string }>;
-  searchParams: Promise<{ session?: string }>;
+  searchParams: Promise<{ session?: string; months?: string }>;
 }) {
   if (!isAdminMode()) notFound();
 
   const { slug: benchmarkSlug, cSlug } = await params;
-  const { session } = await searchParams;
+  const { session, months: monthsParam } = await searchParams;
+  const windowMonths = parseWindowMonths(monthsParam);
   const t = track(`arena:${cSlug}${session ? ` session=${session.slice(0, 8)}` : ""}`);
   const challenge = await prisma.challenge.findUnique({
     where: { slug: cSlug },
@@ -77,8 +78,33 @@ export default async function ArenaPage({
     challenge.chainMode === "sampler" && challenge.maxTurns > 1 ? challenge.maxTurns : null;
   let initialSession: RestoredSession | null = null;
   if (session) {
-    const runs = await prisma.run.findMany({
+    // ─── Recency window ────────────────────────────────────────────────
+    //
+    // A round keeps growing for months as new models are added to it, and a
+    // column from two generations back is not what a viewer is comparing
+    // against. So a restore shows only columns whose latest run falls inside
+    // the last `windowMonths` calendar months; `?months=N` widens it and
+    // `?months=all` lifts it. The cheap pass below reads every run's model and
+    // date (no payloads) to find the round's start, its pinned version, and
+    // what the window hides; only the heavy query further down is filtered.
+    const since = windowMonths === null ? null : monthsAgo(windowMonths);
+    const index = await prisma.run.findMany({
       where: { arenaSessionId: session, challengeId: challenge.id },
+      orderBy: { createdAt: "asc" },
+      select: { model: true, createdAt: true, challengeVersionId: true },
+    });
+    const latestByModel = new Map<string, Date>();
+    for (const r of index) latestByModel.set(r.model, r.createdAt);
+    const hiddenDates = since
+      ? Array.from(latestByModel.values()).filter((d) => d < since)
+      : [];
+
+    const runs = await prisma.run.findMany({
+      where: {
+        arenaSessionId: session,
+        challengeId: challenge.id,
+        ...(since ? { createdAt: { gte: since } } : {}),
+      },
       orderBy: { createdAt: "asc" },
       include: {
         turns: {
@@ -124,7 +150,7 @@ export default async function ArenaPage({
       },
     });
 
-    if (runs.length > 0) {
+    if (index.length > 0) {
       // One column per model; a later run (a retry) supersedes the original.
       const byModel = new Map<string, (typeof runs)[number]>();
       for (const r of runs) byModel.set(r.model, r);
@@ -132,8 +158,19 @@ export default async function ArenaPage({
       // The shared input was persisted as an artifact with metadata.role =
       // "input" on every run of the batch — take the first. Its `type` says
       // which input the challenge sent: a still to restore into the frame cell,
-      // or a whole clip to remount in the player.
-      const inputArtifacts = runs.flatMap((r) => r.artifacts).filter((a) => {
+      // or a whole clip to remount in the player. Read on its own, without
+      // `content`, so a window that hides every column still restores the input.
+      const inputCandidates = await prisma.artifact.findMany({
+        where: {
+          turnId: null,
+          type: { in: ["image", "video", "audio"] },
+          run: { arenaSessionId: session, challengeId: challenge.id },
+        },
+        orderBy: { createdAt: "asc" },
+        take: 20,
+        select: { type: true, url: true, metadata: true },
+      });
+      const inputArtifacts = inputCandidates.filter((a) => {
         if (!a.url) return false;
         try {
           return JSON.parse(a.metadata ?? "{}").role === "input";
@@ -146,16 +183,24 @@ export default async function ArenaPage({
 
       initialSession = {
         id: session,
-        createdAt: runs[0].createdAt.toISOString(),
+        createdAt: index[0].createdAt.toISOString(),
         // The version the round answered, so a model added to it later answers
         // the same prompt. Read off the first run rather than the challenge: a
         // session restored after a prompt edit is exactly the case this exists
         // for, and the live challenge is the wrong answer there by definition.
-        challengeVersionId: runs[0].challengeVersionId,
+        challengeVersionId: index[0].challengeVersionId,
         frameUrl: frameArtifact?.url ?? null,
         clip: clipArtifact?.url
           ? { url: clipArtifact.url, kind: clipArtifact.type === "audio" ? "audio" : "video" }
           : null,
+        window: {
+          months: windowMonths,
+          hiddenModels: hiddenDates.length,
+          totalModels: latestByModel.size,
+          newestHidden: hiddenDates.length
+            ? new Date(Math.max(...hiddenDates.map((d) => d.getTime()))).toISOString()
+            : null,
+        },
         results: Array.from(byModel.values()).map((r) => {
           const turn = r.turns[0];
           // Model-generated media is linked to the turn; the shared input frame
@@ -341,4 +386,20 @@ export default async function ArenaPage({
       initialSession={initialSession}
     />
   );
+}
+
+/** Default recency window for a restored round, in calendar months. */
+const DEFAULT_WINDOW_MONTHS = 2;
+
+// `?months=` → a positive whole number of months, or null for "all".
+function parseWindowMonths(raw: string | undefined): number | null {
+  if (raw === "all") return null;
+  const n = Number.parseInt(raw ?? "", 10);
+  return Number.isFinite(n) && n > 0 ? n : DEFAULT_WINDOW_MONTHS;
+}
+
+function monthsAgo(months: number): Date {
+  const d = new Date();
+  d.setMonth(d.getMonth() - months);
+  return d;
 }

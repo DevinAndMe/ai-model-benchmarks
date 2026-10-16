@@ -294,6 +294,33 @@ reasoning tokens, refusals, and the 200-with-`{error}` rows. The artifact select
 is explicit (`type`, `url`, `content`, `metadata`, `turnId`); `content` stays
 because it *is* the rendered page for an html artifact.
 
+#### Recency window: only the last two months by default (2026-10-16)
+
+A round keeps gaining columns as new models come out (the cybertruck round ran
+from 2026-08-27 to 2026-10-15 and holds 33 models). Columns from a generation
+back are not what a video compares against, so `page.tsx` restores only models
+whose **latest run** in the session is from the last 2 calendar months.
+
+- `?months=N` widens the window; `?months=all` lifts it. Anything else falls back
+  to 2 (`DEFAULT_WINDOW_MONTHS`).
+- A cheap first query reads every run's `model`/`createdAt`/`challengeVersionId`
+  (no payloads). The round's start date and pinned `challengeVersionId` come from
+  it, so they stay correct when the window hides the first runs, and it counts
+  the hidden models. Only the heavy query is filtered by `createdAt`.
+- The input frame/clip is read by its own query (run-level artifacts, no
+  `content`), so a window that hides every column still restores the input.
+- `RestoredSession.window` carries `{ months, hiddenModels, totalModels,
+  newestHidden }`; `SessionWindowBar` renders "Last N months · M of T columns
+  hidden" with **Load 2 more months** / **Load all** links. It sits outside the
+  restored notice, which clears on Run.
+- Hidden columns are not in `results` or the initial selection, so "add models
+  to this round" would re-run a hidden model if you pick it. Load all first if
+  that matters.
+
+Measured on cybertruck with `?months=1`: 16 of 33 columns, 934KB payload
+instead of 2074KB, 1.5s instead of 3.3s server render. The default 2 months
+hides nothing on that round as of 2026-10-16.
+
 ### Focus mode (single-model spotlight)
 For videos themed "model X vs the field": one selected model can be promoted to
 **focus model** (`focusModel` state). While set:
