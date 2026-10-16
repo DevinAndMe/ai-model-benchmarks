@@ -141,8 +141,9 @@ export const VISION_LINEUP = [
 //     probed entries in their families and are not probed themselves yet: `pnpm
 //     probe-audio` settles them, and until it does the hearing side of this axis
 //     rests on mimo alone. muse-spark-open lists audio as an input modality,
-//     which muse-spark-1.3 did not; that is a catalog field, not a verdict. Do not assume a family's verdict carries across a
-//     generation — that assumption is the reason the probe exists, and the
+//     which muse-spark-1.3 did not; that is a catalog field, not a verdict.
+//     Do not assume a family's verdict carries across a generation — that
+//     assumption is the reason the probe exists, and the
 //     2026-09-03 refresh spent muse-spark 1.2's `hears` to keep the lineup on
 //     this generation.
 //   • price — $0.018/M to $2/M input, ~110× across one row of columns, and the
