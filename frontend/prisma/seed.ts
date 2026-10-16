@@ -97,8 +97,8 @@ async function main() {
   // 2026-10-05. creative-writing follows the live row (Opus, like the other text
   // suites) rather than the Gemini value this map used to hold.
   const reviewJudges: Record<string, string> = {
-    "vision-perception": "google/gemini-3.8-flash",
-    "visual-generation": "google/gemini-3.8-flash",
+    "vision-perception": "google/gemini-4-argon",
+    "visual-generation": "google/gemini-4-argon",
     coding: "anthropic/claude-opus-5.5",
     reasoning: "anthropic/claude-opus-5.5",
     "creative-writing": "anthropic/claude-opus-5.5",
