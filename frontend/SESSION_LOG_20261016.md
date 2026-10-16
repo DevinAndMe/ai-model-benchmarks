@@ -36,3 +36,12 @@
 - Dry run: 16 items, 1 model each, worst case $1.92.
 - Live run started: `pnpm batch-run batch-plans/reflection-beam-1.0-2026-10-16-coding.json`; ledger
   `data/batch-runs/reflection-beam-1.0-2026-10-16-coding.json`.
+- First live attempt (background, `pnpm -s … > scratchpad log`) exited 0 with an empty log and no Run rows. Cause not
+  found; the runner has no silent-exit path. Restarted 12:26 without `-s`/redirect; it prints its header normally.
+- Main batch finished 13:00: 16 runs, $0.4412, 34m37s, all via Nebius. 14 answered (`finish_reason: stop`).
+  Empty: last-one-standing (120000 tokens reasoning, `length`), the-atomic-bandit (`error` after 14123 tokens, $0).
+- DB backup `[local path]`; both empty runs set to `failed` so extend repairs them.
+- Repair plan `batch-plans/reflection-beam-1.0-2026-10-16-coding-repair.json` ($0.012): last-one-standing at
+  effort medium answered (11743 tokens, 20,007 chars). the-atomic-bandit errored again (15587 tokens, 439 s, $0);
+  set to `failed`. Not retried further — two Nebius stream errors at ~14–16k tokens on the same prompt.
+- Total spent on Beam: ~$0.45. Pending: the-atomic-bandit column empty; review/publish rounds.

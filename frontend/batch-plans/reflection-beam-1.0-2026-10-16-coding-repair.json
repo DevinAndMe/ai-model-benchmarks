@@ -1,0 +1,21 @@
+{
+  "name": "Reflection Beam 1.0 — repair the two empty columns from the 10-16 coding batch",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "items": [
+    {
+      "label": "CODING · last-one-standing (v1.0 live) — repair at medium (round ran mostly at medium); 1st try reasoned 120k, no answer",
+      "extendSession": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
+      "add": ["reflection/beam-1.0-501b-a23b"],
+      "maxTokens": 120000,
+      "effort": "medium"
+    },
+    {
+      "label": "CODING · the-atomic-bandit (v1.1 live) — repair; 1st try ended finish_reason error, empty",
+      "extendSession": "fbd17346-11f3-4501-9944-113e1d229540",
+      "add": ["reflection/beam-1.0-501b-a23b"],
+      "maxTokens": 120000,
+      "effort": "default"
+    }
+  ]
+}
