@@ -294,32 +294,36 @@ reasoning tokens, refusals, and the 200-with-`{error}` rows. The artifact select
 is explicit (`type`, `url`, `content`, `metadata`, `turnId`); `content` stays
 because it *is* the rendered page for an html artifact.
 
-#### Recency window: only the last two months by default (2026-10-16)
+#### Paging: the 12 newest columns by default (2026-10-16)
 
 A round keeps gaining columns as new models come out (the cybertruck round ran
 from 2026-08-27 to 2026-10-15 and holds 33 models). Columns from a generation
-back are not what a video compares against, so `page.tsx` restores only models
-whose **latest run** in the session is from the last 2 calendar months.
+back are not what a video compares against, so `page.tsx` restores only the
+**12 models with the most recent run** in the session (`PAGE_SIZE`).
 
-- `?months=N` widens the window; `?months=all` lifts it. Anything else falls back
-  to 2 (`DEFAULT_WINDOW_MONTHS`).
+- `?show=N` shows the N newest; `?show=all` shows every column. Anything else
+  falls back to 12. "Load N older" links to `show = shown + 12`, so paging back
+  adds to the page rather than replacing it.
 - A cheap first query reads every run's `model`/`createdAt`/`challengeVersionId`
-  (no payloads). The round's start date and pinned `challengeVersionId` come from
-  it, so they stay correct when the window hides the first runs, and it counts
-  the hidden models. Only the heavy query is filtered by `createdAt`.
+  (no payloads), ranks models by their latest run, and picks the page. The
+  round's start date and pinned `challengeVersionId` come from it, so they stay
+  correct when the first runs are off the page. Only the heavy query is
+  filtered, by `model in (shown)`.
 - The input frame/clip is read by its own query (run-level artifacts, no
-  `content`), so a window that hides every column still restores the input.
-- `RestoredSession.window` carries `{ months, hiddenModels, totalModels,
-  newestHidden }`; `SessionWindowBar` renders "Last N months · M of T columns
-  hidden" with **Load 2 more months** / **Load all** links. It sits outside the
-  restored notice, which clears on Run.
+  `content`), so it restores whichever columns are on the page.
+- `RestoredSession.window` carries `{ limit, pageSize, hiddenModels,
+  totalModels, newestHidden }`. `SessionWindowBar` renders an amber banner
+  above everything else in the round ("Showing the 12 newest of 33 models · 21
+  older models not shown") with **Load 12 older** / **Load all 33**, sized to
+  be readable on camera, since viewers need to see that not every column is
+  shown. With `show=all` it becomes a plain gray line linking back to the 12
+  newest. It sits outside the restored notice, which clears on Run.
 - Hidden columns are not in `results` or the initial selection, so "add models
   to this round" would re-run a hidden model if you pick it. Load all first if
   that matters.
 
-Measured on cybertruck with `?months=1`: 16 of 33 columns, 934KB payload
-instead of 2074KB, 1.5s instead of 3.3s server render. The default 2 months
-hides nothing on that round as of 2026-10-16.
+Measured on cybertruck (dev, warm): 12 columns 591KB payload / 0.8s; 24 columns
+1522KB / 1.5s; all 33 columns 2074KB / 1.8s.
 
 ### Focus mode (single-model spotlight)
 For videos themed "model X vs the field": one selected model can be promoted to

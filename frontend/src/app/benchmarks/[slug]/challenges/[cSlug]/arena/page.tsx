@@ -25,13 +25,13 @@ export default async function ArenaPage({
   searchParams,
 }: {
   params: Promise<{ slug: string; cSlug: string }>;
-  searchParams: Promise<{ session?: string; months?: string }>;
+  searchParams: Promise<{ session?: string; show?: string }>;
 }) {
   if (!isAdminMode()) notFound();
 
   const { slug: benchmarkSlug, cSlug } = await params;
-  const { session, months: monthsParam } = await searchParams;
-  const windowMonths = parseWindowMonths(monthsParam);
+  const { session, show: showParam } = await searchParams;
+  const showLimit = parseShowLimit(showParam);
   const t = track(`arena:${cSlug}${session ? ` session=${session.slice(0, 8)}` : ""}`);
   const challenge = await prisma.challenge.findUnique({
     where: { slug: cSlug },
@@ -78,16 +78,15 @@ export default async function ArenaPage({
     challenge.chainMode === "sampler" && challenge.maxTurns > 1 ? challenge.maxTurns : null;
   let initialSession: RestoredSession | null = null;
   if (session) {
-    // ─── Recency window ────────────────────────────────────────────────
+    // ─── Paging: the newest columns first ──────────────────────────────
     //
     // A round keeps growing for months as new models are added to it, and a
-    // column from two generations back is not what a viewer is comparing
-    // against. So a restore shows only columns whose latest run falls inside
-    // the last `windowMonths` calendar months; `?months=N` widens it and
-    // `?months=all` lifts it. The cheap pass below reads every run's model and
-    // date (no payloads) to find the round's start, its pinned version, and
-    // what the window hides; only the heavy query further down is filtered.
-    const since = windowMonths === null ? null : monthsAgo(windowMonths);
+    // column from a generation back is not what a viewer is comparing against.
+    // So a restore shows only the `showLimit` models with the most recent runs;
+    // `?show=N` widens it (the page-back links add PAGE_SIZE) and `?show=all`
+    // lifts it. The cheap pass below reads every run's model and date (no
+    // payloads) to find the round's start, its pinned version, and which models
+    // make the cut; only the heavy query further down is filtered.
     const index = await prisma.run.findMany({
       where: { arenaSessionId: session, challengeId: challenge.id },
       orderBy: { createdAt: "asc" },
@@ -95,15 +94,17 @@ export default async function ArenaPage({
     });
     const latestByModel = new Map<string, Date>();
     for (const r of index) latestByModel.set(r.model, r.createdAt);
-    const hiddenDates = since
-      ? Array.from(latestByModel.values()).filter((d) => d < since)
-      : [];
+    const byRecency = Array.from(latestByModel.entries()).sort(
+      (a, b) => b[1].getTime() - a[1].getTime()
+    );
+    const shown = showLimit === null ? byRecency : byRecency.slice(0, showLimit);
+    const hidden = byRecency.slice(shown.length);
 
     const runs = await prisma.run.findMany({
       where: {
         arenaSessionId: session,
         challengeId: challenge.id,
-        ...(since ? { createdAt: { gte: since } } : {}),
+        ...(hidden.length > 0 ? { model: { in: shown.map(([m]) => m) } } : {}),
       },
       orderBy: { createdAt: "asc" },
       include: {
@@ -194,12 +195,11 @@ export default async function ArenaPage({
           ? { url: clipArtifact.url, kind: clipArtifact.type === "audio" ? "audio" : "video" }
           : null,
         window: {
-          months: windowMonths,
-          hiddenModels: hiddenDates.length,
+          limit: showLimit,
+          pageSize: PAGE_SIZE,
+          hiddenModels: hidden.length,
           totalModels: latestByModel.size,
-          newestHidden: hiddenDates.length
-            ? new Date(Math.max(...hiddenDates.map((d) => d.getTime()))).toISOString()
-            : null,
+          newestHidden: hidden[0]?.[1].toISOString() ?? null,
         },
         results: Array.from(byModel.values()).map((r) => {
           const turn = r.turns[0];
@@ -388,18 +388,12 @@ export default async function ArenaPage({
   );
 }
 
-/** Default recency window for a restored round, in calendar months. */
-const DEFAULT_WINDOW_MONTHS = 2;
+/** Columns a restored round shows by default, and how many each page back adds. */
+const PAGE_SIZE = 12;
 
-// `?months=` → a positive whole number of months, or null for "all".
-function parseWindowMonths(raw: string | undefined): number | null {
+// `?show=` → a positive whole number of columns, or null for "all".
+function parseShowLimit(raw: string | undefined): number | null {
   if (raw === "all") return null;
   const n = Number.parseInt(raw ?? "", 10);
-  return Number.isFinite(n) && n > 0 ? n : DEFAULT_WINDOW_MONTHS;
-}
-
-function monthsAgo(months: number): Date {
-  const d = new Date();
-  d.setMonth(d.getMonth() - months);
-  return d;
+  return Number.isFinite(n) && n > 0 ? n : PAGE_SIZE;
 }

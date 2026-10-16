@@ -1510,6 +1510,17 @@ export function ArenaView({
         </Link>
       </div>
 
+      {/* Paging (page.tsx). Above everything else in the round, so a viewer
+          can see that not every column is on screen. Kept outside the
+          restored notice, which clears on Run. */}
+      {initialSession &&
+        (initialSession.window.hiddenModels > 0 || initialSession.window.limit === null) && (
+          <SessionWindowBar
+            session={initialSession}
+            arenaHref={`/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}/arena`}
+          />
+        )}
+
       {error && (
         <div className="mb-4 flex items-center gap-2 rounded-md border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
           <AlertTriangle className="h-4 w-4" /> {error}
@@ -1532,15 +1543,6 @@ export function ArenaView({
               : "Press Run to repeat this lineup."}
           </span>
         </div>
-      )}
-
-      {/* The recency window (page.tsx). Kept outside the restored notice,
-          which clears on Run, so paging back stays reachable all session. */}
-      {initialSession && (initialSession.window.hiddenModels > 0 || initialSession.window.months === null) && (
-        <SessionWindowBar
-          session={initialSession}
-          arenaHref={`/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}/arena`}
-        />
       )}
 
       {/* `min-w-0` on both tracks. A grid item's automatic minimum size is its
@@ -4663,9 +4665,10 @@ function RatingSidebar({
 }
 
 /**
- * "Showing the last N months · M older columns hidden" with links that page the
- * restore back. Plain navigations: the window is applied server-side, so a wider
- * one is a new page load with the heavier payload only when asked for.
+ * "Showing the 12 newest of 33 models · 21 older not shown" with links that
+ * page the restore back. Plain navigations: paging is applied server-side, so a
+ * wider page is a new load with the heavier payload only when asked for. Styled
+ * to be read on camera, not as a footnote.
  */
 function SessionWindowBar({
   session,
@@ -4674,38 +4677,44 @@ function SessionWindowBar({
   session: RestoredSession;
   arenaHref: string;
 }) {
-  const { months, hiddenModels, totalModels, newestHidden } = session.window;
+  const { limit, pageSize, hiddenModels, totalModels, newestHidden } = session.window;
   const base = `${arenaHref}?session=${encodeURIComponent(session.id)}`;
-  const linkClass = "text-sky-400 hover:text-sky-300 underline-offset-2 hover:underline";
+  const buttonClass =
+    "inline-flex items-center gap-1.5 rounded-md border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-sm font-semibold text-amber-100 hover:bg-amber-400/20";
+  if (limit === null) {
+    return (
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm text-zinc-300">
+        <History className="h-5 w-5 shrink-0 text-zinc-400" />
+        <span className="font-semibold">All {totalModels} models in this round are shown.</span>
+        <Link href={base} className="text-sky-400 hover:text-sky-300 hover:underline">
+          Show only the {pageSize} newest
+        </Link>
+      </div>
+    );
+  }
+  const shown = totalModels - hiddenModels;
+  const nextPage = Math.min(pageSize, hiddenModels);
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-xs text-zinc-400">
-      <History className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
-      {months === null ? (
-        <>
-          <span>All {totalModels} columns of this round.</span>
-          <Link href={base} className={linkClass}>
-            Only the last 2 months
-          </Link>
-        </>
-      ) : (
-        <>
-          <span>
-            Last {months} month{months === 1 ? "" : "s"} · {hiddenModels} of {totalModels} column
-            {totalModels === 1 ? "" : "s"} hidden as older
-            {newestHidden &&
-              ` (newest from ${new Date(newestHidden).toLocaleDateString(undefined, {
-                dateStyle: "medium",
-              })})`}
-            .
-          </span>
-          <Link href={`${base}&months=${months + 2}`} className={linkClass}>
-            Load 2 more months
-          </Link>
-          <Link href={`${base}&months=all`} className={linkClass}>
-            Load all
-          </Link>
-        </>
-      )}
+    <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border-2 border-amber-400/50 bg-amber-400/10 px-4 py-3 text-amber-100">
+      <History className="h-6 w-6 shrink-0 text-amber-300" />
+      <div className="min-w-0 flex-1">
+        <div className="text-base font-bold">
+          Showing the {shown} newest of {totalModels} models · {hiddenModels} older model
+          {hiddenModels === 1 ? "" : "s"} not shown
+        </div>
+        {newestHidden && (
+          <div className="text-xs text-amber-200/80">
+            The older ones last ran on or before{" "}
+            {new Date(newestHidden).toLocaleDateString(undefined, { dateStyle: "medium" })}.
+          </div>
+        )}
+      </div>
+      <Link href={`${base}&show=${shown + pageSize}`} className={buttonClass}>
+        Load {nextPage} older
+      </Link>
+      <Link href={`${base}&show=all`} className={buttonClass}>
+        Load all {totalModels}
+      </Link>
     </div>
   );
 }

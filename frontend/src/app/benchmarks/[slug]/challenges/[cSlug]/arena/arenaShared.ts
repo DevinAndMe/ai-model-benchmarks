@@ -622,17 +622,19 @@ export type RestoredSession = {
    */
   challengeVersionId: string | null;
   /**
-   * The recency window the restore was filtered by (page.tsx). A round keeps
-   * gaining columns for months; by default only models whose latest run is
-   * from the last two months come back, and the notice offers to page back.
+   * Which columns the restore was paged to (page.tsx). A round keeps gaining
+   * columns for months; by default only the models with the most recent runs
+   * come back, and a banner offers to page back.
    */
   window: {
-    /** Calendar months shown; null = every column in the round. */
-    months: number | null;
-    /** Models in the round whose latest run is older than the window. */
+    /** Columns shown, newest first; null = every column in the round. */
+    limit: number | null;
+    /** Columns each page back adds. */
+    pageSize: number;
+    /** Models in the round left out because newer ones filled the page. */
     hiddenModels: number;
     totalModels: number;
-    /** ISO date of the newest hidden column's run, so the notice can say how far back the next page reaches. */
+    /** ISO date of the newest hidden column's run. */
     newestHidden: string | null;
   };
   results: Array<[string, RunResult]>;
