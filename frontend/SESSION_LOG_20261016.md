@@ -23,3 +23,16 @@
   `show=all` 33 columns 2,074 KB / 1.8 s. tsc + eslint clean.
 - Dev-server note: stopping the background task left the node process on 3058 alive (served 500s with a dead
   worker after edits); killed PID by port.
+
+## Reflection Beam 1.0 — single-turn coding batch
+
+- Lineup files reviewed: `openrouter-model-lineup-changes/20261016-0845.md` (Krea K3 Edit, Moondream 3 Preview, 3.1)
+  and `20261016-1151.md` (Reflection Beam 1.0, $0.25/$1.00 per M, 131k max completion).
+- Plan: `batch-plans/reflection-beam-1.0-2026-10-16-coding.json` — 16 extends, `add` = Beam only, maxTokens 120000,
+  effort default, maxSpendUsd 4. The first 8 sessions are the same ones the Muse Spark Open plan used; the other 8 are
+  each challenge's round on its live version (same-soldier 717a7e33 v3.0, atomic-bandit fbd17346 v1.1).
+- Skipped: rosebud-2045 (round v1.2, live v1.4), the-eve-protocol (v2.1 vs v2.2), turn-two-cards (v1.0 vs v1.1) —
+  would need `--force`.
+- Dry run: 16 items, 1 model each, worst case $1.92.
+- Live run started: `pnpm batch-run batch-plans/reflection-beam-1.0-2026-10-16-coding.json`; ledger
+  `data/batch-runs/reflection-beam-1.0-2026-10-16-coding.json`.
