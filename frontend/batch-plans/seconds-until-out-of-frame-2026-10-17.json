@@ -1,0 +1,29 @@
+{
+  "name": "Seconds Until Out of Frame — garage door clip, video-input models",
+  "maxSpendUsd": 1.5,
+  "retries": 1,
+  "items": [
+    {
+      "label": "CLIP · seconds-until-out-of-frame — garage 54.1-57.3 s, no audio, logo masked",
+      "challenge": "seconds-until-out-of-frame",
+      "lineup": [
+        "elorian/glimpse",
+        "google/gemini-4-argon",
+        "google/gemini-3.8-flash",
+        "meta/muse-spark-open",
+        "meta/muse-wonder",
+        "qwen/qwen3.8-max-prime",
+        "qwen/qwen3.8-flash",
+        "qwen/qwen3.8-omni-flash",
+        "z-ai/glm-5.3-flashx",
+        "nvidia/nemotron-3.5-super-vl",
+        "xiaomi/mimo-v2.6-pro",
+        "stepfun/step-5-preview",
+        "perceptron/perceptron-mk1.5",
+        "inclusionai/ling-3.0-flash-vl"
+      ],
+      "input": "[local path]",
+      "effort": "default"
+    }
+  ]
+}

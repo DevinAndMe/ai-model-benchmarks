@@ -31,3 +31,15 @@
 - Glimpse batch done 09:26: 5 runs, $0.2569, all via Together. 4 answered. where-was-this: `length` at 48000,
   0-char answer, $0.1533 (others in that round max 32.8k). Clip rounds received video (25.4k / 22.6k input tokens).
   Not retried; results written into TALKING_POINTS_LATEST_MODEL.md and the ElorianGlimpse folder.
+
+## Two new challenges for the Glimpse video
+- `count-the-park-cats` (still-probes.json, vision-image, v1.0 private, 16k tokens). Input:
+  `[local path]` (+ `cats_with-title-variant.png`
+  for the "Hundreds of Stray Cats" anchoring round). Format lines use placeholders, not example numbers (anchoring).
+- `seconds-until-out-of-frame` (clip-probes.json, vision-clip, v1.0 private). Input: AFV "Gravity Strikes Back"
+  54.1–57.3 s, audio removed, AFV watermark delogo'd. Truth: door is closing; forehead hits it ~0.7 s after clip end;
+  he walks back and is still partly visible behind the hanging bike when the shot cuts (63.1 s). Answer = none.
+- Verified only `ChallengeVersion.openingPrompt` reaches models (runExecution.ts), so description/details are safe.
+- Plans: `batch-plans/count-the-park-cats-2026-10-17.json` (23 + 12 models, cap $2, worst $2.67, batchApi set but
+  skipped for media items — Batch API is text-only), `batch-plans/seconds-until-out-of-frame-2026-10-17.json`
+  (14 video-input models, cap $1.50, worst $1.05). GPT-6 Astra and Fable 5.1 left out for cost.

@@ -1,0 +1,59 @@
+{
+  "name": "Count the Park Cats — frame-only round (23 vision models) + title-variant anchoring round (12)",
+  "maxSpendUsd": 2,
+  "retries": 1,
+  "batchApi": true,
+  "items": [
+    {
+      "label": "VISION · count-the-park-cats — frame only (the test)",
+      "challenge": "count-the-park-cats",
+      "lineup": [
+        "anthropic/claude-opus-5.5",
+        "openai/gpt-6.1-sol",
+        "google/gemini-4-argon",
+        "meta/muse-wonder",
+        "qwen/qwen3.8-max-prime",
+        "x-ai/grok-4.7",
+        "anthropic/claude-sonnet-5.5",
+        "elorian/glimpse",
+        "google/gemini-3.8-flash",
+        "meta/muse-spark-open",
+        "mistralai/mistral-large-4-0",
+        "deepseek/deepseek-v4.1-flash-1017",
+        "z-ai/glm-5.3-flashx",
+        "qwen/qwen3.8-flash",
+        "nvidia/nemotron-3.5-super-vl",
+        "anthropic/claude-haiku-5.5",
+        "openai/gpt-6-luna",
+        "xiaomi/mimo-v2.6-pro",
+        "stepfun/step-5-preview",
+        "moondream/moondream3.1-9b-a2b",
+        "perceptron/perceptron-mk1.5",
+        "inclusionai/ling-3.0-flash-vl",
+        "qwen/qwen3.8-omni-flash"
+      ],
+      "input": "[local path]",
+      "effort": "default"
+    },
+    {
+      "label": "VISION · count-the-park-cats — with the 'Hundreds of Stray Cats' title (anchoring test)",
+      "challenge": "count-the-park-cats",
+      "lineup": [
+        "anthropic/claude-opus-5.5",
+        "openai/gpt-6.1-sol",
+        "x-ai/grok-4.7",
+        "elorian/glimpse",
+        "google/gemini-3.8-flash",
+        "mistralai/mistral-large-4-0",
+        "deepseek/deepseek-v4.1-flash-1017",
+        "qwen/qwen3.8-flash",
+        "nvidia/nemotron-3.5-super-vl",
+        "anthropic/claude-haiku-5.5",
+        "openai/gpt-6-luna",
+        "moondream/moondream3.1-9b-a2b"
+      ],
+      "input": "[local path]",
+      "effort": "default"
+    }
+  ]
+}
