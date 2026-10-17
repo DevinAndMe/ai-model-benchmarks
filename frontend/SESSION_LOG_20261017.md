@@ -15,3 +15,6 @@
   No maxTokens override, so the same budget the round gave the original. Worst case $0.49.
 - Not planned: Qwen3.7 Plus (batch) — Batch-API twin of a June model. Qwen Image 2.1 Pro/Turbo — image-token
   pricing only ($11.02/M, $4.41/M output image tokens).
+- 08:07 started DeepSeek 1017 plan, then Glimpse plan, sequentially in background (user approved both).
+- 08:08 first background start failed: background shell ignored cd, pnpm ran in repo root (ERR_PNPM_NO_IMPORTER_MANIFEST_FOUND). Restarted with pnpm -C frontend. Likely also the cause of yesterday's empty first Beam attempt.
+- Rewrote TALKING_POINTS_LATEST_MODEL.md for Elorian Glimpse (replaced Muse Spark Open / Nemotron content): price table, Elorian's benchmark table, the 5-round plan, 7 unrun clip challenges + 2 missing (speed trend, still-frame counting). Results section pending.
