@@ -43,3 +43,9 @@
 - Plans: `batch-plans/count-the-park-cats-2026-10-17.json` (23 + 12 models, cap $2, worst $2.67, batchApi set but
   skipped for media items — Batch API is text-only), `batch-plans/seconds-until-out-of-frame-2026-10-17.json`
   (14 video-input models, cap $1.50, worst $1.05). GPT-6 Astra and Fable 5.1 left out for cost.
+- Cats batch done 11:02: 35 runs, $0.8715. Frame-only session a551cae6, title session 474a1983. Frontier consensus 44
+  (Opus 43, Glimpse 43, Sonnet 44, Argon 44, Qwen Max Prime 44, Wonder 45, Sol 47). Empty (length at 16k): Mistral
+  Large 4, Nemotron 3.5 Super VL, Step 5 Preview in the frame round. Title variant moved no one toward "hundreds".
+- Garage batch done 11:06: 13 answered, $0.2116. 12 of 13 gave 1–4 s; Argon "none" for the wrong reason. No model
+  mentioned the door moving. GLM 5.3 FlashX: 404 "No endpoints found that support video URLs" (×2).
+- Graphics + READMEs: `[local path],seconds-until-out-of-frame}\`.
