@@ -18,3 +18,8 @@
 - 08:07 started DeepSeek 1017 plan, then Glimpse plan, sequentially in background (user approved both).
 - 08:08 first background start failed: background shell ignored cd, pnpm ran in repo root (ERR_PNPM_NO_IMPORTER_MANIFEST_FOUND). Restarted with pnpm -C frontend. Likely also the cause of yesterday's empty first Beam attempt.
 - Rewrote TALKING_POINTS_LATEST_MODEL.md for Elorian Glimpse (replaced Muse Spark Open / Nemotron content): price table, Elorian's benchmark table, the 5-round plan, 7 unrun clip challenges + 2 missing (speed trend, still-frame counting). Results section pending.
+- Xing4.0 smoke result: run cmvccn3dj0000vkunhrbmajts failed after 1727 s (28m48s), 0 tokens, no provider,
+  "Unexpected end of JSON input". Direct probe ("Reply with the word ok", via node + .env key): HTTP 200 after
+  28.6 s, provider Phala, body padded with whitespace keepalives before the JSON, answered "ok" with reasoning.
+  Reading: the free endpoint works but is too slow to finish a 20–30k-token coding answer before the connection
+  closes (~29 min). Not retried; no paid Xing endpoint exists.
