@@ -92,7 +92,21 @@ $0.57; running as of 2026-10-17 08:07):
   August lineup. Video is what Elorian claims most strongly, so the clip challenges below are where a video would
   have the most to show.
 
-Results: _pending — fill in after the batch lands (answer length and finish reason per round, cost)._
+Results (2026-10-17, all served by Together, $0.2569 total):
+
+| Round | Finish | Output tokens | Answer (chars) | Cost |
+|---|---|---|---|---|
+| car-identification | stop | 7,879 | 2,964 | $0.0245 |
+| the-scroll-test | stop | 5,235 | 2,756 | $0.0163 |
+| where-was-this | **length** | 48,000 | **0** | $0.1533 |
+| stream-audit-consultant (clip) | stop | 4,464 | 1,802 | $0.0287 |
+| gameplay-autopsy (clip) | stop | 6,861 | 1,477 | $0.0341 |
+
+- where-was-this: Glimpse spent the round's full 48,000-token budget reasoning and returned no answer. The other
+  15 models in that round finished within it; the most any of them used was Grok 4.7's 32,809. Elorian's launch
+  post says close inspection "takes time, and tokens" and names token efficiency as its next focus.
+- Clips arrived as video: Glimpse's input was 25,441 and 22,599 tokens, about the same as Qwen3.8 Flash on the same
+  clip. On gameplay-autopsy it named Cyberpunk 2077 from the HUD and described the drive by timestamp.
 
 ## Challenges still to set up
 

@@ -23,3 +23,11 @@
   28.6 s, provider Phala, body padded with whitespace keepalives before the JSON, answered "ok" with reasoning.
   Reading: the free endpoint works but is too slow to finish a 20–30k-token coding answer before the connection
   closes (~29 min). Not retried; no paid Xing endpoint exists.
+- DeepSeek 1017 batch done 09:21: 19/19 runs, $0.2612, 74m19s. Hit `length`: cybertruck-rally (64000; the original
+  V4.1 Flash also used 64057 there), the-same-soldier (40000 challenge default; the original used 82910 under a
+  larger budget, so the two columns had different allowances). Others `stop`. 1017 used fewer output tokens than
+  the original on most coding rounds (drop-the-slinky 21.9k vs 50.5k, a-hundred-thousand 27.5k vs 51.5k) and more
+  on homeowner-help-center-batch (30.9k vs 11.0k) and its-never-lupus (15.0k vs 9.3k).
+- Glimpse batch done 09:26: 5 runs, $0.2569, all via Together. 4 answered. where-was-this: `length` at 48000,
+  0-char answer, $0.1533 (others in that round max 32.8k). Clip rounds received video (25.4k / 22.6k input tokens).
+  Not retried; results written into TALKING_POINTS_LATEST_MODEL.md and the ElorianGlimpse folder.
