@@ -1,0 +1,14 @@
+{
+  "name": "Xing4.0 29B A4B (free) — smoke test on one coding round",
+  "maxSpendUsd": 0.5,
+  "retries": 0,
+  "items": [
+    {
+      "label": "CODING · drop-the-slinky (v1.0 live) — smoke",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": ["xingchen-agi/xing4.0-29b-a4b:free"],
+      "maxTokens": 120000,
+      "effort": "default"
+    }
+  ]
+}

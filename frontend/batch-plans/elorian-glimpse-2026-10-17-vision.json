@@ -1,0 +1,52 @@
+{
+  "name": "Elorian Glimpse — existing vision rounds (still frames + clips)",
+  "maxSpendUsd": 3,
+  "retries": 1,
+  "items": [
+    {
+      "label": "VISION · car-identification (v1.0 live, 18 models, 10-06)",
+      "extendSession": "4f8d3328-f085-4fff-9988-3076f1a6bf8e",
+      "add": [
+        "elorian/glimpse"
+      ],
+      "maxTokens": 40000,
+      "effort": "default"
+    },
+    {
+      "label": "VISION · the-scroll-test (v1.0 live, 15 models, 10-06)",
+      "extendSession": "37ae75c5-9faa-4d0a-9b0a-1e24547c0a8d",
+      "add": [
+        "elorian/glimpse"
+      ],
+      "maxTokens": 32000,
+      "effort": "default"
+    },
+    {
+      "label": "VISION · where-was-this (v1.0 live, 16 models, 10-06, geolocation)",
+      "extendSession": "5030db0e-2391-4ffb-9ccf-ce7abb8c7c61",
+      "add": [
+        "elorian/glimpse"
+      ],
+      "maxTokens": 48000,
+      "effort": "default"
+    },
+    {
+      "label": "CLIP · stream-audit-consultant (v1.4 live, 5 models, 08-28)",
+      "extendSession": "6a1938f6-581b-4915-87d4-58439f143fbb",
+      "add": [
+        "elorian/glimpse"
+      ],
+      "maxTokens": 32000,
+      "effort": "default"
+    },
+    {
+      "label": "CLIP · gameplay-autopsy (v1.0 live, 6 models, 08-08)",
+      "extendSession": "b2cc0c75-0ba2-4720-b44c-486aa78da02a",
+      "add": [
+        "elorian/glimpse"
+      ],
+      "maxTokens": 32000,
+      "effort": "default"
+    }
+  ]
+}
