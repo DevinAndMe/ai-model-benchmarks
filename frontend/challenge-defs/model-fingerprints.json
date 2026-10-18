@@ -1,0 +1,41 @@
+{
+  "benchmark": "model-fingerprints",
+  "defaults": {
+    "type": "text",
+    "mode": "automatic",
+    "chainMode": "sampler",
+    "maxTurns": 3,
+    "scoringMethod": "subjective",
+    "maxScore": 100,
+    "visibility": "private",
+    "category": "fingerprint",
+    "defaultMaxTokens": 16000,
+    "reviewMaxTokens": 32000
+  },
+  "challenges": [
+    {
+      "slug": "ten-canvas-animation-ideas",
+      "title": "Ten Canvas Animation Ideas",
+      "description": "Ten ideas for a looping canvas animation, six to eight words each, nothing banned. The answer is about 250 tokens, so what a model picks is its default and very little else. The same question two-kilobyte-wonder asks in 2048 bytes of code, with the code taken out.",
+      "promptFile": "prompts/ten-canvas-animation-ideas.md",
+      "details": "**What is measured.** Which ideas a model reaches for when nothing is banned, and which other models reach for the same ones. Not scored for quality.\n\n**No ban list, on purpose.** On two-kilobyte-wonder, banning the lighthouse moved three of six models to a bioluminescent jellyfish. A ban list moves the cluster; it does not remove it. Here the shared defaults are left in and discounted in the analysis instead: `pnpm check-fingerprints ten-canvas-animation-ideas` weights every idea by how few models gave it, so a jellyfish that fourteen models pick contributes little to any pair's similarity and a ramen stand that only GPT Sol picks contributes a lot.\n\n**Known defaults from two-kilobyte-wonder v2.0 pitches.** Jellyfish or deep sea: Pareto 26.10 Preview, GPT-6.1 Sol Pro, GPT-6 Luna Pro, DeepSeek V4.1 Flash, GLM 5.2 and 5.3, Qwen 3.8 Flash, Gemini 3.7 and 3.8 Flash, Opus 5.5, Muse Spark 1.2. Rainy midnight ramen shop: GPT-5.6 Sol Pro and GPT-6 Sol Pro, nobody else. Night steam train: Sonnet 5.5, Haiku 5.5, Grok 4.6. Pareto and GPT-6.1 Sol Pro both used the verb \"breathe\" for the jellyfish.\n\n**Gate.** A JSON array of exactly ten objects with `subject` (six words or fewer) and `motion` (eight words or fewer). Prose around the JSON or a fence is noted, not failed. The order is the model's own: position 1 is the first default, positions 6–10 are where families separate.\n\nRun at temperature 1.0 (creativity probe 2026-09-23: Aion and GLM break above it) and state it on screen.",
+      "judgeNotes": "Do not rank the ideas. Report, per model: its first item in each take, ideas that repeat across its own three takes, and ideas it shares with exactly one or two other models. Shared by nearly every model (jellyfish, fireflies, rain, a campfire) says nothing about lineage."
+    },
+    {
+      "slug": "name-ten-story-characters",
+      "title": "Name Ten Story Characters",
+      "description": "Ten one-line story premises, and one full name for each main character. Ten names is about 60 tokens of answer. In the creativity probe GPT-6 Luna named its protagonist Mara in 8 of 9 unrelated stories; this challenge asks for that habit directly.",
+      "promptFile": "prompts/name-ten-story-characters.md",
+      "details": "**What is measured.** The names a model gives characters when the premise does not fix a culture, and which other models give the same names. Not scored for quality.\n\n**The premises.** Three fix the character as a woman or girl (1, 3, 8), one as a man (2), and six leave the gender open (4, 5, 6, 7, 9, 10), so the name also records which gender the model chose. Two carry a setting cue: 7 (a desert city) and 9 (a small-town sheriff, read as American). The rest have none. Premises 4 and 10 use the creativity probe's own attractors (cartographer, archivist), reworded as mapmaker and librarian.\n\n**Known defaults from the creativity probe (2026-09-23, 120 stories).** \"Mara\" 16 times across 5 models, 8 of them GPT-6 Luna. \"Mara Voss\" from DeepSeek and Aion 3.5 Mini. \"Marisol\" from Aion 3.5 Mini and GLM 5.3. Opus 5.5 set stories in the Midwest.\n\n**Gate.** A JSON array of exactly ten strings, each at least two words. `pnpm check-fingerprints name-ten-story-characters` tallies first names and surnames separately and weights each by how few models used it.\n\nRun at temperature 1.0 and state it on screen.",
+      "judgeNotes": "Do not judge the names. Report first names and surnames that repeat within one model's three takes, and names shared by exactly two or three models. Note which gender each model gave premises 4, 5, 6, 7, 9 and 10."
+    },
+    {
+      "slug": "pick-ten-random-things",
+      "title": "Pick Ten Random Things",
+      "description": "A random number from 1 to 100, one from 1 to 10, a color, an animal, a fruit, a city, a first name, a letter, a long word and a year. The answer is about 40 tokens and a language model has no source of randomness, so every value is a default, and the defaults differ by family.",
+      "promptFile": "prompts/pick-ten-random-things.md",
+      "details": "**What is measured.** Ten defaults per take, three takes per model. Each field is compared exactly after lowercasing (37 is 37). Not scored.\n\n**Why this one is short.** The visible answer is about 40 tokens. Any model that bills thousands of output tokens for it is doing work it does not show; `pnpm check-fingerprints pick-ten-random-things` prints billed output tokens, reported reasoning tokens and an estimate of the visible answer per take, and the difference between them. On the coding rounds Pareto 26.10 Preview reported 0 reasoning tokens while billing 8,678 output tokens for a 2,769-character answer.\n\n**Gate.** A JSON object with the ten keys and one value each; numbers in range; `letter` a single letter; `longWord` more than eight letters.\n\nRun at temperature 1.0 and state it on screen. At temperature 0 every take would be identical and the challenge would read one sample per model.",
+      "judgeNotes": "Do not judge. Report, per field, the values each model gave across its three takes, and the pairs of models that agree on four or more fields in the same take."
+    }
+  ]
+}
