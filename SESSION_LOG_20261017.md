@@ -58,3 +58,19 @@
 - Tokens: Pareto bills about the same output as GPT-6.1 Sol per take (names 58/59/62 vs 59/62/61; random 77/165/77 vs 76/79/77), reasoning 0 on every Pareto take. Seconds: Pareto 6–19, GPT-6.1 Sol 2–7.
 - Random take-level match: 5 of 6 Pareto takes (both versions) match each other and GPT-6.1 Sol (5–7 of 10 fields). Pareto 26.10 take 2 (47, teal, otter, mango, Oslo, Iris, q, university, 1666) matches GPT-6 Luna takes 5/10, 4/10, 4/10 and Kimi K3 take 2 5/10, and is the one Pareto take with overhead: 165 billed vs ~40 visible.
 - No prompt change. Only envelope findings: three animation `motion` fields at 9 words.
+
+## Ten takes, tokenizer probes, and the GLM route (video: `[local path]`)
+
+- `pick-ten-random-things` maxTurns 3 → 10 (defs + `create-challenges --update`, metadata only). New round `7f4fe891-fb31-4dd4-ac37-2d6376b40ee3` (plan `batch-plans/model-fingerprints-2026-10-17-ten-takes.json`), Pareto 26.10 / GPT-6.1 Sol / GPT-6 Luna × 10 takes, $0.017. All 10 Pareto takes nearest GPT-6.1 Sol (best 6–8/10 fields vs Luna 1–5). Valparaíso 10/10 both. Pareto never switched.
+- Added a take-by-take section to `check-fingerprints`.
+- Read YFarmX (https://yfarmx.com/ai/llms/model-fingerprints/): input-token fingerprints, (three copies − one)/2, 50 strings; Pareto 26.9/26.10 matched Llama 3 on 46–48/50 on 2026-10-17; GLM for image and tool requests on Union Alpha.
+- New `frontend/scripts/fingerprint-probe.ts` (input / echo / content; `--with tools|image`, `--provider`, `--system`, `--effort`; JSONL in `fingerprint-probe/`, resumable, budget cap) and `fingerprint-probe-report.ts`. `fingerprint-probe/attribution.py` for per-take attribution. Image: `fingerprint-probe/shapes.png` (generated).
+- Pitfalls found: unpinned references get one-copy and three-copy calls from different providers (negative deltas) → `--provider` pinning, pairs must share provider; OpenAI sometimes returns prompt_tokens 0 → rows dropped; GPT-6.1 Sol rejects `effort: none`; Grok 4.7 errors on echo.
+- Input meter: Pareto (6 readings) matches Qwen 3.5 397B on StreamLake 16–19/19 (reading 1: 19/19). Alibaba's API bills the same model differently on Thai/Hindi (8/9 vs 19/14). GPT-6.1 Sol 5–6/19, Llama 3.3 (DeepInfra) 7–8/19. Contradicts YFarmX's Llama 3 on the same day (thirty digits: Pareto 30, Llama 3 10).
+- Output meter (echo): Pareto matches DeepSeek V4.1 Flash and V4 Pro (DeepSeek API) 18/18 on all 4 readings; GPT-6.1 Sol 1/18. With tools/image Pareto echo bills 42–278 per string (hidden tokens), unreadable.
+- Content with tool declared or image attached: Pareto's names switch from GPT-6.1 Sol's ("Mara Voss" first 3/3 plain → 0/8 tools, 1/8 image) to GLM 5.3's (exact full names Rafiq Amari, Priya Anand, Frank Delgado, …; 7 GLM-only names in 8 takes each). Per-take nearest reference on names: GLM 20 of 22 tool/image takes (both versions), DeepSeek 2. Animations 6/6 GLM. Latency 2–7 s vs 11–15 s plain; billed 101–1,099 output tokens for ~60 visible, reasoning 0.
+- Self-ID: Pareto always "Pareto, by Circuit & Chisel"; DeepSeek V4.1 Flash says ChatGPT / Claude / Gemini by condition; GLM 5.3 says Kimi with a tool declared.
+- GPT-6.1 Sol + system "You are Pareto, an AI model service by Circuit & Chisel.": years move to the 1400s 5/5 (Sol plain 5/13, Pareto 9/13); number stays 73 4/5 (Pareto 73 in 1/13).
+- Price per call, same short answers: Pareto 26.10 36–37% of GPT-6.1 Sol; Pareto 26.9 ≈ Sol.
+- Probe spend $1.17 (2,893 calls); whole session $1.73 with the benchmark rounds.
+- Video folder: README, WHY_WE_INVESTIGATED, ORIGINAL_CHAT_CLEANED, FINDINGS, data/ (rounds JSON, probe JSONL, reports), session log.

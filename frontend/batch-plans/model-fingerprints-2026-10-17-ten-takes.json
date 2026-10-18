@@ -1,0 +1,20 @@
+{
+  "name": "Model Fingerprints \u00b7 pick-ten-random-things, ten takes \u2014 Pareto 26.10 vs GPT-6.1 Sol vs GPT-6 Luna (take 1)",
+  "_note": "Takes 2-10 via /api/runs/:id/resubmit {temperature: 1.0, count: 9}.",
+  "maxSpendUsd": 0.5,
+  "retries": 1,
+  "temperature": 1.0,
+  "items": [
+    {
+      "label": "FINGERPRINT ten takes \u00b7 pick-ten-random-things",
+      "challenge": "pick-ten-random-things",
+      "lineup": [
+        "unbiased/pareto-26.10",
+        "openai/gpt-6.1-sol",
+        "openai/gpt-6-luna"
+      ],
+      "maxTokens": 16000,
+      "effort": "default"
+    }
+  ]
+}

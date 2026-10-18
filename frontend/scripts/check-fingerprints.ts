@@ -284,6 +284,28 @@ async function main() {
     console.log(`  ${model.padEnd(42)}${cells.join("   ")}`);
   }
 
+  // Take by take: does each of the target's takes look like one model, or switch?
+  // Raw shared-feature counts, no IDF, so it also works on a three-model round.
+  for (const [t, ttakes] of [...byModel].filter(([m]) => m.toLowerCase().includes(target))) {
+    console.log(`\n── ${t}, take by take: shared features with each model's takes (best / mean over its takes)`);
+    for (const take of ttakes) {
+      if (!take.features.length) continue;
+      const rows = [...byModel]
+        .filter(([o]) => o !== t)
+        .map(([o, otakes]) => {
+          const counts = otakes.map((x) => take.features.filter((f) => x.features.includes(f)).length);
+          return { o, best: Math.max(...counts), mean: counts.reduce((a, b) => a + b, 0) / counts.length };
+        })
+        .sort((a, b) => b.mean - a.mean)
+        .slice(0, 4);
+      console.log(
+        `  take ${String(take.turn).padStart(2)}  ` +
+          rows.map((r) => `${r.o} ${r.best}/${r.mean.toFixed(1)}`).join("   ") +
+          `  of ${take.features.length}`
+      );
+    }
+  }
+
   // Similarity.
   const bags = new Map([...byModel].map(([m, takes]) => [m, bagOf(takes)]));
   if (bags.size < 3) {

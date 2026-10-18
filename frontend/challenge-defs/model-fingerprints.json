@@ -35,7 +35,9 @@
       "description": "A random number from 1 to 100, one from 1 to 10, a color, an animal, a fruit, a city, a first name, a letter, a long word and a year. The answer is about 40 tokens and a language model has no source of randomness, so every value is a default, and the defaults differ by family.",
       "promptFile": "prompts/pick-ten-random-things.md",
       "details": "**What is measured.** Ten defaults per take, three takes per model. Each field is compared exactly after lowercasing (37 is 37). Not scored.\n\n**Why this one is short.** The visible answer is about 40 tokens. Any model that bills thousands of output tokens for it is doing work it does not show; `pnpm check-fingerprints pick-ten-random-things` prints billed output tokens, reported reasoning tokens and an estimate of the visible answer per take, and the difference between them. On the coding rounds Pareto 26.10 Preview reported 0 reasoning tokens while billing 8,678 output tokens for a 2,769-character answer.\n\n**Gate.** A JSON object with the ten keys and one value each; numbers in range; `letter` a single letter; `longWord` more than eight letters.\n\nRun at temperature 1.0 and state it on screen. At temperature 0 every take would be identical and the challenge would read one sample per model.",
-      "judgeNotes": "Do not judge. Report, per field, the values each model gave across its three takes, and the pairs of models that agree on four or more fields in the same take."
+      "judgeNotes": "Do not judge. Report, per field, the values each model gave across its three takes, and the pairs of models that agree on four or more fields in the same take.",
+      "maxTurns": 10,
+      "maxTurns__comment": "Raised 3 -> 10 on 2026-10-17 for a ten-take round of Pareto 26.10, GPT-6.1 Sol and GPT-6 Luna (does Pareto switch between Sol-like and Luna-like picks). The 17-model round keeps its 3 takes."
     }
   ]
 }
