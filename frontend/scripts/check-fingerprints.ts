@@ -19,6 +19,8 @@
 // Last, the tokens: billed output, reported reasoning, an estimate of the visible
 // answer (characters / 4), and what is left over. The answers here are 40 to 250
 // tokens, so a model that bills thousands without reporting reasoning shows up.
+// Seconds per take beside them: a composite that bills only its visible answer
+// can still spend its extra calls in wall-clock time.
 //
 // ─── What it refuses to decide ──────────────────────────────────────────────
 //
@@ -42,6 +44,7 @@ type Take = {
   problems: string[];
   outputTokens: number;
   reasoningTokens: number | null;
+  durationMs: number | null;
   chars: number;
 };
 
@@ -215,7 +218,7 @@ function reasoningOf(raw: string | null): number | null {
 async function takesOf(slug: Slug, runs: RoundRun[]): Promise<Map<string, Take[]>> {
   const usage = await prisma.turn.findMany({
     where: { runId: { in: runs.map((r) => r.id) } },
-    select: { runId: true, turnNumber: true, outputTokens: true, rawResponse: true },
+    select: { runId: true, turnNumber: true, outputTokens: true, durationMs: true, rawResponse: true },
   });
   const byModel = new Map<string, Take[]>();
   for (const run of runs) {
@@ -225,6 +228,7 @@ async function takesOf(slug: Slug, runs: RoundRun[]): Promise<Map<string, Take[]
         turn: turn.turnNumber,
         outputTokens: u?.outputTokens ?? 0,
         reasoningTokens: reasoningOf(u?.rawResponse ?? null),
+        durationMs: u?.durationMs ?? null,
         chars: turn.response.length,
       };
       let take: Take;
@@ -269,12 +273,13 @@ async function main() {
   }
 
   // Tokens.
-  console.log(`\n── Tokens per take: billed output, reported reasoning, visible answer (chars/4), not accounted for`);
+  console.log(`\n── Tokens per take: billed output, reported reasoning, visible answer (chars/4), not accounted for, seconds`);
   for (const [model, takes] of byModel) {
     const cells = takes.map((t) => {
       const visible = Math.ceil(t.chars / 4);
       const rest = t.outputTokens - (t.reasoningTokens ?? 0) - visible;
-      return `${t.outputTokens}/${t.reasoningTokens ?? "—"}/${visible}/${rest}`;
+      const secs = t.durationMs === null ? "—" : `${(t.durationMs / 1000).toFixed(0)}s`;
+      return `${t.outputTokens}/${t.reasoningTokens ?? "—"}/${visible}/${rest} ${secs}`;
     });
     console.log(`  ${model.padEnd(42)}${cells.join("   ")}`);
   }

@@ -37,3 +37,24 @@
 - Catalog `supportedParameters`: Pareto 26.10 and 26.9 accept `temperature`; GPT-6.1 Sol, GPT-6 Luna, Opus 5.5 and Sonnet 5.5 do not.
 - batch-run draws only take 1 of a sampler challenge (no sampler handling in batch-run.ts); takes 2..3 come from the Takes page or `/api/runs/:id/resubmit` with an explicit temperature.
 - Plan `frontend/batch-plans/model-fingerprints-2026-10-17.json`: 3 items × 17 models, temperature 1.0, 16k tokens, default effort, maxSpendUsd 3. Dry run: ≤ $1.81 per item, ≤ $5.44 for 51 runs (every run at the ceiling); over the $3 cap, so a run may stop partway and `--resume` finishes it.
+
+## Running the fingerprint round (staged)
+
+- Pilot `batch-plans/model-fingerprints-2026-10-17-pilot.json`: Pareto 26.10 alone, take 1, temp 1.0. $0.0018, 42 s. Sessions: animations `c3761a24-1a2c-4429-887d-4594b7b542ab`, names `ac612672-23be-46a3-9b88-cdc80bc4d723`, random `0fb7d616-7fa8-4445-b5ee-e551396bc997`.
+- Pareto output tokens 255 / 58 / 77 with reasoning 0, about the size of the visible answers: no billed hidden overhead on short answers. 19 s / 15 s / 9 s wall clock. Added per-take seconds to the checker's token table.
+- Pareto names take 1: Mara Ellison, Walter Briggs, Tessa Navarro, Ilan Voss, Celia Whitmore, Nadia Okafor, Rafi Haddad, Lena Petrov, June Mercer, Simon Vale. Animations: bouncing ball, orbit, flower, waves, hourglass, pendulum, rainy skyline, fish, pinwheel, blocks. Random: 63, 4, turquoise, pangolin, apricot, Valparaíso, Leila, R, constellation, 1468.
+- Stage 2 `batch-plans/model-fingerprints-2026-10-17-stage2.json` (extends the three sessions): GPT-6.1 Sol, GPT-6 Luna, DeepSeek V4.1 Flash 1017, Qwen 3.8 Max Prime. 12/12, $0.024.
+- Pareto ~ GPT-6.1 Sol: random 0.24 (Valparaíso, R, constellation, pangolin, 4; years 1468 vs 1486); animations 0.22, item "Flipping hourglass — Sand falls; hourglass rotates when empty" identical in both; pendulum "Weighted line swings smoothly back and forth / side to side". Names: Pareto nearest GPT-6 Luna 0.09 (Haddad, Vale, Mara).
+- Billed output Pareto vs Sol: 58 vs 59, 77 vs 76, 255 vs 264; both reasoning 0 on names/random. Seconds: Pareto 15/9/19, Sol 4/2/7.
+- No prompt change: no empty answers, no envelope problems.
+- Stage 3 `batch-plans/model-fingerprints-2026-10-17-stage3.json`: remaining 12 models. First attempt refused to start (worst case $4.18 > maxSpendUsd 4); raised to 4.5. 36/36, $0.16, 1m05s.
+- Input tokens, same prompt: Pareto 311/203/130 vs GPT-6.1 Sol 298/190/141 (names/random/animations). +13, +13, −11: not a fixed offset, so no tokenizer conclusion.
+- Takes 2–3: dev server started (`pnpm dev`, port 3058), scratch script POSTed `/api/runs/:id/resubmit` `{temperature: 1.0, count: 2}` for all 51 runs. 51 ok, 0 failed. 51/51 runs have 3 takes, 0 empty. Takes 2–3 cost $0.358; whole round $0.544.
+- Pooled results (17 models × 3 takes), IDF-weighted cosine:
+  - Known families recovered as mutual nearest: Opus~Sonnet 0.41 / 0.24 / 0.24; Gemini Argon~3.8 Flash 0.19 / 0.36 / 0.27; GPT Sol~Luna 0.27 (names); DeepSeek~Qwen 0.34 (animations).
+  - Pareto 26.10 nearest: animations GPT-6.1 Sol 0.33 (then GLM 5.3 Prime 0.22, Pareto 26.9 0.21); names Pareto 26.9 0.53, GPT-6 Luna 0.32, GPT-6.1 Sol 0.21; random Pareto 26.9 0.39, GPT-6.1 Sol 0.24.
+  - Pareto 26.9 nearest: random GPT-6.1 Sol 0.52 (the highest cross-model pair in the round); animations GPT-6.1 Sol 0.29; names Pareto 26.10 0.53, GPT-6 Luna 0.38.
+  - GPT-6 Luna's nearest on names is Pareto 26.9 (0.38), above GPT-6.1 Sol (0.27).
+- Tokens: Pareto bills about the same output as GPT-6.1 Sol per take (names 58/59/62 vs 59/62/61; random 77/165/77 vs 76/79/77), reasoning 0 on every Pareto take. Seconds: Pareto 6–19, GPT-6.1 Sol 2–7.
+- Random take-level match: 5 of 6 Pareto takes (both versions) match each other and GPT-6.1 Sol (5–7 of 10 fields). Pareto 26.10 take 2 (47, teal, otter, mango, Oslo, Iris, q, university, 1666) matches GPT-6 Luna takes 5/10, 4/10, 4/10 and Kimi K3 take 2 5/10, and is the one Pareto take with overhead: 165 billed vs ~40 visible.
+- No prompt change. Only envelope findings: three animation `motion` fields at 9 words.

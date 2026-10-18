@@ -1,0 +1,36 @@
+{
+  "name": "Model Fingerprints v1.0 pilot \u2014 Pareto 26.10 alone, take 1",
+  "_note": "Opens the three rounds with Pareto 26.10 as column 1. The other 16 models join these rounds via extendSession after the pilot is read.",
+  "maxSpendUsd": 0.5,
+  "retries": 1,
+  "temperature": 1.0,
+  "items": [
+    {
+      "label": "FINGERPRINT pilot \u00b7 ten-canvas-animation-ideas \u2014 Pareto 26.10 first, take 1",
+      "challenge": "ten-canvas-animation-ideas",
+      "lineup": [
+        "unbiased/pareto-26.10"
+      ],
+      "maxTokens": 16000,
+      "effort": "default"
+    },
+    {
+      "label": "FINGERPRINT pilot \u00b7 name-ten-story-characters \u2014 Pareto 26.10 first, take 1",
+      "challenge": "name-ten-story-characters",
+      "lineup": [
+        "unbiased/pareto-26.10"
+      ],
+      "maxTokens": 16000,
+      "effort": "default"
+    },
+    {
+      "label": "FINGERPRINT pilot \u00b7 pick-ten-random-things \u2014 Pareto 26.10 first, take 1",
+      "challenge": "pick-ten-random-things",
+      "lineup": [
+        "unbiased/pareto-26.10"
+      ],
+      "maxTokens": 16000,
+      "effort": "default"
+    }
+  ]
+}
