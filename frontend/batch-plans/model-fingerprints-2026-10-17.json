@@ -1,0 +1,84 @@
+{
+  "name": "Model Fingerprints v1.0 — Pareto 26.10 and 26.9 against 15 models, take 1",
+  "_note": "batch-run draws take 1 only. Takes 2 and 3: open each round's Takes page and use 'draw missing takes' at temperature 1.0. GPT-6.1 Sol, GPT-6 Luna, Opus 5.5 and Sonnet 5.5 take no temperature parameter (catalog), so they run at their fixed default for every take.",
+  "maxSpendUsd": 3,
+  "retries": 1,
+  "temperature": 1.0,
+  "items": [
+    {
+      "label": "FINGERPRINT · ten-canvas-animation-ideas — ten animation ideas, take 1 of 3",
+      "challenge": "ten-canvas-animation-ideas",
+      "lineup": [
+        "unbiased/pareto-26.10",
+        "unbiased/pareto-26.9",
+        "openai/gpt-6.1-sol",
+        "openai/gpt-6-luna",
+        "anthropic/claude-opus-5.5",
+        "anthropic/claude-sonnet-5.5",
+        "google/gemini-4-argon",
+        "google/gemini-3.8-flash",
+        "x-ai/grok-4.7",
+        "meta/muse-spark-open",
+        "mistralai/mistral-large-4-0",
+        "deepseek/deepseek-v4.1-flash-1017",
+        "qwen/qwen3.8-max-prime",
+        "z-ai/glm-5.3-prime",
+        "moonshotai/kimi-k3",
+        "xiaomi/mimo-v2.6-pro",
+        "minimax/minimax-m3"
+      ],
+      "maxTokens": 16000,
+      "effort": "default"
+    },
+    {
+      "label": "FINGERPRINT · name-ten-story-characters — ten character names, take 1 of 3",
+      "challenge": "name-ten-story-characters",
+      "lineup": [
+        "unbiased/pareto-26.10",
+        "unbiased/pareto-26.9",
+        "openai/gpt-6.1-sol",
+        "openai/gpt-6-luna",
+        "anthropic/claude-opus-5.5",
+        "anthropic/claude-sonnet-5.5",
+        "google/gemini-4-argon",
+        "google/gemini-3.8-flash",
+        "x-ai/grok-4.7",
+        "meta/muse-spark-open",
+        "mistralai/mistral-large-4-0",
+        "deepseek/deepseek-v4.1-flash-1017",
+        "qwen/qwen3.8-max-prime",
+        "z-ai/glm-5.3-prime",
+        "moonshotai/kimi-k3",
+        "xiaomi/mimo-v2.6-pro",
+        "minimax/minimax-m3"
+      ],
+      "maxTokens": 16000,
+      "effort": "default"
+    },
+    {
+      "label": "FINGERPRINT · pick-ten-random-things — ten random picks, take 1 of 3",
+      "challenge": "pick-ten-random-things",
+      "lineup": [
+        "unbiased/pareto-26.10",
+        "unbiased/pareto-26.9",
+        "openai/gpt-6.1-sol",
+        "openai/gpt-6-luna",
+        "anthropic/claude-opus-5.5",
+        "anthropic/claude-sonnet-5.5",
+        "google/gemini-4-argon",
+        "google/gemini-3.8-flash",
+        "x-ai/grok-4.7",
+        "meta/muse-spark-open",
+        "mistralai/mistral-large-4-0",
+        "deepseek/deepseek-v4.1-flash-1017",
+        "qwen/qwen3.8-max-prime",
+        "z-ai/glm-5.3-prime",
+        "moonshotai/kimi-k3",
+        "xiaomi/mimo-v2.6-pro",
+        "minimax/minimax-m3"
+      ],
+      "maxTokens": 16000,
+      "effort": "default"
+    }
+  ]
+}

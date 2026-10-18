@@ -22,9 +22,9 @@
 
 ### Pending
 
-- Benchmark placement (new benchmark vs creative-writing) — asked the user.
-- Catalog sync for `unbiased/pareto-26.10` (catalog last synced 10-15, shows only 26.9, latest, and the retired preview).
-- Batch plan and run (OpenRouter credits; not run).
+- Run the plan (OpenRouter credits; not started): `pnpm batch-run batch-plans/model-fingerprints-2026-10-17.json`, then takes 2 and 3 from each round's Takes page at temperature 1.0.
+- Then `pnpm check-fingerprints <slug>` per challenge.
+- `check-presets` reports the vision lineup's `deepseek/deepseek-v4.1-flash` outranked by `-1017` (not touched).
 
 ### Done
 
@@ -33,3 +33,7 @@
 - Files: `frontend/challenge-defs/model-fingerprints.json`, `frontend/challenge-defs/prompts/{ten-canvas-animation-ideas,name-ten-story-characters,pick-ten-random-things}.md`, `frontend/scripts/check-fingerprints.ts` (+ `check-fingerprints` in package.json).
 - `pnpm create-challenges challenge-defs/model-fingerprints.json` → 3 created, v1.0, private, sampler, 3 takes, 16k tokens. `check-prompt-drift` → no drift.
 - Checker self-test on synthetic answers (scratch copy, removed): Pareto~Sol 0.10 (ramen shared by 2 models), Pareto~Qwen 0.03 (jellyfish shared by 3 of 4), Pareto~Opus 0.00. Range and envelope checks fire as written. `tsc --noEmit` clean for the file.
+- `pnpm db:sync-models`: 1 added, `unbiased/pareto-26.10` ($0.80/$3.20 per M, released 10-15). `~unbiased/pareto-latest` now points at that price; `unbiased/pareto-26.9` is $2.50/$7.50.
+- Catalog `supportedParameters`: Pareto 26.10 and 26.9 accept `temperature`; GPT-6.1 Sol, GPT-6 Luna, Opus 5.5 and Sonnet 5.5 do not.
+- batch-run draws only take 1 of a sampler challenge (no sampler handling in batch-run.ts); takes 2..3 come from the Takes page or `/api/runs/:id/resubmit` with an explicit temperature.
+- Plan `frontend/batch-plans/model-fingerprints-2026-10-17.json`: 3 items × 17 models, temperature 1.0, 16k tokens, default effort, maxSpendUsd 3. Dry run: ≤ $1.81 per item, ≤ $5.44 for 51 runs (every run at the ceiling); over the $3 cap, so a run may stop partway and `--resume` finishes it.
