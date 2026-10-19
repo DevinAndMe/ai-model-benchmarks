@@ -38,3 +38,8 @@
 - `frontend/batch-plans/deepseek-v4.1-flash-1017-2026-10-19-coding-rest.json`: the 5 missing rounds (spinning-cat-meme, escalator-reversal-disaster, umbrella-in-high-wind, bird-breakdance-animation, neon-unicorn-frappuccino), `maxTokens` 128000, `retries` 1, `maxSpendUsd` 2.
 - Dry run: 5 runs, worst case $0.38 at the off-peak price; $0.77 if run in a peak window.
 - Pending: user runs it; cybertruck-rally re-run at 128k not planned (asked the user).
+
+## Stray root dev.db
+
+- `dev.db` at the repo root was 0 bytes, created 2026-10-16 15:39 Eastern. Moved to `[local path]`.
+- Likely cause: `frontend/.env` has `DATABASE_URL="file:./dev.db"`, a relative path, so a script run with the repo root as cwd opens (and creates) `./dev.db` there instead of `frontend/dev.db`.
