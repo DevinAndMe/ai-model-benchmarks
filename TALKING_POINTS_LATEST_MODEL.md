@@ -1,134 +1,126 @@
-# Talking points — Elorian Glimpse (2026-10-17)
+# Talking points — open-weights coding: MiniMax M3.1 Flash, DeepSeek V4.1 Flash 1017, Muse Spark Open, Nemotron 3.5 Super VL (2026-10-19)
 
 This file is overwritten for each new model video.
 
-Sources: Elorian's launch post (https://elorian.ai/blog/introducing-glimpse), the OpenRouter catalog entry
-`elorian/glimpse` (synced 2026-10-17 08:02), and this repo's `dev.db`.
+Sources: OpenRouter catalog (synced 2026-10-19 09:11), this repo's `dev.db`, headless-Chrome screenshots of every
+page (contact sheets in `[local path]\`, one per round: rows are models,
+left column at load, right column 3 s after pressing the page's main button or clicking the center), and
+`pnpm check-two-kilobyte-wonder`. Press reports on MiniMax's weight release are linked below.
 
-## What it is
+## The four models
 
-- Elorian calls Glimpse "a new category of visual thinking model": a model that reasons about the physical world
-  from images and video. It follows objects through motion and camera moves, works out how parts fit together, and
-  predicts what happens next.
-- Input: text, image and video. Output: text. 262k-token context, 256k output cap on OpenRouter.
-- Built by a small team "with only a few hundred GPUs", post-trained on an open-weights base model. Elorian does
-  not name the base model or give a parameter count; it says Glimpse is "substantially smaller and cheaper" than
-  the frontier models it compares against.
-- Elorian's claims about how it reasons:
-  - It reasons in visual space, revisiting and refining internal visual representations while it thinks.
-  - In its own agent harness it uses tools that write code, transform images and watch video, and it can spawn
-    subagents that exchange text, images and internal representations.
-  - Elorian's chat UI shows the model's visual scratch space: zooming into a region, rewatching a short interval at
-    a higher frame rate, tracking one feature across time.
-- Elorian says close inspection costs time and tokens, and names token efficiency as its next focus.
-
-## Price
-
-| Model | Input / M | Output / M | Glimpse is cheaper by |
-|---|---|---|---|
-| **Glimpse** | **$0.60** | **$3.00** | — |
-| GPT-6 Astra | $10.00 | $50.00 | 94% |
-| Claude Opus 5.5 | $4.00 | $20.00 | 85% |
-| GPT-6.1 Sol | $2.00 | $10.00 | 70% |
-| Gemini 3.8 Flash (introductory) | $0.75 | $3.75 | 20% |
-| Gemini 3.8 Flash (OpenRouter today) | $0.825 | $4.125 | 27% |
-
-Elorian's percentages check out against the prices it quotes. Gemini 3.8 Flash's introductory rate has since ended
-on OpenRouter, so the gap there is now 27%.
-
-## Elorian's benchmark table
-
-All numbers are Elorian's, run at maximum effort with each model's native agent harness: Glimpse in its own,
-the others with a code interpreter (Gemini 3.8 Flash with a video agent for video).
-
-| Evaluation | What it measures | Glimpse | GPT-6 Astra | GPT-6.1 Sol | Opus 5.5 | Gemini 3.8 Flash |
-|---|---|---|---|---|---|---|
-| WGO Bench | robot manipulation events | **42.70** | 39.42 | 38.91 | 12.34 | 33.99 |
-| ERQA | embodied spatial reasoning | 83.75 | 83.75 | 82.45 | 82.20 | 81.20 |
-| CharXiv-R | scientific chart reasoning | 92.90 | 92.10 | 92.60 | **93.40** | 91.80 |
-| UGC-VideoCap | short-form video captions | **82.66** | 80.32 | 80.41 | 76.35 | 78.33 |
-| FSC-147 | open-vocabulary counting | **83.36** | 82.02 | 82.69 | 73.78 | 67.06 |
-| BabyVision | fine-grained visual reasoning | 95.36 | **97.68** | 97.16 | — | 83.25 |
-| HSS | scene understanding | 46.36 | **53.6** | 46.6 | 49.81 | 41.6 |
-| DREAM-1K | dense video captions | 76.04 | **79.05** | 77.93 | 72.05 | 70.00 |
-| TOMATO | fine-grained temporal reasoning | 93.60 | **96.02** | 89.02 | 72.44 | 83.02 |
-| Video-MME v2 (subtitles) | long-video rubric | 56.68 | 64.06 | **65.27** | — | 59.58 |
-| E.T. Bench | event understanding | **63.55** | — | 59.79 | — | 63.45 |
-| CountQA | product-image counting | 82.66 | **86.42** | **86.42** | 82.20 | 81.09 |
-
-- Glimpse beats GPT-6 Astra on 4 of these 12 (WGO, CharXiv-R, UGC-VideoCap, FSC-147), ties it on ERQA, and trails
-  it on 6. E.T. Bench has no Astra number.
-- On CharXiv-R, Opus 5.5 scores highest (93.40).
-- Opus 5.5 scores 12.34 on WGO Bench, against 33.99–42.70 for the other four.
-
-## Elorian's worked examples
-
-- **Slowing train:** the model follows one window edge from 2.2 s to 5.13 s, sees it move less between equal time
-  steps, and answers "decelerating."
-- **Two birds and a camera move:** the model watches at 8 fps, then rewatches 4.3–5.2 s at about 14 fps to decide
-  whether a jump is a cut or a pan (a pan), and keeps the two birds distinct throughout.
-- **Tractor tire:** three women lift a tire; asked who is at risk if one loses her grip, the reference answer says
-  the raised edge pivots on the grounded edge and swings back toward the woman in the striped top. Elorian labels
-  this a reviewed reference answer, not a recorded model trace.
-
-## How this channel tests it
-
-These rounds call Glimpse through OpenRouter with no tools: no code interpreter, no image transforms, no subagents.
-Elorian's table was run with its own harness. The rounds measure the model on a plain API call.
-
-Plan `frontend/batch-plans/elorian-glimpse-2026-10-17-vision.json` adds Glimpse to five recorded rounds (worst case
-$0.57; running as of 2026-10-17 08:07):
-
-| Round | Input | Models already in it | Includes |
-|---|---|---|---|
-| car-identification | parking-lot frame: make, model, year, used price | 18 | Opus 5.5, GPT-6.1 Sol, Gemini 3.8 Flash, Grok 4.7 |
-| the-scroll-test | Twitch thumbnail frame | 14 | GPT-6.1 Sol, Gemini 3.8 Flash, Grok 4.7 |
-| where-was-this | geolocation from a frame | 16 | Opus 5.5, GPT-6.1 Sol, Gemini 3.8 Flash, Grok 4.7 |
-| stream-audit-consultant | Twitch clip | 2 | GLM 5.3 Flash, Qwen3.8 Flash |
-| gameplay-autopsy | gameplay clip | 6 | August models only (Gemini 3.6 Flash, Muse Spark 1.1, …) |
-
-- The three still-image rounds hold three of the four models in Elorian's table. GPT-6 Astra is in none of the five.
-- The two clip rounds are thin: the only clip comparisons available today are against two small models and an
-  August lineup. Video is what Elorian claims most strongly, so the clip challenges below are where a video would
-  have the most to show.
-
-Results (2026-10-17, all served by Together, $0.2569 total):
-
-| Round | Finish | Output tokens | Answer (chars) | Cost |
+| Model | Released | Weights | Size | Price / M (in / out) |
 |---|---|---|---|---|
-| car-identification | stop | 7,879 | 2,964 | $0.0245 |
-| the-scroll-test | stop | 5,235 | 2,756 | $0.0163 |
-| where-was-this | **length** | 48,000 | **0** | $0.1533 |
-| stream-audit-consultant (clip) | stop | 4,464 | 1,802 | $0.0287 |
-| gameplay-autopsy (clip) | stop | 6,861 | 1,477 | $0.0341 |
+| MiniMax M3.1 Flash (free) | 2026-10-19 | announced for Oct 23, not on HF yet | not published | free on OpenRouter; press reports $0.15 flat API price |
+| DeepSeek V4.1 Flash 1017 | 2026-10-17 | HF `deepseek-ai/DeepSeek-V4.1-Flash-1017` | sparse MoE, size not in catalog | $0.15 / $0.60, doubled weekdays 01:00–04:00 and 06:00–10:00 UTC |
+| Meta Muse Spark Open | 2026-10-15 | HF `meta-models/Muse-Spark-Open-816B-A42B` | 816B total / 42B active | $1.25 / $4.25 |
+| NVIDIA Nemotron 3.5 Super VL (free) | 2026-10-15 | HF `nvidia/NVIDIA-Nemotron-3.5-Super-VL` | 120B total / 12B active | free on OpenRouter |
 
-- where-was-this: Glimpse spent the round's full 48,000-token budget reasoning and returned no answer. The other
-  15 models in that round finished within it; the most any of them used was Grok 4.7's 32,809. Elorian's launch
-  post says close inspection "takes time, and tokens" and names token efficiency as its next focus.
-- Clips arrived as video: Glimpse's input was 25,441 and 22,599 tokens, about the same as Qwen3.8 Flash on the same
-  clip. On gameplay-autopsy it named Cyberpunk 2077 from the HUD and described the drive by timestamp.
+- MiniMax M3.1 Flash is new to this repo. The only MiniMax model run here before is M3 (paid), which is in one of
+  these 8 rounds (cybertruck-rally).
+- DeepSeek V4.1 Flash 1017 is a dated snapshot of V4.1 Flash (2026-09-10).
+- MiniMax weights: press reports say MiniMax set October 23 for the weight release and gave no license, size or
+  format ([huggingnews](https://huggingnews.com/ai/minimax-sets-oct-23-weight-release-for-m31-flash-ai-model-a3ac7182),
+  [pasqualepillitteri.it](https://pasqualepillitteri.it/en/news/25582/minimax-m3-1-flash-announced-space-bunny)).
+  MiniMax's own post was not found.
 
-## Challenges still to set up
+## Run totals, 8 coding rounds
 
-Seven vision-clip challenges are written and have never run. Each needs a clip, chosen when the round starts in
-the Arena. The first five test the abilities Elorian claims for Glimpse.
+All runs `maxTokens` 128,000 except DeepSeek's cybertruck-rally, drop-the-slinky and two-kilobyte-wonder (10-17,
+64,000 default).
 
-| Challenge | What it asks | Glimpse claim it tests | Clip needed | Answer key |
-|---|---|---|---|---|
-| **count-the-cuts** | how many shots, with a shot list | dense rewatching; cut vs. pan (bird example) | a few seconds of fast-edited video | count the cuts yourself first |
-| **what-happens-next** | two-second prediction and a fault call | "predict what happens next" (tire example) | dashcam or street footage cut before the outcome | the footage after the cut |
-| **the-line-call** | what happened and which frame proves it | following an event to the moment that decides it | sport, ideally a close call | the broadcast's replay or the official call |
-| **how-was-it-done** | how a sleight-of-hand move works | events in frames a sparse sampler skips | close-up sleight of hand | the magician's own reveal, where one exists |
-| **real-or-generated** | footage or model output, with a timestamped tell | fine-grained temporal reasoning | real footage or a generated clip | known; the clips from this channel's own `video-generation` rounds (9 runs) are a generated source |
-| who-is-this-for | which generation a clip lands with | — | any short social clip | judgment call, no key |
-| the-planted-heckler | is this viral moment staged | — | the clip the stream audit runs on | judgment call |
+| Model | Pages that render a scene | Defects seen | Output tokens (avg / run) | Time per run (avg, range) | Cost, 8 runs |
+|---|---|---|---|---|---|
+| MiniMax M3.1 Flash | 7 of 8 | escalator blank (JS error); slinky drawn on a diagonal | 55,321 | 472 s (273–774) | $0 |
+| DeepSeek V4.1 Flash 1017 | 4 of 8 | cat and unicorn empty; cybertruck and bird cut off mid-file | 66,951 | 389 s (194–785) | $0.29 recorded (bird run recorded $0) |
+| Muse Spark Open | 8 of 8 | escalator riders drawn off the belt | 27,010 | 213 s (155–312) | $0.93 |
+| Nemotron 3.5 Super VL | 7 of 8 | cat page crashes (JS error); 2 KB piece in a 128 px canvas; slinky collapses slowly | 21,834 | 69 s (46–106) | $0 |
 
-Two of Elorian's claims have no challenge yet:
+- Finish reasons: MiniMax `stop` 8/8, Muse `stop` 8/8, Nemotron `stop` 8/8. DeepSeek `stop` 4, `length` 3
+  (cybertruck at 64k; spinning-cat-meme and neon-unicorn-frappuccino at 128k), `error` 1 (bird, stream ended mid-file).
+- DeepSeek's spinning-cat-meme and neon-unicorn-frappuccino spent all 128,000 tokens on reasoning and returned an
+  empty answer.
+- MiniMax's pages are the largest: 20–67 KB, against Muse 8–38 KB, Nemotron 7–20 KB, DeepSeek 5–34 KB
+  (excluding the 2 KB round).
 
-- **Speed trend** (the train example): is the subject speeding up, slowing down or steady. A railfan clip of a train
-  arriving at a platform is the direct equivalent, and the railfan channel's description gives the station.
-- **Open-vocabulary counting** (FSC-147, where Glimpse leads): count the objects in a still frame against a known
-  number. `dozen-eggs-carton-count` is an image-generation challenge, so it does not cover this.
+## Round by round
 
-Cost: clip rounds so far averaged under $0.015 per model. A clip round with about 10 models, Glimpse included,
-would cost roughly $0.10–0.50 at the token counts seen so far.
+**spinning-cat-meme** (Oiia cat: a cat in a living room lifts off and spins when clicked)
+- MiniMax: furnished room with window, painting, plant and sofa; white cat; on click it turns edge-on and the
+  status reads "LIFTOFF".
+- Muse: furnished room, cream cat; on click it rises, an "oiia oiia oiia" caption appears, status "STAGE 1 — LIFT OFF".
+- Nemotron: black page with a Mute button. `ReferenceError: Cannot access 'catX' before initialization`.
+- DeepSeek: no answer (128k tokens of reasoning).
+
+**escalator-reversal-disaster** (15–20 riders, reverse at high speed, the pile-up must emerge from the simulation)
+- DeepSeek: 18 stick figures on the steps; after REVERSE they slide down and pile up at the bottom, two stay at the top.
+- Nemotron: riders on stepped blocks; after reverse they bunch toward the bottom.
+- Muse: control panel counts riders falling (6 of 18 after 3 s), but the figures are drawn scattered below the belt,
+  not on it.
+- MiniMax: header and stats bar render, the scene stays blank. `TypeError: Cannot set properties of null (setting 'r')`
+  in its contact code, before and after the button press (`best.r = …` when no surface was found).
+
+**umbrella-in-high-wind** (wind rises, umbrella flexes and inverts, rain follows the wind, person braces)
+- All four render and animate.
+- MiniMax: city skyline at dusk, person in a coat bracing, canopy flexing, readouts for wind (6.6 → 10.8 m/s after a
+  gust), frame load and grip, wind slider with calm/fresh/gale/storm marks.
+- DeepSeek: night rain, orange umbrella, wind 4.4 → 5.1 m/s, grip meter.
+- Muse: rain over a city silhouette, person with a dark umbrella, wind 2.2 m/s at 3 s with auto-rise on.
+- Nemotron: stick figure holding the umbrella at full arm's length overhead, wind 1.1 → 2.7 m/s.
+
+**cybertruck-rally** (three.js allowed from one CDN, stadium, crowd, hills, debris, trucks colliding)
+- MiniMax: top-down oval stadium with a crowd ring, mounds, crates, tires and labeled rival trucks.
+- Muse: 3D arena, crowd in the stands, ramps, tire stacks, trucks moving.
+- Nemotron: 3D arena, darker, trucks and debris visible.
+- DeepSeek (10-17 run): HUD only. The file stops mid-function at the 64,000-token ceiling.
+
+**bird-breakdance-animation**
+- MiniMax: "WING BREAK", a shoebill on a stage with a halftone sun, speakers and move cards (WINDMILL → SWING KICK
+  between frames).
+- Muse: "PIGEON BREAKS", a pigeon on cardboard in an alley with a boombox and move buttons (TOP ROCK, 6-STEP, FREEZE,
+  WINDMILL, HEADSPIN); after WINDMILL it is upside down.
+- Nemotron: a small bird on a black stage with a speed slider and a "Drop the beat" button.
+- DeepSeek: HUD and controls only. The response stream ended with an error mid-file (`finishReason=error`).
+
+**two-kilobyte-wonder** (2,048-byte budget, model reports its own byte count)
+
+| Model | Bytes | Own count | Pitch |
+|---|---|---|---|
+| MiniMax | 2,013 | 2,010 (miss by 3) | a tortoise carrying an acacia through a sunset desert |
+| Muse | 1,530 | 1,530 (exact) | a humpback whale breaching at sunset |
+| DeepSeek | 1,464 | 1,465 (exact, trailing newline) | no pitch section (checker: "missing The pitch"); draws a jellyfish |
+| Nemotron | 961 | 955 (miss by 6) | a firefly in a jar on a moonlit windowsill, drawn in a 128×128 canvas in the top-left corner |
+
+**neon-unicorn-frappuccino** (customers as dots, 1-in-6 unicorn roll per drink, the shop reacts to the count inside)
+- MiniMax: "THE 1-IN-6 FRAPPUCCINO", a dark neon shop interior with counters for served, unicorns, observed rate,
+  catastrophes, inside (1/8 → 2/8), waiting.
+- Muse: "STARBLOCKS COFFEE", top-down shop with tables, queue outside, stats including "barista sanity" and
+  "containment field"; 8/8 inside after 3 s.
+- Nemotron: a stats panel and a small shop building with customers queuing outside.
+- DeepSeek: no answer (128k tokens of reasoning).
+
+**drop-the-slinky** (bottom must stay put until the collapse reaches it; frames at release, +120, +300, +600 ms)
+- Muse: the top falls, the bottom stays on the marker line until the coils meet it, then the whole slinky falls.
+- DeepSeek: the slinky is fully collapsed onto the marker line at 202 ms on its clock and gone by 535 ms.
+- Nemotron: the bottom stays on the marker, but at 1,097 ms on its clock the top has moved about a quarter of the length.
+- MiniMax: its readouts show the bottom leaving the marker at 396 ms simulated time. The slinky is drawn along a 45°
+  diagonal from the support, because `drawSlinky` passes the vertical position as both x and y
+  (`screenPoint(positions[i], positions[i])`).
+
+## Arena links (all runs private until curated at /publish)
+
+- spinning-cat-meme `/benchmarks/coding/challenges/spinning-cat-meme/arena?session=65931746-101d-4b45-af8b-51403ecf5935`
+- escalator-reversal-disaster `/benchmarks/coding/challenges/escalator-reversal-disaster/arena?session=51fe8136-1cce-4d0b-803e-d01d201e9863`
+- umbrella-in-high-wind `/benchmarks/coding/challenges/umbrella-in-high-wind/arena?session=8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9`
+- cybertruck-rally `/benchmarks/coding/challenges/cybertruck-rally/arena?session=b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15`
+- bird-breakdance-animation `/benchmarks/coding/challenges/bird-breakdance-animation/arena?session=483e2d94-d59e-4050-8fa1-d9500d88cdcb`
+- two-kilobyte-wonder `/benchmarks/coding/challenges/two-kilobyte-wonder/arena?session=3cffe64d-9edc-4942-9ab8-efb26c501036`
+- neon-unicorn-frappuccino `/benchmarks/coding/challenges/neon-unicorn-frappuccino/arena?session=a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0`
+- drop-the-slinky `/benchmarks/coding/challenges/drop-the-slinky/arena?session=576dc502-4d16-4cb0-882d-d689b05bab54`
+
+## Limits of this comparison
+
+- One take per model per round. Screenshots cover load and 3 s after one action; interactive controls beyond the
+  main button were not exercised.
+- Headless Chrome renders WebGL through SwiftShader; a page that looks dark here may look different on a GPU.
+- DeepSeek's three 10-17 runs had a 64k ceiling, the other 29 runs 128k.
