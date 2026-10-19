@@ -43,3 +43,4 @@
 
 - `dev.db` at the repo root was 0 bytes, created 2026-10-16 15:39 Eastern. Moved to `[local path]`.
 - Likely cause: `frontend/.env` has `DATABASE_URL="file:./dev.db"`, a relative path, so a script run with the repo root as cwd opens (and creates) `./dev.db` there instead of `frontend/dev.db`.
+- Results (no change found) and deck update are in `[local path]` and FINDINGS §8: 114 calls, $0.044, all ok; Sol 10/10 on plain picks, GLM 9/10 on tool/image names, both meters identical apart from 3 prompt_tokens=1/3 glitches.

@@ -5,6 +5,7 @@
 //   pnpm tsx scripts/fingerprint-probe.ts echo    --models a,b [--with image|tools] --readings 3
 //   pnpm tsx scripts/fingerprint-probe.ts content --models a,b --prompts random-zh,selfid-en --with tools --takes 3
 //   … --budget 3   (default $3, counted over every row in the file)
+//   … --tag oct19  (repeat a run that already succeeded, e.g. a drift re-test)
 //
 // input   The yfarmx method: send a diagnostic string once and three times in a
 //         row, reply capped at 16 tokens, read usage.prompt_tokens. (three − one)
@@ -50,6 +51,9 @@ const PROVIDER = arg("provider");
 // the row key, so a variant never resumes over the plain run.
 const SYSTEM = arg("system");
 const EFFORT = arg("effort");
+// --tag names a repeat of an earlier run (e.g. a drift re-test). It goes into
+// the row key, so the repeat is not skipped as already done.
+const TAG = arg("tag");
 
 // ─── Diagnostic strings ─────────────────────────────────────────────────────
 // Chosen so that o200k (GPT-4o … GPT-6.1), Llama 3, GLM, Qwen and Claude count
@@ -183,7 +187,7 @@ async function record(key: string, meta: Record<string, unknown>, run: () => Ret
   spent += Number(r.cost) || 0;
   // OpenAI occasionally reports prompt_tokens: 0 for a call it clearly read.
   const ok = r.status === 200 && Number(r.promptTokens) > 0;
-  fs.appendFileSync(OUT_FILE, JSON.stringify({ key, ok, ...meta, with: WITH ?? null, system: SYSTEM ?? null, effort: EFFORT ?? null, ...r, at: new Date().toISOString() }) + "\n");
+  fs.appendFileSync(OUT_FILE, JSON.stringify({ key, ok, ...meta, with: WITH ?? null, system: SYSTEM ?? null, effort: EFFORT ?? null, tag: TAG ?? null, ...r, at: new Date().toISOString() }) + "\n");
   console.log(`${ok ? "✓" : "✗"} ${key}  in ${r.promptTokens} out ${r.completionTokens}/${r.reasoningTokens}  ${r.ms}ms  $${(Number(r.cost) || 0).toFixed(5)}${r.error ? `  ${r.error}` : ""}`);
 }
 
@@ -197,7 +201,8 @@ async function main() {
     (WITH ?? "plain") +
     (PROVIDER ? `|p=${PROVIDER}` : "") +
     (SYSTEM ? `|sys=${SYSTEM.slice(0, 24)}` : "") +
-    (EFFORT ? `|effort=${EFFORT}` : "");
+    (EFFORT ? `|effort=${EFFORT}` : "") +
+    (TAG ? `|tag=${TAG}` : "");
   for (const model of MODELS) {
     for (let reading = 1; reading <= (MODE === "content" ? TAKES : READINGS); reading++) {
       if (MODE === "input") {
