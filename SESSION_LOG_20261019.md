@@ -28,3 +28,13 @@
 - `frontend/batch-plans/minimax-m3.1-flash-2026-10-19-coding.json`: the Muse Spark Open plan with the model swapped, `maxTokens` 128000, `retries` 1 (launch day, free endpoint), `maxSpendUsd` 1.
 - Dry run: 8 runs, worst case $0.00.
 - Pending: user runs the plan. A 403 on every run means the `:free` slug is gated (free-slugs memory) and there is no paid twin yet.
+
+## DeepSeek V4.1 Flash 1017: coding-round coverage check
+
+- Source: `frontend/openrouter-model-lineup-changes/20261017-0802.md` (`deepseek/deepseek-v4.1-flash-1017`, the 10-17 snapshot of V4.1 Flash, $0.15/$0.60 per M off-peak, $0.30/$1.20 weekdays 01:00–04:00 and 06:00–10:00 UTC).
+- Already run on 10-17 via `frontend/batch-plans/deepseek-v4.1-flash-1017-2026-10-17.json` (19 rounds V4.1 Flash had answered, no `maxTokens`, so the 64k default) plus park-cats and fingerprints: 24 runs, all completed, all private.
+- Of the 8 coding rounds: cybertruck-rally (64,000 out, `finishReason=length`), drop-the-slinky (21.9k, stop), two-kilobyte-wonder (37.3k, stop). The other 5 were skipped because base V4.1 Flash was never in them.
+- No `TALKING_POINTS_LATEST_MODEL.md` for it; that file went from Muse Spark Open (10-15) to Elorian Glimpse (10-17).
+- `frontend/batch-plans/deepseek-v4.1-flash-1017-2026-10-19-coding-rest.json`: the 5 missing rounds (spinning-cat-meme, escalator-reversal-disaster, umbrella-in-high-wind, bird-breakdance-animation, neon-unicorn-frappuccino), `maxTokens` 128000, `retries` 1, `maxSpendUsd` 2.
+- Dry run: 5 runs, worst case $0.38 at the off-peak price; $0.77 if run in a peak window.
+- Pending: user runs it; cybertruck-rally re-run at 128k not planned (asked the user).
