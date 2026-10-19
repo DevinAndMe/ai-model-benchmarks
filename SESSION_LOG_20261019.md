@@ -63,3 +63,4 @@
 - 2 KB checker on session 3cffe64d: Muse exact 1530; DeepSeek 1464 (claims 1465, ok) but missing the pitch section; MiniMax 2013 (claims 2010, MISS); Nemotron 961 (claims 955, MISS).
 - `TALKING_POINTS_LATEST_MODEL.md` overwritten with the four-model comparison. Contact sheets + scripts copied to `[local path]\` (not a git repo).
 - Pending: DeepSeek empty/cut-off columns (cat, unicorn, bird, cybertruck) need an Arena retry if wanted for the video; batch-run's extend skips models that already answered. Curate at /publish + `pnpm db:publish-snapshot`.
+- Comparison web page published (private): https://claude.ai/artifact/KweoKbeniaAjCqWS77KGeQ. Views Compare / Matrix / Numbers, model cards toggle columns (keys 1–4), frame toggle + auto-flip, "Problems only", slinky 0/120/300/600 ms strip, lightbox with arrow-key stepping. Source + 72 WebP screenshots copied to `[local path]\` (republish from that folder via the artifact URL).
