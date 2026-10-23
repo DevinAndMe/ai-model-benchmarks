@@ -15,4 +15,6 @@
   - `frontend/batch-plans/kimi-k3.1-pro-2026-10-23-k3-versioned.json`: 4 items, turn-two-cards at effort medium (what K3 used), maxSpendUsd 6.
 - Dry runs: main ≤ $20.70 for 20 runs, versioned ≤ $3.21 for 4 runs (`--force` notes printed per item).
 - Expected cost (method in `20260921_ESTIMATING_COSTS_FOR_BATCH_RUNS.md`): field-average output of the 20 main rounds is 496,496 tokens out / 64,180 in, so $5.09 at $2/$10. On the 8 rounds both answered, K3 wrote about 1.5x the field average (ship-it-in-1998 cut off at 48,000), so the verbose figure is ~$7.60. Versioned plan: 99,960 out → $1.02, verbose ~$1.50.
-- Pending: user OK on cost, then run both plans.
+- User picked coding rounds only. Main plan trimmed to the 15 coding items, maxSpendUsd 21; dry run ≤ $19.23. Expected ~$4.75 at the field average (475,389 out / 42,943 in), ~$7 at 1.5x.
+- The versioned plan stays on disk, not run. The non-coding K3 rounds (where-was-this, labubu, fingerprints) are not run either.
+- Started in background, log in scratchpad `batch-kimi-k3.1.log`.

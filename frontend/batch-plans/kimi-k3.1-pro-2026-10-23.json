@@ -1,6 +1,6 @@
 {
-  "name": "Kimi K3.1 Pro — 15 live coding rounds + the 5 live non-coding rounds Kimi K3 answered (atomic-bandit left out)",
-  "maxSpendUsd": 22,
+  "name": "Kimi K3.1 Pro — the 15 live single-turn coding rounds (atomic-bandit left out)",
+  "maxSpendUsd": 21,
   "retries": 1,
   "items": [
     {
@@ -137,54 +137,6 @@
       ],
       "maxTokens": 128000,
       "effort": "default"
-    },
-    {
-      "label": "REAL LIFE · where-was-this (v1.0) — K3 round 08-15",
-      "extendSession": "5030db0e-2391-4ffb-9ccf-ce7abb8c7c61",
-      "add": [
-        "moonshotai/kimi-k3.1-pro"
-      ],
-      "maxTokens": 64000,
-      "effort": "default"
-    },
-    {
-      "label": "PSYCH/BIZ · labubu-pr-nightmare (v1.0) — K3 round 08-31",
-      "extendSession": "25452111-809f-4839-9f46-34f4436a82a4",
-      "add": [
-        "moonshotai/kimi-k3.1-pro"
-      ],
-      "maxTokens": 32000,
-      "effort": "default"
-    },
-    {
-      "label": "FINGERPRINT · ten-canvas-animation-ideas (v1.0) — take 1, temp 1.0",
-      "extendSession": "c3761a24-1a2c-4429-887d-4594b7b542ab",
-      "add": [
-        "moonshotai/kimi-k3.1-pro"
-      ],
-      "maxTokens": 16000,
-      "effort": "default",
-      "temperature": 1
-    },
-    {
-      "label": "FINGERPRINT · name-ten-story-characters (v1.0) — take 1, temp 1.0",
-      "extendSession": "ac612672-23be-46a3-9b88-cdc80bc4d723",
-      "add": [
-        "moonshotai/kimi-k3.1-pro"
-      ],
-      "maxTokens": 16000,
-      "effort": "default",
-      "temperature": 1
-    },
-    {
-      "label": "FINGERPRINT · pick-ten-random-things (v1.0) — take 1, temp 1.0",
-      "extendSession": "0fb7d616-7fa8-4445-b5ee-e551396bc997",
-      "add": [
-        "moonshotai/kimi-k3.1-pro"
-      ],
-      "maxTokens": 16000,
-      "effort": "default",
-      "temperature": 1
     }
   ]
 }
