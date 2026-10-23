@@ -1,0 +1,190 @@
+{
+  "name": "Kimi K3.1 Pro — 15 live coding rounds + the 5 live non-coding rounds Kimi K3 answered (atomic-bandit left out)",
+  "maxSpendUsd": 22,
+  "retries": 1,
+  "items": [
+    {
+      "label": "CODING · spinning-cat-meme (v2.0) — joins the Opus 5.5 round",
+      "extendSession": "65931746-101d-4b45-af8b-51403ecf5935",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · escalator-reversal-disaster (v1.0) — joins the 09-21 round",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · umbrella-in-high-wind (v1.0) — joins 8d40774d (09-22 21:45 UTC)",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · cybertruck-rally (v1.0 live)",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · bird-breakdance-animation (v1.0) — joins the 09-21 round",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · two-kilobyte-wonder (v2.0 live)",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · neon-unicorn-frappuccino (v1.0) — joins the 09-28 Sonnet 5.5 round",
+      "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · drop-the-slinky (v1.0 live)",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · a-hundred-thousand (v1.0 live) — K3 answered this round",
+      "extendSession": "c9f01593-d66d-4e90-a7ff-1358c3f178a6",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · ship-it-in-1998 (v1.0 live) — K3 answered this round",
+      "extendSession": "d4835d8f-7366-4f02-8d95-212d4c0a5f91",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · last-one-standing (v1.0 live) — K3 answered this round",
+      "extendSession": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · the-same-soldier (v3.0 live)",
+      "extendSession": "717a7e33-6326-40d9-b8a0-48608cda4329",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · page-two-again (v1.0 live)",
+      "extendSession": "e7d7e966-b442-4f08-90a3-9ae79734966e",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · the-queue-that-stopped (v1.0 live)",
+      "extendSession": "0f16f7a8-c51d-4aab-8a3c-72887f10a53c",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · three-bugs-and-a-lie (v1.0 live)",
+      "extendSession": "427118d2-f8d2-4f6a-a1ff-33d9c072d27d",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    },
+    {
+      "label": "REAL LIFE · where-was-this (v1.0) — K3 round 08-15",
+      "extendSession": "5030db0e-2391-4ffb-9ccf-ce7abb8c7c61",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 64000,
+      "effort": "default"
+    },
+    {
+      "label": "PSYCH/BIZ · labubu-pr-nightmare (v1.0) — K3 round 08-31",
+      "extendSession": "25452111-809f-4839-9f46-34f4436a82a4",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 32000,
+      "effort": "default"
+    },
+    {
+      "label": "FINGERPRINT · ten-canvas-animation-ideas (v1.0) — take 1, temp 1.0",
+      "extendSession": "c3761a24-1a2c-4429-887d-4594b7b542ab",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 16000,
+      "effort": "default",
+      "temperature": 1
+    },
+    {
+      "label": "FINGERPRINT · name-ten-story-characters (v1.0) — take 1, temp 1.0",
+      "extendSession": "ac612672-23be-46a3-9b88-cdc80bc4d723",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 16000,
+      "effort": "default",
+      "temperature": 1
+    },
+    {
+      "label": "FINGERPRINT · pick-ten-random-things (v1.0) — take 1, temp 1.0",
+      "extendSession": "0fb7d616-7fa8-4445-b5ee-e551396bc997",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 16000,
+      "effort": "default",
+      "temperature": 1
+    }
+  ]
+}

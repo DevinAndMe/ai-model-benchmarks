@@ -1,0 +1,43 @@
+{
+  "name": "Kimi K3.1 Pro — the 4 Kimi K3 rounds whose challenge was versioned up since (run with --force; adds answer the round's pinned version)",
+  "maxSpendUsd": 6,
+  "retries": 1,
+  "items": [
+    {
+      "label": "HOME TURF · say-it-in-chinese — K3 round 7e099ee9 answered v1.0, live v1.2 (editorial rewrites)",
+      "extendSession": "7e099ee9-6dc2-47b5-9ea6-1c5daa34a937",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 64000,
+      "effort": "default"
+    },
+    {
+      "label": "HOME TURF · say-it-in-chinese — K3 round 60ab4bb7 answered v1.0, live v1.2 (editorial rewrites)",
+      "extendSession": "60ab4bb7-159e-4516-9b2a-3e7c026d46c5",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 64000,
+      "effort": "default"
+    },
+    {
+      "label": "CODING · turn-two-cards — K3 round de3a4cfb answered v1.0, live v1.1 (reworded + one added requirement)",
+      "extendSession": "de3a4cfb-cf8f-4e2e-b5c3-9bef0b1114aa",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 64000,
+      "effort": "medium"
+    },
+    {
+      "label": "CODING · rosebud-2045 — K3 round 668c2a33 answered v1.2, live v1.4 (editorial rewrites)",
+      "extendSession": "668c2a33-2402-4277-aa82-6d1e88600efd",
+      "add": [
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 128000,
+      "effort": "default"
+    }
+  ]
+}
