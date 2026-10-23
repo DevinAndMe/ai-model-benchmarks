@@ -29,3 +29,16 @@
 - Rounds 13–15 (page-two-again, the-queue-that-stopped, three-bugs-and-a-lie) failed at 16:33 with OpenRouter 402: the account balance covered 110,382 of the 128,000 max_tokens requested (~$1.10 left at $10/M). Retry also 402. $0 spent on them; 6 failed run rows (2 per round) now sit in those three sessions.
 - Batch result: 15 rounds, 12 completed (all `stop`, all Moonshot AI standard tier), 3 failed, $5.42, 113m24s. Ledger `frontend/data/batch-runs/kimi-k3.1-pro-2026-10-23.json` (gitignored). K3.1 averaged 44,973 out per round over the 12, 1.25x the field average; no run near the 128k ceiling (max 56,270).
 - Pending: the three failed rounds. `--resume` reruns them (ledger marks them failed, not done). At 1.25x the field they cost ~$0.54 (page-two ~$0.12, queue ~$0.22, three-bugs ~$0.20). Needs either more OpenRouter credit or a lower maxTokens; user decides. Then curate at /publish + `pnpm db:publish-snapshot`.
+
+## Arena restore: "Load 12 older" did not add columns in the browser
+
+- Report: `escalator-reversal-disaster` session `51fe8136…&show=24` showed no Opus 5.5 column. Opus 5.5 did run
+  (2026-09-22, completed), 17th of 24 models by latest run, so it is off the default page of 12.
+- Server was correct: curl of `show=24` returns 24 results incl. Opus 5.5, `hiddenModels: 0`.
+- Cause: the paging links (commits ab57a11, 31f5157) are `next/link` client navigations; ArenaView seeds
+  `selected`/`results` from `initialSession` in `useState` initializers, so it kept the old 12 columns. Only the
+  banner read the new prop, saw 0 hidden, and vanished. The 10-16 check was curl-only.
+- Fix: `key={session:show}` on ArenaView in page.tsx (remount per page). Banner also shows the gray "All N shown ·
+  Show only the 12 newest" line when a numeric page holds every column (was hidden at `show=24` of 24).
+- tsc + eslint clean; curl `show=24` now renders "All 24 models in this round are shown." Click-through in a
+  browser not run by me.

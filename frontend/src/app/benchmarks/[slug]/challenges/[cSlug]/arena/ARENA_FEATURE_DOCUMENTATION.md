@@ -316,8 +316,13 @@ back are not what a video compares against, so `page.tsx` restores only the
   above everything else in the round ("Showing the 12 newest of 33 models · 21
   older models not shown") with **Load 12 older** / **Load all 33**, sized to
   be readable on camera, since viewers need to see that not every column is
-  shown. With `show=all` it becomes a plain gray line linking back to the 12
-  newest. It sits outside the restored notice, which clears on Run.
+  shown. With `show=all`, or any page that already holds every column, it
+  becomes a plain gray line linking back to the 12 newest. It sits outside the
+  restored notice, which clears on Run.
+- `page.tsx` keys `ArenaView` by `session:show`. The paging links are
+  `next/link` client navigations, and ArenaView seeds `selected` and `results`
+  from `initialSession` only on mount; before the key (fixed 2026-10-23) a page
+  back changed the URL and banner but kept the old columns until a hard reload.
 - Hidden columns are not in `results` or the initial selection, so "add models
   to this round" would re-run a hidden model if you pick it. Load all first if
   that matters.

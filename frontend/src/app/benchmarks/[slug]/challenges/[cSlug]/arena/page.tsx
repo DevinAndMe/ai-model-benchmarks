@@ -367,7 +367,12 @@ export default async function ArenaPage({
   t.done({ columns: initialSession?.results.length ?? 0 });
 
   return (
+    // Keyed by session + page. The paging links are client-side navigations,
+    // and ArenaView seeds its lineup and results from `initialSession` only on
+    // mount; without a remount "Load 12 older" updated the URL and the banner
+    // but kept the old 12 columns until a hard reload.
     <ArenaView
+      key={`${session ?? ""}:${showParam ?? ""}`}
       benchmarkSlug={benchmarkSlug}
       challengeId={challenge.id}
       challengeSlug={challenge.slug}

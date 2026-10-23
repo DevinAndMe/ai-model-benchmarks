@@ -1514,7 +1514,8 @@ export function ArenaView({
           can see that not every column is on screen. Kept outside the
           restored notice, which clears on Run. */}
       {initialSession &&
-        (initialSession.window.hiddenModels > 0 || initialSession.window.limit === null) && (
+        (initialSession.window.hiddenModels > 0 ||
+          initialSession.window.totalModels > initialSession.window.pageSize) && (
           <SessionWindowBar
             session={initialSession}
             arenaHref={`/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}/arena`}
@@ -4681,7 +4682,7 @@ function SessionWindowBar({
   const base = `${arenaHref}?session=${encodeURIComponent(session.id)}`;
   const buttonClass =
     "inline-flex items-center gap-1.5 rounded-md border border-amber-400/40 bg-amber-400/10 px-3 py-1.5 text-sm font-semibold text-amber-100 hover:bg-amber-400/20";
-  if (limit === null) {
+  if (limit === null || hiddenModels === 0) {
     return (
       <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm text-zinc-300">
         <History className="h-5 w-5 shrink-0 text-zinc-400" />
