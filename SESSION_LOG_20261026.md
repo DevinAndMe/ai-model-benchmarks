@@ -96,3 +96,8 @@
 - grade-apply on all 11 rounds: Opus/K3.1 unchanged on the seven; Terra 70/70/70/50/95/85/95; K3.1 new rounds 85/95/50/70; DeepSeek tablecloth 30, hose 70, stadium 30.
 - Terra batch columns came back ($0.0288 + $0.021 + $0.0222 + $0.021, 8-11k tokens each). Captured and graded: contradictory-spec good (70; no euro figure, JS-off total stays $0.00 with a manual-multiply note), tablecloth mediocre (50; count never posts, both boundaries miss), hose very good (85; 11 psi predicted, still at 6, whipping at 16, μ=0.005), stadium bad (30; permanent jam, 205-219 of 220 still inside after 5:12, 0.0 exits/min). All applied.
 - Opus 5.5: 4 batch columns still in_progress (~7 h).
+
+## Dev server hosed by a second `next dev`, ~16:00
+
+- The user ran `npm run dev` while `next dev -p 3058` (pid 16700, since 09:51) was up. The second instance exited after 7.8 s (port/lock) but rewrote `.next/dev/build-manifest.json`, `fallback-build-manifest.json` and `.next/dev/server` first; the running server then returned 500 with "An unexpected Turbopack error occurred".
+- No runs were in flight in the server (DB: 4 queued = Opus batch columns at OpenRouter). Killed the server tree (cmd 19040) and a stale grade-capture from 08:23 (pid 3576 + its headless Chrome). Port 3058 free; the user restarts with `npm run dev`.
