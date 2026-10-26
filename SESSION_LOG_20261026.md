@@ -38,3 +38,12 @@
 - tablecloth-yank-trick → v1.1 (count once everything stopped; the DeepSeek page froze at 5 s). Updated via a one-entry temp defs file so `--update` touched no other challenge's unversioned details. Drift check clean before and after.
 - Probes: `untilStable` step (poll on-screen text until it stops changing) for tablecloth and stadium; sheets wrap at 5 per row.
 - Head-to-head plan `batch-plans/kimi-k3.1-pro-vs-opus-5.5-2026-10-26.json`: contradictory-spec (new round), tablecloth v1.1 (new round + DeepSeek), hose + stadium (extend shakedown sessions). batchApi true → Opus on batch, K3.1/DeepSeek sync. Dry run ≤ $9.05.
+
+### Grades for the 7 existing head-to-head rounds (drafted, not applied)
+- Captured with grade-capture; umbrella probe now ramps the wind (35/50/65/80/100%) instead of jumping to max, which had ripped K3.1's umbrella away before it could invert.
+- Escalator "clicked RESTORE" log was a toggle relabeling itself on click; the probe pressed REVERSE correctly. Log now records the label before clicking.
+- Draft grades in data/grading/<slug>/grades.json (dry-run OK, nothing written to Run yet):
+  umbrella Opus excellent / K3.1 very good; escalator 85/85; bird 85/85; slinky 95/95; cybertruck 95/95; two-kilobyte 95/95; neon Opus 95 / K3.1 85. Opus mean 92.1, K3.1 89.3.
+- Convergence found: both models titled the bird "Pigeon Breaks" (city pigeon, iridescent neck, misregistered print), both named the cybertruck arena "Voltage Bowl". Opus's 2 KB subject is moon jellies (the subject the lighthouse ban relocated to); K3.1's is a koi pond.
+- Head-to-head batch running: contradictory-spec session 5ea9ccee-d6bf-4fba-9d1b-d63afc19a430, Opus batch batch-1793019209-xdtKOMCm6q0wRXa1VDZn.
+- Pending: apply grades after user OK; grade the 4 new rounds once Opus's batch answers land (`pnpm batch-poll`).
