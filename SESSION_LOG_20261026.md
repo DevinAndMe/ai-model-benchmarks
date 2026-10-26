@@ -90,3 +90,9 @@
 
 - Sync plan finished: 7/7, $0.2867, 10m32s. Output tokens: umbrella 6,228 · escalator 8,023 · bird 10,164 · slinky 5,177 · cybertruck 9,178 · 2KB 7,155 · neon 10,665 = 56,590 total (Opus 504,451, K3.1 340,831 on the same rounds).
 - grade-capture done for Terra on all seven. Draft labels (in grades.json, not applied): umbrella good, escalator good, bird good, slinky mediocre (top falls through the bottom at ~220 ms, no mass-mass contact), cybertruck excellent, 2KB very good (1,815 vs 1,818 reported), neon excellent (774 drinks / 7 events = 110 vs predicted 108). Mean 76.4 vs Opus 92.1, K3.1 89.3.
+
+## Grades applied (user: "Yes, apply the grades"), ~15:45
+
+- grade-apply on all 11 rounds: Opus/K3.1 unchanged on the seven; Terra 70/70/70/50/95/85/95; K3.1 new rounds 85/95/50/70; DeepSeek tablecloth 30, hose 70, stadium 30.
+- Terra batch columns came back ($0.0288 + $0.021 + $0.0222 + $0.021, 8-11k tokens each). Captured and graded: contradictory-spec good (70; no euro figure, JS-off total stays $0.00 with a manual-multiply note), tablecloth mediocre (50; count never posts, both boundaries miss), hose very good (85; 11 psi predicted, still at 6, whipping at 16, μ=0.005), stadium bad (30; permanent jam, 205-219 of 220 still inside after 5:12, 0.0 exits/min). All applied.
+- Opus 5.5: 4 batch columns still in_progress (~7 h).
