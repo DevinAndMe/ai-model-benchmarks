@@ -241,10 +241,16 @@ const CLICK_JS = (pattern: string) => `(() => {
   const re = new RegExp(${JSON.stringify(pattern)}, 'i');
   const els = [...document.querySelectorAll('button, [role=button], input[type=button], input[type=submit], a, label, [onclick]')];
   const label = (el) => [el.textContent, el.value, el.getAttribute('aria-label'), el.title, el.id].filter(Boolean).join(' ').trim();
-  const hit = els.find((el) => re.test(label(el)) && el.offsetParent !== null) || els.find((el) => re.test(label(el)));
+  const shown = (el) => (el.textContent || el.value || '').trim();
+  const visible = els.filter((el) => el.offsetParent !== null);
+  // Visible text first: a RESTORE button whose tooltip says "undo the reverse"
+  // must not win over the button labeled REVERSE.
+  const hit = visible.find((el) => re.test(shown(el))) || visible.find((el) => re.test(label(el))) || els.find((el) => re.test(label(el)));
   if (!hit) return null;
+  // Read before clicking: a toggle relabels itself (REVERSE → RESTORE) on click.
+  const before = label(hit).slice(0, 60);
   hit.click();
-  return label(hit).slice(0, 60);
+  return before;
 })()`;
 
 /** Sets range inputs (all, or those whose label/id matches) to a fraction of their range. */
