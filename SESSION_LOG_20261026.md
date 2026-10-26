@@ -101,3 +101,9 @@
 
 - The user ran `npm run dev` while `next dev -p 3058` (pid 16700, since 09:51) was up. The second instance exited after 7.8 s (port/lock) but rewrote `.next/dev/build-manifest.json`, `fallback-build-manifest.json` and `.next/dev/server` first; the running server then returned 500 with "An unexpected Turbopack error occurred".
 - No runs were in flight in the server (DB: 4 queued = Opus batch columns at OpenRouter). Killed the server tree (cmd 19040) and a stale grade-capture from 08:23 (pid 3576 + its headless Chrome). Port 3058 free; the user restarts with `npm run dev`.
+
+## Round Review: run-now override + past reviews list, ~16:30
+
+- No round reviews exist yet on the 11 head-to-head rounds (newest on any of them: cybertruck 2026-09-10, Opus 5 judge, 17 models). An Opus 5.5 judge on a 3-model coding round projects over SYNC_COST_CEILING_USD ($0.10), so it would batch, and Opus batches have been sitting 7+ h today.
+- `decideReviewTransport` takes `requested: "sync" | "batch" | null`; POST /api/reviews accepts `transport`. Media still forces sync. Panel checkbox "Run now at full price (skip the batch endpoint)", remembered in localStorage `arena-review-run-now`.
+- GET /api/reviews?arenaSessionId=…&all=1 lists every review for a round (newest first: date, status, judge, effort, cost, historyCount, hookLine, models judged). Panel shows it as "Past reviews (n)" with an "Open deck" link to /review/<id>.

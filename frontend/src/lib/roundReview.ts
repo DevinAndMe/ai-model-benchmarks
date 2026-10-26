@@ -1188,6 +1188,12 @@ export function decideReviewTransport(opts: {
   syncCompletionPrice: number | null;
   hasBatchVariant: boolean;
   promptTokens: number;
+  /**
+   * The host's choice for this firing. "sync" is for a round being recorded now:
+   * a batched deck can take hours, and Opus-class batches have run past a
+   * working day. Media still forces sync whatever is asked.
+   */
+  requested?: "sync" | "batch" | null;
 }): TransportDecision {
   const projectedUsd =
     opts.syncPromptPrice == null && opts.syncCompletionPrice == null
@@ -1204,10 +1210,22 @@ export function decideReviewTransport(opts: {
     };
   }
 
+  if (opts.requested === "sync") {
+    return { transport: "sync", reason: "the host asked for it now", projectedUsd };
+  }
+
   if (!opts.hasBatchVariant) {
     return {
       transport: "sync",
       reason: "OpenRouter publishes no `:batch` price for this judge, so there is nothing to save",
+      projectedUsd,
+    };
+  }
+
+  if (opts.requested === "batch") {
+    return {
+      transport: "batch",
+      reason: "the host asked for the batch endpoint, so it goes there at half price",
       projectedUsd,
     };
   }

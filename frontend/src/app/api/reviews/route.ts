@@ -20,6 +20,7 @@ import {
   decideReviewTransport,
   estimatePromptTokens,
   resolveJudgeModel,
+  safeParseJson,
   type ReviewEntrant,
 } from "@/lib/roundReview";
 import {
@@ -92,6 +93,42 @@ function asAudioVerdict(raw: string | null): AudioVerdict {
 export async function GET(req: NextRequest) {
   const arenaSessionId = req.nextUrl.searchParams.get("arenaSessionId");
   if (!arenaSessionId) return badRequest("arenaSessionId is required");
+
+  // ?all=1 — every review this round has had, newest first, for the panel's
+  // "Past reviews" list. A round collects several once focused reviews and
+  // re-runs exist, and only the newest one is shown above it.
+  if (req.nextUrl.searchParams.get("all")) {
+    const rows = await prisma.sessionReview.findMany({
+      where: { arenaSessionId },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        createdAt: true,
+        status: true,
+        judgeModel: true,
+        judgeReasoningEffort: true,
+        costUsd: true,
+        historyCount: true,
+        hookLine: true,
+        entrantRunIds: true,
+      },
+    });
+    const runIds = rows.flatMap((r) => safeParseJson<string[]>(r.entrantRunIds, []));
+    const runs = await prisma.run.findMany({
+      where: { id: { in: [...new Set(runIds)] } },
+      select: { id: true, model: true },
+    });
+    const modelOf = new Map(runs.map((r) => [r.id, r.model]));
+    return NextResponse.json(
+      rows.map(({ entrantRunIds, ...r }) => ({
+        ...r,
+        models: safeParseJson<string[]>(entrantRunIds, [])
+          .map((id) => modelOf.get(id))
+          .filter((m): m is string => Boolean(m))
+          .sort(),
+      }))
+    );
+  }
 
   const review = await prisma.sessionReview.findFirst({
     where: { arenaSessionId },
@@ -172,6 +209,7 @@ export async function POST(req: NextRequest) {
     includeHistory,
     historyDays,
     focusModels,
+    transport: requestedTransport,
   } = body as {
     arenaSessionId?: string;
     judgeModel?: string;
@@ -192,8 +230,13 @@ export async function POST(req: NextRequest) {
      * every answer, as before.
      */
     focusModels?: string[];
+    /** "sync" runs the judge now at full price; absent lets decideReviewTransport choose. */
+    transport?: "sync" | "batch";
   };
   if (!arenaSessionId) return badRequest("arenaSessionId is required");
+  if (requestedTransport !== undefined && requestedTransport !== "sync" && requestedTransport !== "batch") {
+    return badRequest('transport must be "sync" or "batch"');
+  }
   if (
     focusModels !== undefined &&
     (!Array.isArray(focusModels) || focusModels.some((m) => typeof m !== "string"))
@@ -487,6 +530,7 @@ export async function POST(req: NextRequest) {
     syncCompletionPrice: judgePrices?.syncCompletion ?? null,
     hasBatchVariant: Boolean(judgePrices?.hasBatchVariant),
     promptTokens: estimatePromptTokens(JUDGE_SYSTEM_PROMPT, userMessage),
+    requested: requestedTransport ?? null,
   });
 
   devLog.info(

@@ -19,6 +19,8 @@ import {
   History,
   Hourglass,
   Filter,
+  Zap,
+  ExternalLink,
 } from "lucide-react";
 import { unblindProse, safeParseJson } from "@/lib/roundReview";
 import {
@@ -124,6 +126,8 @@ export type SessionReview = {
 
 /** One row of the judge picker — all it needs is an id and something to read. */
 export type JudgeOption = { id: string; name: string };
+
+const RUN_NOW_KEY = "arena-review-run-now";
 
 /** One earlier answer this challenge could bring into a review. */
 type HistoryRun = {
@@ -304,6 +308,20 @@ export function RoundReviewPanel({
 
   // Focused review: judge only the models picked here (lib/reviewFocus.ts).
   // Same storage reasoning as the history toggle above.
+  // Sync on demand. Batch is the default for anything over the sync ceiling,
+  // and a batched deck can take hours; a round being recorded can't wait.
+  const [runNow, setRunNow] = useState(false);
+  useEffect(() => {
+    try {
+      setRunNow(localStorage.getItem(RUN_NOW_KEY) === "1");
+    } catch {}
+  }, []);
+  function toggleRunNow(next: boolean) {
+    setRunNow(next);
+    try {
+      localStorage.setItem(RUN_NOW_KEY, next ? "1" : "0");
+    } catch {}
+  }
   const [focusOn, setFocusOn] = useState(false);
   const [focusModels, setFocusModels] = useState<string[]>([]);
   const focusKey = `arena-review-focus:${challengeSlug}`;
@@ -423,6 +441,7 @@ export function RoundReviewPanel({
           includeHistory,
           historyDays,
           ...(focusActive ? { focusModels: focusPicked } : {}),
+          ...(runNow ? { transport: "sync" } : {}),
         }),
       });
       const data = await res.json();
@@ -440,7 +459,7 @@ export function RoundReviewPanel({
     } finally {
       setBusy(false);
     }
-  }, [arenaSessionId, includeHistory, historyDays, focusActive, focusPicked]);
+  }, [arenaSessionId, includeHistory, historyDays, focusActive, focusPicked, runNow]);
 
   // Load any existing review when the session changes (restored sessions).
   useEffect(() => {
@@ -802,6 +821,17 @@ export function RoundReviewPanel({
       <label className="flex items-center gap-2 text-[11px] text-zinc-400 cursor-pointer">
         <input
           type="checkbox"
+          checked={runNow}
+          onChange={(e) => toggleRunNow(e.target.checked)}
+          className="h-3.5 w-3.5 rounded border-zinc-600 bg-zinc-800"
+        />
+        <Zap className="h-3.5 w-3.5 shrink-0" />
+        Run now at full price (skip the batch endpoint)
+      </label>
+
+      <label className="flex items-center gap-2 text-[11px] text-zinc-400 cursor-pointer">
+        <input
+          type="checkbox"
           checked={autoReview}
           onChange={(e) => toggleAuto(e.target.checked)}
           className="h-3.5 w-3.5 rounded border-zinc-600 bg-zinc-800"
@@ -917,6 +947,14 @@ export function RoundReviewPanel({
         </p>
       )}
 
+      {arenaSessionId && (
+        <PastReviews
+          arenaSessionId={arenaSessionId}
+          refreshKey={`${review?.id ?? ""}:${review?.status ?? ""}`}
+          shownId={completed?.id ?? null}
+        />
+      )}
+
       {open && completed && (
         <RoundReviewModal
           review={completed}
@@ -928,6 +966,116 @@ export function RoundReviewPanel({
         />
       )}
     </section>
+  );
+}
+
+// ─── Every review this round has had ────────────────────────────────────────
+
+type PastReview = {
+  id: string;
+  createdAt: string;
+  status: string;
+  judgeModel: string;
+  judgeReasoningEffort: string | null;
+  costUsd: number;
+  historyCount: number;
+  hookLine: string | null;
+  models: string[];
+};
+
+/**
+ * The rail shows the newest review only. Focused reviews and re-runs leave
+ * several per round, each judging a different set of models, so this lists all
+ * of them with when they ran, who judged, which models they covered, and a link
+ * to the deck.
+ */
+function PastReviews({
+  arenaSessionId,
+  refreshKey,
+  shownId,
+}: {
+  arenaSessionId: string;
+  refreshKey: string;
+  shownId: string | null;
+}) {
+  const [rows, setRows] = useState<PastReview[] | null>(null);
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/reviews?arenaSessionId=${encodeURIComponent(arenaSessionId)}&all=1`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: PastReview[] | null) => {
+        if (!cancelled) setRows(Array.isArray(data) ? data : null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [arenaSessionId, refreshKey]);
+
+  if (!rows || rows.length === 0) return null;
+
+  return (
+    <div className="space-y-1.5 rounded border border-zinc-800 bg-zinc-950/40 p-2.5">
+      <button
+        onClick={() => setExpanded((v) => !v)}
+        className="flex w-full items-center gap-1.5 text-[11px] text-zinc-400 hover:text-zinc-200"
+      >
+        <History className="h-3.5 w-3.5 shrink-0" />
+        Past reviews ({rows.length})
+        <span className="ml-auto text-zinc-600">{expanded ? "hide" : "show"}</span>
+      </button>
+      {expanded && (
+        <ul className="space-y-2">
+          {rows.map((r) => (
+            <li key={r.id} className="space-y-0.5 border-t border-zinc-800/80 pt-1.5 text-[11px] leading-snug">
+              <div className="flex items-center gap-2">
+                <span className="text-zinc-300">
+                  {new Date(r.createdAt).toLocaleString(undefined, {
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </span>
+                <span
+                  className={
+                    r.status === "completed"
+                      ? "text-emerald-400/80"
+                      : r.status === "queued"
+                        ? "text-sky-300/80"
+                        : "text-amber-400/90"
+                  }
+                >
+                  {r.status}
+                </span>
+                {r.id === shownId && <span className="text-violet-300/80">shown above</span>}
+                <span className="ml-auto text-zinc-500">${r.costUsd.toFixed(4)}</span>
+              </div>
+              <div className="text-zinc-500">
+                Judge {shortModel(r.judgeModel)}
+                {r.judgeReasoningEffort ? ` (${r.judgeReasoningEffort})` : ""}
+                {r.historyCount > 0 ? ` · ${r.historyCount} from earlier rounds` : ""}
+              </div>
+              <div className="text-zinc-400">
+                {r.models.length} models: {r.models.map(shortModel).join(", ")}
+              </div>
+              {r.status === "completed" && (
+                <a
+                  href={`/review/${r.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-violet-300 hover:text-violet-200"
+                >
+                  <ExternalLink className="h-3 w-3" /> Open deck
+                </a>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
