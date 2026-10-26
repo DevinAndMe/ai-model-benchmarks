@@ -47,3 +47,8 @@
 - Convergence found: both models titled the bird "Pigeon Breaks" (city pigeon, iridescent neck, misregistered print), both named the cybertruck arena "Voltage Bowl". Opus's 2 KB subject is moon jellies (the subject the lighthouse ban relocated to); K3.1's is a koi pond.
 - Head-to-head batch running: contradictory-spec session 5ea9ccee-d6bf-4fba-9d1b-d63afc19a430, Opus batch batch-1793019209-xdtKOMCm6q0wRXa1VDZn.
 - Pending: apply grades after user OK; grade the 4 new rounds once Opus's batch answers land (`pnpm batch-poll`).
+
+### Grades applied, cost comparison, official benchmarks
+- `pnpm grade-apply` on the 7 rounds: 14 runs written (auto-graded prefix). Opus 92.1 mean, K3.1 89.3.
+- Cost, 7 shared rounds: Opus 504,451 out tokens vs K3.1 340,831 (Opus 1.48x). Opus wrote more on 5 of 7; K3.1 more on slinky (1.64x) and two-kilobyte (2.52x). Opus batch $5.06 (all runs batchId set, $10/M out), Opus at list sync price $10.11 ($4/$20), K3.1 $3.42 ($2/$10). K3.1 took 6.0–11.7 min per answer, 72–90 tok/s.
+- Official/independent numbers (secondary sources reproducing Moonshot's table + Artificial Analysis/Vals/LiveBench/Arena): AA Index Opus 5.5 max 58 ($5.98/task) vs K3.1 Pro 55 ($2.11/task); Moonshot table wins SWE-Marathon 51.7 vs 46.3, DeepSWE 75.5 vs 74.2, loses ProgramBench 31.5 vs 65.0, HLE-Diamond 39.4 vs 60.9, TB-Science 38.1 vs 63.3; Arena WebDev 1,692 vs 1,807; Vals Index 62.5 vs 70.2; LiveBench 71.3 vs 85.1 (agentic 39.1); Terminal-Bench 4.0 AA 67.2 vs 59.6 but Vals 63.6 vs 65.2. Moonshot ran its agentic evals in Claude Code. Sources: kingy.ai/blog/kimi-k3-1-pro, yottalabs, AA comparison pages.
