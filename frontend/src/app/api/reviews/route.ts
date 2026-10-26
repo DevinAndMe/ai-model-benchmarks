@@ -171,6 +171,7 @@ export async function POST(req: NextRequest) {
     reasoningEffort: effortOverride,
     includeHistory,
     historyDays,
+    focusModels,
   } = body as {
     arenaSessionId?: string;
     judgeModel?: string;
@@ -184,8 +185,22 @@ export async function POST(req: NextRequest) {
     includeHistory?: boolean;
     /** How far back, in days. 0 / null means "no cutoff — every comparable round". */
     historyDays?: number | null;
+    /**
+     * Judge only these models (see lib/reviewFocus.ts). Each one's answer is taken
+     * from this round or, failing that, the newest comparable earlier round —
+     * the history checkbox and window do not apply. Empty or absent means
+     * every answer, as before.
+     */
+    focusModels?: string[];
   };
   if (!arenaSessionId) return badRequest("arenaSessionId is required");
+  if (
+    focusModels !== undefined &&
+    (!Array.isArray(focusModels) || focusModels.some((m) => typeof m !== "string"))
+  ) {
+    return badRequest("focusModels must be an array of model ids");
+  }
+  const focus = focusModels?.length ? new Set(focusModels) : null;
 
   // Everything in one fan-out shares a challenge, so the first run settles it.
   // Only completed runs are reviewable: a failed run has an errorMessage, not an
@@ -219,21 +234,28 @@ export async function POST(req: NextRequest) {
   // version, same input media, one answer per model. A cross-round review that
   // quietly ranked answers to two different questions would be worse than not
   // having the feature. See §12.
-  const since = sinceFromDays(historyDays);
-  const current = latest.map((run) => toEntrant(run, false));
-  const comparable = includeHistory
+  const since = focus ? null : sinceFromDays(historyDays);
+  const current = latest
+    .map((run) => toEntrant(run, false))
+    .filter((e) => !focus || focus.has(e.model));
+  const comparable =
+    includeHistory || focus
     ? await findComparableRuns({
         challengeId: challenge.id,
         arenaSessionId,
         versionIds: [...new Set(latest.map((r) => r.challengeVersionId))],
         inputKey: inputKeyOf(latest[0]),
-        exclude: new Set(current.map((r) => r.model)),
+        exclude: new Set(latest.map((r) => r.model)),
       })
     : [];
-  const selection = selectEntrants(current, comparable, {
-    since,
-    maxEntrants: MAX_REVIEW_ENTRANTS,
-  });
+  const selection = selectEntrants(
+    current,
+    comparable.filter((e) => !focus || focus.has(e.model)),
+    { since, maxEntrants: MAX_REVIEW_ENTRANTS }
+  );
+  if (selection.entrants.length === 0) {
+    return badRequest("None of the chosen models has a comparable answer for this round");
+  }
 
   // Deliberately *not* told to the judge that some answers are older. The prompt
   // and the input are identical by construction, so an older answer is exactly

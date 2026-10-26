@@ -18,6 +18,7 @@ import {
   Scissors,
   History,
   Hourglass,
+  Filter,
 } from "lucide-react";
 import { unblindProse, safeParseJson } from "@/lib/roundReview";
 import {
@@ -132,10 +133,25 @@ type HistoryRun = {
   createdAt: string;
 };
 
+/** One model the focused review could include. Mirrors FocusCandidate in lib/reviewFocus.ts. */
+type FocusCandidateView = {
+  model: string;
+  outputPerM: number | null;
+  releasedAt: string | null;
+  inCurrentRound: boolean;
+  excludedBecause: string | null;
+};
+
 type HistoryPreview = {
   maxEntrants: number;
   currentCount: number;
   available: HistoryRun[];
+  focus?: {
+    size: number;
+    pinned: string | null;
+    candidates: FocusCandidateView[];
+    suggested: string[];
+  };
 };
 
 /**
@@ -286,6 +302,34 @@ export function RoundReviewPanel({
   const [history, setHistory] = useState<HistoryPreview | null>(null);
   const historyKey = `arena-review-history:${challengeSlug}`;
 
+  // Focused review: judge only the models picked here (lib/reviewFocus.ts).
+  // Same storage reasoning as the history toggle above.
+  const [focusOn, setFocusOn] = useState(false);
+  const [focusModels, setFocusModels] = useState<string[]>([]);
+  const focusKey = `arena-review-focus:${challengeSlug}`;
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(focusKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as { on?: boolean; models?: string[] };
+      if (typeof saved.on === "boolean") setFocusOn(saved.on);
+      if (Array.isArray(saved.models)) {
+        setFocusModels(saved.models.filter((m) => typeof m === "string"));
+      }
+    } catch {
+      // A corrupt preference is not worth a broken panel.
+    }
+  }, [focusKey]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(focusKey, JSON.stringify({ on: focusOn, models: focusModels }));
+    } catch {
+      // Private mode / quota. The setting just won't persist.
+    }
+  }, [focusKey, focusOn, focusModels]);
+
   useEffect(() => {
     try {
       const raw = localStorage.getItem(historyKey);
@@ -327,6 +371,20 @@ export function RoundReviewPanel({
     };
   }, [arenaSessionId, doneCount]);
 
+  // Only models that can be judged in this round count toward the selection — a
+  // saved pick may name a model this round never ran.
+  const focusCandidates = useMemo(() => history?.focus?.candidates ?? [], [history]);
+  const focusPicked = useMemo(
+    () => focusModels.filter((m) => focusCandidates.some((c) => c.model === m)),
+    [focusModels, focusCandidates]
+  );
+  const focusActive = focusOn && focusPicked.length > 0;
+
+  function toggleFocus(next: boolean) {
+    setFocusOn(next);
+    if (next && focusPicked.length === 0 && history?.focus) setFocusModels(history.focus.suggested);
+  }
+
   // How many earlier answers the current settings would actually bring in.
   // Mirrors selectEntrants() on the server: window first, then whatever room is
   // left under the cap — the current round is never trimmed to make space.
@@ -360,7 +418,12 @@ export function RoundReviewPanel({
       const res = await fetch("/api/reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ arenaSessionId, includeHistory, historyDays }),
+        body: JSON.stringify({
+          arenaSessionId,
+          includeHistory,
+          historyDays,
+          ...(focusActive ? { focusModels: focusPicked } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -377,7 +440,7 @@ export function RoundReviewPanel({
     } finally {
       setBusy(false);
     }
-  }, [arenaSessionId, includeHistory, historyDays]);
+  }, [arenaSessionId, includeHistory, historyDays, focusActive, focusPicked]);
 
   // Load any existing review when the session changes (restored sessions).
   useEffect(() => {
@@ -625,6 +688,38 @@ export function RoundReviewPanel({
         )}
       </div>
 
+      {/* Focused review. A coding round collects two dozen large answers and the
+          judge reads all of them; a video about one model against its peers
+          needs six. The suggestion ranks by catalog output price and drops free,
+          stealth, retired and superseded models, and every exclusion says why. */}
+      <div className="space-y-1.5 rounded border border-zinc-800 bg-zinc-950/40 p-2.5">
+        <label
+          className={`flex items-start gap-2 text-[11px] ${
+            focusCandidates.length > 0 ? "cursor-pointer text-zinc-300" : "text-zinc-600"
+          }`}
+        >
+          <input
+            type="checkbox"
+            checked={focusOn}
+            disabled={focusCandidates.length === 0}
+            onChange={(e) => toggleFocus(e.target.checked)}
+            className="mt-px h-3.5 w-3.5 rounded border-zinc-600 bg-zinc-800 disabled:opacity-40"
+          />
+          <span className="flex items-center gap-1.5">
+            <Filter className="h-3.5 w-3.5 shrink-0" />
+            Judge only selected models
+          </span>
+        </label>
+        {focusOn && history?.focus && (
+          <FocusPicker
+            focus={history.focus}
+            picked={focusPicked}
+            active={focusActive}
+            setModels={setFocusModels}
+          />
+        )}
+      </div>
+
       {/* Earlier rounds of this same challenge (§12).
           Offered only when there is something to offer — and the empty case
           still says so rather than hiding, because "why is this challenge not
@@ -851,6 +946,90 @@ export function RoundReviewPanel({
  * evidence: if the judge wrapped its JSON in prose or fenced it against
  * instructions, that must be visible here, not tidied away.
  */
+function FocusPicker({
+  focus,
+  picked,
+  active,
+  setModels,
+}: {
+  focus: NonNullable<HistoryPreview["focus"]>;
+  picked: string[];
+  active: boolean;
+  setModels: (update: (prev: string[]) => string[]) => void;
+}) {
+  const sorted = [...focus.candidates].sort(
+    (a, b) => (b.outputPerM ?? -1) - (a.outputPerM ?? -1)
+  );
+  return (
+    <>
+      <div className="flex gap-1.5">
+        <button
+          type="button"
+          onClick={() => setModels(() => focus.suggested)}
+          className="rounded border border-zinc-700 px-2 py-0.5 text-[11px] text-zinc-300 hover:bg-zinc-800"
+        >
+          Strongest {focus.size}
+        </button>
+        <button
+          type="button"
+          onClick={() => setModels(() => [])}
+          className="rounded border border-zinc-700 px-2 py-0.5 text-[11px] text-zinc-400 hover:bg-zinc-800"
+        >
+          Clear
+        </button>
+      </div>
+      <ul className="max-h-56 space-y-0.5 overflow-y-auto pr-1">
+        {sorted.map((c) => {
+          const on = picked.includes(c.model);
+          return (
+            <li key={c.model}>
+              <label className="flex cursor-pointer items-start gap-2 text-[11px]">
+                <input
+                  type="checkbox"
+                  checked={on}
+                  onChange={(e) =>
+                    setModels((prev) =>
+                      e.target.checked
+                        ? [...prev.filter((m) => m !== c.model), c.model]
+                        : prev.filter((m) => m !== c.model)
+                    )
+                  }
+                  className="mt-px h-3.5 w-3.5 rounded border-zinc-600 bg-zinc-800"
+                />
+                <span className={on ? "text-zinc-200" : "text-zinc-500"}>
+                  {shortModel(c.model)}
+                  <span className="text-zinc-600">
+                    {" "}
+                    · {c.outputPerM === null ? "no price" : `$${c.outputPerM}/M out`}
+                    {c.inCurrentRound ? "" : " · earlier round"}
+                    {c.model === focus.pinned ? " · newest in round" : ""}
+                  </span>
+                  {c.excludedBecause && (
+                    <span className="block text-zinc-600">{c.excludedBecause}</span>
+                  )}
+                </span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-[11px] leading-snug text-zinc-500">
+        {active ? (
+          <span className="text-zinc-300">
+            The judge will read {picked.length} answer{picked.length === 1 ? "" : "s"}.
+          </span>
+        ) : (
+          <span className="text-amber-400/90">
+            Nothing picked, so the review would read every answer.
+          </span>
+        )}{" "}
+        A model missing from this round is judged on its newest answer to the same version in an
+        earlier round. The history setting below does not apply.
+      </p>
+    </>
+  );
+}
+
 function RawReplyButton({
   review,
   label = "Show the judge's raw reply",

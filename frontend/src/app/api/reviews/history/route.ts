@@ -3,6 +3,13 @@ import { prisma } from "@/lib/db";
 import { adminGate } from "@/lib/adminGuard";
 import { badRequest } from "@/lib/apiErrors";
 import { MAX_REVIEW_ENTRANTS, findComparableRuns, inputKeyOf } from "@/lib/reviewHistory";
+import {
+  FOCUS_SIZE,
+  catalogFacts,
+  classifyCandidates,
+  suggestFocus,
+  type FocusCandidate,
+} from "@/lib/reviewFocus";
 
 // GET /api/reviews/history?arenaSessionId=… — what a cross-round review could
 // reach, before you pay for one.
@@ -29,7 +36,12 @@ export async function GET(req: NextRequest) {
   });
 
   if (runs.length === 0) {
-    return NextResponse.json({ maxEntrants: MAX_REVIEW_ENTRANTS, currentCount: 0, available: [] });
+    return NextResponse.json({
+      maxEntrants: MAX_REVIEW_ENTRANTS,
+      currentCount: 0,
+      available: [],
+      focus: { size: FOCUS_SIZE, pinned: null, candidates: [], suggested: [] },
+    });
   }
 
   // One per model, exactly as the review route resolves its entrants.
@@ -45,7 +57,35 @@ export async function GET(req: NextRequest) {
     exclude: new Set(latest.map((r) => r.model)),
   });
 
+  // Every model with a comparable answer, this round and earlier ones, for the
+  // focused review's picker. The pinned model is the newest arrival in this
+  // round: the one the round was most recently extended for.
+  const facts = await catalogFacts([...latest.map((r) => r.model), ...available.map((r) => r.model)]);
+  const toCandidate = (model: string, answeredAt: Date, inCurrentRound: boolean): FocusCandidate => {
+    const f = facts.get(model);
+    return {
+      model,
+      outputPerM: f?.outputPerM ?? null,
+      releasedAt: f?.releasedAt ?? null,
+      availableOnOpenRouter: f?.availableOnOpenRouter ?? false,
+      inCurrentRound,
+      answeredAt: answeredAt.toISOString(),
+      excludedBecause: null,
+    };
+  };
+  const candidates = classifyCandidates([
+    ...latest.map((r) => toCandidate(r.model, r.createdAt, true)),
+    ...available.map((r) => toCandidate(r.model, r.createdAt, false)),
+  ]);
+  const pinned = [...latest].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0].model;
+
   return NextResponse.json({
+    focus: {
+      size: FOCUS_SIZE,
+      pinned,
+      candidates,
+      suggested: suggestFocus(candidates, { pinned }),
+    },
     maxEntrants: MAX_REVIEW_ENTRANTS,
     currentCount: latest.length,
     // Newest first, which is also the order the cap fills from — so the panel's
