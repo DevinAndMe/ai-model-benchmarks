@@ -1,0 +1,64 @@
+{
+  "name": "GPT-6.1 Terra joins the seven graded K3.1 vs Opus 5.5 rounds (sync, for recording now)",
+  "maxSpendUsd": 5,
+  "retries": 1,
+  "batchApi": false,
+  "items": [
+    {
+      "label": "CODING \u00b7 umbrella-in-high-wind \u2014 Terra joins the K3.1 vs Opus round",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": [
+        "openai/gpt-6.1-terra"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 escalator-reversal-disaster \u2014 Terra joins the K3.1 vs Opus round",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": [
+        "openai/gpt-6.1-terra"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 bird-breakdance-animation \u2014 Terra joins the K3.1 vs Opus round",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": [
+        "openai/gpt-6.1-terra"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 drop-the-slinky \u2014 Terra joins the K3.1 vs Opus round",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": [
+        "openai/gpt-6.1-terra"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 cybertruck-rally \u2014 Terra joins the K3.1 vs Opus round",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": [
+        "openai/gpt-6.1-terra"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 two-kilobyte-wonder \u2014 Terra joins the K3.1 vs Opus round",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+        "openai/gpt-6.1-terra"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 neon-unicorn-frappuccino \u2014 Terra joins the K3.1 vs Opus round",
+      "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
+      "add": [
+        "openai/gpt-6.1-terra"
+      ],
+      "maxTokens": 128000
+    }
+  ]
+}

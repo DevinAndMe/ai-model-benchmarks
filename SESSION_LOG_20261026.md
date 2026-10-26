@@ -78,3 +78,10 @@
 - Hose K3.1 whips at 15 and 20.9 psi (predicted onset 25.9); hose leaves the frame at 60-90 psi. DeepSeek hose: still 30, burst 35, sustained 40 (predicted 35).
 - Stadium K3.1: calm 1:08, rush 0:33, rush+column 0:35, calm+column 1:11 (predicted rush slower by 26 s and column −18 s; both signs wrong). DeepSeek: 35.4 / 14.9 / 18.1 / 40.5 s; visible overlaps; meter 887-939 p/min vs claimed 80-95.
 - Draft grades in data/grading/<slug>/grades.json, not applied yet (shown to the user first).
+
+## GPT-6.1 Terra added (released 2026-10-26, $1/$5, :batch $0.50/$2.50), 14:32
+
+- Opus 5.5's four batch columns still in_progress after ~5.5 h. The user wants Terra in the video and a cap of ~$7 total.
+- `batch-plans/gpt-6.1-terra-head-to-head-sync-2026-10-26.json` (batchApi false, worst $4.48): Terra extends the seven graded rounds (umbrella 8d40774d, escalator 51fe8136, bird 483e2d94, slinky 576dc502, cybertruck b4d77d6c, two-kilobyte 3cffe64d v2.0, neon a50eb01a), 128k each. Running in background, log scratchpad `batch-terra-sync.log`.
+- `batch-plans/gpt-6.1-terra-new-rounds-batch-2026-10-26.json` (batchApi true, worst $1.12): Terra extends contradictory-spec 5ea9ccee (64k), tablecloth b7e552d6, hose 37fcbe70, stadium 99ffe527. Submitted, 4 queued (batch-1793039557… to …562).
+- Grades for K3.1 + DeepSeek on the four new rounds are drafted, not applied (asked the user whether to apply now or with Opus).
