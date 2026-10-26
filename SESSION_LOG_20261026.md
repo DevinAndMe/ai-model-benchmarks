@@ -85,3 +85,8 @@
 - `batch-plans/gpt-6.1-terra-head-to-head-sync-2026-10-26.json` (batchApi false, worst $4.48): Terra extends the seven graded rounds (umbrella 8d40774d, escalator 51fe8136, bird 483e2d94, slinky 576dc502, cybertruck b4d77d6c, two-kilobyte 3cffe64d v2.0, neon a50eb01a), 128k each. Running in background, log scratchpad `batch-terra-sync.log`.
 - `batch-plans/gpt-6.1-terra-new-rounds-batch-2026-10-26.json` (batchApi true, worst $1.12): Terra extends contradictory-spec 5ea9ccee (64k), tablecloth b7e552d6, hose 37fcbe70, stadium 99ffe527. Submitted, 4 queued (batch-1793039557… to …562).
 - Grades for K3.1 + DeepSeek on the four new rounds are drafted, not applied (asked the user whether to apply now or with Opus).
+
+## Terra sync results + draft grades, ~15:00
+
+- Sync plan finished: 7/7, $0.2867, 10m32s. Output tokens: umbrella 6,228 · escalator 8,023 · bird 10,164 · slinky 5,177 · cybertruck 9,178 · 2KB 7,155 · neon 10,665 = 56,590 total (Opus 504,451, K3.1 340,831 on the same rounds).
+- grade-capture done for Terra on all seven. Draft labels (in grades.json, not applied): umbrella good, escalator good, bird good, slinky mediocre (top falls through the bottom at ~220 ms, no mass-mass contact), cybertruck excellent, 2KB very good (1,815 vs 1,818 reported), neon excellent (774 drinks / 7 events = 110 vs predicted 108). Mean 76.4 vs Opus 92.1, K3.1 89.3.
