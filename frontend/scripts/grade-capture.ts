@@ -253,6 +253,32 @@ const CLICK_JS = (pattern: string) => `(() => {
   return before;
 })()`;
 
+/**
+ * Picks the first n free seats (or any toggles) on a seating plan: checkboxes
+ * through their labels, so it works with page scripts off, else seat-like
+ * buttons. Sold, taken or already-picked seats are skipped.
+ */
+const PICK_JS = (n: number) => `(() => {
+  const gone = /sold|taken|occupied|unavailable|booked|reserved/i;
+  const shownEl = (el) => el && el.offsetParent !== null;
+  const out = [];
+  const boxes = [...document.querySelectorAll('input[type=checkbox]')].filter((b) => !b.disabled && !b.checked && !gone.test([b.getAttribute('aria-label'), b.className].join(' ')));
+  for (const b of boxes) {
+    if (out.length >= ${n}) break;
+    const target = [b.id && document.querySelector('label[for="' + CSS.escape(b.id) + '"]'), b.closest('label'), b].find(shownEl);
+    if (!target) continue;
+    target.click();
+    out.push(b.value || b.id || 'box');
+  }
+  if (out.length) return out;
+  const cands = [...document.querySelectorAll('button, [role=button], [data-seat], [class*=seat i]')].filter((el) => shownEl(el) && !el.disabled && el.getAttribute('aria-disabled') !== 'true' && el.getAttribute('aria-pressed') !== 'true' && !gone.test([el.getAttribute('aria-label'), el.className, el.title].join(' ')) && !el.querySelector('button, [role=button], [data-seat], [class*=seat i]') && /seat|^[A-Z]?\d{1,2}$/i.test([el.getAttribute('aria-label'), el.className, el.dataset && el.dataset.seat, el.textContent.trim()].join(' ')));
+  for (const el of cands.slice(0, ${n})) {
+    el.click();
+    out.push((el.getAttribute('aria-label') || el.dataset.seat || el.textContent || '').trim().slice(0, 20));
+  }
+  return out;
+})()`;
+
 /** Sets range inputs (all, or those whose label/id matches) to a fraction of their range. */
 const SLIDER_JS = (fraction: number, pattern: string | null) => `(() => {
   const re = ${pattern ? `new RegExp(${JSON.stringify(pattern)}, 'i')` : "null"};
@@ -353,6 +379,9 @@ async function runScenario(
           await tab.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: WIDTH / 2, y: HEIGHT / 2, button: "left", clickCount: 1 });
           rec.log.push("clicked page center instead");
         }
+      } else if ("pick" in step) {
+        const got = await tab.eval<string[]>(PICK_JS(step.pick));
+        rec.log.push(got.length ? `picked ${got.length}: ${got.join(", ")}` : "no seats to pick");
       } else if ("key" in step) {
         const k = step.key;
         const code = k.length === 1 ? `Key${k.toUpperCase()}` : k;
@@ -369,13 +398,14 @@ async function runScenario(
         rec.motionPairs!.push({ label: step.motion, a, b });
       } else if ("untilStable" in step) {
         const read = () => tab.eval<string>("document.body ? document.body.innerText : ''").catch(() => "");
+        const want = step.match ? new RegExp(step.match, "i") : null;
         const start = Date.now();
         let prev = await read();
         let stable = false;
         while (Date.now() - start < step.maxMs) {
           await sleep(step.pollMs);
           const now = await read();
-          if (now === prev && now.trim()) {
+          if (now === prev && now.trim() && (!want || want.test(now))) {
             stable = true;
             break;
           }

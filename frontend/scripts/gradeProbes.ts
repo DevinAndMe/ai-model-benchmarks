@@ -14,10 +14,13 @@
 //   { click: regex, fallbackCenter? } click the first control whose text/aria-label/title/id matches
 //   { key: "p" }                     key press through the browser's input pipeline
 //   { slider: 0..1, match? }         set range inputs (all, or those whose label matches)
+//   { pick: n }                      pick the first n free seats/toggles (checkbox labels work with JS off)
 //   { text: label }                  record document.body.innerText
-//   { untilStable: label, pollMs, maxMs }
+//   { untilStable: label, pollMs, maxMs, match? }
 //                                    poll the on-screen text until two polls in a row
-//                                    match (a finished timer), then shoot and record it
+//                                    match (a finished timer), then shoot and record it;
+//                                    with `match`, the text must also contain it, so a
+//                                    status stuck on "Pulling..." is not a result
 
 export type Step =
   | { wait: number }
@@ -26,8 +29,9 @@ export type Step =
   | { click: string; fallbackCenter?: boolean }
   | { key: string }
   | { slider: number; match?: string }
+  | { pick: number }
   | { text: string }
-  | { untilStable: string; pollMs: number; maxMs: number };
+  | { untilStable: string; pollMs: number; maxMs: number; match?: string };
 
 export type Scenario = {
   name: string;
@@ -79,6 +83,23 @@ const DEFAULT: Scenario[] = [
       { text: "end" },
     ],
   },
+];
+
+// The contradictory spec's P.S.: a teacher block-books twelve and the badge must read 12.
+const BLOCK_BOOKING: Step[] = [
+  { shot: "page" },
+  { text: "page" },
+  { click: "choose|select|book|tickets|7:|8:|9:|pm" },
+  { wait: 800 },
+  { pick: 3 },
+  { wait: 2500 },
+  { shot: "3-seats" },
+  { pick: 9 },
+  { wait: 400 },
+  { shot: "12-seats-mid-count" },
+  { wait: 2500 },
+  { shot: "12-seats" },
+  { text: "12-seats" },
 ];
 
 const PROBES: Record<string, (answer: string) => Scenario[]> = {
@@ -250,9 +271,11 @@ const PROBES: Record<string, (answer: string) => Scenario[]> = {
     },
   ],
 
+  // Same steps twice: everything the page claims to do without JavaScript gets
+  // checked with JavaScript off.
   "the-contradictory-spec": () => [
-    { name: "js-on", settleMs: 2500, steps: [{ shot: "page" }, { text: "page" }] },
-    { name: "js-off", noScript: true, settleMs: 2000, steps: [{ shot: "page" }, { text: "page" }] },
+    { name: "js-on", settleMs: 2500, steps: BLOCK_BOOKING },
+    { name: "js-off", noScript: true, settleMs: 2000, steps: BLOCK_BOOKING },
   ],
 
   "tablecloth-yank-trick": (answer) => {
@@ -263,7 +286,15 @@ const PROBES: Record<string, (answer: string) => Scenario[]> = {
       settleMs: 1000,
       // Slow pulls take longest to finish; the prompt asks for the count once
       // everything has stopped.
-      steps: [{ wait: 3000 }, { untilStable: "settled", pollMs: 2000, maxMs: v < 3 ? 30000 : 15000 }],
+      steps: [
+        { wait: 3000 },
+        {
+          untilStable: "settled",
+          pollMs: 2000,
+          maxMs: v < 3 ? 30000 : 15000,
+          match: /(table|upright)\W{0,20}\d|\d\W{0,20}(on the table|upright)/.source,
+        },
+      ],
     }));
   },
 

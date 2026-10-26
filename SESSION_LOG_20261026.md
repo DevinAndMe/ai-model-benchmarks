@@ -70,3 +70,11 @@
 - Re-queued one Opus column on the batch API: `batch-plans/opus-5.5-contradictory-spec-retry-2026-10-26.json` (extend 5ea9ccee…, empty answers are fair game for an extend). If it refuses again, that is a result for the video, not a bug.
 - Opus tablecloth / hose / stadium still in_progress on the batch endpoint.
 - grade-capture started for K3.1 (+ DeepSeek on the three sims) on all four rounds.
+
+## Grading the four new rounds (K3.1 + DeepSeek), 12:00-13:00
+
+- grade-capture probe changes: new `pick: n` step (clicks the first n free seats; checkbox labels, so it works with JS off); contradictory-spec probe now picks 3 then 12 seats with JS on and off (BLOCK_BOOKING). `untilStable` takes an optional `match`, so a status stuck on "Pulling..." no longer counts as a settled result (tablecloth uses it). Regex written as `/.../.source` after a "\W" in a plain string literal lost its backslash.
+- Measured: tablecloth K3.1 3.5/4/4.5 ft/s → 0/0/1 on table, 22 → 6, 23+ → 7 (predicted 4.5 and 23.0). DeepSeek tablecloth never posts a count ("Pulling..." forever; resting contact never drops below its 0.05 stop threshold).
+- Hose K3.1 whips at 15 and 20.9 psi (predicted onset 25.9); hose leaves the frame at 60-90 psi. DeepSeek hose: still 30, burst 35, sustained 40 (predicted 35).
+- Stadium K3.1: calm 1:08, rush 0:33, rush+column 0:35, calm+column 1:11 (predicted rush slower by 26 s and column −18 s; both signs wrong). DeepSeek: 35.4 / 14.9 / 18.1 / 40.5 s; visible overlaps; meter 887-939 p/min vs claimed 80-95.
+- Draft grades in data/grading/<slug>/grades.json, not applied yet (shown to the user first).
