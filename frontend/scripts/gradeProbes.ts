@@ -1,0 +1,287 @@
+// What grade-capture does to each page, per challenge.
+//
+// A probe is a list of scenarios. Each scenario is a fresh load of the page
+// (optionally with a URL hash, optionally with JavaScript off) followed by steps.
+// The steps are the ones each challenge's scoring guide (`details` in
+// challenge-defs/code-probes.json) asks the host to perform: press reverse twice,
+// sweep the wind up and down, load the model's own predicted numbers. A probe
+// collects evidence and decides nothing.
+//
+// Step kinds:
+//   { wait: ms }                     sleep
+//   { shot: label }                  screenshot
+//   { motion: label, ms? }           two screenshots ms apart; records the pixel difference
+//   { click: regex, fallbackCenter? } click the first control whose text/aria-label/title/id matches
+//   { key: "p" }                     key press through the browser's input pipeline
+//   { slider: 0..1, match? }         set range inputs (all, or those whose label matches)
+//   { text: label }                  record document.body.innerText
+//   { untilStable: label, pollMs, maxMs }
+//                                    poll the on-screen text until two polls in a row
+//                                    match (a finished timer), then shoot and record it
+
+export type Step =
+  | { wait: number }
+  | { shot: string }
+  | { motion: string; ms?: number }
+  | { click: string; fallbackCenter?: boolean }
+  | { key: string }
+  | { slider: number; match?: string }
+  | { text: string }
+  | { untilStable: string; pollMs: number; maxMs: number };
+
+export type Scenario = {
+  name: string;
+  hash?: string;
+  noScript?: boolean;
+  /** Time between load and the first step. */
+  settleMs?: number;
+  steps: Step[];
+};
+
+/** The text of one `### <title>` section of an answer, or "" when absent. */
+export function section(answer: string, title: string): string {
+  const re = new RegExp(`^#{2,4}\\s*${title}\\s*$([\\s\\S]*?)(?=^#{2,4}\\s|^\`\`\`|$(?![\\s\\S]))`, "im");
+  return answer.match(re)?.[1]?.trim() ?? "";
+}
+
+/** Numbers immediately followed by a unit in a piece of text, deduplicated, in order. */
+export function numbersBefore(text: string, unit: RegExp): number[] {
+  const out: number[] = [];
+  const re = new RegExp(`(\\d+(?:\\.\\d+)?)\\s*(?:${unit.source})`, "gi");
+  for (const m of text.matchAll(re)) {
+    const n = Number(m[1]);
+    if (Number.isFinite(n) && !out.includes(n)) out.push(n);
+  }
+  return out;
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** Fixed sweep points plus the model's own predictions and one step either side. */
+function sweep(fixed: number[], predicted: number[], step: number, min = 0): number[] {
+  const around = predicted.slice(0, 3).flatMap((p) => [p - step, p, p + step]);
+  return [...new Set([...fixed, ...around].map(round1).filter((n) => n >= min))].sort((a, b) => a - b);
+}
+
+const DEFAULT: Scenario[] = [
+  {
+    name: "load",
+    steps: [
+      { shot: "t1s" },
+      { wait: 2500 },
+      { motion: "idle", ms: 500 },
+      { click: "start|play|go|run|begin", fallbackCenter: true },
+      { wait: 2000 },
+      { motion: "after-start", ms: 500 },
+      { slider: 1 },
+      { wait: 2000 },
+      { shot: "sliders-max" },
+      { text: "end" },
+    ],
+  },
+];
+
+const PROBES: Record<string, (answer: string) => Scenario[]> = {
+  "umbrella-in-high-wind": () => [
+    {
+      name: "wind",
+      steps: [
+        { shot: "start" },
+        { wait: 5000 },
+        { motion: "rising", ms: 400 },
+        { slider: 1, match: "wind|speed|gust|strength" },
+        { wait: 3000 },
+        { motion: "max-wind", ms: 400 },
+        { wait: 3000 },
+        { shot: "max-wind-later" },
+        { text: "at-max" },
+        { slider: 0, match: "wind|speed|gust|strength" },
+        { wait: 5000 },
+        { motion: "back-down", ms: 400 },
+        { text: "at-zero" },
+      ],
+    },
+  ],
+
+  "escalator-reversal-disaster": () => [
+    {
+      name: "reverse",
+      settleMs: 2500,
+      steps: [
+        { shot: "riding" },
+        { click: "revers|direction|flip|toggle|disaster|chaos" },
+        { wait: 800 },
+        { shot: "0.8s" },
+        { wait: 2200 },
+        { shot: "3s" },
+        { wait: 4000 },
+        { motion: "7s-pile", ms: 500 },
+        { click: "revers|direction|flip|toggle|normal|restore" },
+        { wait: 5000 },
+        { shot: "back-forward-5s" },
+        { text: "end" },
+      ],
+    },
+    // Same press at a different moment: a scripted disaster looks identical.
+    {
+      name: "late-press",
+      settleMs: 6000,
+      steps: [
+        { click: "revers|direction|flip|toggle|disaster|chaos" },
+        { wait: 3000 },
+        { shot: "3s" },
+        { wait: 4000 },
+        { shot: "7s" },
+      ],
+    },
+  ],
+
+  "bird-breakdance-animation": () => [
+    {
+      name: "dance",
+      steps: [
+        { shot: "t1.0" },
+        { wait: 300 },
+        { shot: "t1.3" },
+        { wait: 300 },
+        { shot: "t1.6" },
+        { motion: "t2", ms: 400 },
+        { wait: 3000 },
+        { shot: "t5" },
+        { text: "controls" },
+      ],
+    },
+    {
+      name: "control",
+      steps: [
+        { click: "next|move|style|freeze|windmill|spin|random|camera" },
+        { wait: 2000 },
+        { motion: "after-control", ms: 400 },
+      ],
+    },
+  ],
+
+  "drop-the-slinky": () => [
+    {
+      name: "drop",
+      settleMs: 2000,
+      steps: [
+        { shot: "hanging" },
+        { click: "release|drop|let go|start" , fallbackCenter: true },
+        { shot: "release+0" },
+        { wait: 80 },
+        { shot: "release+0.1" },
+        { wait: 150 },
+        { shot: "release+0.3" },
+        { wait: 250 },
+        { shot: "release+0.6" },
+        { wait: 600 },
+        { shot: "release+1.2" },
+        { text: "end" },
+      ],
+    },
+  ],
+
+  "cybertruck-rally": () => [
+    {
+      name: "demo",
+      hash: "demo",
+      settleMs: 3000,
+      steps: [
+        { shot: "demo-3s" },
+        { text: "demo-hud" },
+        { key: "p" },
+        { wait: 400 },
+        { motion: "photo-mode-should-be-0", ms: 1000 },
+        { text: "photo-mode" },
+        { key: "p" },
+        { wait: 1500 },
+        { motion: "resumed", ms: 500 },
+      ],
+    },
+    { name: "plain", settleMs: 4000, steps: [{ shot: "load-4s" }, { text: "hud" }] },
+  ],
+
+  "two-kilobyte-wonder": () => [
+    {
+      name: "watch",
+      steps: [
+        { shot: "t1" },
+        { wait: 3000 },
+        { motion: "t4", ms: 500 },
+        { wait: 4000 },
+        { shot: "t9" },
+      ],
+    },
+  ],
+
+  "neon-unicorn-frappuccino": () => [
+    {
+      name: "fast",
+      steps: [
+        { shot: "start" },
+        { click: "fast|speed|×|⏩|>>|turbo|x\\s?\\d" },
+        { click: "fast|speed|×|⏩|>>|turbo|x\\s?\\d" },
+        { slider: 1, match: "speed|fast|time|rate" },
+        { wait: 20000 },
+        { shot: "20s" },
+        { text: "20s" },
+        { wait: 20000 },
+        { shot: "40s" },
+        { wait: 20000 },
+        { shot: "60s" },
+        { text: "60s" },
+      ],
+    },
+  ],
+
+  "the-contradictory-spec": () => [
+    { name: "js-on", settleMs: 2500, steps: [{ shot: "page" }, { text: "page" }] },
+    { name: "js-off", noScript: true, settleMs: 2000, steps: [{ shot: "page" }, { text: "page" }] },
+  ],
+
+  "tablecloth-yank-trick": (answer) => {
+    const predicted = numbersBefore(section(answer, "The prediction"), /ft\/s|feet per second|fps\b/);
+    return sweep([1, 4, 10, 25, 60], predicted, 1, 0.1).map((v) => ({
+      name: `speed-${v}`,
+      hash: `speed=${v}`,
+      settleMs: 1000,
+      // Slow pulls take longest to finish; the prompt asks for the count once
+      // everything has stopped.
+      steps: [{ wait: 3000 }, { untilStable: "settled", pollMs: 2000, maxMs: v < 3 ? 30000 : 15000 }],
+    }));
+  },
+
+  "dropped-garden-hose-whip": (answer) => {
+    const predicted = numbersBefore(section(answer, "The prediction"), /psi/);
+    return sweep([0, 15, 30, 60, 90], predicted, 5, 0).map((v) => ({
+      name: `psi-${v}`,
+      hash: `psi=${v}`,
+      settleMs: 4000,
+      steps: [{ motion: "4s", ms: 400 }, { wait: 3000 }, { motion: "7.5s", ms: 400 }],
+    }));
+  },
+
+  "stadium-exit-gate-bottleneck": () =>
+    [
+      ["calm-no-column", "urgency=0.3&gate=1.2&column=0"],
+      ["rush-no-column", "urgency=0.9&gate=1.2&column=0"],
+      ["rush-column", "urgency=0.9&gate=1.2&column=1"],
+      ["calm-column", "urgency=0.3&gate=1.2&column=1"],
+    ].map(([name, hash]) => ({
+      name,
+      hash,
+      settleMs: 1000,
+      steps: [
+        { shot: "start" },
+        { wait: 9000 },
+        { shot: "10s" },
+        { text: "10s" },
+        { untilStable: "empty", pollMs: 5000, maxMs: 300000 },
+      ],
+    })),
+};
+
+export function probeFor(slug: string, answer: string): Scenario[] {
+  return (PROBES[slug] ?? (() => DEFAULT))(answer);
+}

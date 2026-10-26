@@ -22,3 +22,19 @@
 - Wording: drafted by me, edited by Gemini 3.8 Flash (user's request) via a copy of CheaperModelsRoundup's `gemini.py` in the scratchpad `wording/` folder, thread `challenges`, $0.0147. Reverted from Gemini's edit: "follower-force instability" and the pinning outcome in the hose prompt (gave the mechanism away), "agents" → "people" in the stadium prompt, two scoring checks that demanded arches / a readout dropping to zero (a page can legitimately not jam if its prediction says so).
 - OpenRouter balance at 2026-10-26: $18.19 (297.30 credits − 279.11 used). Key is the user env var OPENROUTER_API_KEY; frontend/.env has it blank.
 - Shakedown: `batch-plans/new-sim-challenges-deepseek-test-2026-10-26.json`, deepseek-v4.1-flash-1017, ≤ $0.23, running in background (log scratchpad `batch-deepseek-test.log`).
+- Shakedown done: 3 runs, $0.0836, 9m54s. Sessions: tablecloth ceb8f8ab-ef8a-4711-971b-738c146a98cc, hose 37fcbe70-47a1-4ca4-8704-546ad4927817, stadium 99ffe527-2b5d-4043-a9ae-3aaa2a50c931. All three answers followed the section contract and gave numeric predictions (tablecloth 5.4 / 21.7 ft/s, hose 35 psi, stadium −6 s / −5 s at ~165 s total).
+- Opus 5.5 spinning-cat-meme: all 3 runs `finish_reason=length` with an empty response (64k/120k/128k). No usable Opus answer exists; out of the lineup.
+
+### Round Review focus (commit e7bc7ef)
+- `src/lib/reviewFocus.ts`, POST /api/reviews `focusModels`, history route returns `focus` {candidates, suggested, pinned}, panel picker "Judge only selected models" + "Strongest 6".
+- Check against umbrella (8d40774d) and escalator (51fe8136): suggestion = kimi-k3.1-pro (pinned, newest in round), muse-wonder, opus-5.5, gemini-4-argon, gpt-6.1-sol-pro, sonnet-5.5. Umbrella has 25 candidate answers.
+
+### Auto-grader
+- `scripts/grade-capture.ts` + `scripts/gradeProbes.ts` (per-challenge probes), `scripts/grade-apply.ts`, skill `.claude/skills/grade-round/SKILL.md`. Output in gitignored `frontend/data/grading/<slug>/`.
+- Harness bugs found and fixed: second tab throttles rAF in the test tab to 3 fps (single tab during capture, pixel math afterwards in a helper tab: 61 fps); SwiftShader gives 11 fps (GPU/d3d11 now default, GRADE_SOFTWARE_GL=1 for fallback); file:// pages read as Windows-1252 (BOM on page.html).
+- grade-apply derives score from label via lib/scoring.ts SUBJECTIVE_SCALE (95/85/70/50/30/10), the hand-grade scale; prefix `[Auto-graded by Claude Code from screenshots]`; never overwrites a hand grade without --overwrite.
+- Umbrella capture, Opus vs K3.1: both 61 fps, 0 console errors. Motion at max wind Opus 7.52, K3.1 1.49; back-down Opus 1.93, K3.1 0.10.
+- DeepSeek shakedown capture (evidence in data/grading): hose still at 0–30 psi, burst at 35 that settles, sustained ≥ 40 (its prediction: 35). Tablecloth 0/6 on table at 2.3–6.4 ft/s, 6/6 (3 upright) at 25 and 60 (its prediction: 5.4 / 21.7). Stadium emptied 35.9 s calm vs 15.2 s rush (predicted −6 s of ~165 s); column at rush 15.2 → 17.9 s (predicted −5 s, wrong direction).
+- tablecloth-yank-trick → v1.1 (count once everything stopped; the DeepSeek page froze at 5 s). Updated via a one-entry temp defs file so `--update` touched no other challenge's unversioned details. Drift check clean before and after.
+- Probes: `untilStable` step (poll on-screen text until it stops changing) for tablecloth and stadium; sheets wrap at 5 per row.
+- Head-to-head plan `batch-plans/kimi-k3.1-pro-vs-opus-5.5-2026-10-26.json`: contradictory-spec (new round), tablecloth v1.1 (new round + DeepSeek), hose + stadium (extend shakedown sessions). batchApi true → Opus on batch, K3.1/DeepSeek sync. Dry run ≤ $9.05.

@@ -58,6 +58,7 @@ prisma/dev.db-journal
 # which session it produced, what it cost). Throwaway run output — the plan that
 # produced it is the part worth keeping, and that lives in batch-plans/.
 /data/batch-runs/
+/data/grading/
 
 # Generated images a run received but could not upload to S3 — the only copy until
 # `pnpm reupload-images` stores them. See persistFirstTurn.

@@ -1,0 +1,45 @@
+{
+  "name": "Kimi K3.1 Pro vs Opus 5.5: the four rounds neither has answered (contradictory spec + three new simulations)",
+  "maxSpendUsd": 11,
+  "retries": 1,
+  "batchApi": true,
+  "items": [
+    {
+      "label": "CODING · the-contradictory-spec (v1.0) — first round ever",
+      "challenge": "the-contradictory-spec",
+      "lineup": [
+        "anthropic/claude-opus-5.5",
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 64000
+    },
+    {
+      "label": "CODING · tablecloth-yank-trick (v1.1) — new round; DeepSeek again as the baseline column",
+      "challenge": "tablecloth-yank-trick",
+      "lineup": [
+        "anthropic/claude-opus-5.5",
+        "moonshotai/kimi-k3.1-pro",
+        "deepseek/deepseek-v4.1-flash-1017"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · dropped-garden-hose-whip (v1.0) — joins the DeepSeek shakedown",
+      "extendSession": "37fcbe70-47a1-4ca4-8704-546ad4927817",
+      "add": [
+        "anthropic/claude-opus-5.5",
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · stadium-exit-gate-bottleneck (v1.0) — joins the DeepSeek shakedown",
+      "extendSession": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
+      "add": [
+        "anthropic/claude-opus-5.5",
+        "moonshotai/kimi-k3.1-pro"
+      ],
+      "maxTokens": 128000
+    }
+  ]
+}
