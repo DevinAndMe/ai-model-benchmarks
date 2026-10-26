@@ -52,3 +52,13 @@
 - `pnpm grade-apply` on the 7 rounds: 14 runs written (auto-graded prefix). Opus 92.1 mean, K3.1 89.3.
 - Cost, 7 shared rounds: Opus 504,451 out tokens vs K3.1 340,831 (Opus 1.48x). Opus wrote more on 5 of 7; K3.1 more on slinky (1.64x) and two-kilobyte (2.52x). Opus batch $5.06 (all runs batchId set, $10/M out), Opus at list sync price $10.11 ($4/$20), K3.1 $3.42 ($2/$10). K3.1 took 6.0–11.7 min per answer, 72–90 tok/s.
 - Official/independent numbers (secondary sources reproducing Moonshot's table + Artificial Analysis/Vals/LiveBench/Arena): AA Index Opus 5.5 max 58 ($5.98/task) vs K3.1 Pro 55 ($2.11/task); Moonshot table wins SWE-Marathon 51.7 vs 46.3, DeepSWE 75.5 vs 74.2, loses ProgramBench 31.5 vs 65.0, HLE-Diamond 39.4 vs 60.9, TB-Science 38.1 vs 63.3; Arena WebDev 1,692 vs 1,807; Vals Index 62.5 vs 70.2; LiveBench 71.3 vs 85.1 (agentic 39.1); Terminal-Bench 4.0 AA 67.2 vs 59.6 but Vals 63.6 vs 65.2. Moonshot ran its agentic evals in Claude Code. Sources: kingy.ai/blog/kimi-k3-1-pro, yottalabs, AA comparison pages.
+
+### Fingerprints: Kimi K3.1 Pro joins the three 10-18 rounds
+- Plan `batch-plans/kimi-k3.1-pro-fingerprints-2026-10-26.json` (extendSession, temp 1.0, 16k) = take 1, $0.0215. Takes 2-3 via POST /api/runs/:id/resubmit {temperature 1.0, count 2}; dev server listens on **3058**, not 3000. Total $0.065, 3 takes on each round.
+- `pnpm check-fingerprints <slug> --target moonshotai/kimi-k3.1-pro`, 18 models:
+  - random picks: K3.1 nearest GPT-6 Luna 0.47 (mutual nearest; shares Maya, 1642, Lisbon, otter), Grok 4.7 0.39, DeepSeek V4.1 Flash 0.23; Kimi K3 0.16; Opus 5.5 0.07 (14th of 17).
+  - names: GPT-6 Luna 0.26, Pareto 26.10 0.22, Kimi K3 0.19; Opus 0.14 (5th). K3.1 is Opus's nearest model outside the Claude family on names (0.14).
+  - animation ideas: Gemini 4 Argon 0.18, Gemini 3.8 Flash 0.13, Kimi K3 0.13; Opus 0.07.
+  - K3's nearest (same rounds): random MiMo/GLM, names K3.1/Luna 0.09, animations Argon/GLM. K3 → Luna is low; K3.1 → Luna is high. The K3 → K3.1 post-training shift points at GPT-6 Luna, not Claude.
+  - Reasoning tokens on random picks: K3 ~1,600/take, K3.1 ~400/take (25 s → 18 s).
+- "Voltage Bowl": only Opus 5.5 and K3.1 of 38 cybertruck entrants. "Pigeon Breaks": 4 of 23; pigeon: 13 of 23.
