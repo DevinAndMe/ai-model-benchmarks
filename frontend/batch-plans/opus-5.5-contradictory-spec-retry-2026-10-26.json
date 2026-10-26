@@ -1,0 +1,14 @@
+{
+  "name": "Opus 5.5 contradictory-spec retry: the first batch answer was blocked by Anthropic's cyber-content filter",
+  "maxSpendUsd": 1,
+  "retries": 0,
+  "batchApi": true,
+  "items": [
+    {
+      "label": "CODING · the-contradictory-spec (v1.0) — Opus 5.5 again after a content_filter refusal",
+      "extendSession": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430",
+      "add": ["anthropic/claude-opus-5.5"],
+      "maxTokens": 64000
+    }
+  ]
+}

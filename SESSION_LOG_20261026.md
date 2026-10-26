@@ -62,3 +62,11 @@
   - K3's nearest (same rounds): random MiMo/GLM, names K3.1/Luna 0.09, animations Argon/GLM. K3 → Luna is low; K3.1 → Luna is high. The K3 → K3.1 post-training shift points at GPT-6 Luna, not Claude.
   - Reasoning tokens on random picks: K3 ~1,600/take, K3.1 ~400/take (25 s → 18 s).
 - "Voltage Bowl": only Opus 5.5 and K3.1 of 38 cybertruck entrants. "Pigeon Breaks": 4 of 23; pigeon: 13 of 23.
+
+## Head-to-head batch finished (K3.1 side), 11:28
+
+- K3.1 Pro answered all four: contradictory-spec 60,060 tok $0.60 30 min; tablecloth 54,598 tok $0.55 32 min; hose 34 min $0.57 (first attempt dropped mid-stream, retry ok); stadium 47,517 tok $0.48 27 min. K3.1 ran ~30 tok/s today vs 72-90 on 10-23.
+- `pnpm batch-poll` 11:27: Opus contradictory-spec came back `finish_reason=content_filter`, content null, refusal text "This request triggered restrictions on violative cyber content and was blocked under Anthropic's Usage Policy" (413 output tokens, $0.0057). Prompt is a cinema ticket page; likely triggers: sandboxed frame / no network / JS-off wording. Run cmvp9cd2y0000owunvl6ytvyq kept as evidence.
+- Re-queued one Opus column on the batch API: `batch-plans/opus-5.5-contradictory-spec-retry-2026-10-26.json` (extend 5ea9ccee…, empty answers are fair game for an extend). If it refuses again, that is a result for the video, not a bug.
+- Opus tablecloth / hose / stadium still in_progress on the batch endpoint.
+- grade-capture started for K3.1 (+ DeepSeek on the three sims) on all four rounds.
