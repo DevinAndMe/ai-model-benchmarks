@@ -12,3 +12,13 @@
 - Scores: none of the 16 head-to-head runs carry a finalScore. umbrella/escalator/bird have 0 scored runs from any model.
 - OpenRouter balance was ~$1.10 after the 10-23 batch (402s); any new runs need credit first.
 - Pending: user picks the 8; then score the pairs, run any new rounds, rerun the 3 failed K3.1 rounds if wanted.
+
+## Head-to-head lineup decided, new challenges, review focus, auto-grader
+
+- User: K3.1 Pro vs Opus 5.5 only, so more than 8 rounds is fine; neon-unicorn stays in. Opus 5.5 always with `batchApi: true` (the batch half price explains its recorded ~$10/M out; catalog sync price is $20/M out, K3.1 $10/M).
+- User does not want the 3 failed K3.1 rounds (page-two-again, queue, three-bugs) rerun.
+- Lineup: umbrella, escalator, bird, slinky, cybertruck, two-kilobyte, neon-unicorn (all already run by both) + the-contradictory-spec (never run) + 3 new challenges below. spinning-cat out (Opus runs at the ceilings).
+- New challenges (code-probes.json, prompts/*.md, created v1.0 private): `tablecloth-yank-trick`, `dropped-garden-hose-whip`, `stadium-exit-gate-bottleneck`. Each asks for a numeric prediction before the file and a URL hash preset (`#speed=`, `#psi=`, `#urgency=&gate=&column=`) so a script can drive the page. defaultMaxTokens 128000.
+- Wording: drafted by me, edited by Gemini 3.8 Flash (user's request) via a copy of CheaperModelsRoundup's `gemini.py` in the scratchpad `wording/` folder, thread `challenges`, $0.0147. Reverted from Gemini's edit: "follower-force instability" and the pinning outcome in the hose prompt (gave the mechanism away), "agents" → "people" in the stadium prompt, two scoring checks that demanded arches / a readout dropping to zero (a page can legitimately not jam if its prediction says so).
+- OpenRouter balance at 2026-10-26: $18.19 (297.30 credits − 279.11 used). Key is the user env var OPENROUTER_API_KEY; frontend/.env has it blank.
+- Shakedown: `batch-plans/new-sim-challenges-deepseek-test-2026-10-26.json`, deepseek-v4.1-flash-1017, ≤ $0.23, running in background (log scratchpad `batch-deepseek-test.log`).

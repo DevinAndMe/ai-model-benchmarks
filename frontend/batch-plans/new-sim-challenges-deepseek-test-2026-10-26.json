@@ -1,0 +1,10 @@
+{
+  "name": "Shakedown: the three new simulation challenges on DeepSeek V4.1 Flash before the K3.1 vs Opus round",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "items": [
+    { "label": "tablecloth-yank-trick shakedown", "challenge": "tablecloth-yank-trick", "lineup": ["deepseek/deepseek-v4.1-flash-1017"], "maxTokens": 128000 },
+    { "label": "dropped-garden-hose-whip shakedown", "challenge": "dropped-garden-hose-whip", "lineup": ["deepseek/deepseek-v4.1-flash-1017"], "maxTokens": 128000 },
+    { "label": "stadium-exit-gate-bottleneck shakedown", "challenge": "stadium-exit-gate-bottleneck", "lineup": ["deepseek/deepseek-v4.1-flash-1017"], "maxTokens": 128000 }
+  ]
+}

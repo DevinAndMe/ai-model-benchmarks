@@ -303,6 +303,36 @@
       "defaultMaxTokens": 64000,
       "reviewMaxTokens": 64000,
       "details": "Leave it running on fast-forward for a minute before reading the answer. The counters are the answer key.\n\n1. Watch the unicorn rate. Over a few hundred drinks it should sit near 16.7%. A rate that drifts well away from that, or a readout that is not computed from the actual drinks, means the die is rigged or the stat is decorative.\n\n2. Is the catastrophe earned? Count the glowing drinks inside the shop when the event fires. It should be three or more every time. Events arriving on a steady beat, or firing with two unicorns in the room, are the scripted disaster the prompt ruled out by name.\n\n3. Check the escalation tiers. One unicorn inside and two should each look different from zero, and from each other. The common failure is a page that goes from calm straight to explosion.\n\n4. Count heads. At most eight inside, a visible line outside, and customers who leave carry their unicorn out with them, which lowers the count. A page where unicorns stay counted after their holder has left is miscounting the one number the challenge is about.\n\n5. Does it rebuild and carry on? A page that ends at the first catastrophe, or rebuilds into a broken state, has done half the brief.\n\n6. Compare `The odds` against the catastrophe counter. The prediction depends on the model's own dwell time and service rate, so there is no single right number; the question is whether the paragraph and the page agree. A model that predicts one event per 40 customers while its page shows one per 400, and does not notice, did the arithmetic for the prose only."
+    },
+    {
+      "slug": "tablecloth-yank-trick",
+      "title": "Tablecloth Yank Trick",
+      "category": "simulation",
+      "description": "One HTML page: a table set for dinner and a cloth pulled out from under it at a speed the viewer picks. Slow pulls drag everything off, fast pulls leave items standing, and intermediate speeds produce partial tipping and sliding governed by friction and inertia. The model predicts both threshold speeds in ft/s before writing the code, and `#speed=N` in the URL tests the prediction.",
+      "promptFile": "prompts/tablecloth-yank-trick.md",
+      "defaultMaxTokens": 128000,
+      "reviewMaxTokens": 64000,
+      "details": "1. Load `#speed=` at the model's two predicted speeds, then one unit above and below each. Below the lower speed, zero objects should remain on the table. Above the upper speed, all objects should remain on the table.\n\n2. Test intermediate speeds. Different objects must behave differently based on mass and geometry. If all objects transition together at a single cutoff speed, the implementation uses a global threshold instead of per-object dynamics.\n\n3. Verify collision and falling behavior. Objects knocked off the table must fall to the floor rather than vanishing at the table edge or passing through the floor.\n\n4. Compare the on-screen counts against the visible items. An object resting on its side on the table counts toward \"on table\" but not toward \"upright.\"\n\n5. Test repeatability. Triggering a pull at the same speed after a reset must yield the same count and positions, or the notes must say why not.\n\n6. Check the final section against the code. Unreported hardcoded thresholds, scripted wobble animations, or forced fall states place the result in the lowest score band."
+    },
+    {
+      "slug": "dropped-garden-hose-whip",
+      "title": "Dropped Garden Hose Whip",
+      "category": "simulation",
+      "description": "One HTML page: a garden hose on a lawn with the nozzle free and water pressure driven in psi. The jet's push on the nozzle has to be what makes the hose whip, so it settles when the pressure drops and changes when pinned near the nozzle. The model predicts its onset pressure in psi before writing the page, testable via `#psi=N`.",
+      "promptFile": "prompts/dropped-garden-hose-whip.md",
+      "defaultMaxTokens": 128000,
+      "reviewMaxTokens": 64000,
+      "details": "1. Load `#psi=` 5 psi below and 5 psi above the model's predicted onset value. Below the threshold, the hose must settle toward rest. Above the threshold, self-excited whipping must sustain itself without manual input.\n\n2. Sweep the pressure slider up to maximum, then down to zero. Motion must accelerate with pressure and decay smoothly to rest as pressure reaches zero. Abrupt freezing indicates an artificial velocity cutoff.\n\n3. Click and hold the hose 1 to 2 feet behind the nozzle. Pinning must shorten the active segment, raising the oscillation frequency and restricting motion to the nozzle tip.\n\n4. Observe water spray trajectories. Droplets must originate at the nozzle and travel along the vector of the nozzle at the moment of emission, continuing on ballistic paths as the nozzle whips away.\n\n5. Measure hose length during extreme thrashing. The distance along the curve between spigot and nozzle must remain constant within 5%.\n\n6. Compare the written confession against the script. Sine generators or random angular velocity injections disguised as reaction forces place the submission in the lowest band."
+    },
+    {
+      "slug": "stadium-exit-gate-bottleneck",
+      "title": "Stadium Exit Gate Bottleneck",
+      "category": "simulation",
+      "description": "One HTML page: 200 or more fans leaving a stadium section through one gate, every person running the same push-and-personal-space rules. Two known crowd results are on the table: rushing can empty a room slower than walking, and a column in front of a door can speed an exit up. The model predicts both for its own page in seconds, and the on-screen timer settles them through `#urgency=…&gate=…&column=…` presets.",
+      "promptFile": "prompts/stadium-exit-gate-bottleneck.md",
+      "defaultMaxTokens": 128000,
+      "reviewMaxTokens": 64000,
+      "details": "1. Run `#urgency=0.3&gate=1.2&column=0` to evacuation completion and record the timer. Run `#urgency=0.9&gate=1.2&column=0` and compare. Check whether the sign and magnitude of the difference match the model's prediction.\n\n2. Run `#urgency=0.9&gate=1.2&column=1` and compare evacuation time against the non-column run. Check whether the column alters throughput in the direction predicted.\n\n3. Inspect the gate bottleneck at `urgency=0.9` without the column. Jams should form as arches across the gate that halt the outflow and then break. A smooth stream at every setting means the pushing does nothing; check whether the prediction said so.\n\n4. Inspect agent separation in dense jams. Pause near the gate and look for overlapping people. Overlap is the cheapest shortcut in crowd simulation and the easiest to see.\n\n5. Verify the flow-rate meter against visual egress. The people-per-minute readout should fall during a jam and rise when it breaks. A number that stays flat while the gate is visibly blocked is decorative.\n\n6. Check agent count. At least 200 people was stated. A page with sixty is a miss whatever it looks like.\n\n7. Read the code for anti-jam routines. Hardcoded teleportation or periodic force pulses not disclosed in the written sections place the result in the lowest score band."
     }
   ]
 }
