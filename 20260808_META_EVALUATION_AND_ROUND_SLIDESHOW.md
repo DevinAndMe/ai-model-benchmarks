@@ -1086,3 +1086,13 @@ it does mean an armed round finished at 2 a.m. has no deck at 2:05 a.m.
 The **sync path when media is forwarded** (14.2 rule 1). Roughly a third of
 recorded reviews are `input-seen`; every one of those stays full price. There is
 no way around it short of OpenRouter accepting media in batches.
+
+## 15. Run now, and every review a round has had (2026-10-26)
+
+### 15.1 Run now
+
+§14's rule batches any review that projects over `SYNC_COST_CEILING_USD`. With Opus 5.5 as judge, a three-model coding round projects above $0.10, so it batched, and on 2026-10-26 Opus batches sat for 7+ hours while a video was being recorded. The panel has a "Run now at full price" checkbox (remembered in `localStorage` under `arena-review-run-now`) that sends `transport: "sync"` with the POST; `decideReviewTransport` honors `requested` before its own rule. `transport: "batch"` forces the batch endpoint when the judge has one. Media still forces sync either way.
+
+### 15.2 Past reviews
+
+The rail shows the newest review for a round. Focused reviews (see `lib/reviewFocus.ts`) and re-runs leave several per round, each over a different set of models. `GET /api/reviews?arenaSessionId=…&all=1` lists all of them newest first, with status, judge, effort, cost, history count and the models judged (resolved from `entrantRunIds`). The panel renders it as "Past reviews (n)", each completed one linking to `/review/<id>`.
