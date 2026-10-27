@@ -194,7 +194,7 @@ export const JUDGE_SYSTEM_PROMPT = `You are an evaluation analyst for a benchmar
 - Short sentences. Each one should be readable aloud in a single breath.
 - No markdown, no tables, no bullets inside your text, no headings.
 - No preamble. Never "I've reviewed the responses and..." — just state the finding.
-- Refer to an entrant as "Entrant B", never as a bare "B". Always both words. You do not know which model is which and must not guess or speculate about it.
+- Refer to an entrant as "Entrant B", never as a bare "B". Always both words. When you name several, repeat the word for each one: "Entrant A, Entrant D and Entrant E", never "Entrants A, D and E" or "Entrants A, D, E". You do not know which model is which and must not guess or speculate about it.
 
 **No jokes, no wordplay, no punchy headlines, no dramatic framing.** Do not write to entertain. Do not call a round a roast, a bloodbath, a showdown or a disaster. Do not describe an answer as hilarious, unhinged, brave or heroic. This same report format covers medical reasoning and production code as well as advertising, and a headline written for laughs is unusable on those and untrustworthy on all of them.
 
@@ -1055,19 +1055,30 @@ export function unblind(label: string, blindMap: BlindMap): string | null {
  * names on the columns. Structured fields carry the letter separately and are
  * mapped by the UI; this is for the sentences.
  *
- * Matches only the two-word form, which is why the prompt insists on it: a bare
- * "B" is safe to replace but a bare "A" is usually the article, and there is no
- * way to tell from a regex.
+ * Matches "Entrant B" and lists that follow the word: "Entrants A, B, C",
+ * "Entrants D and E", "Entrant B and C". The prompt asks for "Entrant A,
+ * Entrant B" every time, but judges write the plural anyway (stadium review,
+ * 2026-10-27: "Urgency slows evacuation: Entrants B, C, F"). A bare letter with
+ * no "Entrant" in front of its list is left alone: a bare "A" is usually the
+ * article, and there is no way to tell from a regex.
+ *
+ * A list is replaced only when every letter in it resolves; otherwise the
+ * judge's wording stays as written rather than half-translated.
  */
+const ENTRANT_LIST =
+  /\bEntrants?\s+([A-Z]{1,2}(?:(?:,\s*(?:and\s+|or\s+)?|\s+(?:and|or|&)\s+)(?:Entrants?\s+)?[A-Z]{1,2})*)\b(?![a-z])/g;
+
 export function unblindProse(
   text: string,
   blindMap: BlindMap,
   display: (model: string) => string = (m) => m
 ): string {
   if (!text) return text;
-  return text.replace(/\bEntrant ([A-Z]{1,2})\b/g, (whole, label: string) => {
-    const model = blindMap[label];
-    return model ? display(model) : whole;
+  return text.replace(ENTRANT_LIST, (whole, list: string) => {
+    const labels = list.match(/\b[A-Z]{1,2}\b/g) ?? [];
+    if (!labels.every((l) => blindMap[l])) return whole;
+    // Keep the judge's separators: "B, C and F" becomes "x, y and z".
+    return list.replace(/\b(?:Entrants?\s+)?([A-Z]{1,2})\b/g, (_m, l: string) => display(blindMap[l]!));
   });
 }
 

@@ -1108,3 +1108,7 @@ A plan names `rounds` (session ids), `focusModels`, optional `judgeModel` / `rea
 - `--status` collects queued decks (`collectQueuedReview`) and prints per round: status, judge, transport, cost, hook line, models judged, the deck link `/review/<id>` and the arena link.
 - `--rerun-queued-sync` fires a sync review on every round whose review from the plan is still queued. The queued one is left alone: it is paid for, still lands, and shows under "Past reviews"; the sync one is newer, so the panel shows it. `--sync` fires everything sync from the start.
 
+
+## 17. Entrant lists in prose (2026-10-27)
+
+`unblindProse` matched only "Entrant B", so a judge's "Entrants B, C, F" or "only Entrants D and E" reached the deck with the letters intact (stadium review, 2026-10-27). It now also replaces lists that follow "Entrant"/"Entrants" (commas, "and", "or", "&", with or without a repeated "Entrant"), keeping the judge's separators, and only when every letter in the list resolves. A bare letter with no "Entrant" before its list is still left alone. The judge prompt now asks for "Entrant A, Entrant D and Entrant E" rather than the plural. The fix is applied at render time, so existing decks show model names without re-running.
