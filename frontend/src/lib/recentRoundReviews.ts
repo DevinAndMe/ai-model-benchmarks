@@ -5,9 +5,10 @@ import { safeParseJson } from "@/lib/roundReview";
 // the /reviews page. Admin-only like the decks themselves (/review/<id> 404s on
 // the public deploy).
 //
-// A queued or failed review is listed too: the section is also where you check
-// whether a batch review has landed. Queued rows link to the round, not to a
-// deck that does not exist yet.
+// The home page lists finished reviews only (`completedOnly`). /reviews lists
+// queued and failed ones too, tagged, as the place to check whether a batch
+// review has landed; a queued row links to the round, not to a deck that does
+// not exist yet.
 
 export type RoundReviewCard = {
   id: string;
@@ -38,12 +39,13 @@ const dateAndTime = (d: Date) =>
 
 export async function loadRecentRoundReviews(
   limit = RECENT_REVIEWS,
-  filter: { benchmarkSlug?: string } = {}
+  filter: { benchmarkSlug?: string; completedOnly?: boolean } = {}
 ): Promise<RoundReviewCard[]> {
   const reviews = await prisma.sessionReview.findMany({
-    where: filter.benchmarkSlug
-      ? { challenge: { benchmark: { slug: filter.benchmarkSlug } } }
-      : undefined,
+    where: {
+      ...(filter.benchmarkSlug ? { challenge: { benchmark: { slug: filter.benchmarkSlug } } } : {}),
+      ...(filter.completedOnly ? { status: "completed" } : {}),
+    },
     orderBy: { createdAt: "desc" },
     take: limit,
     select: {

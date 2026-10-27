@@ -47,7 +47,9 @@ export function RecentRoundReviews({
           <Gavel className="h-4 w-4 text-amber-400" />
           Recent Round Reviews
         </h2>
-        <span className="text-xs text-zinc-500">newest first</span>
+        <span className="text-xs text-zinc-500">
+          {showAll ? "newest first, queued and failed included" : "finished decks, newest first"}
+        </span>
         {allHref && (
           <Link href={allHref} className="ml-auto text-xs text-zinc-400 hover:text-zinc-200">
             All reviews →

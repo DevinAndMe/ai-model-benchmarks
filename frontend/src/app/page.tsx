@@ -13,7 +13,9 @@ export default async function HomePage() {
   // links into them is not fetched there either — no query, no dead links.
   const lineups = isAdminMode() ? await loadRecentArenaLineups(RECENT_LINEUPS) : [];
   // Same gate: the decks are admin-only.
-  const reviews = isAdminMode() ? await loadRecentRoundReviews() : [];
+  const reviews = isAdminMode()
+    ? await loadRecentRoundReviews(undefined, { completedOnly: true })
+    : [];
 
   const benchmarks = await prisma.benchmark.findMany({
     include: {
