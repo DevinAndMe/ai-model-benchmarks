@@ -1096,3 +1096,15 @@ no way around it short of OpenRouter accepting media in batches.
 ### 15.2 Past reviews
 
 The rail shows the newest review for a round. Focused reviews (see `lib/reviewFocus.ts`) and re-runs leave several per round, each over a different set of models. `GET /api/reviews?arenaSessionId=…&all=1` lists all of them newest first, with status, judge, effort, cost, history count and the models judged (resolved from `entrantRunIds`). The panel renders it as "Past reviews (n)", each completed one linking to `/review/<id>`.
+
+## 16. Reviews for a list of rounds from the terminal (2026-10-27)
+
+The body of `POST /api/reviews` now lives in `lib/fireReview.ts` as `fireReview(body) → { status, body }`; the route is a wrapper. `pnpm review-rounds review-plans/<plan>.json` calls it directly, with no dev server, the way `batch-run` calls `executeRun()`.
+
+A plan names `rounds` (session ids), `focusModels`, optional `judgeModel` / `reasoningEffort`, and `transport` (`"batch"`, `"sync"`, or omitted for §14's rule). Review ids it fires go into the gitignored ledger `data/review-runs/<plan>.json`; running the plan again fires only rounds with no review from that plan, or whose last one failed.
+
+- A round where a focus model has a run that is `queued`, `running` or `pending` is held back, since the deck would leave that model out. `--force` fires anyway.
+- `--dry-run` prints, per round, how many focus models have an answer in it and which have none there (`fireReview` still searches earlier rounds of the same version for those).
+- `--status` collects queued decks (`collectQueuedReview`) and prints per round: status, judge, transport, cost, hook line, models judged, the deck link `/review/<id>` and the arena link.
+- `--rerun-queued-sync` fires a sync review on every round whose review from the plan is still queued. The queued one is left alone: it is paid for, still lands, and shows under "Past reviews"; the sync one is newer, so the panel shows it. `--sync` fires everything sync from the start.
+

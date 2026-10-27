@@ -1,0 +1,96 @@
+{
+  "name": "GPT-6.1 Terra Pro joins the 11 K3.1 / Terra / Opus 5.5 head-to-head rounds (batch API)",
+  "maxSpendUsd": 5,
+  "retries": 1,
+  "batchApi": true,
+  "items": [
+    {
+      "label": "CODING \u00b7 umbrella-in-high-wind \u2014 Terra Pro joins (batch)",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": [
+        "openai/gpt-6.1-terra-pro"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 escalator-reversal-disaster \u2014 Terra Pro joins (batch)",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": [
+        "openai/gpt-6.1-terra-pro"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 bird-breakdance-animation \u2014 Terra Pro joins (batch)",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": [
+        "openai/gpt-6.1-terra-pro"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 drop-the-slinky \u2014 Terra Pro joins (batch)",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": [
+        "openai/gpt-6.1-terra-pro"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 cybertruck-rally \u2014 Terra Pro joins (batch)",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": [
+        "openai/gpt-6.1-terra-pro"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 two-kilobyte-wonder \u2014 Terra Pro joins (batch)",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+        "openai/gpt-6.1-terra-pro"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 neon-unicorn-frappuccino \u2014 Terra Pro joins (batch)",
+      "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
+      "add": [
+        "openai/gpt-6.1-terra-pro"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 the-contradictory-spec \u2014 Terra Pro joins (batch)",
+      "extendSession": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430",
+      "add": [
+        "openai/gpt-6.1-terra-pro"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 tablecloth-yank-trick \u2014 Terra Pro joins (batch)",
+      "extendSession": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
+      "add": [
+        "openai/gpt-6.1-terra-pro"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 dropped-garden-hose-whip \u2014 Terra Pro joins (batch)",
+      "extendSession": "37fcbe70-47a1-4ca4-8704-546ad4927817",
+      "add": [
+        "openai/gpt-6.1-terra-pro"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 stadium-exit-gate-bottleneck \u2014 Terra Pro joins (batch)",
+      "extendSession": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
+      "add": [
+        "openai/gpt-6.1-terra-pro"
+      ],
+      "maxTokens": 128000
+    }
+  ]
+}

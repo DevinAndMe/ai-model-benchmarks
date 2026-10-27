@@ -1,0 +1,97 @@
+{
+  "name": "Fill the 7-model review lineup: Sol Pro, Muse Wonder, DeepSeek on the rounds they are missing",
+  "__comment": "Muse Wonder at 64k: $20/M out and no :batch variant, so 128k would be a $2.56 worst case per column; its answers on these challenges ran 8-16k tokens.",
+  "maxSpendUsd": 10,
+  "retries": 1,
+  "batchApi": true,
+  "items": [
+    {
+      "label": "CODING \u00b7 bird-breakdance-animation \u2014 Sol Pro joins (batch)",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": [
+        "openai/gpt-6.1-sol-pro"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 drop-the-slinky \u2014 Sol Pro joins (batch)",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": [
+        "openai/gpt-6.1-sol-pro"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 the-contradictory-spec \u2014 Sol Pro joins (batch)",
+      "extendSession": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430",
+      "add": [
+        "openai/gpt-6.1-sol-pro"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 tablecloth-yank-trick \u2014 Sol Pro joins (batch)",
+      "extendSession": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
+      "add": [
+        "openai/gpt-6.1-sol-pro"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 dropped-garden-hose-whip \u2014 Sol Pro joins (batch)",
+      "extendSession": "37fcbe70-47a1-4ca4-8704-546ad4927817",
+      "add": [
+        "openai/gpt-6.1-sol-pro"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 stadium-exit-gate-bottleneck \u2014 Sol Pro joins (batch)",
+      "extendSession": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
+      "add": [
+        "openai/gpt-6.1-sol-pro"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING \u00b7 the-contradictory-spec \u2014 Muse Wonder joins (sync, no :batch variant)",
+      "extendSession": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430",
+      "add": [
+        "meta/muse-wonder"
+      ],
+      "maxTokens": 64000
+    },
+    {
+      "label": "CODING \u00b7 tablecloth-yank-trick \u2014 Muse Wonder joins (sync, no :batch variant)",
+      "extendSession": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
+      "add": [
+        "meta/muse-wonder"
+      ],
+      "maxTokens": 64000
+    },
+    {
+      "label": "CODING \u00b7 dropped-garden-hose-whip \u2014 Muse Wonder joins (sync, no :batch variant)",
+      "extendSession": "37fcbe70-47a1-4ca4-8704-546ad4927817",
+      "add": [
+        "meta/muse-wonder"
+      ],
+      "maxTokens": 64000
+    },
+    {
+      "label": "CODING \u00b7 stadium-exit-gate-bottleneck \u2014 Muse Wonder joins (sync, no :batch variant)",
+      "extendSession": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
+      "add": [
+        "meta/muse-wonder"
+      ],
+      "maxTokens": 64000
+    },
+    {
+      "label": "CODING \u00b7 the-contradictory-spec \u2014 DeepSeek V4.1 Flash 1017 joins (sync, under the batch price gate)",
+      "extendSession": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430",
+      "add": [
+        "deepseek/deepseek-v4.1-flash-1017"
+      ],
+      "maxTokens": 128000
+    }
+  ]
+}

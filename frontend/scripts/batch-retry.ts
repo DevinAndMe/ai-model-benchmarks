@@ -3,6 +3,7 @@
 //   pnpm batch-retry batch-plans/my-plan.json              # write the retry plan, print it
 //   pnpm batch-retry batch-plans/my-plan.json --run        # write it and run it
 //   pnpm batch-retry batch-plans/my-plan.json --run --retries 3
+//   pnpm batch-retry batch-plans/my-plan.json --sync --run   # give up on the batch API, rerun now
 //
 // ─── Why this exists ───────────────────────────────────────────────────────
 //
@@ -34,6 +35,14 @@
 // rest. Items with nothing outstanding are dropped. Plan- and item-level settings
 // are carried across verbatim, so the repair answers under the same budget, rung
 // and version pin as the attempt it is repairing.
+//
+// --sync is the way out of a batch that is taking too long. OpenRouter batches
+// cannot be cancelled (the cancel endpoint 404s, DELETE 409s in flight), so the
+// queued columns are marked failed here — "abandoned" — which makes them
+// outstanding like any other failure, and the retry plan runs synchronously
+// (batchApi false, spend cap doubled because sync is full price). The batch
+// still finishes at OpenRouter and is still billed; batch-poll only looks at
+// queued rows, so that late answer is not collected.
 //
 // The retry plan is a separate FILE on purpose: ledgers are keyed by plan path
 // (`data/batch-runs/<plan>.json`), so writing one leaves the original plan's
@@ -78,11 +87,13 @@ function parseArgs(argv: string[]) {
     includeInFlight: false,
     out: null as string | null,
     retries: null as number | null,
+    sync: false,
   };
   for (let i = 0; i < args.length; i++) {
     const a = args[i]!;
     if (a === "--run") opts.run = true;
     else if (a === "--include-in-flight") opts.includeInFlight = true;
+    else if (a === "--sync") opts.sync = true;
     else if (a === "--out") opts.out = args[++i] ?? null;
     else if (a === "--retries") opts.retries = Number(args[++i]);
     else if (a.startsWith("--")) fail(`unknown flag: ${a}`);
@@ -91,7 +102,7 @@ function parseArgs(argv: string[]) {
   }
   if (!opts.planPath) {
     fail(
-      "usage: pnpm batch-retry <plan.json> [--run] [--retries N] [--out <path>] [--include-in-flight]"
+      "usage: pnpm batch-retry <plan.json> [--run] [--sync] [--retries N] [--out <path>] [--include-in-flight]"
     );
   }
   if (opts.retries !== null && (!Number.isInteger(opts.retries) || opts.retries < 0)) {
@@ -126,6 +137,7 @@ async function main() {
   const rows: string[][] = [];
   const inFlight: string[] = [];
   const queued: string[] = [];
+  const abandon: { session: string; model: string; line: string }[] = [];
   let answeredCount = 0;
 
   for (const [index, item] of plan.items.entries()) {
@@ -160,6 +172,10 @@ async function main() {
     const outstanding = unanswered.filter((m) => {
       const col = byModel.get(m);
       if (col && isQueued(col)) {
+        if (opts.sync) {
+          abandon.push({ session: item.extendSession!, model: m, line: `  ${position}. ${label} — ${m}` });
+          return true;
+        }
         queued.push(`  ${position}. ${label} — ${m}`);
         return false;
       }
@@ -181,7 +197,9 @@ async function main() {
       const col = byModel.get(model);
       const why = !col
         ? "never attempted"
-        : `${plural(col.statuses.length, "attempt")}: ${briefly(col.lastError) || col.statuses.join(", ")}`;
+        : isQueued(col)
+          ? "queued on the batch API, abandoning"
+          : `${plural(col.statuses.length, "attempt")}: ${briefly(col.lastError) || col.statuses.join(", ")}`;
       rows.push([position, label, model, why]);
     }
     retryItems.push({ ...item, add: outstanding });
@@ -239,20 +257,59 @@ Refusing to write a retry plan while the batch is still running — a column tha
   );
 
   if (retryItems.length === 0) {
-    console.log("\nNothing to retry — every column this plan names has an answer.");
+    console.log(
+      queued.length
+        ? `\nNothing to retry yet. To stop waiting on the queued columns and rerun them now at ` +
+            `full price:\n\n  pnpm batch-retry ${opts.planPath.replace(/\\/g, "/")} --sync --run\n`
+        : "\nNothing to retry — every column this plan names has an answer."
+    );
     return;
+  }
+
+  if (abandon.length) {
+    let marked = 0;
+    for (const a of abandon) {
+      const runs = await prisma.run.findMany({
+        where: { arenaSessionId: a.session, model: a.model, status: "queued" },
+        select: { id: true, batchId: true },
+      });
+      for (const run of runs) {
+        await prisma.run.update({
+          where: { id: run.id },
+          data: {
+            status: "failed",
+            completedAt: new Date(),
+            errorMessage:
+              `Abandoned on the batch API (${run.batchId ?? "no batch id"}) by batch-retry --sync, ` +
+              `to rerun synchronously. The batch still completes and is billed at OpenRouter; ` +
+              `its answer is not collected.`,
+          },
+        });
+        marked += 1;
+      }
+    }
+    console.log(`
+Abandoned ${plural(marked, "queued column")} (now failed, rerun synchronously):`);
+    for (const a of abandon) console.log(a.line);
   }
 
   const dir = path.dirname(planPath);
   const base = path.basename(planPath, ".json");
-  const outPath = opts.out ? path.resolve(opts.out) : path.join(dir, `${base}-retry.json`);
+  const outPath = opts.out
+    ? path.resolve(opts.out)
+    : path.join(dir, `${base}-retry${opts.sync ? "-sync" : ""}.json`);
 
   const retryPlan: Plan = {
     ...plan,
-    name: `${plan.name ?? base} — retry`,
+    name: `${plan.name ?? base} — retry${opts.sync ? " (sync)" : ""}`,
     ...(opts.retries !== null ? { retries: opts.retries } : {}),
-    items: retryItems,
+    items: opts.sync ? retryItems.map((i) => ({ ...i, batchApi: false })) : retryItems,
   };
+  if (opts.sync) {
+    retryPlan.batchApi = false;
+    // The cap was sized for half-price batch columns.
+    if (typeof plan.maxSpendUsd === "number") retryPlan.maxSpendUsd = plan.maxSpendUsd * 2;
+  }
   // The provenance of a generated file, carried inside it.
   retryPlan.__comment_retry =
     `Generated by pnpm batch-retry from ${path.basename(planPath)} on ${new Date().toISOString()}. ` +

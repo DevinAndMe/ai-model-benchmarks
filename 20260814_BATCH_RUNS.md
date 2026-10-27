@@ -452,6 +452,24 @@ Three things it gets right that a hand-written retry plan does not:
   paid for, and lands via `pnpm batch-poll`; retrying it buys a second copy of
   one answer.
 
+### Giving up on a slow batch: `pnpm batch-retry <plan> --sync --run` (2026-10-27)
+
+OpenRouter batches cannot be cancelled (cancel 404s, DELETE 409s in flight), and
+on 2026-10-26 four Opus 5.5 columns sat on the batch endpoint for 7+ hours while a
+video was being recorded. `--sync` is the exit:
+
+- every `queued` column the plan names is marked `failed` with an "Abandoned on
+  the batch API (<batch id>)…" error, which makes it outstanding like any other
+  failure;
+- the retry plan is written as `<plan>-retry-sync.json` with `batchApi: false` on
+  the plan and every item, and `maxSpendUsd` doubled (the cap was sized for half
+  price).
+
+The abandoned batch still completes and is billed at OpenRouter. `batch-poll`
+selects on `status: "queued"`, so that late answer is not collected: abandoning
+pays for the column twice. A plain `batch-retry` on a plan whose only missing
+columns are queued prints the `--sync --run` command instead of "nothing to do".
+
 The retry plan is a separate file so the original plan's **ledger survives** —
 ledgers are keyed by plan path. It is gitignored for the same reason it is
 regenerated rather than edited: it describes the round as of the second it was
