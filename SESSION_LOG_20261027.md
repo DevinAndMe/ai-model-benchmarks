@@ -72,3 +72,8 @@
 - User: hide low-priority models unless run in the last 2 days, with a checkbox. `src/lib/lowPriorityModels.ts`: user's beam/flint/pareto/stealth/nemotron + my additions mercury, granite, xing, laguna-xs, hy-mt. `?lowpri=1` shows them.
 - Verified headless on umbrella: default 20 of 26 (6 low-priority hidden), Opus on page 1; page 2 = 8 older; focus=Opus scrolls it to the top; lowpri=1 = 26 on 3 pages.
 - A `prettier --write` on ArenaView reformatted 2,000 lines; reverted and reapplied the edits by hand.
+
+## More grades, ~09:00
+
+- Stadium: Opus 5.5 also never empties (198-211 of 220 inside after 312 s; exited people stop outside the gate and block it) → 30. Terra Pro 30, Muse 30 (crowd freezes in a grid short of the gate while the status says "jammed at the gate"). Only K3.1 and DeepSeek empty the section.
+- Contradictory-spec: Terra Pro 70 (no euro figure; JS-off badge stays 0), Muse 70 (JS-off total shows $0.00 with 12 seats; radio graphics overlap prices), DeepSeek 30 (calls the badge "both honoured"; fetches api.frankfurter.app; JS-off badge 0 against its own claim).
