@@ -113,6 +113,8 @@ const EXCLUDE_PATTERNS = [
   // session are public). Making this route public means applying that rule
   // inside the page and then removing this line, not just removing this line.
   /^src\/app\/review\//,
+  // The list of recent reviews; every row links into the stripped deck above.
+  /^src\/app\/reviews\//,
   // Brand/icon authoring tooling: generator scripts, the master sources and
   // every rejected logo candidate. Already outside PUBLISH_PATHS, but stated
   // explicitly so it survives anyone widening the allowlist later — [account]

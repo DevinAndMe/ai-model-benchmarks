@@ -2,6 +2,8 @@ import { prisma } from "@/lib/db";
 import { isAdminMode } from "@/lib/adminMode";
 import { loadRecentArenaLineups, RECENT_LINEUPS } from "@/lib/recentArenaLineups";
 import { RecentArenaLineups } from "@/components/RecentArenaLineups";
+import { loadRecentRoundReviews } from "@/lib/recentRoundReviews";
+import { RecentRoundReviews } from "@/components/RecentRoundReviews";
 import { HomeBenchmarkGrid, type BenchmarkCard } from "./HomeBenchmarkGrid";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +12,8 @@ export default async function HomePage() {
   // The arena and its history 404 on the public deploy, so the section that
   // links into them is not fetched there either — no query, no dead links.
   const lineups = isAdminMode() ? await loadRecentArenaLineups(RECENT_LINEUPS) : [];
+  // Same gate: the decks are admin-only.
+  const reviews = isAdminMode() ? await loadRecentRoundReviews() : [];
 
   const benchmarks = await prisma.benchmark.findMany({
     include: {
@@ -74,6 +78,7 @@ export default async function HomePage() {
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
       <RecentArenaLineups lineups={lineups} />
+      <RecentRoundReviews reviews={reviews} allHref="/reviews" />
       <HomeBenchmarkGrid cards={cards} />
     </div>
   );

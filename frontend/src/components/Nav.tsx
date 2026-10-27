@@ -13,6 +13,7 @@ import {
   Cpu,
   Send,
   Wrench,
+  Gavel,
 } from "lucide-react";
 import { isAdminMode } from "@/lib/adminMode";
 
@@ -143,6 +144,21 @@ export function Nav() {
               >
                 <Wrench className="h-4 w-4" />
                 Agent runs
+              </Link>
+            )}
+
+            {/* Round Reviews — admin only, like the decks they link to. */}
+            {isAdminMode() && !benchmarkSlug && (
+              <Link
+                href="/reviews"
+                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                  pathname === "/reviews"
+                    ? "bg-zinc-800 text-white"
+                    : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"
+                }`}
+              >
+                <Gavel className="h-4 w-4" />
+                Reviews
               </Link>
             )}
 

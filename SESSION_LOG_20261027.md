@@ -54,3 +54,8 @@
 - Terra Pro all 11 in by ~06:50 ($0.58). Sol Pro 6 batch columns still in_progress 0/1 after 80 min.
 - Balance 07:50: $7.40.
 - Reviews (user, 07:50: worried about batches sticking): fired the 5 complete rounds (batch, 7/7), then per user choice the other 6 with --force WITHOUT Sol Pro (batch, 6/7). All 11 queued by 07:53. User rule: if not back by ~08:25, `pnpm review-rounds review-plans/seven-model-head-to-head-2026-10-27.json --rerun-queued-sync`. Watcher in background.
+
+## Recent Round Reviews on the home page + /reviews, ~08:10
+
+- User asked for a "Recent" list of round reviews like Recent Arena Lineups. Built `src/lib/recentRoundReviews.ts` (loader; ranking resolved through blindMap), `src/components/RecentRoundReviews.tsx` (3 rows + "Show N more", "All reviews →"), home page section under the lineups, `src/app/reviews/page.tsx` (newest 100), nav link "Reviews". All admin-only like the decks; `src/app/reviews/` added to publish-deploy's strip list.
+- Checked: home and /reviews 200; /reviews shows 53 reviews: 38 completed with deck links + ranking, 11 queued (today), 4 failed.
