@@ -39,3 +39,8 @@
 - grade-round skill: label table (core check vs other checks), `Why <label>:` first line, ✓/✗/? marks, rules for untested checks, visible defects, and claims the page contradicts.
 - Backfilled Why lines + marks into all 32 auto-graded runs (labels unchanged). DB backup first: `[local path]`. grades.json files updated to match.
 - Grades where the new table disagrees with the recorded label (flagged to the user, not changed): Kimi K3.1 stadium (good; both predicted signs wrong = core miss → table says mediocre, like K3.1 hose and Terra tablecloth); Terra hose (very good; only pinning untested, friction tuning disclosed → table says excellent); K3.1 neon (very good; only the odds check untested → table says excellent).
+
+## The three off-rule grades fixed (user: "fix as you see fit"), ~07:25
+
+- K3.1 stadium 70 → 50 (mediocre: check 1 is the core and both predicted signs are wrong). Terra hose 85 → 95 and K3.1 neon 85 → 95 (excellent: only untested checks remain). Applied with grade-apply; grade-apply now skips rows whose label and notes are unchanged, so their grading date stays.
+- Capture loop for ~38 ungraded focus answers running in background (`scratchpad/capture-all.sh`, log `capture-all.log`).

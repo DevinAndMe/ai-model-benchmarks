@@ -62,6 +62,12 @@ async function main() {
       continue;
     }
     const score = subjectiveToNumeric(g.label as SubjectiveLabel);
+    // Same label and notes already stored: leave the row, and its grading date, as it is.
+    const storedBody = (run!.scoreNotes ?? "").split("\n").slice(2).join("\n").trim();
+    if (!handGraded && run!.finalScore === score && storedBody === g.notes.trim()) {
+      console.log(`= ${g.model}: unchanged (${score}, ${g.label})`);
+      continue;
+    }
     console.log(`${dryRun ? "would set" : "✓"} ${g.model}: ${score} (${g.label})${run!.finalScore !== null ? `, was ${run!.finalScore}` : ""}`);
     if (!dryRun) {
       await prisma.run.update({
