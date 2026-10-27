@@ -98,10 +98,27 @@ class Tab {
     });
     return tab;
   }
-  send<T = Record<string, unknown>>(method: string, params: Record<string, unknown> = {}): Promise<T> {
+  /**
+   * Every call times out. A page stuck in a synchronous loop wedges its renderer,
+   * and then even Page.navigate never answers: on 2026-10-27 one Muse Wonder
+   * tablecloth page held the whole capture for 30 minutes with nothing logged.
+   */
+  send<T = Record<string, unknown>>(
+    method: string,
+    params: Record<string, unknown> = {},
+    timeoutMs = 30000
+  ): Promise<T> {
     return new Promise((resolve, reject) => {
       const n = ++this.id;
-      this.pending.set(n, (msg) => (msg.error ? reject(new Error(`${method}: ${msg.error.message}`)) : resolve(msg.result as T)));
+      const timer = setTimeout(() => {
+        this.pending.delete(n);
+        reject(new Error(`${method} timed out after ${timeoutMs} ms`));
+      }, timeoutMs);
+      this.pending.set(n, (msg) => {
+        clearTimeout(timer);
+        if (msg.error) reject(new Error(`${method}: ${msg.error.message}`));
+        else resolve(msg.result as T);
+      });
       this.ws.send(JSON.stringify({ id: n, method, params }));
     });
   }
@@ -461,8 +478,8 @@ async function main() {
 
   const outDir = path.join(OUT_ROOT, args.slug);
   fs.mkdirSync(outDir, { recursive: true });
-  const chrome = await launchChrome();
-  const tab = await Tab.open(chrome.port, true);
+  let chrome = await launchChrome();
+  let tab = await Tab.open(chrome.port, true);
   let helper: Tab | null = null;
   const captured: { dir: string; ev: Evidence }[] = [];
   const sheetRows: { label: string; shots: string[] }[] = [];
@@ -497,8 +514,24 @@ async function main() {
       const probe = probeFor(args.slug, response);
       const shotIndex = { n: 0 };
       const started = Date.now();
-      for (const scenario of probe) {
-        await runScenario(tab, pageFile, dir, scenario, shotIndex, ev);
+      try {
+        for (const scenario of probe) {
+          await runScenario(tab, pageFile, dir, scenario, shotIndex, ev);
+        }
+      } catch (err) {
+        // The page hung the browser (or the probe could not drive it). That is a
+        // finding about the page, recorded as such, and the next model gets a
+        // fresh Chrome: the wedged renderer would hang every later call too.
+        const message = err instanceof Error ? err.message : String(err);
+        const error = `page hung or could not be driven after ${Math.round((Date.now() - started) / 1000)}s: ${message}`;
+        fs.writeFileSync(path.join(dir, "evidence.json"), JSON.stringify({ ...ev, error }, null, 2));
+        index.push({ model, runId: run.id, bytes, error });
+        console.log(`✗ ${head}: ${error}`);
+        tab.close();
+        chrome.proc.kill();
+        chrome = await launchChrome();
+        tab = await Tab.open(chrome.port, true);
+        continue;
       }
       fs.writeFileSync(path.join(dir, "evidence.json"), JSON.stringify(ev, null, 2));
       captured.push({ dir, ev });

@@ -44,3 +44,13 @@
 
 - K3.1 stadium 70 → 50 (mediocre: check 1 is the core and both predicted signs are wrong). Terra hose 85 → 95 and K3.1 neon 85 → 95 (excellent: only untested checks remain). Applied with grade-apply; grade-apply now skips rows whose label and notes are unchanged, so their grading date stays.
 - Capture loop for ~38 ungraded focus answers running in background (`scratchpad/capture-all.sh`, log `capture-all.log`).
+
+## Captures, first grades, reviews fired, 07:40-07:55
+
+- grade-capture hung 30 min on Muse Wonder's tablecloth page (renderer wedged; Page.navigate has no timeout). Fix: every CDP call times out (30 s); a model whose page hangs gets `error: page hung…` in evidence.json and Chrome is relaunched for the next model. Capture loop restarted 07:38 (`scratchpad/capture-all.sh`).
+- Muse tablecloth re-checked in a fresh Chrome (`scratchpad/hang-check.mjs`): frozen at 0.5/0.9/2/5/8/13 ft/s; runs at 11 (5/7), 14 (5/7), 15 (6/7), 20 (6/7), 30/60 (7/7). Prediction 0.9/14.
+- Muse hose re-checked 40 s at 60 and 80 psi: its own tipSpeedSm stays 0.00-0.02, badge "FLOWING · SETTLED"; page text promises "55 psi (chaos)".
+- Applied: tablecloth Opus 95, Terra Pro 95, Muse 30; hose Opus 95, Terra Pro 85 (spray a few dots), Muse 30.
+- Terra Pro all 11 in by ~06:50 ($0.58). Sol Pro 6 batch columns still in_progress 0/1 after 80 min.
+- Balance 07:50: $7.40.
+- Reviews (user, 07:50: worried about batches sticking): fired the 5 complete rounds (batch, 7/7), then per user choice the other 6 with --force WITHOUT Sol Pro (batch, 6/7). All 11 queued by 07:53. User rule: if not back by ~08:25, `pnpm review-rounds review-plans/seven-model-head-to-head-2026-10-27.json --rerun-queued-sync`. Watcher in background.
