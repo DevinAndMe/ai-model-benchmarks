@@ -29,3 +29,13 @@
 - `pnpm review-rounds <plan>` (`frontend/scripts/review-rounds.ts`), plan `frontend/review-plans/seven-model-head-to-head-2026-10-27.json` (Opus 5.5 judge by default, transport batch, 7 focus models). Ledger `frontend/data/review-runs/` (gitignored). Holds back rounds with a focus model queued/running. `--dry-run`, `--status` (collects + deck links), `--rerun-queued-sync`, `--sync`, `--force`.
 - Dry run now: every round held back (Terra Pro queued everywhere, Sol Pro / Muse still pending in the gap-fill rounds). With --force: 6/7 present on the 5 old rounds that have Sol Pro, 5/7 bird/slinky, 4/7 on the new rounds.
 - Docs: `20260814_BATCH_RUNS.md` (§9 "Giving up on a slow batch"), `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` §16.
+
+## Gap fill done; grade window in the Arena, ~07:10
+
+- Gap fill: Muse Wonder ×4 + DeepSeek contradictory-spec sync, $1.13 total (Muse $0.23-0.37 each). Sol Pro ×6 queued on the batch API. `batch-poll --watch=120` running in background (log scratchpad `poll-watch.log`). First Terra Pro columns landed within 10 min, $0.05-0.07 each.
+- User: drop the cancel-a-batch idea (the `batch-retry --sync` and `review-rounds --rerun-queued-sync` switches are built and stay; nothing uses them by default).
+- User could not tell on the recording why one good-looking result got 50 and another 85. Built: click the score pill in an Arena column (or in the large view) → "Why this grade" window: label on the 6-step scale, a `Why <label>:` reason line, per-check ✓/✗/? findings, capture screenshots (click to enlarge), and the scoring guide folded at the bottom. `src/components/GradePill.tsx`; evidence from `GET /api/admin/grading?runId=` and screenshots from `/api/admin/grading/file` (local data/grading, stripped from the public deploy by the api/admin rule). Captures match on evidence.json runId.
+- Verified in headless Chrome on the slinky round (Terra 50). Bugs found and fixed: evidence `motion` is a map ({t2: 3.41}), not a number; the pass count counted `?` as a pass.
+- grade-round skill: label table (core check vs other checks), `Why <label>:` first line, ✓/✗/? marks, rules for untested checks, visible defects, and claims the page contradicts.
+- Backfilled Why lines + marks into all 32 auto-graded runs (labels unchanged). DB backup first: `[local path]`. grades.json files updated to match.
+- Grades where the new table disagrees with the recorded label (flagged to the user, not changed): Kimi K3.1 stadium (good; both predicted signs wrong = core miss → table says mediocre, like K3.1 hose and Terra tablecloth); Terra hose (very good; only pinning untested, friction tuning disclosed → table says excellent); K3.1 neon (very good; only the odds check untested → table says excellent).

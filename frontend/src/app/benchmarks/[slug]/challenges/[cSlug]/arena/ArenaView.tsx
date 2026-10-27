@@ -62,7 +62,7 @@ import { formatJsonText, looksLikeJson } from "@/lib/jsonSalvage";
 import { RoundReviewPanel, type JudgeOption } from "./RoundReviewPanel";
 import { Zoomable } from "@/components/Zoomable";
 import { uploadFileViaMultipart } from "@/lib/uploadMultipart";
-import { ScoreBadge } from "@/components/ScoreBadge";
+import { GradePill } from "@/components/GradePill";
 import { formatPricePerMillion, audioClaim, type AudioVerdict } from "@/lib/models";
 import {
   SUBJECTIVE_LABELS,
@@ -3014,7 +3014,14 @@ function ResultColumn({
               {/* Rated in the large view (Maximize2 → rating bar). Shown here so
                   you can see at a glance which columns still need a verdict. */}
               {result.score != null && (
-                <ScoreBadge score={result.score} label={result.scoreLabel} size="sm" />
+                <GradePill
+                  score={result.score}
+                  label={result.scoreLabel}
+                  notes={result.scoreNotes}
+                  runId={result.runId}
+                  model={model}
+                  size="sm"
+                />
               )}
               {result.durationMs != null && <span>{(result.durationMs / 1000).toFixed(1)}s</span>}
               {typeof result.costUsd === "number" && (
@@ -3787,7 +3794,14 @@ function LargeResultModal({
               />
             </button>
             {result.score != null && (
-              <ScoreBadge score={result.score} label={result.scoreLabel} size="sm" />
+              <GradePill
+                score={result.score}
+                label={result.scoreLabel}
+                notes={result.scoreNotes}
+                runId={result.runId}
+                model={model}
+                size="sm"
+              />
             )}
             {/* Publish state lives with the other verdict chips: rating and
                 "does this go in the video" are the same pass over the board. */}

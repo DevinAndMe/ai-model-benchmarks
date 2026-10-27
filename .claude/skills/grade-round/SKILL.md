@@ -65,14 +65,55 @@ Write `frontend/data/grading/<slug>/grades.json`:
     "runId": "<from evidence.json>",
     "model": "<model id>",
     "label": "excellent | very good | good | mediocre | bad | very bad",
-    "notes": "One line per scoring-guide check: number, pass/miss, the evidence (screenshot file, motion value, quoted on-screen text)."
+    "notes": "Why <label>: <the deciding findings>
+1 ✓ <evidence>
+2 ✗ <evidence>
+3 ? <evidence>"
   }
 ]
 ```
 
+Notes format, which the Arena's grade window parses (click the score pill):
+
+- First line `Why <label>: …` names the findings that set the label and, for
+  anything below excellent, what kept it from the next label up. Someone who
+  watched the page run and thought it looked fine must be able to see from
+  this line alone why it did not get more.
+- Then one line per scoring-guide check: number, then `✓` pass, `✗` miss or
+  `?` could not tell, then the evidence (screenshot file, motion value, quoted
+  on-screen text). The numbers must match the guide's numbering.
+
 Labels map to the app's scale (`frontend/src/lib/scoring.ts`): excellent 95,
-very good 85, good 70, mediocre 50, bad 30, very bad 10. Notes follow the user's
-prose rules: facts and numbers, no significance signaling.
+very good 85, good 70, mediocre 50, bad 30, very bad 10. Pick the label by this
+rule, and say in the Why line which branch applied. The core check is the
+behavior the challenge is named for (the slinky's bottom hanging still, the
+umbrella inverting, the stadium emptying).
+
+| Label | Checks |
+|---|---|
+| excellent | every check passes |
+| very good | core passes; one other check misses |
+| good | core passes; two other checks miss, or the core passes only in part (wrong onset, wrong size of effect) |
+| mediocre | core misses while the page still runs, or core passes with three or more other misses |
+| bad | core misses and the page also fails another way (jams, freezes, never posts its result, numbers contradict the screen) |
+| very bad | blank, throws on load, or nothing moves |
+
+A wrong prediction in the answer's report section is an "other" miss, not a
+core miss, unless the guide makes the prediction the core (the hose, tablecloth
+and stadium guides do: their check 1 loads the page at the model's own
+predicted values).
+
+- A check the probe could not test (`?`) counts neither way; excellent needs
+  every check the evidence could settle to pass.
+- A defect a viewer sees at once counts as an other miss even when no check
+  names it: figures a few pixels tall, the page cut off below the fold, a body
+  passing through another.
+- A claim in the answer that the page contradicts (a meter reading 900/min
+  where the answer says 90, "never overlaps" over visible overlap) counts as
+  the page failing another way.
+
+Notes follow the user's prose rules: facts and numbers, no significance
+signaling.
 
 Show the user the grades table (model, label, one-line reason) before applying.
 
