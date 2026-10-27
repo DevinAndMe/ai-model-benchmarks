@@ -1,0 +1,20 @@
+{
+  "name": "Stadium exit gate bottleneck only (Opus 5.5 judge, sync)",
+  "__comment": "Fired 2026-10-27 at the user's request after refilling credits; the batch copy from 07:53 is still queued.",
+  "transport": "sync",
+  "focusModels": [
+    "openai/gpt-6.1-terra",
+    "openai/gpt-6.1-terra-pro",
+    "moonshotai/kimi-k3.1-pro",
+    "deepseek/deepseek-v4.1-flash-1017",
+    "meta/muse-wonder",
+    "anthropic/claude-opus-5.5",
+    "openai/gpt-6.1-sol-pro"
+  ],
+  "rounds": [
+    {
+      "label": "stadium-exit-gate-bottleneck",
+      "session": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931"
+    }
+  ]
+}
