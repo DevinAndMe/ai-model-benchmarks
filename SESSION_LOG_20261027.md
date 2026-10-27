@@ -83,3 +83,6 @@
 - Bird: Terra Pro 70 (dancer cut off below the fold; pigeon again, named Pip like Terra's); Muse 10 (blank stage, canvas grows to 1898 px and nothing is drawn); DeepSeek 10 (answer truncated mid-script).
 - Slinky: Terra Pro 95 and DeepSeek 95 (re-ran each page's model in Python: bottom moves at 362 / 188 ms vs predicted 300-400 / ~200); Muse 50 (top passes through bottom, labels inverted at ~250 ms).
 - User asked about spend (~$18 in 2 days): app-recorded answers $6.30; OpenRouter weekly $18.94; ~$8.5 likely holds for queued batch items (11 Opus reviews + 6 Sol Pro), ~$4 unexplained (activity endpoint needs a management key). No further paid calls started.
+- Cybertruck: Terra Pro, Sol Pro, Muse 95 (Sol Pro and Muse both named the arena "Volt Vault Arena"); DeepSeek 10 (hit its 64k ceiling mid-script, black arena).
+- 2KB: Terra Pro, DeepSeek, Muse, Sol Pro all 95; byte counts exact (trailing newline accounted). Jellyfish again from DeepSeek and Sol Pro; Sol Pro runs at 25 fps.
+- Neon capture running (last round).
