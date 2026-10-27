@@ -86,3 +86,6 @@
 - Cybertruck: Terra Pro, Sol Pro, Muse 95 (Sol Pro and Muse both named the arena "Volt Vault Arena"); DeepSeek 10 (hit its 64k ceiling mid-script, black arena).
 - 2KB: Terra Pro, DeepSeek, Muse, Sol Pro all 95; byte counts exact (trailing newline accounted). Jellyfish again from DeepSeek and Sol Pro; Sol Pro runs at 25 fps.
 - Neon capture running (last round).
+- Neon: Sol Pro 95 (69.6 drinks/event vs predicted 67.4), Terra Pro 95, Muse 95 (fair d6 in code; re-ran 4 min for events), DeepSeek 10 (128k ceiling, no page).
+- All captured focus answers graded. Means (n): Opus 86.5 (10), K3.1 83.2 (11), Terra 70.9 (11), Terra Pro 80.5 (11), Sol Pro 91.0 (5; 6 still on the batch API), Muse 58.2 (11), DeepSeek 48.6 (11; three 10s are answers cut off at the token ceiling).
+- Pending: Sol Pro's 6 batch columns (then capture + grade); the 11 batch reviews; the 3 sync review picks once credits are added.
