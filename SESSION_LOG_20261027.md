@@ -96,3 +96,4 @@
 - Judge (Opus 5.5, code only): "Six working pages", ranking Opus, K3.1, DeepSeek, Muse, Terra Pro, Terra. Measured: five of six never empty the section (only K3.1 and DeepSeek do); Opus's own page jams (graded 30) and it ranked itself first.
 - User: decks show "Entrants B, C, F" un-substituted. `unblindProse` (lib/roundReview.ts) now handles entrant lists; judge prompt asks for "Entrant A, Entrant D and Entrant E". Verified on the stadium deck slide (model names render) and on 13 string cases. Applies to existing decks at render time.
 - Deck: DEFECTS_PER_SLIDE 8 → 5 (user, for readable type on video); stadium deck now 1–5, 6–10, 11–13, checked at 1920×1080.
+- Deck ranking slide: score label is now "Auto-graded N" for grade-apply scores and "Host scored N" for hand scores (DeckStat.scoredBy, from the AUTO_GRADE_PREFIX now shared in lib/scoring.ts); pending caption no longer says "host score". Verified on the stadium deck.

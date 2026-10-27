@@ -1542,7 +1542,8 @@ export function ReviewDeck({
                 artefact, so an unscored round published a slide that read as
                 broken to everyone who was never going to score it anyway.
                 The prediction shows; the caption keeps it honest about what it
-                is, and the per-row `Host scored` labels appear as they arrive. */}
+                is, and the per-row score labels ("Auto-graded" from the grade-round
+                skill, "Host scored" by hand) appear as they arrive. */}
             {hostScoresPending && (
               <p
                 style={{
@@ -1554,7 +1555,7 @@ export function ReviewDeck({
                   maxWidth: 1440,
                 }}
               >
-                {judgeName}&rsquo;s own ranking, with no host score to compare it against
+                {judgeName}&rsquo;s own ranking, with no score to compare it against
                 {unscoredCount > 0
                   ? ` — ${unscoredCount} of ${unscoredCount === ordered.length ? "these" : "these answers"} ${unscoredCount === 1 ? "is" : "are"} unscored.`
                   : "."}
@@ -1612,7 +1613,9 @@ export function ReviewDeck({
                     {/* The host's score is a dashboard fact sitting next to the
                         judge's placement — the disagreement is the segment. */}
                     {r.stat?.score != null && (
-                      <Label color={COLORS.series1}>Host scored {r.stat.score}</Label>
+                      <Label color={COLORS.series1}>
+                        {r.stat.scoredBy === "auto" ? "Auto-graded" : "Host scored"} {r.stat.score}
+                      </Label>
                     )}
                     {/* An entrant from an earlier fan-out is placed against
                         today's answers, so the deck says which week it came

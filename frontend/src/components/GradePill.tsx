@@ -10,6 +10,7 @@ import {
   numericToSubjective,
   scoreBgColor,
   scoreColor,
+  AUTO_GRADE_PREFIX as AUTO_PREFIX,
 } from "@/lib/scoring";
 
 // The score pill, clickable: opens a window that says why the run got its grade.
@@ -23,7 +24,6 @@ import {
 // folder and does not exist on the public deploy; there the window shows the
 // notes alone.
 
-const AUTO_PREFIX = "[Auto-graded by Claude Code from screenshots]";
 
 type Check = { n: string; mark: "pass" | "miss" | "unclear" | null; text: string };
 

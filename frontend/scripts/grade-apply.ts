@@ -2,7 +2,12 @@ import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
 import { prisma } from "@/lib/db";
-import { SUBJECTIVE_LABELS, subjectiveToNumeric, type SubjectiveLabel } from "@/lib/scoring";
+import {
+  SUBJECTIVE_LABELS,
+  subjectiveToNumeric,
+  AUTO_GRADE_PREFIX as AUTO_PREFIX,
+  type SubjectiveLabel,
+} from "@/lib/scoring";
 
 // Write grades from data/grading/<slug>/grades.json onto the runs.
 //
@@ -22,7 +27,6 @@ import { SUBJECTIVE_LABELS, subjectiveToNumeric, type SubjectiveLabel } from "@/
 // told apart from a hand grade. A run that already carries a hand grade is left
 // alone unless --overwrite is passed; an earlier automated grade is replaced.
 
-const AUTO_PREFIX = "[Auto-graded by Claude Code from screenshots]";
 type Grade = { runId: string; model: string; label: string; notes: string };
 
 async function main() {

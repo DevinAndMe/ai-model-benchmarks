@@ -587,6 +587,8 @@ export type DeckStat = {
   inputTokens: number | null;
   outputTokens: number | null;
   score: number | null;
+  /** Who set `score`: the auto-grader (lib/scoring.ts AUTO_GRADE_PREFIX) or the host by hand. */
+  scoredBy: "auto" | "host" | null;
   /**
    * When this answer was produced, as an ISO string (a Date would cross the
    * server/client boundary fine, but every consumer only ever formats it).

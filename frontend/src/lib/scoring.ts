@@ -40,3 +40,14 @@ export function scoreBgColor(score: number): string {
   if (score >= 20) return "bg-orange-500/10 border-orange-500/30";
   return "bg-red-500/10 border-red-500/30";
 }
+
+/**
+ * The first line of every score note written by `pnpm grade-apply` (the
+ * grade-round skill). It is how an automated grade is told apart from a hand
+ * grade: the Arena's grade window and the review deck both read it.
+ */
+export const AUTO_GRADE_PREFIX = "[Auto-graded by Claude Code from screenshots]";
+
+export function isAutoGraded(scoreNotes: string | null | undefined): boolean {
+  return (scoreNotes ?? "").startsWith(AUTO_GRADE_PREFIX);
+}

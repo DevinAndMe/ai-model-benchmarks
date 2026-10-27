@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { isAutoGraded } from "@/lib/scoring";
 import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { isAdminMode } from "@/lib/adminMode";
@@ -99,6 +100,7 @@ export default async function ReviewDeckPage({
     totalInputTokens: true,
     totalOutputTokens: true,
     finalScore: true,
+    scoreNotes: true,
     createdAt: true,
     arenaSessionId: true,
     status: true,
@@ -145,6 +147,7 @@ export default async function ReviewDeckPage({
     inputTokens: run.totalInputTokens,
     outputTokens: run.totalOutputTokens,
     score: run.finalScore,
+    scoredBy: run.finalScore == null ? null : isAutoGraded(run.scoreNotes) ? "auto" : "host",
     ranAt: run.createdAt.toISOString(),
     fromEarlierRound: run.arenaSessionId !== review.arenaSessionId,
     joinedLate:
