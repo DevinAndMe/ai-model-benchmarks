@@ -78,3 +78,8 @@
 - Stadium: Opus 5.5 also never empties (198-211 of 220 inside after 312 s; exited people stop outside the gate and block it) → 30. Terra Pro 30, Muse 30 (crowd freezes in a grid short of the gate while the status says "jammed at the gate"). Only K3.1 and DeepSeek empty the section.
 - Contradictory-spec: Terra Pro 70 (no euro figure; JS-off badge stays 0), Muse 70 (JS-off total shows $0.00 with 12 seats; radio graphics overlap prices), DeepSeek 30 (calls the badge "both honoured"; fetches api.frankfurter.app; JS-off badge 0 against its own claim).
 - Home 'Recent Round Reviews' now lists completed reviews only (user); /reviews still lists queued/failed, tagged.
+- Umbrella: Terra Pro / DeepSeek / Muse / Sol Pro all 85 (lost umbrella never returns, like K3.1).
+- Escalator: Sol Pro 85; Terra Pro 70 (no recovery, tiny figures); DeepSeek 70 (bodies interpenetrate, weak recovery); Muse 50 (riders fall and fly before the reversal is pressed).
+- Bird: Terra Pro 70 (dancer cut off below the fold; pigeon again, named Pip like Terra's); Muse 10 (blank stage, canvas grows to 1898 px and nothing is drawn); DeepSeek 10 (answer truncated mid-script).
+- Slinky: Terra Pro 95 and DeepSeek 95 (re-ran each page's model in Python: bottom moves at 362 / 188 ms vs predicted 300-400 / ~200); Muse 50 (top passes through bottom, labels inverted at ~250 ms).
+- User asked about spend (~$18 in 2 days): app-recorded answers $6.30; OpenRouter weekly $18.94; ~$8.5 likely holds for queued batch items (11 Opus reviews + 6 Sol Pro), ~$4 unexplained (activity endpoint needs a management key). No further paid calls started.
