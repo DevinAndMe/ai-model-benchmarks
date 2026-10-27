@@ -553,13 +553,15 @@ type DeckSlide = Omit<ReviewSlide, "type"> & {
 /**
  * Defect rows per sheet.
  *
- * Eight is what the type scale below is built for: the body is a centred flex
- * child cropped at both ends, so a ninth row does not overflow politely off the
- * bottom — it pushes the *most serious* defect off the top of the screen. The
- * list pages instead of truncating, so this number decides sheet count and
- * never decides what the audience is allowed to see.
+ * Five, so every sheet uses the large type below (the "tight" sizes only kick
+ * in above five rows) and reads on a recorded video; it was eight until
+ * 2026-10-27. The body is a centred flex child cropped at both ends, so too
+ * many rows do not overflow politely off the bottom — they push the *most
+ * serious* defect off the top of the screen. The list pages instead of
+ * truncating, so this number decides sheet count and never decides what the
+ * audience is allowed to see.
  */
-const DEFECTS_PER_SLIDE = 8;
+const DEFECTS_PER_SLIDE = 5;
 
 const DEFECTS_HEADING = "What went wrong, and in whose answer";
 
