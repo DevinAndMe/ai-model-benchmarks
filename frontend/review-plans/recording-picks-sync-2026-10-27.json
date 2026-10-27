@@ -1,0 +1,28 @@
+{
+  "name": "Run-now picks for recording: neon, slinky, tablecloth (Opus 5.5 judge, sync)",
+  "__comment": "Fired sync on 2026-10-27 08:15 while the batch copies of these three sit queued; the user is recording. Same focus as the seven-model plan.",
+  "transport": "sync",
+  "focusModels": [
+    "openai/gpt-6.1-terra",
+    "openai/gpt-6.1-terra-pro",
+    "moonshotai/kimi-k3.1-pro",
+    "deepseek/deepseek-v4.1-flash-1017",
+    "meta/muse-wonder",
+    "anthropic/claude-opus-5.5",
+    "openai/gpt-6.1-sol-pro"
+  ],
+  "rounds": [
+    {
+      "label": "drop-the-slinky",
+      "session": "576dc502-4d16-4cb0-882d-d689b05bab54"
+    },
+    {
+      "label": "neon-unicorn-frappuccino",
+      "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0"
+    },
+    {
+      "label": "tablecloth-yank-trick",
+      "session": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65"
+    }
+  ]
+}

@@ -59,3 +59,9 @@
 
 - User asked for a "Recent" list of round reviews like Recent Arena Lineups. Built `src/lib/recentRoundReviews.ts` (loader; ranking resolved through blindMap), `src/components/RecentRoundReviews.tsx` (3 rows + "Show N more", "All reviews →"), home page section under the lineups, `src/app/reviews/page.tsx` (newest 100), nav link "Reviews". All admin-only like the decks; `src/app/reviews/` added to publish-deploy's strip list.
 - Checked: home and /reviews 200; /reviews shows 53 reviews: 38 completed with deck links + ranking, 11 queued (today), 4 failed.
+
+## User recording from ~08:15; three sync reviews
+
+- User: hold off re-firing the batch reviews, except 3 with straightforward grading (not bird / 2KB). Picked neon-unicorn (7/7), drop-the-slinky (6/7, no Sol Pro), tablecloth (6/7). Plan `frontend/review-plans/recording-picks-sync-2026-10-27.json` (transport sync, same focus), fired with --force, log `scratchpad/sync-picks.log`. The 11 batch reviews stay queued; the 08:25 sync fallback is cancelled.
+- The 3 sync reviews were refused: 402 Insufficient credits. Balance −$0.58 (usage 297.88 of 297.30). Usage rose ~$8 since 07:50 with nothing landed; matches OpenRouter holding the queued batch requests at their max output (11 Opus reviews ≈ $4.60 at 32k, 6 Sol Pro ≈ $3.84 at 128k). Not verified against OpenRouter's billing docs.
+- Deleted the 3 empty failed review rows (cost $0) and their ledger, so the Arena panel keeps showing the queued batch review rather than a 402. To retry after topping up: `pnpm review-rounds review-plans/recording-picks-sync-2026-10-27.json --force`.
