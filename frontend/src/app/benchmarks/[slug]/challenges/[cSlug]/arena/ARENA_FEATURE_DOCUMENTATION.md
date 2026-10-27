@@ -330,6 +330,33 @@ back are not what a video compares against, so `page.tsx` restores only the
 Measured on cybertruck (dev, warm): 12 columns 591KB payload / 0.8s; 24 columns
 1522KB / 1.5s; all 33 columns 2074KB / 1.8s.
 
+
+#### Pages, Jump to, picks and low-priority models (2026-10-27)
+
+"Load 12 older" grew one page until a 26-column round was a 12,000 px scroll,
+and Opus 5.5 could not be found in the umbrella round. Replaced by
+`SessionPager.tsx` (the old `SessionWindowBar` is gone):
+
+- `?page=N` shows page N of `PAGE_SIZE`, newest first, with Newer / page
+  numbers / Older. `?show=all` still shows everything; a legacy `?show=N`
+  still loads the newest N.
+- The bar is sticky and has a "Jump to" row: one chip per model in the round,
+  newest first. A chip on this page scrolls to the column (each grid item is
+  wrapped in a div with `id = columnDomId(model)`) and flashes it; a chip on
+  another page links to `?focus=<model>`, which `page.tsx` turns into that
+  model's page and the pager scrolls to on load.
+- "Pick models" turns the chips into checkboxes; "Show N picked" links to
+  `?models=a,b,c`, which loads exactly those columns.
+- Low-priority models (`src/lib/lowPriorityModels.ts`: beam, flint, pareto,
+  stealth/*, nemotron, plus mercury, granite, xing, laguna-xs, hy-mt) are
+  dropped before paging unless their column ran in the last 2 days or they were
+  named in `?models=` / `?focus=`. "Show N low-priority" toggles `?lowpri=1`.
+- `RestoredSession.window` gained `page`, `pages`, `picked`, `focus`, `models`
+  (every model with its page), `lowPriorityHidden` and `showLowPriority`;
+  `totalModels` counts the round after low-priority hiding. `page.tsx` keys
+  `ArenaView` by every one of these params.
+- The caveat above still applies: "add models to this round" does not see
+  columns that are not loaded, low-priority ones included.
 ### Focus mode (single-model spotlight)
 For videos themed "model X vs the field": one selected model can be promoted to
 **focus model** (`focusModel` state). While set:

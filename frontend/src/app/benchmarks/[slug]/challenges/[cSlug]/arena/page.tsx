@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { track, weigh } from "@/lib/perf";
 import { isAdminMode } from "@/lib/adminMode";
 import { ArenaView, type RestoredSession, type RunResult } from "./ArenaView";
+import { lowPriorityToHide } from "@/lib/lowPriorityModels";
 import { friendlyError, mediaFromTurnArtifacts } from "./arenaShared";
 import { resolveJudgeModel } from "@/lib/roundReview";
 import {
@@ -25,12 +26,27 @@ export default async function ArenaPage({
   searchParams,
 }: {
   params: Promise<{ slug: string; cSlug: string }>;
-  searchParams: Promise<{ session?: string; show?: string }>;
+  searchParams: Promise<{
+    session?: string;
+    show?: string;
+    page?: string;
+    models?: string;
+    focus?: string;
+    lowpri?: string;
+  }>;
 }) {
   if (!isAdminMode()) notFound();
 
   const { slug: benchmarkSlug, cSlug } = await params;
-  const { session, show: showParam } = await searchParams;
+  const {
+    session,
+    show: showParam,
+    page: pageParam,
+    models: modelsParam,
+    focus: focusParam,
+    lowpri: lowpriParam,
+  } = await searchParams;
+  const showLowPriority = lowpriParam === "1";
   const showLimit = parseShowLimit(showParam);
   const t = track(`arena:${cSlug}${session ? ` session=${session.slice(0, 8)}` : ""}`);
   const challenge = await prisma.challenge.findUnique({
@@ -82,9 +98,8 @@ export default async function ArenaPage({
     //
     // A round keeps growing for months as new models are added to it, and a
     // column from a generation back is not what a viewer is comparing against.
-    // So a restore shows only the `showLimit` models with the most recent runs;
-    // `?show=N` widens it (the page-back links add PAGE_SIZE) and `?show=all`
-    // lifts it. The cheap pass below reads every run's model and date (no
+    // So a restore shows one page of PAGE_SIZE models, newest first; the
+    // selection rules (?page, ?models, ?focus, ?show=all, ?lowpri) are below. The cheap pass below reads every run's model and date (no
     // payloads) to find the round's start, its pinned version, and which models
     // make the cut; only the heavy query further down is filtered.
     const index = await prisma.run.findMany({
@@ -94,17 +109,53 @@ export default async function ArenaPage({
     });
     const latestByModel = new Map<string, Date>();
     for (const r of index) latestByModel.set(r.model, r.createdAt);
-    const byRecency = Array.from(latestByModel.entries()).sort(
+    const byRecencyAll = Array.from(latestByModel.entries()).sort(
       (a, b) => b[1].getTime() - a[1].getTime()
     );
-    const shown = showLimit === null ? byRecency : byRecency.slice(0, showLimit);
-    const hidden = byRecency.slice(shown.length);
+    // Low-priority models (lib/lowPriorityModels.ts) drop out before paging,
+    // unless their column is recent, asked for by name, or ?lowpri=1.
+    const askedFor = new Set([...(modelsParam ?? "").split(","), focusParam ?? ""].map((m) => m.trim()));
+    const lowPriorityHidden = showLowPriority ? [] : lowPriorityToHide(byRecencyAll, askedFor);
+    const lowHiddenSet = new Set(lowPriorityHidden);
+    const byRecency = byRecencyAll.filter(([m]) => !lowHiddenSet.has(m));
+    // Which columns to load. `?models=a,b` picks exactly those; `?show=all`
+    // loads everything; otherwise `?page=N` (1 = the newest PAGE_SIZE), and
+    // `?focus=<model>` jumps to whichever page holds that model. A legacy
+    // `?show=N` still loads the newest N.
+    const pageOf = (i: number) => Math.floor(i / PAGE_SIZE) + 1;
+    const pages = Math.max(1, Math.ceil(byRecency.length / PAGE_SIZE));
+    const picked = modelsParam
+      ? new Set(modelsParam.split(",").map((m) => m.trim()).filter(Boolean))
+      : null;
+    const focusIndex = focusParam ? byRecency.findIndex(([m]) => m === focusParam) : -1;
+    let page: number | null = null;
+    let shown: typeof byRecency;
+    if (picked) {
+      shown = byRecency.filter(([m]) => picked.has(m));
+    } else if (showParam === "all") {
+      shown = byRecency;
+    } else if (showParam && !pageParam && focusIndex < 0) {
+      shown = byRecency.slice(0, showLimit ?? byRecency.length);
+    } else {
+      const requested = Number.parseInt(pageParam ?? "", 10);
+      page =
+        focusIndex >= 0
+          ? pageOf(focusIndex)
+          : Number.isFinite(requested) && requested >= 1
+            ? Math.min(requested, pages)
+            : 1;
+      shown = byRecency.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    }
+    const shownSet = new Set(shown.map(([m]) => m));
+    const hidden = byRecency.filter(([m]) => !shownSet.has(m));
 
     const runs = await prisma.run.findMany({
       where: {
         arenaSessionId: session,
         challengeId: challenge.id,
-        ...(hidden.length > 0 ? { model: { in: shown.map(([m]) => m) } } : {}),
+        ...(hidden.length > 0 || lowPriorityHidden.length > 0
+          ? { model: { in: shown.map(([m]) => m) } }
+          : {}),
       },
       orderBy: { createdAt: "asc" },
       include: {
@@ -195,11 +246,20 @@ export default async function ArenaPage({
           ? { url: clipArtifact.url, kind: clipArtifact.type === "audio" ? "audio" : "video" }
           : null,
         window: {
-          limit: showLimit,
+          limit: picked || showParam === "all" ? null : shown.length,
           pageSize: PAGE_SIZE,
           hiddenModels: hidden.length,
-          totalModels: latestByModel.size,
+          totalModels: byRecency.length,
           newestHidden: hidden[0]?.[1].toISOString() ?? null,
+          page,
+          pages,
+          picked: picked ? shown.map(([m]) => m) : null,
+          focus: focusIndex >= 0 ? focusParam! : null,
+          // Every model in the round, newest first, with the page it is on, for
+          // the "Jump to" bar.
+          models: byRecency.map(([m], i) => ({ model: m, page: pageOf(i) })),
+          lowPriorityHidden,
+          showLowPriority,
         },
         results: Array.from(byModel.values()).map((r) => {
           const turn = r.turns[0];
@@ -372,7 +432,7 @@ export default async function ArenaPage({
     // mount; without a remount "Load 12 older" updated the URL and the banner
     // but kept the old 12 columns until a hard reload.
     <ArenaView
-      key={`${session ?? ""}:${showParam ?? ""}`}
+      key={`${session ?? ""}:${showParam ?? ""}:${pageParam ?? ""}:${modelsParam ?? ""}:${focusParam ?? ""}:${lowpriParam ?? ""}`}
       benchmarkSlug={benchmarkSlug}
       challengeId={challenge.id}
       challengeSlug={challenge.slug}

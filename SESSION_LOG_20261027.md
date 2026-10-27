@@ -65,3 +65,10 @@
 - User: hold off re-firing the batch reviews, except 3 with straightforward grading (not bird / 2KB). Picked neon-unicorn (7/7), drop-the-slinky (6/7, no Sol Pro), tablecloth (6/7). Plan `frontend/review-plans/recording-picks-sync-2026-10-27.json` (transport sync, same focus), fired with --force, log `scratchpad/sync-picks.log`. The 11 batch reviews stay queued; the 08:25 sync fallback is cancelled.
 - The 3 sync reviews were refused: 402 Insufficient credits. Balance −$0.58 (usage 297.88 of 297.30). Usage rose ~$8 since 07:50 with nothing landed; matches OpenRouter holding the queued batch requests at their max output (11 Opus reviews ≈ $4.60 at 32k, 6 Sol Pro ≈ $3.84 at 128k). Not verified against OpenRouter's billing docs.
 - Deleted the 3 empty failed review rows (cost $0) and their ledger, so the Arena panel keeps showing the queued batch review rather than a 402. To retry after topping up: `pnpm review-rounds review-plans/recording-picks-sync-2026-10-27.json --force`.
+
+## Arena paging, Jump to, low-priority hiding, ~08:50
+
+- User could not find Opus 5.5 in the umbrella round (show=36): it was there, column 13 of 25 in a 11,945 px page. Built `SessionPager.tsx`: real pages (`?page=N`), sticky "Jump to" chips (scroll + flash, or `?focus=<model>` to another page), "Pick models" → `?models=a,b`. Old SessionWindowBar removed.
+- User: hide low-priority models unless run in the last 2 days, with a checkbox. `src/lib/lowPriorityModels.ts`: user's beam/flint/pareto/stealth/nemotron + my additions mercury, granite, xing, laguna-xs, hy-mt. `?lowpri=1` shows them.
+- Verified headless on umbrella: default 20 of 26 (6 low-priority hidden), Opus on page 1; page 2 = 8 older; focus=Opus scrolls it to the top; lowpri=1 = 26 on 3 pages.
+- A `prettier --write` on ArenaView reformatted 2,000 lines; reverted and reapplied the edits by hand.

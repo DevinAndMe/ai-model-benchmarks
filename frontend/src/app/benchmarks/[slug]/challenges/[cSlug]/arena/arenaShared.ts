@@ -636,6 +636,19 @@ export type RestoredSession = {
     totalModels: number;
     /** ISO date of the newest hidden column's run. */
     newestHidden: string | null;
+    /** 1-based page (newest first); null when showing all, a pick, or a legacy ?show=N. */
+    page: number | null;
+    pages: number;
+    /** Set by ?models=: exactly these columns, newest first. */
+    picked: string[] | null;
+    /** Set by ?focus=: the column to scroll to on load. */
+    focus: string | null;
+    /** Every model in the round, newest first, with its page. */
+    models: { model: string; page: number }[];
+    /** Low-priority models left out of this round (lib/lowPriorityModels.ts). */
+    lowPriorityHidden: string[];
+    /** ?lowpri=1: low-priority models are not being hidden. */
+    showLowPriority: boolean;
   };
   results: Array<[string, RunResult]>;
 };
