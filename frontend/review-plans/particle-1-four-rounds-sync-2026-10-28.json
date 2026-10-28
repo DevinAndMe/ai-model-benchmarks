@@ -1,0 +1,29 @@
+{
+  "name": "Particle-1 vs DeepSeek 1017, GPT-6.1 Terra, Claude Haiku 5.5 — 4 coding rounds (sync)",
+  "transport": "sync",
+  "judgeModel": "openai/gpt-6.1-terra-pro",
+  "focusModels": [
+    "particle-ai/particle-1",
+    "deepseek/deepseek-v4.1-flash-1017",
+    "openai/gpt-6.1-terra",
+    "anthropic/claude-haiku-5.5"
+  ],
+  "rounds": [
+    {
+      "label": "escalator-reversal-disaster",
+      "session": "51fe8136-1cce-4d0b-803e-d01d201e9863"
+    },
+    {
+      "label": "dropped-garden-hose-whip",
+      "session": "37fcbe70-47a1-4ca4-8704-546ad4927817"
+    },
+    {
+      "label": "cybertruck-rally",
+      "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15"
+    },
+    {
+      "label": "umbrella-in-high-wind",
+      "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "name": "Claude Haiku 5.5 joins the 4 head-to-head rounds it is missing, for the Particle-1 reviews (sync)",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "items": [
+    {
+      "label": "CODING · stadium-exit-gate-bottleneck — Haiku 5.5 joins",
+      "extendSession": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
+      "add": [
+        "anthropic/claude-haiku-5.5"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · tablecloth-yank-trick — Haiku 5.5 joins",
+      "extendSession": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
+      "add": [
+        "anthropic/claude-haiku-5.5"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · dropped-garden-hose-whip — Haiku 5.5 joins",
+      "extendSession": "37fcbe70-47a1-4ca4-8704-546ad4927817",
+      "add": [
+        "anthropic/claude-haiku-5.5"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · the-contradictory-spec — Haiku 5.5 joins",
+      "extendSession": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430",
+      "add": [
+        "anthropic/claude-haiku-5.5"
+      ],
+      "maxTokens": 128000
+    }
+  ]
+}

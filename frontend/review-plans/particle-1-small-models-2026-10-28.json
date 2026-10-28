@@ -1,0 +1,58 @@
+{
+  "name": "Particle-1 vs DeepSeek 1017, GLM 5.3 Flash, GPT-6.1 Terra, Claude Haiku 5.5 — 11 coding rounds",
+  "transport": "batch",
+  "judgeModel": "openai/gpt-6.1-terra-pro",
+  "focusModels": [
+    "particle-ai/particle-1",
+    "deepseek/deepseek-v4.1-flash-1017",
+    "z-ai/glm-5.3-flash",
+    "openai/gpt-6.1-terra",
+    "anthropic/claude-haiku-5.5"
+  ],
+  "rounds": [
+    {
+      "label": "umbrella",
+      "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9"
+    },
+    {
+      "label": "escalator",
+      "session": "51fe8136-1cce-4d0b-803e-d01d201e9863"
+    },
+    {
+      "label": "bird-breakdance",
+      "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb"
+    },
+    {
+      "label": "slinky",
+      "session": "576dc502-4d16-4cb0-882d-d689b05bab54"
+    },
+    {
+      "label": "cybertruck",
+      "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15"
+    },
+    {
+      "label": "two-kilobyte",
+      "session": "3cffe64d-9edc-4942-9ab8-efb26c501036"
+    },
+    {
+      "label": "neon-unicorn",
+      "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0"
+    },
+    {
+      "label": "stadium",
+      "session": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931"
+    },
+    {
+      "label": "tablecloth",
+      "session": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65"
+    },
+    {
+      "label": "garden-hose",
+      "session": "37fcbe70-47a1-4ca4-8704-546ad4927817"
+    },
+    {
+      "label": "contradictory-spec",
+      "session": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430"
+    }
+  ]
+}

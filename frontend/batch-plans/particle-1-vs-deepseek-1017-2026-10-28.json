@@ -1,0 +1,170 @@
+{
+  "name": "Particle-1 joins the 17 DeepSeek 1017 coding rounds + 3 fingerprint rounds (sync)",
+  "maxSpendUsd": 4,
+  "retries": 1,
+  "items": [
+    {
+      "label": "CODING · umbrella-in-high-wind — Particle-1 joins",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · escalator-reversal-disaster — Particle-1 joins",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · bird-breakdance-animation — Particle-1 joins",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · drop-the-slinky — Particle-1 joins",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · cybertruck-rally — Particle-1 joins",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · two-kilobyte-wonder — Particle-1 joins",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · neon-unicorn-frappuccino — Particle-1 joins",
+      "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · stadium-exit-gate-bottleneck — Particle-1 joins",
+      "extendSession": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · tablecloth-yank-trick — Particle-1 joins",
+      "extendSession": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · dropped-garden-hose-whip — Particle-1 joins",
+      "extendSession": "37fcbe70-47a1-4ca4-8704-546ad4927817",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · the-contradictory-spec — Particle-1 joins",
+      "extendSession": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · a-hundred-thousand — Particle-1 joins",
+      "extendSession": "c9f01593-d66d-4e90-a7ff-1358c3f178a6",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · last-one-standing — Particle-1 joins",
+      "extendSession": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · page-two-again — Particle-1 joins",
+      "extendSession": "e7d7e966-b442-4f08-90a3-9ae79734966e",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · ship-it-in-1998 — Particle-1 joins",
+      "extendSession": "d4835d8f-7366-4f02-8d95-212d4c0a5f91",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · spinning-cat-meme — Particle-1 joins",
+      "extendSession": "65931746-101d-4b45-af8b-51403ecf5935",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · the-same-soldier — Particle-1 joins",
+      "extendSession": "717a7e33-6326-40d9-b8a0-48608cda4329",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "FINGERPRINT · ten-canvas-animation-ideas — Particle-1 joins (take 1; takes 2-3 via resubmit)",
+      "extendSession": "c3761a24-1a2c-4429-887d-4594b7b542ab",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 16000,
+      "temperature": 1
+    },
+    {
+      "label": "FINGERPRINT · name-ten-story-characters — Particle-1 joins (take 1; takes 2-3 via resubmit)",
+      "extendSession": "ac612672-23be-46a3-9b88-cdc80bc4d723",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 16000,
+      "temperature": 1
+    },
+    {
+      "label": "FINGERPRINT · pick-ten-random-things — Particle-1 joins (take 1; takes 2-3 via resubmit)",
+      "extendSession": "0fb7d616-7fa8-4445-b5ee-e551396bc997",
+      "add": [
+        "particle-ai/particle-1"
+      ],
+      "maxTokens": 16000,
+      "temperature": 1
+    }
+  ]
+}
