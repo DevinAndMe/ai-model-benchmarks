@@ -13,4 +13,11 @@
 - Verified: /review/cmvqmllah0004pcun5v42hd2n, /, /reviews all 200 with no "Entrant X" in the HTML.
 - Judge: FALLBACK_JUDGE_MODEL → `openai/gpt-6.1-terra-pro`; Benchmark.reviewModel Opus 5.5 → Terra Pro on coding, reasoning, creative-writing, agentic-coding (4 rows, local dev.db); seed.ts map and review-rounds.ts example updated. Left alone: gemini-4-argon on the two visual benchmarks, and the 2 gemini-4-argon + 1 gpt-6.1-sol-pro challenge overrides (sol-pro on psychology-business/the-weekend-found-footage-movie).
 - Pricing from the catalog: Terra Pro $1/$5 per M vs Opus 5.5 $4/$20; its description warns pro mode spends far more reasoning tokens.
-- Pending: the 11 queued batch reviews were submitted as Opus 5.5 and will land with blind prose; re-run `npx tsx scripts/_scan-review-blinding.ts` after they land. Public site (Turso) not touched; it still holds the blind text until the next publish.
+- Correction (user): nothing is queued. All 50 reviews are completed (the 11 batch reviews had landed before the rewrite, so the rewrite covered them). Public site (Turso) not touched; it still holds the blind text until the next publish.
+
+## particle-1 (Particle AI), ~15:30
+
+- Watcher (`model-watch`, log times are UTC) saw `particle-ai/particle-1` in the feed at 19:28 UTC = 15:28 EDT. `pnpm db:sync-models` a few minutes later did not get it; direct fetches of `/api/v1/models?output_modalities=all` at 15:37 don't list it either. `/api/v1/models/particle-ai/particle-1/endpoints` returns the model with `"endpoints": []`: listed, no provider, not callable. No credits spent.
+- What it is (OpenRouter description + cryptobriefing article): agentic coding model post-trained on DeepSeek V4.1 Flash, text+image in; claims ~45% fewer output tokens (28.4–52.2%) and 34.4–51.6% lower cost per task vs the base. Company figures.
+- Existing DeepSeek 1017 runs to compare against: 17 coding challenges (11 auto-graded, recorded total ~$0.54), 3 fingerprint samplers, plus medicine/speed/vision/psych singles. So a comparison needs new runs for particle-1 only.
+- Nothing submitted. Waiting on the user and on an endpoint.
