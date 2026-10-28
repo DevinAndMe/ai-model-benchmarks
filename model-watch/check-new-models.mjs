@@ -56,6 +56,10 @@ const DEFAULT_CONFIG = {
   // than new. Without this margin, a model created shortly before the seed but
   // not yet in the feed would be announced as a comeback on its actual debut.
   returningGraceHours: 24,
+  // A model listed this recently that drops out of the feed and comes back is a
+  // debut whose provider has arrived, not an old model recovering, so it goes
+  // out at full priority under its own title. See the reappeared check in main().
+  recentDebutDays: 14,
   // Alert once when the feed has been unreachable this many checks in a row —
   // a watcher that quietly died is the exact failure this tool exists to avoid.
   failureAlertAfter: 6,
@@ -133,6 +137,9 @@ function readState() {
       lastCheckAt: raw.lastCheckAt ?? null,
       lastNewAt: raw.lastNewAt ?? null,
       lastReturningAt: raw.lastReturningAt ?? null,
+      // The ids in the feed at the last successful check. null on state written
+      // before this field existed: no basis yet for "dropped out and came back".
+      lastFeedIds: Array.isArray(raw.lastFeedIds) ? raw.lastFeedIds : null,
       seededAt: raw.seededAt ?? null,
       failureAlertedAt: raw.failureAlertedAt ?? null,
     };
@@ -364,6 +371,7 @@ async function main() {
       lastCheckAt: now,
       lastNewAt: null,
       lastReturningAt: null,
+      lastFeedIds: [...seenIds].sort(),
       seededAt: now,
       failureAlertedAt: null,
     });
@@ -374,19 +382,51 @@ async function main() {
   const known = new Set(state.modelIds);
   const fresh = candidates.filter((m) => !known.has(m.id));
 
-  if (fresh.length === 0) {
+  // Known, absent at the last check, present now. The known set only grows, so
+  // without this a model announced before it had a provider (particle-ai/
+  // particle-1, 2026-10-28: in the feed for one check with no endpoints, then
+  // out) would never be announced again when its provider arrives — and that is
+  // the moment a run can actually be planned.
+  const lastFeed = state.lastFeedIds ? new Set(state.lastFeedIds) : null;
+  const reappeared = lastFeed
+    ? candidates.filter((m) => known.has(m.id) && !lastFeed.has(m.id))
+    : [];
+  const debutCutoff = Date.now() - config.recentDebutDays * 86400 * 1000;
+  const providerUp = [];
+  const recovered = [];
+  for (const m of reappeared) {
+    const listed = listedAt(m);
+    if (listed && Date.parse(listed) >= debutCutoff) providerUp.push(m);
+    else recovered.push(m);
+  }
+
+  if (fresh.length === 0 && reappeared.length === 0) {
     log(`No new models (${seenIds.length} in the feed).`);
     if (!dryRun) {
-      writeState({ ...state, lastCheckAt: now, consecutiveFailures: 0, failureAlertedAt: null });
+      writeState({
+        ...state,
+        lastFeedIds: [...seenIds].sort(),
+        lastCheckAt: now,
+        consecutiveFailures: 0,
+        failureAlertedAt: null,
+      });
     }
     return 0;
   }
 
-  const { arrived, returning } = splitByAge(fresh, state, config);
+  const split = splitByAge(fresh, state, config);
+  const arrived = split.arrived;
+  const returning = [...split.returning, ...recovered];
 
   if (arrived.length) {
     log(`${arrived.length} new model(s) on OpenRouter:`);
     for (const m of arrived) log(`    ${m.id}  (${m.name || "unnamed"})`);
+  }
+  if (providerUp.length) {
+    log(`${providerUp.length} recent model(s) back in the feed, provider likely up:`);
+    for (const m of providerUp) {
+      log(`    ${m.id}  (${m.name || "unnamed"})  listed ${listedAt(m)?.slice(0, 10) ?? "?"}`);
+    }
   }
   if (returning.length) {
     log(`${returning.length} model(s) back in the feed (not new):`);
@@ -407,6 +447,23 @@ async function main() {
           ? "New model on OpenRouter"
           : `${arrived.length} new models on OpenRouter`,
       message: `${describe(arrived, config.maxListed)}\n\nRun pnpm db:sync-models to record them.`,
+      url: "https://openrouter.ai/models?order=newest",
+      urlTitle: "OpenRouter — newest models",
+    });
+  }
+
+  if (providerUp.length) {
+    await notify(secrets, config, {
+      title:
+        providerUp.length === 1
+          ? "Provider up for a new model"
+          : `Provider up for ${providerUp.length} new models`,
+      message:
+        `${describe(providerUp, config.maxListed, { withListedDate: true })}
+
+` +
+        `Announced earlier without a provider, now back in the feed. ` +
+        `Run pnpm db:sync-models to record it.`,
       url: "https://openrouter.ai/models?order=newest",
       urlTitle: "OpenRouter — newest models",
     });
@@ -435,7 +492,8 @@ async function main() {
     consecutiveFailures: 0,
     lastCheckAt: now,
     lastNewAt: arrived.length ? now : state.lastNewAt,
-    lastReturningAt: returning.length ? now : state.lastReturningAt,
+    lastReturningAt: returning.length || providerUp.length ? now : state.lastReturningAt,
+    lastFeedIds: [...seenIds].sort(),
     seededAt: state.seededAt,
     failureAlertedAt: null,
   });

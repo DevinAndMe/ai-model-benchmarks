@@ -16,6 +16,9 @@
   "returningGraceHours": 24,
   "_returningGraceHours": "How much older than the seed a model must be before a comeback counts as a comeback. Without the margin, a model listed shortly before the seed but not yet in the feed would be announced as returning on its actual debut.",
 
+  "recentDebutDays": 14,
+  "_recentDebutDays": "A known model listed within this many days that drops out of the feed and comes back is a debut whose provider just arrived (announced earlier with no endpoints). It goes out at pushoverPriority as 'Provider up for a new model'; older comebacks use returningPriority.",
+
   "failureAlertAfter": 6,
   "_failureAlertAfter": "Consecutive unreachable checks before the watcher reports itself broken — 6 is 90 minutes at a 15-minute interval.",
 

@@ -59,6 +59,28 @@ new model on 2026-08-24 — it had been out of the feed since before the Aug 21
 seed, so it was not in the known set, so it read as new. It had in fact been on
 OpenRouter since 2025-12-09.
 
+### Provider up for a new model
+
+A model can also debut before anyone serves it. On 2026-10-28
+`particle-ai/particle-1` was in the feed for one check at 19:28 UTC, was
+announced as new, then dropped out, with its `/endpoints` page listing
+`"endpoints": []`. The known set only grows, so without more state the model
+would never be announced again when its provider arrived.
+
+The state file now also keeps `lastFeedIds`, the ids in the feed at the last
+successful check. A known id that was absent then and is present now has come
+back. If its listing date is within `recentDebutDays` (14), it goes out at full
+priority:
+
+> **Provider up for a new model**
+> particle-ai/particle-1 (Particle AI: Particle-1) · listed 2026-10-28
+>
+> Announced earlier without a provider, now back in the feed. Run pnpm
+> db:sync-models to record it.
+
+An older id that comes back joins the "Model back on OpenRouter" notice above.
+Each comeback notifies once; the next check sees it in `lastFeedIds`.
+
 ## Setup
 
 ```powershell
