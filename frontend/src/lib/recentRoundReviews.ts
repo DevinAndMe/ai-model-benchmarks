@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
-import { safeParseJson } from "@/lib/roundReview";
+import { safeParseJson, unblindProse } from "@/lib/roundReview";
+import { shortModel } from "@/app/review/[id]/deckTheme";
 
 // "Recent Round Reviews": the newest judge decks, for the home page section and
 // the /reviews page. Admin-only like the decks themselves (/review/<id> 404s on
@@ -103,7 +104,9 @@ export async function loadRecentRoundReviews(
       benchmarkColor: benchmark.color,
       judgeModel: r.judgeModel,
       createdLabel: dateAndTime(r.createdAt),
-      hookLine: r.hookLine,
+      // Un-blinded here as the deck does: a hook line written blind says
+      // "Entrant B", which means nothing next to the model badges.
+      hookLine: r.hookLine ? unblindProse(r.hookLine, blindMap, shortModel) : null,
       models: rankedModels.length ? rankedModels : sent,
       ranked: rankedModels.length > 0,
       costUsd: r.costUsd,

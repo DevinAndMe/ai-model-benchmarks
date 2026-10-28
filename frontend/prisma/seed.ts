@@ -96,12 +96,15 @@ async function main() {
   // The three text benchmarks moved claude-opus-5 → claude-opus-5.5 on
   // 2026-10-05. creative-writing follows the live row (Opus, like the other text
   // suites) rather than the Gemini value this map used to hold.
+  //
+  // All three moved claude-opus-5.5 → gpt-6.1-terra-pro on 2026-10-28, to cut
+  // OpenRouter spend on re-run reviews.
   const reviewJudges: Record<string, string> = {
     "vision-perception": "google/gemini-4-argon",
     "visual-generation": "google/gemini-4-argon",
-    coding: "anthropic/claude-opus-5.5",
-    reasoning: "anthropic/claude-opus-5.5",
-    "creative-writing": "anthropic/claude-opus-5.5",
+    coding: "openai/gpt-6.1-terra-pro",
+    reasoning: "openai/gpt-6.1-terra-pro",
+    "creative-writing": "openai/gpt-6.1-terra-pro",
   };
   for (const [slug, reviewModel] of Object.entries(reviewJudges)) {
     await prisma.benchmark.updateMany({ where: { slug }, data: { reviewModel } });

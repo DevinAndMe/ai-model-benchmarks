@@ -26,8 +26,11 @@ import { parseJsonLoose } from "@/lib/jsonSalvage";
  * Deliberately a constant rather than an env var: which model judged is
  * recorded on every SessionReview row, and a silently-changing default would
  * make that record meaningless across a series.
+ *
+ * gpt-6.1-terra-pro since 2026-10-28, down from claude-opus-5.5 to cut
+ * OpenRouter spend on re-run reviews ($1/$5 per M against $4/$20).
  */
-export const FALLBACK_JUDGE_MODEL = "anthropic/claude-opus-5.5";
+export const FALLBACK_JUDGE_MODEL = "openai/gpt-6.1-terra-pro";
 
 export function resolveJudgeModel(
   challengeReviewModel: string | null | undefined,

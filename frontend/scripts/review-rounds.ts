@@ -11,7 +11,7 @@
 //   {
 //     "name": "…",
 //     "transport": "batch",                  // "batch" | "sync" | omitted (decideReviewTransport picks)
-//     "judgeModel": "anthropic/claude-opus-5.5",   // optional; default is the challenge/benchmark judge
+//     "judgeModel": "openai/gpt-6.1-terra-pro",    // optional; default is the challenge/benchmark judge
 //     "reasoningEffort": null,               // optional
 //     "focusModels": ["openai/gpt-6.1-terra", …],  // judge only these (lib/reviewFocus.ts)
 //     "rounds": [{ "label": "umbrella", "session": "8d40774d-…" }, …]
