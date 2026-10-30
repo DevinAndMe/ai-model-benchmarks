@@ -183,6 +183,17 @@
       "judgeNotes": "Reference text, exactly:\n\nTODAY'S SPECIALS\nChicken Fried Steak  $11.49\nShrimp & Grits  $13.25\nBiscuits & Sausage Gravy  $6.75\nPatty Melt on Rye  $9.99\nBrunswick Stew (Cup)  $4.50\nFried Green Tomatoes  $7.25\nPecan Pie à la Mode  $5.95\nBottomless Sweet Tea  $2.49\n\nThe à in 'à la Mode' and the ampersands are the characters most likely to change. Writing 'a la Mode' without the accent counts as one character error. Spacing between dish and price is not scored.",
       "defaultMaxTokens": 16000,
       "reviewMaxTokens": 32000
+    },
+    {
+      "slug": "galloway-couple-gravestone",
+      "title": "Galloway couple gravestone",
+      "category": "world-knowledge",
+      "description": "A weathered shared headstone for Laura and Herbert Galloway, born in the late 1800s and died around 1960 or 1970. The prompt gives ranges, not dates, so the model has to lay out two names on one stone and pick four years that fit.",
+      "promptFile": "prompts/galloway-couple-gravestone.md",
+      "details": "1. **Names.** LAURA, HERBERT and GALLOWAY spelled correctly. Count wrong, missing and extra characters per column.\n2. **Layout.** One stone for two people: the surname once, usually across the top, with each first name over its own dates, side by side or stacked. Both first names on one line with a single pair of dates is a miss. Herbert on the left as the viewer faces it is the usual convention; reversed order is a note, not a miss.\n3. **Birth years.** Two four-digit years, each from 1880 to 1899.\n4. **Death years.** Two four-digit years, each from 1955 to 1975.\n5. **Consistency.** Each death after its own birth, ages under about 105, and each pair of dates under the right name. Two people sharing identical years is a note.\n6. **Range text copied onto the stone.** \"Late 1800's\", \"1960/1970\", \"18__\" or a question mark carved as a date is a miss on items 3 and 4.\n7. **Weathering.** Lichen, moss, staining or worn edges, with the lettering still readable. Lettering eroded until it can't be read fails items 1 to 5 for that line.\n\n**On the models.** Nano Banana 2.1 and Nano Banana 2 emit image and text and run as ordinary chat models; Seedream and the Flux models emit only an image and go through OpenRouter's images endpoint. Nano Banana 2.1 thinks at `minimal` effort by default; a round run at `high` is a separate round and says so in its batch label.",
+      "judgeNotes": "Prompt text is verbatim as the user wrote it, including \"withered\" (for weathered) and \"1800's\". Record per column: the four years, which name each pair sits under, and the age at death each pair implies. Expected failures: dates in the 1900s for birth, a single shared date line, the range written literally, a first name repeated, or Galloway misspelled. A stone with only the death years, or with full month-day-year dates, is acceptable if the years fit. An epitaph, a cross or \"Beloved\" lines were not asked for and are notes, not misses.",
+      "defaultMaxTokens": 16000,
+      "reviewMaxTokens": 32000
     }
   ]
 }
