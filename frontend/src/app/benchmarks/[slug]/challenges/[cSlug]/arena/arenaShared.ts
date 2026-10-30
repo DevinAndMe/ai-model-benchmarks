@@ -38,12 +38,18 @@ import { VIDEO_LINEUP, type VideoModelSpec } from "@/lib/videoGeneration";
 // generation older); Gemini 4 ends that, and a Gemini 3.8 column next to a
 // listed Gemini 4 is the outdated look this rule exists to prevent. Argon is
 // still under Opus 5.5's $4/$20, the other flagship in the row.
+//
+// 2026-10-29: minimax-m3 → minimax-m3.1-flash, here and in VISION_LINEUP.
+// MiniMax describes M3.1 Flash as an improvement on M3 and has listed no
+// non-Flash M3.1; it is half M3's price ($0.15/$0.60 against $0.30/$1.20). The
+// row stays three Western labs and two Chinese. Its first round here is its
+// first run in this project.
 export const PRESET_LINEUP = [
   "openai/gpt-6.1-sol",
   "anthropic/claude-opus-5.5",
   "google/gemini-4-argon",
   "qwen/qwen3.8-max-0902",
-  "minimax/minimax-m3",
+  "minimax/minimax-m3.1-flash",
 ];
 
 // Presets are per *bucket*, not global. A challenge only ever fans out to models
@@ -97,16 +103,21 @@ export function presetBucketFor(challengeType: string): PresetBucket {
 //     (listed 2026-08-21, DeepSeek's first image-input model), and moved on
 //     2026-09-23 to deepseek-v4.1-flash, the first general DeepSeek release to
 //     take images — the experiment folded into the main line, at $0.10/M in
-//     against the exp model's $0.22.
+//     against the exp model's $0.22. On 2026-10-29 it moved to
+//     deepseek-v4.1-flash-1017, the October 17 snapshot DeepSeek now serves
+//     as `deepseek-flash`, at $0.15/M in ($0.30 in weekday peak hours)
+//     against the base listing's $0.045.
 //
 // Eight columns is a wider round than five, and deliberately so — a still is the
 // cheapest input in the app (IMAGE_TOKENS_ESTIMATE, once, per column), so the
 // vision bucket can afford a bench the text one cannot.
 //
-// Price spans $0.10/M to $5/M in — ~50× — with deepseek-v4.1-flash at the
-// floor. Not designed the way CLIP_LINEUP's axes are, but worth not
-// collapsing: an answer that costs a fifth of Opus's and is nearly as good is a
-// result, and you can only see it if both are in the row.
+// Price spans $0.15/M to $4/M in, ~27×, with deepseek-v4.1-flash-1017 and
+// minimax-m3.1-flash sharing the floor (catalog prices on 2026-10-29; it was
+// $0.045 to $4, ~90×, before both moved to their successors). Not designed the
+// way CLIP_LINEUP's axes are, but worth not collapsing: an answer that costs a
+// fifth of Opus's and is nearly as good is a result, and you can only see it if
+// both are in the row.
 //
 // Same rule as PRESET_LINEUP: every id is the current generation of its family,
 // and `pnpm check-presets` reports when one falls behind the catalog.
@@ -115,10 +126,10 @@ export const VISION_LINEUP = [
   "anthropic/claude-opus-5.5",
   "google/gemini-4-argon",
   "qwen/qwen3.8-max-0902",
-  "minimax/minimax-m3",
+  "minimax/minimax-m3.1-flash",
   "x-ai/grok-4.7",
   "bytedance-seed/seed-2-1-turbo",
-  "deepseek/deepseek-v4.1-flash",
+  "deepseek/deepseek-v4.1-flash-1017",
 ];
 
 // The clip lineup, and why it isn't PRESET_LINEUP.
