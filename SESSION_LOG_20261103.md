@@ -124,3 +124,19 @@ Johanna approved fingerprints for stealth and Meta models, and Spark 1.3 backfil
 Lineup estimate, untested: small hosted model of the Wonder generation, priced below Spark, above or beside
 Glimmer 30B. From coding rounds, default effort: Crouton 13,431 chars in 30.6 s; Wonder 22,764 in 104.2 s;
 Spark 1.3 9,959 in 77.9 s over 3 runs; Glimmer 5,966 in 254.3 s. Quality not graded.
+
+## Fingerprint results for Crouton (25 models, 3 takes each at temp 1.0)
+
+Nearest by `pnpm check-fingerprints <slug> -- --target crouton`:
+- ten-canvas-animation-ideas: Muse Wonder 0.34, Spark 1.1 0.29, Spark 1.2 0.26. Wonder's nearest is Crouton.
+- pick-ten-random-things: Muse Wonder 0.38, MiniMax M3 0.18, Kimi K3.1 Pro 0.16. Wonder's nearest is Crouton.
+- name-ten-story-characters: Spark Open 0.16, Qwen 3.8 Max Prime 0.14, Spark 1.2 0.13. Wonder 0.08, 12th.
+- Spark 1.3 scores 0.11 on all three.
+- Reference pairs: Opus/Sonnet 0.40, 0.24, 0.31. Gemini Argon/Flash 0.21, 0.39, 0.27.
+- Crouton reports 0 to 25 reasoning tokens at 1 to 3 s per take. The Meta models report hundreds.
+
+Resubmit bug: `sqlite3` ends lines with CRLF on Windows, so 16 of 18 first-pass URLs carried `\r` and never
+reached the server. Re-run with `tr -d '\r'`: 16 of 16 returned 201. Added cost for the four Meta models and
+Spark 1.3 is about $0.23.
+
+Pending: Crouton max rest (10 of 11), Spark 1.3 coding (running), then re-run the coding comparison.
