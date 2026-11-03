@@ -1,0 +1,107 @@
+{
+  "name": "Crouton Alpha at effort=max on the other 11 coding rounds, separate rounds to compare with the default-effort columns",
+  "maxTokens__comment": "max_tokens is shared by reasoning and answer: 628000 = 500000 for reasoning + 128000 for the answer.",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "items": [
+    {
+      "label": "CODING · umbrella-in-high-wind — Crouton Alpha at max effort, own round",
+      "challenge": "umbrella-in-high-wind",
+      "lineup": [
+        "stealth/crouton-alpha"
+      ],
+      "effort": "max",
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · bird-breakdance-animation — Crouton Alpha at max effort, own round",
+      "challenge": "bird-breakdance-animation",
+      "lineup": [
+        "stealth/crouton-alpha"
+      ],
+      "effort": "max",
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · drop-the-slinky — Crouton Alpha at max effort, own round",
+      "challenge": "drop-the-slinky",
+      "lineup": [
+        "stealth/crouton-alpha"
+      ],
+      "effort": "max",
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · two-kilobyte-wonder — Crouton Alpha at max effort, own round",
+      "challenge": "two-kilobyte-wonder",
+      "lineup": [
+        "stealth/crouton-alpha"
+      ],
+      "effort": "max",
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · neon-unicorn-frappuccino — Crouton Alpha at max effort, own round",
+      "challenge": "neon-unicorn-frappuccino",
+      "lineup": [
+        "stealth/crouton-alpha"
+      ],
+      "effort": "max",
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · stadium-exit-gate-bottleneck — Crouton Alpha at max effort, own round",
+      "challenge": "stadium-exit-gate-bottleneck",
+      "lineup": [
+        "stealth/crouton-alpha"
+      ],
+      "effort": "max",
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · tablecloth-yank-trick — Crouton Alpha at max effort, own round",
+      "challenge": "tablecloth-yank-trick",
+      "lineup": [
+        "stealth/crouton-alpha"
+      ],
+      "effort": "max",
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · the-contradictory-spec — Crouton Alpha at max effort, own round",
+      "challenge": "the-contradictory-spec",
+      "lineup": [
+        "stealth/crouton-alpha"
+      ],
+      "effort": "max",
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · last-one-standing — Crouton Alpha at max effort, own round",
+      "challenge": "last-one-standing",
+      "lineup": [
+        "stealth/crouton-alpha"
+      ],
+      "effort": "max",
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · page-two-again — Crouton Alpha at max effort, own round",
+      "challenge": "page-two-again",
+      "lineup": [
+        "stealth/crouton-alpha"
+      ],
+      "effort": "max",
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · spinning-cat-meme — Crouton Alpha at max effort, own round",
+      "challenge": "spinning-cat-meme",
+      "lineup": [
+        "stealth/crouton-alpha"
+      ],
+      "effort": "max",
+      "maxTokens": 628000
+    }
+  ]
+}

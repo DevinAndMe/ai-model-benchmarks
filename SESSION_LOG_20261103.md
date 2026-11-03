@@ -73,3 +73,26 @@ Dev server returned 200 on `GET /` at 16:35 or later, with `frontend/nul` gone. 
 not observed from here.
 
 Pending: Johanna's call on the other 11. Not graded. Runs are private until published.
+
+## Crouton Alpha: other 11 at max, and family comparison
+
+Johanna asked for the other 11 at max and whether Crouton looks like a known family.
+Plan: `frontend/batch-plans/crouton-alpha-max-effort-rest-2026-11-03.json`, running in the background, log
+`crouton-max-rest.log` in the session scratchpad. Analysis scripts, read-only: `crouton_family.mjs` and
+`crouton_family2.mjs` in the same scratchpad.
+
+Comparison so far, over 14 default answers and the first max answers (340 answers, 58 models, 14 challenges):
+- Reasoning text, 71 models: Muse Spark 1.2, Muse Spark 1.3, Muse Wonder and Crouton are the only models with
+  100% gerund sentences; Crouton joins them without spaces in 89% of samples, the three Muse models in 100%.
+  Muse Spark Open (third-party hosts) does not share the style.
+- API: `native_finish_reason: completed` appears only on OpenAI, closed Meta and xAI in these rounds. Summary
+  format `openrouter-stealth-v1` hides the owner.
+- Answer text, IDF cosine z-score: Crouton default nearest is Muse Wonder 2.05, nearest in 8 of the 12 rounds
+  it shares. Muse Wonder's nearest is Crouton. Controls: Gemini, GPT and Claude Haiku recover siblings. Opus
+  5.5's top is DeepSeek V4.1 Flash, and GLM FlashX's top is Opus 5.5, so this measure alone is noisy.
+- Rare shared identifiers per round: Muse Wonder 8.4, Opus 5.5 5.7, Haiku 5.5 4.3.
+- Catalog: context, output limit and modality order match Muse Wonder and Muse Spark Open. Set by the lister.
+- Inconclusive: input-token gap (std about 20 for most models, Muse Wonder 19.5).
+- Against: Crouton 3.89 visible chars per output token, Muse Wonder 2.96.
+
+Pending: re-run both scripts after the 11 finish. Not run: Model Fingerprints rounds for Crouton, offered.
