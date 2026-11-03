@@ -1,0 +1,28 @@
+# Session log 2026-11-03
+
+## Crouton Alpha joins the coding rounds
+
+Model: `stealth/crouton-alpha`, from `frontend/openrouter-model-lineup-changes/20261103-1617.md`.
+Described as a lightweight model for coding, agentic and multimodal work. Catalog: 1,048,576 ctx,
+943,718 max output, price 0/0.
+
+Source of the round list: `frontend/batch-plans/glm-5.3-flash-fill-2026-10-28.json` (15 rounds).
+
+Plans written:
+- `frontend/batch-plans/crouton-alpha-first-4-2026-11-03.json`: umbrella, escalator, bird-breakdance, slinky
+- `frontend/batch-plans/crouton-alpha-rest-2026-11-03.json`: the other 10
+
+Decisions:
+- `the-same-soldier` omitted, at Johanna's request, so 14 rounds instead of 15.
+- 500k reasoning requested. The runner has no separate reasoning budget and reasoning shares
+  `max_tokens` with the answer, so `maxTokens` is 628,000 (500k + the 128k the GLM plan gave these
+  rounds). Effort left at the provider default.
+- All synchronous, `maxSpendUsd` 1. The catalog price is zero, so the spend gate does not constrain
+  these plans. Check actual cost on the first finished run.
+
+Commands:
+- `pnpm batch-run <plan> --dry-run` on both: 1 model per item, worst case $0.
+- Started the first-4 plan, then the rest plan, chained in one background shell.
+  Logs in the session scratchpad: `crouton-first-4.log`, `crouton-rest.log`.
+
+Pending: results of both plans.

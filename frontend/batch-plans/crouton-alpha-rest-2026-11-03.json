@@ -1,0 +1,88 @@
+{
+  "name": "Crouton Alpha joins the remaining 10 coding rounds, 500k reasoning, the-same-soldier omitted (sync)",
+  "maxTokens__comment": "max_tokens is shared by reasoning and answer: 628000 = 500000 for reasoning + the 128000 these rounds gave the answer.",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "items": [
+    {
+      "label": "CODING · cybertruck-rally — Crouton Alpha joins",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": [
+        "stealth/crouton-alpha"
+      ],
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · two-kilobyte-wonder — Crouton Alpha joins",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+        "stealth/crouton-alpha"
+      ],
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · neon-unicorn-frappuccino — Crouton Alpha joins",
+      "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
+      "add": [
+        "stealth/crouton-alpha"
+      ],
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · stadium-exit-gate-bottleneck — Crouton Alpha joins",
+      "extendSession": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
+      "add": [
+        "stealth/crouton-alpha"
+      ],
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · tablecloth-yank-trick — Crouton Alpha joins",
+      "extendSession": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
+      "add": [
+        "stealth/crouton-alpha"
+      ],
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · dropped-garden-hose-whip — Crouton Alpha joins",
+      "extendSession": "37fcbe70-47a1-4ca4-8704-546ad4927817",
+      "add": [
+        "stealth/crouton-alpha"
+      ],
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · the-contradictory-spec — Crouton Alpha joins",
+      "extendSession": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430",
+      "add": [
+        "stealth/crouton-alpha"
+      ],
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · last-one-standing — Crouton Alpha joins",
+      "extendSession": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
+      "add": [
+        "stealth/crouton-alpha"
+      ],
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · page-two-again — Crouton Alpha joins",
+      "extendSession": "e7d7e966-b442-4f08-90a3-9ae79734966e",
+      "add": [
+        "stealth/crouton-alpha"
+      ],
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · spinning-cat-meme — Crouton Alpha joins",
+      "extendSession": "65931746-101d-4b45-af8b-51403ecf5935",
+      "add": [
+        "stealth/crouton-alpha"
+      ],
+      "maxTokens": 628000
+    }
+  ]
+}

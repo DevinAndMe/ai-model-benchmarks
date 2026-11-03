@@ -1,0 +1,40 @@
+{
+  "name": "Crouton Alpha joins the first 4 coding rounds, 500k reasoning (sync)",
+  "maxTokens__comment": "max_tokens is shared by reasoning and answer: 628000 = 500000 for reasoning + the 128000 these rounds gave the answer.",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "items": [
+    {
+      "label": "CODING · umbrella-in-high-wind — Crouton Alpha joins",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": [
+        "stealth/crouton-alpha"
+      ],
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · escalator-reversal-disaster — Crouton Alpha joins",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": [
+        "stealth/crouton-alpha"
+      ],
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · bird-breakdance-animation — Crouton Alpha joins",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": [
+        "stealth/crouton-alpha"
+      ],
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · drop-the-slinky — Crouton Alpha joins",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": [
+        "stealth/crouton-alpha"
+      ],
+      "maxTokens": 628000
+    }
+  ]
+}
