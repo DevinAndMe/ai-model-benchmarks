@@ -1,0 +1,35 @@
+{
+  "name": "Crouton Alpha at effort=max on 3 coding rounds, separate rounds to compare with the default-effort columns",
+  "maxTokens__comment": "max_tokens is shared by reasoning and answer: 628000 = 500000 for reasoning + 128000 for the answer.",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "items": [
+    {
+      "label": "CODING · escalator-reversal-disaster — Crouton Alpha at max effort, own round",
+      "challenge": "escalator-reversal-disaster",
+      "lineup": [
+        "stealth/crouton-alpha"
+      ],
+      "effort": "max",
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · dropped-garden-hose-whip — Crouton Alpha at max effort, own round",
+      "challenge": "dropped-garden-hose-whip",
+      "lineup": [
+        "stealth/crouton-alpha"
+      ],
+      "effort": "max",
+      "maxTokens": 628000
+    },
+    {
+      "label": "CODING · cybertruck-rally — Crouton Alpha at max effort, own round",
+      "challenge": "cybertruck-rally",
+      "lineup": [
+        "stealth/crouton-alpha"
+      ],
+      "effort": "max",
+      "maxTokens": 628000
+    }
+  ]
+}

@@ -34,4 +34,13 @@ Results: both plans exited 0, 14/14 runs completed with `finish_reason: stop`, $
   triage). last-one-standing has 2, the other 12 have 1.
 - Provider recorded as `Stealth`. Not graded yet.
 
-Pending: Johanna's call on re-running at a higher effort. Runs are private until published.
+### Max-effort re-run
+
+Johanna asked for escalator-reversal-disaster, dropped-garden-hose-whip and cybertruck-rally at max
+while deciding on the other 11. Plan: `frontend/batch-plans/crouton-alpha-max-effort-2026-11-03.json`.
+- Uses `challenge` + `lineup`, so each is a new round with one column. `extendSession` refuses a model
+  already in a round, and this keeps the default-effort columns for comparison.
+- `effort: max`, `maxTokens` 628,000. Dry run: v1.0 on all three, the same version as the default runs.
+- Log in the session scratchpad: `crouton-max.log`.
+
+Pending: results of this plan, then Johanna's call on the other 11. Runs are private until published.
