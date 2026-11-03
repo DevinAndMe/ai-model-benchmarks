@@ -173,3 +173,34 @@ pages for what the probes miss. Johanna is closing the video and asked to finish
 - cybertruck: default very bad (`trucks[0].y` undefined, `lookAt` gets NaN, scene never draws). max excellent.
   Wonder excellent.
 - two-kilobyte: default very good (1,783 bytes, ledger 1,787). max very good (1,917, ledger 1,911). Wonder excellent.
+
+## Crouton auto-grades applied (22 runs, all 11 rounds)
+
+Johanna asked to wrap up so the grades exist next time, so they were applied without her reviewing them first.
+`grade-apply --dry-run` showed only Crouton rows changing. Stored with the auto-grade prefix.
+
+| Challenge | Muse Wonder | Crouton default | Crouton max |
+|---|---|---|---|
+| bird-breakdance-animation | very bad | mediocre | very good |
+| cybertruck-rally | excellent | very bad | excellent |
+| drop-the-slinky | mediocre | mediocre | mediocre |
+| dropped-garden-hose-whip | bad | very good | good |
+| escalator-reversal-disaster | mediocre | good | good |
+| neon-unicorn-frappuccino | excellent | bad | excellent |
+| stadium-exit-gate-bottleneck | bad | bad | bad |
+| tablecloth-yank-trick | bad | good | good |
+| the-contradictory-spec | good | good | good |
+| two-kilobyte-wonder | excellent | very good | very good |
+| umbrella-in-high-wind | very good | good | excellent |
+| Average | 58.2 | 56.4 | 74.1 |
+
+Head to head: default 4 wins, 4 losses, 3 ties; max 5 wins, 1 loss, 5 ties. Wonder averages 107 s and $0.26 per answer.
+
+Findings: cybertruck default never draws (`trucks[0].y` undefined, `lookAt` gets NaN). Neon default deadlocks at 14-15
+served on 1x, 2x and 8x. Both stadium runs predict faster-is-slower and measure the opposite. Spark 1.3 has no grades.
+
+Files: `grades.json` in each round, with earlier copies in `_before-crouton/`. Re-check numbers are in the notes; the
+frames, `recheck.mjs` and `crouton_grades.cjs` are in the session scratchpad and are not kept in the repo. `data/grading` is gitignored.
+
+Not done: `last-one-standing`, `page-two-again` and `spinning-cat-meme` are outside scope (Wonder has no grade there).
+Runs stay private until published.
