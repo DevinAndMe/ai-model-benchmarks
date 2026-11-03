@@ -140,3 +140,20 @@ reached the server. Re-run with `tr -d '\r'`: 16 of 16 returned 201. Added cost 
 Spark 1.3 is about $0.23.
 
 Pending: Crouton max rest (10 of 11), Spark 1.3 coding (running), then re-run the coding comparison.
+
+## Spark 1.3 backfill and coding comparison re-run
+
+Spark 1.3: 12 of 12 rounds completed, $0.74, reported reasoning 2,316 to 14,207 tokens.
+Answer text, z-scored (rounds in common; the counts now include the 3 fingerprint rounds):
+- Crouton default: Muse Wonder 1.96 [13], Spark 1.2 1.71 [4], Spark Open 1.15 [9], Spark 1.3 1.06 [15].
+- Crouton max: Muse Wonder 1.77 [12], Spark 1.2 1.19 [3], Spark Open 1.00 [8], Spark 1.3 0.54 [14].
+- Muse Wonder's top: Crouton default 1.45, Spark 1.3 1.28. Spark 1.3's top: Muse Wonder 1.85.
+- Nearest per round: default Wonder 8; max Spark 1.3 3, Wonder 2.
+- Rare shared identifiers per round: Wonder 9.0, Opus 5.5 6.4, Spark 1.3 5.6.
+
+## Auto-grading Crouton against Muse Wonder (in progress)
+
+Scope: the 11 rounds with an auto-grade on Wonder, Crouton default and max, 22 runs. Capture through the
+scratchpad's `capture_crouton.sh`: folders `stealth__crouton-alpha-default` and `-max`, sheets
+`sheet-crouton-default.png` and `-max.png`, earlier sheets in `_before-crouton/`.
+Grades go in each round's `grades.json` alongside the existing rows, shown to Johanna before `grade-apply`.
