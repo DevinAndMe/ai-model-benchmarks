@@ -25,4 +25,13 @@ Commands:
 - Started the first-4 plan, then the rest plan, chained in one background shell.
   Logs in the session scratchpad: `crouton-first-4.log`, `crouton-rest.log`.
 
-Pending: results of both plans.
+Results: both plans exited 0, 14/14 runs completed with `finish_reason: stop`, $0 recorded, 7m09s total
+(1m52s + 5m17s).
+- Output: 50,130 tokens, 731 to 6,308 per run. All 14 answers are non-empty.
+- Reasoning: 2,010 tokens across all 14, 53 to 271 per run, against the 500,000 allowed. Effort was the
+  provider default.
+- Artifacts: page-two-again has 0, the same as the other models checked in that round (it is a written
+  triage). last-one-standing has 2, the other 12 have 1.
+- Provider recorded as `Stealth`. Not graded yet.
+
+Pending: Johanna's call on re-running at a higher effort. Runs are private until published.
