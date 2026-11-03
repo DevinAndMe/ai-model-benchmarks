@@ -157,3 +157,19 @@ Scope: the 11 rounds with an auto-grade on Wonder, Crouton default and max, 22 r
 scratchpad's `capture_crouton.sh`: folders `stealth__crouton-alpha-default` and `-max`, sheets
 `sheet-crouton-default.png` and `-max.png`, earlier sheets in `_before-crouton/`.
 Grades go in each round's `grades.json` alongside the existing rows, shown to Johanna before `grade-apply`.
+
+### Interim Crouton grades (not yet applied; five rounds remaining)
+
+Spark 1.3 has no grades, so the comparison is against Muse Wonder only. `recheck.mjs` in the scratchpad drives
+pages for what the probes miss. Johanna is closing the video and asked to finish so the grades exist next time.
+- umbrella: default good (inverts at 16.5 m/s, returns at 5, torn off at 20; canopy under HUD and cut by the
+  window top; hand stays up after loss though the answer says it drops). max excellent. Wonder very good.
+- escalator: default good (recovery fails: 18 down at +60 s; pile clamped at the canvas edge). max good (12 down
+  from +15 to +60 s; single file by design). Wonder mediocre.
+- bird: default mediocre (`translate(W/2)` applied twice, pigeon mostly off the right edge). max pending
+  flare and spin frames. Wonder very bad.
+- slinky: default mediocre and max mediocre (top passes through bottom, as in Wonder; max holds to about 290 ms).
+  Wonder mediocre.
+- cybertruck: default very bad (`trucks[0].y` undefined, `lookAt` gets NaN, scene never draws). max excellent.
+  Wonder excellent.
+- two-kilobyte: default very good (1,783 bytes, ledger 1,787). max very good (1,917, ledger 1,911). Wonder excellent.
