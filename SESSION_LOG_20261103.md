@@ -65,6 +65,11 @@ All three completed with `stop`, $0, 4m10s in total. Reported reasoning stayed u
 | dropped-garden-hose-whip | 40 / 3,275 / 232 | 90 / 3,798 / 273 | beede1e3 |
 | cybertruck-rally | 16 / 3,672 / 53 | 59 / 6,542 / 267 | 53a9e4c6 |
 
-Dev server returned 200 on `GET /` after Johanna's restart, so the `frontend/nul` fix is verified.
+All 17 runs return reasoning as `reasoning.summary`, 209 to 1,099 characters on these six, so the reported
+reasoning tokens may count only the summary. At max, output rate fell to 47, 42 and 111 tokens/s from 129,
+82 and 230 at default, which points to unreported thinking but does not measure it.
+
+Dev server returned 200 on `GET /` at 16:35 or later, with `frontend/nul` gone. A restart was requested but
+not observed from here.
 
 Pending: Johanna's call on the other 11. Not graded. Runs are private until published.
