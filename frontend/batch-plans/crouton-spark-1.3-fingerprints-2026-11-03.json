@@ -1,0 +1,35 @@
+{
+  "name": "Model Fingerprints: Crouton Alpha and Muse Spark 1.3 join the three 10-18 rounds, take 1 (takes 2-3 via resubmit)",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "temperature": 1,
+  "items": [
+    {
+      "label": "FINGERPRINT · ten-canvas-animation-ideas — Crouton Alpha and Spark 1.3 join",
+      "extendSession": "c3761a24-1a2c-4429-887d-4594b7b542ab",
+      "add": [
+        "stealth/crouton-alpha",
+        "meta/muse-spark-1.3"
+      ],
+      "maxTokens": 16000
+    },
+    {
+      "label": "FINGERPRINT · name-ten-story-characters — Crouton Alpha and Spark 1.3 join",
+      "extendSession": "ac612672-23be-46a3-9b88-cdc80bc4d723",
+      "add": [
+        "stealth/crouton-alpha",
+        "meta/muse-spark-1.3"
+      ],
+      "maxTokens": 16000
+    },
+    {
+      "label": "FINGERPRINT · pick-ten-random-things — Crouton Alpha and Spark 1.3 join",
+      "extendSession": "0fb7d616-7fa8-4445-b5ee-e551396bc997",
+      "add": [
+        "stealth/crouton-alpha",
+        "meta/muse-spark-1.3"
+      ],
+      "maxTokens": 16000
+    }
+  ]
+}

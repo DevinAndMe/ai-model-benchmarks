@@ -96,3 +96,17 @@ Comparison so far, over 14 default answers and the first max answers (340 answer
 - Against: Crouton 3.89 visible chars per output token, Muse Wonder 2.96.
 
 Pending: re-run both scripts after the 11 finish. Not run: Model Fingerprints rounds for Crouton, offered.
+
+## Muse Spark 1.3 added for evidence
+
+Johanna: add Spark 1.3 retroactively for more evidence. Read as also approving the fingerprint rounds.
+- `frontend/batch-plans/crouton-spark-1.3-fingerprints-2026-11-03.json`: Crouton + Spark 1.3 join the three
+  10-18 fingerprint rounds, temp 1.0, 16k. Takes 2-3 through POST `/api/runs/:id/resubmit` on port 3058.
+- `frontend/batch-plans/muse-spark-1.3-coding-fill-2026-11-03.json`: Spark 1.3 joins 12 coding rounds at
+  default effort, 128k, cap $3, `--yes` because the worst case of $6.54 is over the cap. It already answered
+  cybertruck-rally (max) and two-kilobyte-wonder; the-same-soldier stays out.
+- Expected cost about $1, from its earlier answers at $0.04 to $0.09.
+- Correction: Spark 1.3 had 2 answers in these rounds, not 3. The third row is a failed cybertruck run.
+- Chained in the scratchpad's `run_spark_evidence.sh`, logs `fp-take1.log`, `fp-resubmit.log`, `spark-coding.log`.
+
+Pending: both plans, the other 11 Crouton max rounds, then re-run the comparison and `pnpm check-fingerprints`.
