@@ -54,3 +54,17 @@ name `frontend\nul`, `Incorrect function. (os error 1)`, reached through `global
 - Moved to `[local path]`.
 - The running server still returns 500 in about 20 ms, including after touching `globals.css` (mtime only,
   no content change). It needs a restart, not yet done or verified.
+
+## Max-effort results (16:30 to 16:35)
+
+All three completed with `stop`, $0, 4m10s in total. Reported reasoning stayed under 280 tokens at max.
+
+| Challenge | Default: s / output / reasoning | Max: s / output / reasoning | Max session |
+|---|---|---|---|
+| escalator-reversal-disaster | 27 / 3,494 / 134 | 99 / 4,626 / 275 | ae205d71 |
+| dropped-garden-hose-whip | 40 / 3,275 / 232 | 90 / 3,798 / 273 | beede1e3 |
+| cybertruck-rally | 16 / 3,672 / 53 | 59 / 6,542 / 267 | 53a9e4c6 |
+
+Dev server returned 200 on `GET /` after Johanna's restart, so the `frontend/nul` fix is verified.
+
+Pending: Johanna's call on the other 11. Not graded. Runs are private until published.
