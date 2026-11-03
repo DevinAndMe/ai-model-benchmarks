@@ -110,3 +110,17 @@ Johanna: add Spark 1.3 retroactively for more evidence. Read as also approving t
 - Chained in the scratchpad's `run_spark_evidence.sh`, logs `fp-take1.log`, `fp-resubmit.log`, `spark-coding.log`.
 
 Pending: both plans, the other 11 Crouton max rounds, then re-run the comparison and `pnpm check-fingerprints`.
+
+## Wider fingerprint set and lineup estimate
+
+Johanna approved fingerprints for stealth and Meta models, and Spark 1.3 backfill as needed.
+- `frontend/batch-plans/meta-muse-fingerprints-2026-11-03.json`: Muse Wonder, Spark 1.2, Spark 1.1 and Glimmer
+  30B join the three fingerprint rounds, cap $3, worst case $1.43 for take 1. Takes 2-3 through resubmit, from
+  the scratchpad's `run_meta_fingerprints.sh`, logs `fp-meta-take1.log`, `fp-meta-resubmit.log`.
+- Not run: `ox-alpha`, `union-alpha`, `space-bunny-alpha` are retired (`availableOnOpenRouter` 0). The two
+  `-contributor` tiers skipped as likely duplicates of Spark 1.2 and 1.3.
+- Spark 1.3 backfill stays at the 12 coding rounds, the ones Crouton also answered.
+
+Lineup estimate, untested: small hosted model of the Wonder generation, priced below Spark, above or beside
+Glimmer 30B. From coding rounds, default effort: Crouton 13,431 chars in 30.6 s; Wonder 22,764 in 104.2 s;
+Spark 1.3 9,959 in 77.9 s over 3 runs; Glimmer 5,966 in 254.3 s. Quality not graded.
