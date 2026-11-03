@@ -44,3 +44,13 @@ while deciding on the other 11. Plan: `frontend/batch-plans/crouton-alpha-max-ef
 - Log in the session scratchpad: `crouton-max.log`.
 
 Pending: results of this plan, then Johanna's call on the other 11. Runs are private until published.
+
+## Dev server panic: `frontend/nul`
+
+`GET /` returned 500 with a Turbopack panic. The logs in `%TEMP%\next-panic-*.log` (10-29 and 11-03) all
+name `frontend\nul`, `Incorrect function. (os error 1)`, reached through `globals.css` and PostCSS.
+- `frontend/nul` was a real 36 KB untracked JSON dump of Round Review text, dated 10-28 17:46, most likely
+  from `> nul` in Git Bash. No script, `package.json` or `.claude` entry writes to `nul`.
+- Moved to `[local path]`.
+- The running server still returns 500 in about 20 ms, including after touching `globals.css` (mtime only,
+  no content change). It needs a restart, not yet done or verified.
