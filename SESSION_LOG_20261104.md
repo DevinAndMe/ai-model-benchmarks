@@ -116,3 +116,14 @@ and `umbrella-cycles-0/` beside it (not kept in the repo). Wind held by slider w
 
 Graded umbrella field: Opus 5.5 and Crouton max excellent; Sol Pro, Muse Wonder, DeepSeek 1017, Kimi K3.1 Pro and Terra Pro very good; Terra and
 Crouton default good. Those answers ran at other settings, and grades are from one non-blind grader.
+
+### First temp 1.0 results (07:33)
+
+| Challenge | Finish | Reasoning tokens | Answer chars | s | New text to the end |
+|---|---|---|---|---|---|
+| umbrella-in-high-wind | stop | 50,651 | 36,068 | 726 | yes |
+| escalator-reversal-disaster | length | 62,598 | 8,019, cut off mid-function | 875 | yes |
+| stadium-exit-gate-bottleneck | length | 65,536 | 0, still writing code in reasoning | 857 | yes |
+
+Temp 0.3: 5 of 6 loop. Temp 1.0: 0 of 3 loop, and all three spend 50k or more on reasoning against the 65,536 catalog ceiling, which
+`resolveMaxTokens()` enforces. Chains still running. `low` effort untested: Johanna asked for `high` only.
