@@ -39,6 +39,9 @@ export type ArenaLineupCard = {
       and letting it format a Date would hand the server and the browser two
       different locales to disagree over. */
   lastAddedLabel: string;
+  /** The same moment for a narrow tile: the time alone if it was today, else
+      month, day and time. */
+  lastAddedShort: string;
   /** The initial fan-out — only set when it landed on an earlier day than the
       newest column, i.e. when this round really did grow over time. */
   startedLabel: string | null;
@@ -67,11 +70,27 @@ const dateOnly = (d: Date) =>
   d.toLocaleDateString(undefined, { dateStyle: "medium" });
 const dateAndTime = (d: Date) =>
   d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+const shortDateAndTime = (d: Date) =>
+  dateOnly(d) === dateOnly(new Date())
+    ? d.toLocaleTimeString(undefined, { timeStyle: "short" })
+    : d.toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      });
 
-/** How many rounds either page loads; the section itself shows 3 up front. */
+/** How many rounds a page loads at least; the section itself shows 3 up front. */
 export const RECENT_LINEUPS = 12;
 
+/** The home page lists every round with an arena run in this many hours. */
+export const RECENT_LINEUP_HOURS = 12;
+
 export type LineupFilter = {
+  /** Every round with a run this recent is returned, even past `take`, which
+      then only sets how far older rounds fill a quiet day. A retry counts here:
+      it makes the round worth finding, though it does not change its rank. */
+  withinHours?: number;
   /** Set on a benchmark page: only rounds run on that benchmark's challenges. */
   benchmarkSlug?: string;
   /** Set on a model page: only rounds this model was a column in — and, per the
@@ -83,18 +102,36 @@ export async function loadRecentArenaLineups(
   take: number,
   filter: LineupFilter = {}
 ): Promise<ArenaLineupCard[]> {
-  const { benchmarkSlug, model: forModel } = filter;
+  const { benchmarkSlug, model: forModel, withinHours } = filter;
 
+  const scope = {
+    arenaSessionId: { not: null },
+    ...(benchmarkSlug ? { challenge: { benchmark: { slug: benchmarkSlug } } } : {}),
+    ...(forModel ? { model: forModel } : {}),
+  };
+
+  const inWindow = new Set(
+    withinHours
+      ? (
+          await prisma.run.groupBy({
+            by: ["arenaSessionId"],
+            where: {
+              ...scope,
+              createdAt: { gte: new Date(Date.now() - withinHours * 3_600_000) },
+            },
+          })
+        ).map((r) => r.arenaSessionId)
+      : []
+  );
+
+  // Rounds in the window lead this ordering by definition, so widening the
+  // shortlist by their count keeps the over-fetch margin described above.
   const candidates = await prisma.run.groupBy({
     by: ["arenaSessionId"],
-    where: {
-      arenaSessionId: { not: null },
-      ...(benchmarkSlug ? { challenge: { benchmark: { slug: benchmarkSlug } } } : {}),
-      ...(forModel ? { model: forModel } : {}),
-    },
+    where: scope,
     _max: { createdAt: true },
     orderBy: { _max: { createdAt: "desc" } },
-    take: CANDIDATE_SESSIONS,
+    take: CANDIDATE_SESSIONS + inWindow.size,
   });
 
   const sessionIds = candidates
@@ -217,6 +254,7 @@ export async function loadRecentArenaLineups(
         benchmarkTitle: s.challenge.benchmark.title,
         benchmarkColor: s.challenge.benchmark.color,
         lastAddedLabel: dateAndTime(datedAt),
+        lastAddedShort: shortDateAndTime(datedAt),
         startedLabel: grewOverTime ? dateOnly(s.startedAt) : null,
         models,
         done,
@@ -229,8 +267,11 @@ export async function loadRecentArenaLineups(
     };
   });
 
+  // A round in the window can rank below an older one, when its only recent run
+  // is a retry, so it is kept by membership instead of by position.
+  let olderSlots = Math.max(0, take - inWindow.size);
   return cards
     .sort((a, b) => b.rankAt.getTime() - a.rankAt.getTime())
-    .slice(0, take)
+    .filter((c) => inWindow.has(c.card.sessionId) || olderSlots-- > 0)
     .map((c) => c.card);
 }

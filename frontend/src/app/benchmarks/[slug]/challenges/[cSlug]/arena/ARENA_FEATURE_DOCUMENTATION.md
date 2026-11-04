@@ -86,7 +86,10 @@ Outside this directory:
   here are filled in over days as models land, and a retry writes a second `Run`
   for a model already in the lineup, so `max(createdAt)` would rank re-running
   yesterday's failures as the round changing. Admin-gated at both call sites; the
-  public deploy never runs the query.
+  public deploy never runs the query. The home page also passes `withinHours: 12`
+  and `tilesForHours`: every round with a run in the last 12 hours, at least 12
+  in all, shown as 3 full rows and then tiles (2 to 6 per row by window width),
+  with nothing collapsed.
 
 Shared components/libs the Arena leans on (elsewhere in the tree):
 

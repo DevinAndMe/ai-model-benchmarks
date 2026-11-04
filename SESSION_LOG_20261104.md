@@ -149,3 +149,19 @@ Measured from instrumented copies (`measure_hy4.mjs` in the session scratchpad):
   The answer claims high pressure self-excites into a traveling whip.
 
 Home page request from Johanna, mid-grading: 3 full rows, the rest as tiles at 3, 4 or 6 per row, all rounds with arena runs in the last 12 hours.
+
+## Hy4 grades, proposed and not applied
+
+Field counts are the existing grades in `dev.db`, from other sessions and settings; hand and auto grades are mixed.
+- page-two-again: excellent. All three verdicts right, both FEED-441 effects with keyset pagination, `NOT EXISTS` with the rule, Sam's theory refuted, unfiled `total` bug found. Field of 5: best very good.
+- drop-the-slinky: very good. Core passes (0.00 px through 351 ms, analytic hanging state, no special-casing, RK4). Other miss: predicted onset 240-270 ms, measured about 400 ms; the report says it cannot run the page. Field of 17: 7 excellent.
+- umbrella-in-high-wind: good. Core passes in part, as logged above. Field of 9: 2 excellent, 5 very good, 2 good.
+- dropped-garden-hose-whip: bad. Core misses: no whipping at any pressure. The answer claims a traveling whip, so the page contradicts it. Discloses the Hopf term, noise and speed cap. Length within 0.03%. Field of 8: Muse Wonder also bad, no lower grade.
+Not gradable: 3 cut off (escalator, bird, spinning-cat), 7 no answer. To apply: write `grades.json` rows, `pnpm grade-apply <slug> --dry-run`, then apply. Earlier files are in each round's `_before-hy4/`.
+
+## Home page: tiles for Recent Arena Lineups
+
+`loadRecentArenaLineups` gained `withinHours`; `RecentArenaLineups` gained `tilesForHours`. Home shows 3 full rows, then every other round from the last 12 hours as tiles, with at least 12 in total.
+Benchmark and model pages are unchanged. Tile: title, benchmark, counts, newest column's badge with +N, short time; thumbnail only where the round has an input image.
+Verified on the dev server: `tsc` and eslint clean on the changed files. 24 sessions in `dev.db` since the cutoff, 3 rows + 21 tiles rendered. Per row: 6 at 1400 px, 4 at 1100, 3 at 800, 2 at 500. No tile overflows.
+Existing, not touched: the nav header overflows the page at 800 and 500 px wide (`SPAN` date at right=871).
