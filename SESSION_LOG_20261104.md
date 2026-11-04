@@ -165,3 +165,13 @@ Not gradable: 3 cut off (escalator, bird, spinning-cat), 7 no answer. To apply: 
 Benchmark and model pages are unchanged. Tile: title, benchmark, counts, newest column's badge with +N, short time; thumbnail only where the round has an input image.
 Verified on the dev server: `tsc` and eslint clean on the changed files. 24 sessions in `dev.db` since the cutoff, 3 rows + 21 tiles rendered. Per row: 6 at 1400 px, 4 at 1100, 3 at 800, 2 at 500. No tile overflows.
 Existing, not touched: the nav header overflows the page at 800 and 500 px wide (`SPAN` date at right=871).
+
+## Dev server after the low-memory stop
+
+The harness stopped the background shell for the dev server (task `b5xfbrj51`) because the system was low on memory. It did not restart it. The child processes survived: PIDs 21880, 15760 and 11740, with 15760 listening on port 3058, and the home page returned 200. Free RAM at that check: 6.7 GB of 63.9 GB. Stop those PIDs before starting another `next dev`.
+
+## Pending
+
+- Johanna's OK on the four Hy4 grades. Not applied. page-two-again has no capture folder, so how to apply it and its runId are still to look up.
+- Johanna's video decision.
+- Memory note `hy4_reasoning_loops.md` has the final tally and proposed grades.
