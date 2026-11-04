@@ -1,0 +1,35 @@
+{
+  "name": "Model Fingerprints: Tencent Hy4 joins the three 10-18 rounds, take 1 (takes 2-3 via resubmit)",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "temperature": 1,
+  "items": [
+    {
+      "label": "FINGERPRINT · ten-canvas-animation-ideas — Hy4 joins",
+      "extendSession": "c3761a24-1a2c-4429-887d-4594b7b542ab",
+      "add": [
+        "tencent/hy4"
+      ],
+      "effort": "high",
+      "maxTokens": 16000
+    },
+    {
+      "label": "FINGERPRINT · name-ten-story-characters — Hy4 joins",
+      "extendSession": "ac612672-23be-46a3-9b88-cdc80bc4d723",
+      "add": [
+        "tencent/hy4"
+      ],
+      "effort": "high",
+      "maxTokens": 16000
+    },
+    {
+      "label": "FINGERPRINT · pick-ten-random-things — Hy4 joins",
+      "extendSession": "0fb7d616-7fa8-4445-b5ee-e551396bc997",
+      "add": [
+        "tencent/hy4"
+      ],
+      "effort": "high",
+      "maxTokens": 16000
+    }
+  ]
+}

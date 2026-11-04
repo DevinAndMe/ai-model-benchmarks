@@ -1,0 +1,44 @@
+{
+  "name": "Tencent Hy4 joins the first 4 coding rounds, 65,536 ceiling (sync)",
+  "maxTokens__comment": "65536 is Hy4's catalog output ceiling, shared by reasoning and answer. Crouton's 628000 would clamp to it. Effort is pinned to high, at Johanna's request; the catalog lists high, low and none, so no separate max plan.",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "items": [
+    {
+      "label": "CODING · umbrella-in-high-wind — Hy4 joins",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": [
+        "tencent/hy4"
+      ],
+      "effort": "high",
+      "maxTokens": 65536
+    },
+    {
+      "label": "CODING · escalator-reversal-disaster — Hy4 joins",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": [
+        "tencent/hy4"
+      ],
+      "effort": "high",
+      "maxTokens": 65536
+    },
+    {
+      "label": "CODING · bird-breakdance-animation — Hy4 joins",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": [
+        "tencent/hy4"
+      ],
+      "effort": "high",
+      "maxTokens": 65536
+    },
+    {
+      "label": "CODING · drop-the-slinky — Hy4 joins",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": [
+        "tencent/hy4"
+      ],
+      "effort": "high",
+      "maxTokens": 65536
+    }
+  ]
+}
