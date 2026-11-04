@@ -13,6 +13,15 @@
   "returningPriority": 0,
   "_returningPriority": "Priority for the 'back on OpenRouter' notification. A model that was delisted while its provider was down and has now returned is worth knowing about, but not worth bypassing quiet hours for — so 0, not 1.",
 
+  "returningMinAbsenceHours": 2,
+  "_returningMinAbsenceHours": "A model out of the feed for less than this returns with no notification. A short outage needs no announcement once it is over.",
+
+  "returningConfirmChecks": 4,
+  "_returningConfirmChecks": "Checks a comeback must stay in the feed after its first sighting before it is announced: 4 is one hour at a 15-minute interval. The feed showed the same 32 long-absent ids, mostly :batch variants, for single checks on 2026-10-31 and 2026-11-04. 'Provider up for a new model' does not wait.",
+
+  "returningMaxListed": 6,
+  "_returningMaxListed": "Above this many comebacks the notification gives a count by variant instead of the ids. logs/watch.log keeps the full list.",
+
   "returningGraceHours": 24,
   "_returningGraceHours": "How much older than the seed a model must be before a comeback counts as a comeback. Without the margin, a model listed shortly before the seed but not yet in the feed would be announced as returning on its actual debut.",
 

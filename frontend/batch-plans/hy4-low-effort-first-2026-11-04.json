@@ -1,0 +1,16 @@
+{
+  "name": "Hy4 at low effort, temp 1.0: first round as a check before the other nine",
+  "effort__comment": "Johanna approved low for the rounds that never finished at high. Own rounds, because the existing rounds hold Hy4's high-effort columns. Temp 1.0 matches the latest high-effort retest. 65536 is the catalog ceiling.",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "temperature": 1,
+  "items": [
+    {
+      "label": "CODING · escalator-reversal-disaster — Hy4 at low effort, temp 1.0, own round",
+      "challenge": "escalator-reversal-disaster",
+      "lineup": ["tencent/hy4"],
+      "effort": "low",
+      "maxTokens": 65536
+    }
+  ]
+}

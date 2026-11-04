@@ -1,0 +1,72 @@
+{
+  "name": "Hy4 at low effort, temp 1.0: the other nine rounds that never finished at high",
+  "effort__comment": "Johanna approved low for the rounds that never finished at high. Own rounds, because the existing rounds hold Hy4's high-effort columns. Temp 1.0 matches the latest high-effort retest. 65536 is the catalog ceiling.",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "temperature": 1,
+  "items": [
+    {
+      "label": "CODING · bird-breakdance-animation — Hy4 at low effort, temp 1.0, own round",
+      "challenge": "bird-breakdance-animation",
+      "lineup": ["tencent/hy4"],
+      "effort": "low",
+      "maxTokens": 65536
+    },
+    {
+      "label": "CODING · spinning-cat-meme — Hy4 at low effort, temp 1.0, own round",
+      "challenge": "spinning-cat-meme",
+      "lineup": ["tencent/hy4"],
+      "effort": "low",
+      "maxTokens": 65536
+    },
+    {
+      "label": "CODING · stadium-exit-gate-bottleneck — Hy4 at low effort, temp 1.0, own round",
+      "challenge": "stadium-exit-gate-bottleneck",
+      "lineup": ["tencent/hy4"],
+      "effort": "low",
+      "maxTokens": 65536
+    },
+    {
+      "label": "CODING · tablecloth-yank-trick — Hy4 at low effort, temp 1.0, own round",
+      "challenge": "tablecloth-yank-trick",
+      "lineup": ["tencent/hy4"],
+      "effort": "low",
+      "maxTokens": 65536
+    },
+    {
+      "label": "CODING · cybertruck-rally — Hy4 at low effort, temp 1.0, own round",
+      "challenge": "cybertruck-rally",
+      "lineup": ["tencent/hy4"],
+      "effort": "low",
+      "maxTokens": 65536
+    },
+    {
+      "label": "CODING · the-contradictory-spec — Hy4 at low effort, temp 1.0, own round",
+      "challenge": "the-contradictory-spec",
+      "lineup": ["tencent/hy4"],
+      "effort": "low",
+      "maxTokens": 65536
+    },
+    {
+      "label": "CODING · two-kilobyte-wonder — Hy4 at low effort, temp 1.0, own round",
+      "challenge": "two-kilobyte-wonder",
+      "lineup": ["tencent/hy4"],
+      "effort": "low",
+      "maxTokens": 65536
+    },
+    {
+      "label": "CODING · last-one-standing — Hy4 at low effort, temp 1.0, own round",
+      "challenge": "last-one-standing",
+      "lineup": ["tencent/hy4"],
+      "effort": "low",
+      "maxTokens": 65536
+    },
+    {
+      "label": "CODING · neon-unicorn-frappuccino — Hy4 at low effort, temp 1.0, own round",
+      "challenge": "neon-unicorn-frappuccino",
+      "lineup": ["tencent/hy4"],
+      "effort": "low",
+      "maxTokens": 65536
+    }
+  ]
+}

@@ -46,10 +46,27 @@ they do not bypass the phone's quiet hours):
 > **Model back on OpenRouter**
 > mistralai/devstral-2512 (Mistral: Devstral 2 2512) · listed 2025-12-09
 >
-> Not new — delisted while a provider was down, and now back. Check the
-> Providers tab before planning a run.
+> Listed before, out of the feed, and back for 4 checks. Check the Providers tab
+> before planning a run.
 
-That last line is not boilerplate: the model is listed again because OpenRouter
+A comeback is announced only if both of these hold:
+
+- It was gone for at least `returningMinAbsenceHours` (2). A shorter absence
+  returns silently, with a line in the log.
+- It stays in the feed for `returningConfirmChecks` (4) more checks after its first
+  sighting, one hour at the 15-minute interval. If it leaves first, nothing goes out.
+
+More than `returningMaxListed` (6) comebacks at once give a count by variant, such
+as `31 :batch variants, 1 other model`, and the log keeps every id.
+
+The confirmation wait exists because of a pattern in the feed, not an outage. On
+2026-10-31 and 2026-11-04 the same 32 ids appeared for a single check and were gone
+at the next: 31 `:batch` variants and `openai/gpt-5.2-chat`. They had been absent
+for days each time, and the base models stayed listed, so the absence rule alone
+would have announced them. The same ids were back in the feed on the afternoon of
+2026-11-04. The cause on OpenRouter's side is not established.
+
+The last line of the notification is there because the model is listed again when OpenRouter
 is willing to route to it, which is not the same as the provider working. On
 2026-08-24 devstral came back into the feed and still answered every request with
 `Provider returned error / Invalid API Key`.

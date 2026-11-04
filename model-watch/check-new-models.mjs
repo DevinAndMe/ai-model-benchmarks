@@ -52,6 +52,16 @@ const DEFAULT_CONFIG = {
   // model while no provider can serve it. That is worth knowing about, but it is
   // not a drop, so it goes out quieter and under a different title.
   returningPriority: 0,
+  // A model out of the feed for less than this returns without a notification:
+  // a short outage needs no announcement once it is over.
+  returningMinAbsenceHours: 2,
+  // Checks a comeback must stay in the feed after its first sighting before it
+  // is announced. 4 is one hour at a 15-minute interval. The feed can show a set
+  // of long-absent ids for a single check: the same 32 ids, mostly :batch
+  // variants, on 2026-10-31 and 2026-11-04. Absence alone cannot catch that.
+  returningConfirmChecks: 4,
+  // Above this many comebacks the notification gives a summary, not the ids.
+  returningMaxListed: 6,
   // How much older than the seed a model must be to count as returning rather
   // than new. Without this margin, a model created shortly before the seed but
   // not yet in the feed would be announced as a comeback on its actual debut.
@@ -140,6 +150,14 @@ function readState() {
       // The ids in the feed at the last successful check. null on state written
       // before this field existed: no basis yet for "dropped out and came back".
       lastFeedIds: Array.isArray(raw.lastFeedIds) ? raw.lastFeedIds : null,
+      // id → when it was last in the feed and not awaiting confirmation. null on
+      // state written before this field existed; main() fills it from lastFeedIds.
+      lastSeenAt: raw.lastSeenAt && typeof raw.lastSeenAt === "object" ? raw.lastSeenAt : null,
+      // id → { firstSeenAt, checks }: comebacks waiting out returningConfirmChecks.
+      pendingComebacks:
+        raw.pendingComebacks && typeof raw.pendingComebacks === "object"
+          ? raw.pendingComebacks
+          : {},
       seededAt: raw.seededAt ?? null,
       failureAlertedAt: raw.failureAlertedAt ?? null,
     };
@@ -308,6 +326,64 @@ function splitByAge(fresh, state, config) {
   return { arrived, returning };
 }
 
+// Decide which comebacks are worth announcing. A first sighting either returns
+// silently (short absence) or starts waiting; a waiting id is confirmed once it
+// has stayed in the feed for returningConfirmChecks more checks, and forgotten if
+// it leaves first. A failed fetch never reaches this, so it neither counts toward
+// confirmation nor resets it.
+function settleComebacks({ sightings, candidates, state, lastSeen, config, nowMs, now }) {
+  const byId = new Map(candidates.map((m) => [m.id, m]));
+  const pending = {};
+  const confirmed = [];
+  const leftAgain = [];
+  const shortAbsence = [];
+  const waiting = [];
+
+  for (const [id, entry] of Object.entries(state.pendingComebacks)) {
+    const model = byId.get(id);
+    if (!model) {
+      leftAgain.push(id);
+      continue;
+    }
+    const checks = (Number(entry?.checks) || 0) + 1;
+    if (checks >= config.returningConfirmChecks) confirmed.push(model);
+    else pending[id] = { firstSeenAt: entry?.firstSeenAt ?? now, checks };
+  }
+
+  const minAbsenceMs = config.returningMinAbsenceHours * 3600 * 1000;
+  for (const model of sightings) {
+    const seen = Date.parse(lastSeen[model.id] ?? "");
+    // No last-seen time means an absence of unknown length, so it may be long.
+    if (Number.isFinite(seen) && nowMs - seen < minAbsenceMs) {
+      shortAbsence.push(model);
+    } else if (config.returningConfirmChecks <= 0) {
+      confirmed.push(model);
+    } else {
+      pending[model.id] = { firstSeenAt: now, checks: 0 };
+      waiting.push(model);
+    }
+  }
+  return { pending, confirmed, leftAgain, shortAbsence, waiting };
+}
+
+// Above the limit, say what kind of ids came back. The log keeps the full list.
+function describeReturning(models, config) {
+  if (models.length <= config.returningMaxListed) {
+    return describe(models, config.returningMaxListed, { withListedDate: true });
+  }
+  const bySuffix = new Map();
+  for (const m of models) {
+    const suffix = m.id.includes(":") ? m.id.slice(m.id.lastIndexOf(":")) : "";
+    bySuffix.set(suffix, (bySuffix.get(suffix) ?? 0) + 1);
+  }
+  const parts = [...bySuffix.entries()]
+    .sort(([a, x], [b, y]) => (a === "" ? 1 : b === "" ? -1 : y - x))
+    .map(([suffix, n]) =>
+      suffix ? `${n} ${suffix} variant${n === 1 ? "" : "s"}` : `${n} other model${n === 1 ? "" : "s"}`
+    );
+  return `${parts.join(", ")}.\nFull list: model-watch/logs/watch.log`;
+}
+
 async function main() {
   const config = readConfig();
   const secrets = loadSecrets();
@@ -372,6 +448,8 @@ async function main() {
       lastNewAt: null,
       lastReturningAt: null,
       lastFeedIds: [...seenIds].sort(),
+      lastSeenAt: Object.fromEntries(seenIds.map((id) => [id, now])),
+      pendingComebacks: {},
       seededAt: now,
       failureAlertedAt: null,
     });
@@ -400,23 +478,48 @@ async function main() {
     else recovered.push(m);
   }
 
-  if (fresh.length === 0 && reappeared.length === 0) {
-    log(`No new models (${seenIds.length} in the feed).`);
-    if (!dryRun) {
-      writeState({
-        ...state,
-        lastFeedIds: [...seenIds].sort(),
-        lastCheckAt: now,
-        consecutiveFailures: 0,
-        failureAlertedAt: null,
-      });
-    }
-    return 0;
-  }
-
   const split = splitByAge(fresh, state, config);
   const arrived = split.arrived;
-  const returning = [...split.returning, ...recovered];
+
+  // State from before lastSeenAt existed: everything in the last feed was seen at
+  // the last check, and anything else has been gone for an unknown time.
+  const lastSeen =
+    state.lastSeenAt ??
+    Object.fromEntries((state.lastFeedIds ?? []).map((id) => [id, state.lastCheckAt]));
+  const settled = settleComebacks({
+    sightings: [...split.returning, ...recovered],
+    candidates,
+    state,
+    lastSeen,
+    config,
+    nowMs: Date.parse(now),
+    now,
+  });
+  const returning = settled.confirmed;
+
+  log(`${seenIds.length} in the feed.`);
+  if (settled.shortAbsence.length) {
+    log(
+      `${settled.shortAbsence.length} model(s) back after under ${config.returningMinAbsenceHours} h, no notification: ` +
+        settled.shortAbsence.map((m) => m.id).join(", ")
+    );
+  }
+  if (settled.waiting.length) {
+    log(
+      `${settled.waiting.length} model(s) back in the feed, waiting ${config.returningConfirmChecks} checks before notifying: ` +
+        settled.waiting.map((m) => m.id).join(", ")
+    );
+  }
+  if (settled.leftAgain.length) {
+    log(
+      `${settled.leftAgain.length} model(s) left the feed again before confirmation, no notification: ` +
+        settled.leftAgain.join(", ")
+    );
+  }
+
+  if (arrived.length === 0 && providerUp.length === 0 && returning.length === 0) {
+    log("No new models.");
+  }
 
   if (arrived.length) {
     log(`${arrived.length} new model(s) on OpenRouter:`);
@@ -476,8 +579,8 @@ async function main() {
           ? "Model back on OpenRouter"
           : `${returning.length} models back on OpenRouter`,
       message:
-        `${describe(returning, config.maxListed, { withListedDate: true })}\n\n` +
-        `Not new — delisted while a provider was down, and now back. ` +
+        `${describeReturning(returning, config)}\n\n` +
+        `Listed before, out of the feed, and back for ${config.returningConfirmChecks} checks. ` +
         `Check the Providers tab before planning a run.`,
       url: "https://openrouter.ai/models?order=newest",
       urlTitle: "OpenRouter — newest models",
@@ -487,6 +590,13 @@ async function main() {
 
   // The known set only grows. A model that drops out of the feed for a check or
   // two (or is retired and later returns) must not read as new next time.
+  //
+  // An id still awaiting confirmation keeps its old last-seen time, so one that
+  // appears briefly and returns for good soon after still counts as long absent.
+  const nextLastSeen = { ...lastSeen };
+  for (const id of seenIds) {
+    if (!settled.pending[id]) nextLastSeen[id] = now;
+  }
   writeState({
     modelIds: [...new Set([...state.modelIds, ...seenIds])].sort(),
     consecutiveFailures: 0,
@@ -494,9 +604,12 @@ async function main() {
     lastNewAt: arrived.length ? now : state.lastNewAt,
     lastReturningAt: returning.length || providerUp.length ? now : state.lastReturningAt,
     lastFeedIds: [...seenIds].sort(),
+    lastSeenAt: nextLastSeen,
+    pendingComebacks: settled.pending,
     seededAt: state.seededAt,
     failureAlertedAt: null,
   });
+  return 0;
 }
 
 // Set an exit code and let the process end on its own. Calling process.exit()

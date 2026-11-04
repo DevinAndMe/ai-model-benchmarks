@@ -192,7 +192,34 @@ Decisions:
 
 Watcher: `ripple_watch.cjs` in the session scratchpad, background task b3uepz6l4, a 400-token probe every 4 minutes for up to 90 minutes. First-4 starts when it answers; check `length(Turn.response)` and finish reason before the rest.
 
-Pending: endpoint answering, first-4, first-item check, rest, fingerprints and takes 2-3.
+Endpoint answered at 15:12 EST on the watcher's first attempt: `stop`, 52 prompt and 52 completion tokens, 0 reasoning, correct on the bat-and-ball question, 113 s. First-4 started right after as background task bszkqifbj, log `ripple-first-4.log` in the session scratchpad.
+
+Pending: first-4 result and answer-length check, rest, fingerprints and takes 2-3.
+
+## Hy4 at low effort
+
+Johanna approved `low` for the 10 rounds not finished at high: 3 cut off (escalator, bird, spinning-cat), 7 no answer (stadium, tablecloth, cybertruck, contradictory-spec, two-kilobyte, last-one-standing, neon). This is an exception to their earlier high-only instruction for Hy4.
+Plans: `frontend/batch-plans/hy4-low-effort-first-2026-11-04.json` (escalator) and `hy4-low-effort-rest-2026-11-04.json` (other nine). Temp 1.0, 65,536, own rounds through `challenge` + `lineup`. Log `hy4-low-first.log` in the session scratchpad.
+Escalator at low: `stop`, 28,841 characters, 57,340 output tokens (47,277 reasoning), 699 s, $0.0717, session d4a6fe85. At high and temp 1.0 it was cut off at 8,019 characters with 62,598 reasoning tokens. Other nine started, log `hy4-low-rest.log` in the scratchpad.
+
+## Ripple first results: 0 characters on 3 of 3, rest held
+
+| Challenge | Finish | Prompt tokens | Output tokens | Total | Answer chars | Reasoning chars | s | Cost |
+|---|---|---|---|---|---|---|---|---|
+| umbrella-in-high-wind | length | 371 | 14,341 | 14,712 | 0 | 0 | 377 | $0.00868 |
+| escalator-reversal-disaster | length | 416 | 14,286 | 14,702 | 0 | 0 | 303 | $0.00865 |
+| bird-breakdance-animation | length | 297 | 14,427 | 14,724 | 0 | 0 | 261 | $0.00872 |
+
+Slinky: 503 on the first two attempts. The rest and fingerprint plans are held. The totals sit 21 to 43 below 14,745, so that number may cap prompt plus output. Reported reasoning is 0, so billed tokens are unaccounted for in the stored response.
+Direct streaming test of the umbrella prompt with default, `reasoning.enabled` true and false: `ripple_stream.cjs` in the scratchpad, output `ripple-stream-*.json`, at most $0.03.
+The three empty runs count as answered, so `extendSession` will refuse Ripple in those rounds.
+
+## Model watch: comeback alerts
+
+Johanna reported two "models back on OpenRouter" alerts in a week and suspected short outages. `model-watch/logs/watch.log` shows two events at 32 models, not 60: 2026-10-31 23:58 UTC and 2026-11-04 18:43 UTC. Same 32 ids both times, 31 `:batch` variants plus `openai/gpt-5.2-chat`. Each was present for one check; feed size 503 before and after. Of those ids, 28 base models were in the feed the whole time, so it was not an outage. The same ids were in the watcher's URL at about 20:35 UTC (536 generative, with and without the key) and gone by 20:40 (504). Cause on OpenRouter's side not established.
+
+Change in `check-new-models.mjs`, `config.json`, README: under 2 h absent returns silently (`returningMinAbsenceHours`); a comeback waits 4 further checks, one hour, before notifying (`returningConfirmChecks`); over 6 gives a count by variant (`returningMaxListed`). New-model and provider-up alerts stay immediate. An absence rule alone would have sent both alerts, since the ids had been absent for days.
+Test: sandboxed run of the real script with a fake clock and feed, 12 scenarios pass (`mw-test/run.mjs` in the scratchpad, not in the repo). Dry run on the live state: 504 in the feed, no alert.
 
 ## Pending
 
