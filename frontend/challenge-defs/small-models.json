@@ -9,7 +9,7 @@
     "maxScore": 100,
     "visibility": "private",
     "category": "composite",
-    "defaultMaxTokens": 8000
+    "defaultMaxTokens": 32000
   },
   "challenges": [
     {

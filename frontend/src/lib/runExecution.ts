@@ -33,6 +33,8 @@ import {
   compositeTurnNumber,
   fitToContext,
   parseCompositePrompt,
+  type CompositeHost,
+  type CompositeMeta,
 } from "@/lib/composite";
 
 // Shared persistence for "the first turn of an OpenRouter run finished".
@@ -428,6 +430,10 @@ export type ExecuteRunInput = {
   challengeVersionId?: string | null;
   /** devLog tag, so a line in the terminal says which caller produced it. */
   logTag?: string;
+  /** Composite only: answer on this one endpoint. Omit for open routing. */
+  host?: CompositeHost | null;
+  /** Composite only: stop sending questions once the run has cost this much. */
+  maxUsdPerRun?: number | null;
 };
 
 export type ExecuteRunOutcome =
@@ -831,16 +837,29 @@ async function executeCompositeRun(opts: {
           model,
           prompt,
           temperature,
-          maxTokens: fitToContext(maxTokens, catalog?.contextLength, prompt.length),
+          maxTokens: fitToContext(
+            maxTokens,
+            input.host?.contextLength ?? catalog?.contextLength,
+            prompt.length
+          ),
           reasoningEffort,
           modalities,
+          ...(input.host ? { hostPin: input.host.tag } : {}),
         });
 
+  let spendCapHit = false;
   let next = 0;
   await Promise.all(
     Array.from({ length: Math.min(COMPOSITE_CONCURRENCY, jobs.length) }, async () => {
       for (let i = next++; i < jobs.length; i = next++) {
         const job = jobs[i];
+        // A model that runs away on every question would otherwise spend its full
+        // token limit sixty times. What is left unsent is listed, never scored.
+        if (input.maxUsdPerRun != null && totals.cost >= input.maxUsdPerRun) {
+          spendCapHit = true;
+          missing.push({ part: job.part + 1, take: job.take + 1, error: "spend cap reached" });
+          continue;
+        }
         for (let attempt = 1; attempt <= COMPOSITE_ATTEMPTS; attempt++) {
           try {
             const result = await callOnce(job.prompt);
@@ -870,7 +889,18 @@ async function executeCompositeRun(opts: {
   );
   await writes;
 
-  const meta = { composite: { temperature, takes, parts: parts.length, missing } };
+  const composite: CompositeMeta = {
+    temperature,
+    takes,
+    parts: parts.length,
+    maxTokens,
+    host: input.host ?? null,
+    thinking: reasoningEffort ?? "default",
+    reasoningTokens: totals.reasoning,
+    missing,
+    spendCapHit,
+  };
+  const meta = { composite };
 
   if (totals.answered === 0) {
     const errMeta = summarizeRunModelError(lastError);

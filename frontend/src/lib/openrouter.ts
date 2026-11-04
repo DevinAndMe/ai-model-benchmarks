@@ -45,6 +45,14 @@ export type RunModelParams = {
    * without raising the budget is how a model returns an empty answer.
    */
   reasoningEffort?: ReasoningEffort | null;
+  /**
+   * Send the request to one OpenRouter endpoint only, named by its tag, such as
+   * "deepinfra/bf16". Fallbacks are off, so a host that is down returns an error
+   * and never a quiet answer from somewhere else. The tag fixes the quantization.
+   * Host defaults differ: on 2026-11-04 qwen3.5-9b used 0 reasoning tokens on
+   * PrimeIntellect and 1,242 on Darkbloom for the same prompt.
+   */
+  hostPin?: string;
   /** Requested output modalities — pass ["image","text"] for image gen. */
   modalities?: Array<"text" | "image" | "audio">;
   /**
@@ -1328,6 +1336,14 @@ export async function runModel(params: RunModelParams): Promise<RunModelResult> 
   // are different requests, and only the absent one means "your default".
   if (!tuned && params.reasoningEffort) {
     request.reasoning = { effort: params.reasoningEffort };
+  }
+  if (!tuned && params.hostPin) {
+    request.provider = {
+      order: [params.hostPin],
+      allow_fallbacks: false,
+      // A pinned host that ignored the effort would produce a mislabeled result.
+      ...(params.reasoningEffort ? { require_parameters: true } : {}),
+    };
   }
 
   const completion = await (tuned ? tuned.client : openrouter).chat.completions.create(

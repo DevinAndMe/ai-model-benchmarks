@@ -1,0 +1,85 @@
+{
+  "name": "Small Models: pinned hosts, quantization and thinking comparisons",
+  "comment": "One row per model + host + thinking. deepinfra/bf16 is the common baseline where available. Second hosts compare quantization, and qwen3.5-9b and qwen3.8-27b compare thinking settings on one host. 32,000 tokens per answer, capped per run in dollars.",
+  "challenges": [
+    "python-quick-ten",
+    "tailwind-quick-ten"
+  ],
+  "sessions": {
+    "python-quick-ten": "a89fe7fb-6594-49f2-9e10-c5dddf48ed66",
+    "tailwind-quick-ten": "1f65e908-fc9d-41e3-82b5-5f81c9ae6013"
+  },
+  "temperature": 0.7,
+  "maxSpendUsd": 2,
+  "maxUsdPerRun": 0.25,
+  "concurrency": 4,
+  "entrants": [
+    {
+      "model": "mistralai/ministral-3b-2512",
+      "host": "mistral/zdr"
+    },
+    {
+      "model": "mistralai/ministral-8b-2512",
+      "host": "mistral/zdr"
+    },
+    {
+      "model": "google/gemma-3-4b-it",
+      "host": "deepinfra/bf16"
+    },
+    {
+      "model": "qwen/qwen3.5-9b",
+      "host": "deepinfra/bf16"
+    },
+    {
+      "model": "qwen/qwen3.5-9b",
+      "host": "deepinfra/bf16",
+      "thinking": "none"
+    },
+    {
+      "model": "qwen/qwen3.5-9b",
+      "host": "deepinfra/bf16",
+      "thinking": "high"
+    },
+    {
+      "model": "qwen/qwen3.5-9b",
+      "host": "darkbloom/fp4"
+    },
+    {
+      "model": "qwen/qwen3-14b",
+      "host": "deepinfra/fp8"
+    },
+    {
+      "model": "qwen/qwen3-14b",
+      "host": "nextbit/int4"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "host": "deepinfra/bf16"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "host": "akashml/fp4"
+    },
+    {
+      "model": "google/gemma-4-26b-a4b-it",
+      "host": "nextbit/bf16"
+    },
+    {
+      "model": "google/gemma-4-26b-a4b-it",
+      "host": "akashml/fp4"
+    },
+    {
+      "model": "qwen/qwen3.8-27b",
+      "host": "deepinfra/bf16"
+    },
+    {
+      "model": "qwen/qwen3.8-27b",
+      "host": "deepinfra/bf16",
+      "thinking": "none"
+    },
+    {
+      "model": "qwen/qwen3.8-27b",
+      "host": "tenstorrent/fp4"
+    }
+  ]
+}

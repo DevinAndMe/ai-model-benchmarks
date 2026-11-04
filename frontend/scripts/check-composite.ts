@@ -5,6 +5,7 @@
 //   pnpm check-composite python-quick-ten --write         also store the scores
 //   pnpm check-composite python-quick-ten --session <id>  only one round
 //   pnpm check-composite python-quick-ten --failures      print why each answer failed
+//   pnpm check-composite python-quick-ten --new           only runs with no score yet
 //
 // A question passes or fails on each take. The run's score is the share of its
 // answered questions that passed, as a percent. A question that never got a
@@ -16,7 +17,7 @@ import fs from "fs";
 import { pathToFileURL } from "url";
 import path from "path";
 import { prisma } from "../src/lib/db";
-import { compositeSlot, compositeTakes, parseCompositePrompt } from "../src/lib/composite";
+import { compositeSlot, compositeTakes, entrantKey, parseCompositeMeta, parseCompositePrompt } from "../src/lib/composite";
 import { assertDockerReady, gradePython } from "./composite/gradePython";
 import { Browser, gradeTailwind } from "./composite/gradeTailwind";
 import type { PartVerdict, PythonPart, TailwindPart } from "./composite/types";
@@ -107,6 +108,7 @@ async function main() {
       challenge: { slug },
       status: "completed",
       ...(session ? { arenaSessionId: session } : {}),
+      ...(argv.includes("--new") ? { finalScore: null } : {}),
     },
     orderBy: { startedAt: "asc" },
     include: {
@@ -166,8 +168,9 @@ async function main() {
       });
     }
 
+    const meta = parseCompositeMeta(run.externalMeta);
     rows.push({
-      model: run.model,
+      model: `${entrantKey(run.model, meta)}${meta?.host ? ` | ${meta.host.quantization}` : ""}`,
       score,
       line: perPart.map((p) => (p.total ? String(p.pass) : "-")).join(" "),
       empty,
@@ -182,7 +185,7 @@ async function main() {
   console.log(`questions: ${key.parts.map((p) => p.id).join(", ")}\n`);
   for (const r of rows.sort((a, b) => b.score - a.score)) {
     console.log(
-      `${r.score.toFixed(1).padStart(5)}%  ${r.model.padEnd(36)} ${r.line}   ` +
+      `${r.score.toFixed(1).padStart(5)}%  ${r.model.padEnd(68)} ${r.line}   ` +
         `empty ${r.empty}  no response ${r.missing}  avg ${r.output} tok  $${r.cost.toFixed(4)}`
     );
   }

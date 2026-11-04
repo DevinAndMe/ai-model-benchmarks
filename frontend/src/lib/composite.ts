@@ -19,6 +19,59 @@
 
 export const COMPOSITE_PART_DELIMITER = "===PART===";
 
+/** One pinned OpenRouter endpoint, as read from its live record when the run started. */
+export type CompositeHost = {
+  /** The routing tag, such as "deepinfra/bf16". */
+  tag: string;
+  /** The provider's name as responses report it, such as "DeepInfra". */
+  name: string;
+  /** The host's stated quantization, such as "bf16". "unknown" when it states none. */
+  quantization: string;
+  contextLength: number | null;
+};
+
+/** What makes one result distinct from another by the same model. Run.externalMeta. */
+export type CompositeMeta = {
+  temperature: number;
+  takes: number;
+  parts: number;
+  maxTokens: number;
+  /** Null on a run sent with open routing, whose answers may come from many hosts. */
+  host: CompositeHost | null;
+  /** The rung requested, or "default" when no reasoning field was sent. */
+  thinking: string;
+  /** Reasoning tokens the host reported, summed over the run. */
+  reasoningTokens: number;
+  /** Questions that got no response: provider failures or the spend cap. */
+  missing: { part: number; take: number; error: string }[];
+  spendCapHit: boolean;
+};
+
+export function parseCompositeMeta(externalMeta: string | null | undefined): CompositeMeta | null {
+  if (!externalMeta) return null;
+  try {
+    const meta = JSON.parse(externalMeta)?.composite;
+    if (!meta) return null;
+    // Pilot runs predate these fields and carry only the first few.
+    return {
+      maxTokens: 8000,
+      host: null,
+      thinking: "default",
+      reasoningTokens: 0,
+      missing: [],
+      spendCapHit: false,
+      ...meta,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** One scoreboard row. Two runs with this key are repeats of the same setup. */
+export function entrantKey(model: string, meta: CompositeMeta | null): string {
+  return [model, meta?.host?.tag ?? "mixed", meta?.thinking ?? "default"].join(" | ");
+}
+
 export type CompositePrompt = {
   instructions: string;
   /** Each question with the shared instructions in front: exactly what is sent. */
