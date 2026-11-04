@@ -22,7 +22,7 @@ computer operation and expands pre-training and post-training over the 08-28 pre
 states a large gap to top closed models.
 
 Decisions:
-- Johanna: run it, judge results, then decide on the video. Effort pinned to `high` on every item at her request.
+- Johanna: run it, judge results, then decide on the video. Effort pinned to `high` on every item, as Johanna asked.
 - No max-effort plans. OpenRouter lists `supported_efforts` high, low, none, default high, so `max` would map to `high`
   and record a mislabeled repeat.
 - `maxTokens` 65,536, the catalog ceiling (reasoning + answer). Crouton's 628,000 would clamp to it.
@@ -37,3 +37,19 @@ the-same-soldier and the-email-you-dont-want-to-send outside this set. Output 33
 
 A stray empty `dev.db` at the repo root, made by a `sqlite3` query run from the wrong directory, was deleted. `frontend/dev.db`
 was not touched.
+
+## Hy4 fingerprints (26 models, 3 takes each at temp 1.0, effort high)
+
+Take 1 through the plan, takes 2-3 through `POST /api/runs/:id/resubmit` with `{temperature: 1.0, maxTokens: 16000, count: 2}`;
+all three returned 201. The route reuses the run's recorded effort. 9 of 9 takes `stop`, 775 to 4,922 output tokens, about $0.02.
+Dev server started for this and stopped afterward.
+
+Nearest by `pnpm check-fingerprints <slug> -- --target hy4`:
+- ten-canvas-animation-ideas: Kimi K3.1 Pro 0.26 (mutual nearest), Muse Wonder 0.16, Spark Open 0.15.
+- name-ten-story-characters: Particle-1 0.15, DeepSeek V4.1 Flash 1017 0.12, GPT-6 Luna 0.10.
+- pick-ten-random-things: Sonnet 5.5 0.19, Pareto 26.10 0.11, Mistral Large 4 0.10.
+
+Reference pairs from the same output: Opus/Sonnet 0.40, 0.24, 0.31; Gemini Argon/Flash 0.20, 0.40, 0.27. The checker says
+nothing about lineage.
+
+Pending: 14 coding rounds, chained in the background from 06:15. Logs `hy4-first-4.log`, `hy4-rest.log` in the session scratchpad.
