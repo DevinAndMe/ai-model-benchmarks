@@ -1,0 +1,63 @@
+{
+  "name": "Hy4 at temp 1.0: the five rounds that came back empty, plus the interrupted neon round",
+  "temperature__comment": "Umbrella at temp 0.3 (batch-run default) returned 0 characters at the 65,536 ceiling; at temp 1.0 it stopped normally at 63,794 tokens. Own rounds, since the recorded rounds ran at 0.3.",
+  "maxSpendUsd": 2,
+  "retries": 0,
+  "temperature": 1,
+  "items": [
+    {
+      "label": "CODING · escalator-reversal-disaster — Hy4 at temp 1.0, own round",
+      "challenge": "escalator-reversal-disaster",
+      "lineup": [
+        "tencent/hy4"
+      ],
+      "effort": "high",
+      "maxTokens": 65536
+    },
+    {
+      "label": "CODING · bird-breakdance-animation — Hy4 at temp 1.0, own round",
+      "challenge": "bird-breakdance-animation",
+      "lineup": [
+        "tencent/hy4"
+      ],
+      "effort": "high",
+      "maxTokens": 65536
+    },
+    {
+      "label": "CODING · drop-the-slinky — Hy4 at temp 1.0, own round",
+      "challenge": "drop-the-slinky",
+      "lineup": [
+        "tencent/hy4"
+      ],
+      "effort": "high",
+      "maxTokens": 65536
+    },
+    {
+      "label": "CODING · cybertruck-rally — Hy4 at temp 1.0, own round",
+      "challenge": "cybertruck-rally",
+      "lineup": [
+        "tencent/hy4"
+      ],
+      "effort": "high",
+      "maxTokens": 65536
+    },
+    {
+      "label": "CODING · two-kilobyte-wonder — Hy4 at temp 1.0, own round",
+      "challenge": "two-kilobyte-wonder",
+      "lineup": [
+        "tencent/hy4"
+      ],
+      "effort": "high",
+      "maxTokens": 65536
+    },
+    {
+      "label": "CODING · neon-unicorn-frappuccino — Hy4 at temp 1.0, own round",
+      "challenge": "neon-unicorn-frappuccino",
+      "lineup": [
+        "tencent/hy4"
+      ],
+      "effort": "high",
+      "maxTokens": 65536
+    }
+  ]
+}

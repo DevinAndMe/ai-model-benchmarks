@@ -90,3 +90,12 @@ Pending: Johanna's call. Proposed: one umbrella run at effort high, temp 1.0, ab
 
 Johanna approved one run. Plan: `frontend/batch-plans/hy4-umbrella-temp-1-2026-11-04.json`, umbrella-in-high-wind, effort high, temp 1.0,
 65,536, own round, no retries. Log `hy4-temp-1.log` in the session scratchpad.
+
+Result: answered. `stop`, 63,794 output tokens (50,651 reasoning), 36,068 response characters, 726 s, $0.0798. Session c5d6689d, run
+cmw22k0ge0000wkunhwmmnmg7. The temp 0.3 run on the same prompt: 0 characters at the ceiling.
+
+Plans for the other 13, at temp 1.0, effort high, own rounds, as described to Johanna before the test:
+`frontend/batch-plans/hy4-temp-1-retest-2026-11-04.json` (escalator, bird, slinky, cybertruck, two-kilobyte, neon) and
+`hy4-temp-1-rest-2026-11-04.json` (the seven not yet run). Dry run: $0.4933 and $0.5759 worst case, same challenge versions as the
+recorded rounds. Run in parallel; logs `hy4-t1-retest.log` and `hy4-t1-rest.log` in the session scratchpad.
+Earlier umbrella grading files copied to `frontend/data/grading/umbrella-in-high-wind/_before-hy4/` before capture.
