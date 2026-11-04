@@ -170,6 +170,30 @@ Existing, not touched: the nav header overflows the page at 800 and 500 px wide 
 
 The harness stopped the background shell for the dev server (task `b5xfbrj51`) because the system was low on memory. It did not restart it. The child processes survived: PIDs 21880, 15760 and 11740, with 15760 listening on port 3058, and the home page returned 200. Free RAM at that check: 6.7 GB of 63.9 GB. Stop those PIDs before starting another `next dev`.
 
+## Ripple-65B-Preview (added to the catalog at 14:59)
+
+Johanna asked whether `ricursiveai/ripple-65b-preview` is worth exploring, possibly alongside Hy4, and for a batch plan and kickoff with plenty of reasoning allowance if so.
+
+Inputs: `frontend/openrouter-model-lineup-changes/20261104-1459.md`; live record from `/api/v1/models/ricursiveai/ripple-65b-preview/endpoints`; card at `huggingface.co/ricursiveAI/Ripple-65B-Preview`. The OpenRouter key is in `frontend/.env`; dotenv does not resolve from a scratchpad script.
+
+- Maker: Ricursive Intelligence, the Palo Alto chip-design startup of the AlphaChip authors. Weights are Apache 2.0, ungated, pretrained from scratch: 65B dense, 80 layers, 12T tokens, reported $32M.
+- Vendor-reported, no third-party reproduction found: Terminal-Bench 2.1 80.5 (Beam 501B 80.1, Spark Open 816B 76.4), SWE-bench Verified 76.5. Lower on its own card's siblings: MCP Atlas 71.67 vs Spark 89.2, SciCode 39.4 vs Spark 58.5.
+- Hosted: GMICloud only, BF16, $0.20/$0.60 per M, 16,384 context, 14,745 max output. The card claims up to 1M context. `supported_parameters` has no `reasoning` or `include_reasoning`, and the card documents no thinking mode. Text input only.
+- Health at 15:xx: `status` -5, uptime 4% over 30 min and 31% over 1 day. Probes: 3 of 3 returned `provider_overloaded` (503) inside an HTTP 200 after about 120 s. Script: `ripple_probe.cjs` in the session scratchpad.
+
+Plans (`frontend/batch-plans/`): `ripple-65b-first-4-2026-11-04.json`, `ripple-65b-rest-2026-11-04.json`, `ripple-65b-fingerprints-2026-11-04.json`. Dry run: $0.0358, $0.0895, $0.0267 worst case for take 1, $0.152 in total.
+
+Decisions:
+- Same 14 coding rounds as Crouton and Hy4, joined through `extendSession`, so Ripple sits beside the field. Temp stays at the 0.3 default, as recorded.
+- `maxTokens` 14,745, the most the endpoint allows, against the plenty of reasoning Johanna asked for. page-two-again gets 14,000 because its 6,432-character prompt may not fit beside 14,745 in 16,384.
+- No effort field: the endpoint lists no reasoning parameter, and `resolveReasoningEffort` sends none for such a model.
+- `retries` 2: failed attempts bill nothing and do not block a later join.
+- Hy4 not run again. Johanna's standing instruction is `high` only, and more rounds at high need her call.
+
+Watcher: `ripple_watch.cjs` in the session scratchpad, background task b3uepz6l4, a 400-token probe every 4 minutes for up to 90 minutes. First-4 starts when it answers; check `length(Turn.response)` and finish reason before the rest.
+
+Pending: endpoint answering, first-4, first-item check, rest, fingerprints and takes 2-3.
+
 ## Pending
 
 - Johanna's OK on the four Hy4 grades. Not applied. page-two-again has no capture folder, so how to apply it and its runId are still to look up.

@@ -1,0 +1,26 @@
+{
+  "name": "Model Fingerprints: Ripple-65B-Preview joins the three 10-18 rounds, take 1 (takes 2-3 via resubmit)",
+  "maxSpendUsd": 1,
+  "retries": 2,
+  "temperature": 1,
+  "items": [
+    {
+      "label": "FINGERPRINT · ten-canvas-animation-ideas — Ripple joins",
+      "extendSession": "c3761a24-1a2c-4429-887d-4594b7b542ab",
+      "add": ["ricursiveai/ripple-65b-preview"],
+      "maxTokens": 14745
+    },
+    {
+      "label": "FINGERPRINT · name-ten-story-characters — Ripple joins",
+      "extendSession": "ac612672-23be-46a3-9b88-cdc80bc4d723",
+      "add": ["ricursiveai/ripple-65b-preview"],
+      "maxTokens": 14745
+    },
+    {
+      "label": "FINGERPRINT · pick-ten-random-things — Ripple joins",
+      "extendSession": "0fb7d616-7fa8-4445-b5ee-e551396bc997",
+      "add": ["ricursiveai/ripple-65b-preview"],
+      "maxTokens": 14745
+    }
+  ]
+}

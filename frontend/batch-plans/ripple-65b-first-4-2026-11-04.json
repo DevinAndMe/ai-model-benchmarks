@@ -1,0 +1,32 @@
+{
+  "name": "Ripple-65B-Preview joins the first 4 coding rounds, 14,745 ceiling (sync)",
+  "maxTokens__comment": "14745 is the only endpoint's output ceiling, shared by any thinking and the answer, inside a 16,384 context. The endpoint lists no reasoning parameter, so no effort is set. Temperature stays at the batch-run default of 0.3, the setting these rounds were recorded at.",
+  "maxSpendUsd": 1,
+  "retries": 2,
+  "items": [
+    {
+      "label": "CODING · umbrella-in-high-wind — Ripple joins",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": ["ricursiveai/ripple-65b-preview"],
+      "maxTokens": 14745
+    },
+    {
+      "label": "CODING · escalator-reversal-disaster — Ripple joins",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": ["ricursiveai/ripple-65b-preview"],
+      "maxTokens": 14745
+    },
+    {
+      "label": "CODING · bird-breakdance-animation — Ripple joins",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": ["ricursiveai/ripple-65b-preview"],
+      "maxTokens": 14745
+    },
+    {
+      "label": "CODING · drop-the-slinky — Ripple joins",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": ["ricursiveai/ripple-65b-preview"],
+      "maxTokens": 14745
+    }
+  ]
+}
