@@ -1,0 +1,18 @@
+{
+  "name": "Hy4 reasoning-loop test: umbrella-in-high-wind at effort high, temp 1.0, own round",
+  "test__comment": "The first umbrella run at temp 0.3 (the batch-run default) used all 65,536 tokens on reasoning and returned 0 characters. Only the temperature changes here.",
+  "maxSpendUsd": 1,
+  "retries": 0,
+  "temperature": 1,
+  "items": [
+    {
+      "label": "CODING · umbrella-in-high-wind — Hy4 at temp 1.0, own round",
+      "challenge": "umbrella-in-high-wind",
+      "lineup": [
+        "tencent/hy4"
+      ],
+      "effort": "high",
+      "maxTokens": 65536
+    }
+  ]
+}

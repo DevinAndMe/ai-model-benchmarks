@@ -85,3 +85,8 @@ command lines were checked; 0 remain.
 
 Not graded: there are no pages to capture.
 Pending: Johanna's call. Proposed: one umbrella run at effort high, temp 1.0, about $0.08, as its own round.
+
+## Hy4 temperature test
+
+Johanna approved one run. Plan: `frontend/batch-plans/hy4-umbrella-temp-1-2026-11-04.json`, umbrella-in-high-wind, effort high, temp 1.0,
+65,536, own round, no retries. Log `hy4-temp-1.log` in the session scratchpad.
