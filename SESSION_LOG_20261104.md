@@ -127,3 +127,12 @@ Crouton default good. Those answers ran at other settings, and grades are from o
 
 Temp 0.3: 5 of 6 loop. Temp 1.0: 0 of 3 loop, and all three spend 50k or more on reasoning against the 65,536 catalog ceiling, which
 `resolveMaxTokens()` enforces. Chains still running. `low` effort untested: Johanna asked for `high` only.
+
+## Dev server error on the Hy4 bird page (about 07:55)
+
+Johanna ran `npm run dev` and saw "Jest worker encountered 2 child process exceptions" on the arena page. Port 3058 was held by the dev server started at 06:17
+for the fingerprint takes: TaskStop reported success but left PIDs 2920, 24088, 31720 and 26024 alive (1 GB). No process from Johanna's command was running.
+Reproduced with curl: `/` 200, both bird arena URLs 500. Stopped the four verified PIDs and started a fresh `pnpm dev` (background task b5xfbrj51, still running):
+bird and umbrella arena pages return 200. Why the old server's workers failed is not established. Batches were unaffected: 6 batch-run processes alive throughout.
+
+Temp 1.0 at 07:58: umbrella stop 36,068 chars; slinky stop 15,151; bird cut off at 14,151; escalator cut off at 8,019; stadium and tablecloth 0 at the ceiling.
