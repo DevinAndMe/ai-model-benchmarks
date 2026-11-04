@@ -47,6 +47,7 @@ async function compileCss(html: string): Promise<string> {
 
 export class Browser {
   private id = 0;
+  private wasDark = false;
   private pending = new Map<number, (m: { result?: unknown; error?: { message: string } }) => void>();
   private constructor(private proc: ChildProcess, private ws: WebSocket, private profile: string) {
     ws.addEventListener("message", (e) => {
@@ -161,8 +162,10 @@ export class Browser {
         await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...point.result.value });
       }
     }
-    // Long enough for a transition an answer may reasonably add.
-    await sleep(SETTLE_MS);
+    // Long enough for a transition an answer may reasonably add. A color change
+    // comes from a hover or from the emulated color scheme; layout measures at once.
+    if (check.hover || check.dark || this.wasDark) await sleep(SETTLE_MS);
+    this.wasDark = !!check.dark;
   }
 }
 

@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { track, weigh } from "@/lib/perf";
-import { FlaskConical, Play, GitCompareArrows } from "lucide-react";
+import { FlaskConical, Play, GitCompareArrows, Table2 } from "lucide-react";
 import { isAdminMode } from "@/lib/adminMode";
 import { loadRecentArenaLineups, RECENT_LINEUPS } from "@/lib/recentArenaLineups";
 import { RecentArenaLineups } from "@/components/RecentArenaLineups";
@@ -126,6 +126,15 @@ export default async function BenchmarkPage({
             <GitCompareArrows className="h-4 w-4" />
             {allModels.size} model{allModels.size !== 1 ? "s" : ""} tested
           </span>
+          {benchmark.challenges.some((c) => c.chainMode === "composite") && (
+            <Link
+              href={`/benchmarks/${slug}/scoreboard`}
+              className="flex items-center gap-1.5 text-sm text-zinc-400 hover:text-zinc-200 transition-colors"
+            >
+              <Table2 className="h-4 w-4" />
+              Scoreboard
+            </Link>
+          )}
         </div>
       </div>
 

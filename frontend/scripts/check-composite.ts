@@ -4,6 +4,7 @@
 //   pnpm check-composite python-quick-ten                 grade and print, write nothing
 //   pnpm check-composite python-quick-ten --write         also store the scores
 //   pnpm check-composite python-quick-ten --session <id>  only one round
+//   pnpm check-composite python-quick-ten --failures      print why each answer failed
 //
 // A question passes or fails on each take. The run's score is the share of its
 // answered questions that passed, as a percent. A question that never got a
@@ -90,6 +91,7 @@ async function main() {
     return i >= 0 ? argv[i + 1] : null;
   };
   const write = argv.includes("--write");
+  const showFailures = argv.includes("--failures");
   const key = await loadKey(slug);
 
   if (argv.includes("--self-test")) {
@@ -136,6 +138,9 @@ async function main() {
       perPart[part].total++;
       if (verdict.pass) perPart[part].pass++;
       else failures.push(`${key.parts[part].id} take ${take + 1}: ${verdict.reason}`);
+      if (showFailures && !verdict.pass) {
+        console.log(`${run.model}  ${key.parts[part].id} take ${take + 1}: ${verdict.reason}`);
+      }
       if (write) {
         await prisma.turn.update({ where: { id: turn.id }, data: { rawScore: verdict.pass ? 1 : 0 } });
       }

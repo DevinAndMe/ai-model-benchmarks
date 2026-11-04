@@ -388,3 +388,22 @@ pnpm create-challenges challenge-defs/real-life-challenges.json --update
 ```
 
 Existing slugs are skipped unless `--update`. Nothing is ever deleted.
+
+## Composite challenges
+
+A composite challenge is one challenge holding several short questions, for models too small or too tightly capped to answer a full coding round. `small-models` is the benchmark, and `python-quick-ten` is the model to copy.
+
+Each question goes out alone with a fresh context, and every model gets the same protocol. A run holds questions × takes turns, and `maxTurns` is that product.
+
+To add a topic:
+
+1. Write `prompts/<slug>.md`: shared instructions, then each question after a line holding only `===PART===`.
+2. Add the entry to `small-models.json`. Set `maxTurns` to questions × takes.
+3. Write `assets/composite/<slug>.ts`, with one part per question in the same order. Give each part a `reference`, plausible `wrong` answers, and `alternates` wherever a second approach is valid. A new language also needs a grader in `scripts/composite/` and a branch in `scripts/check-composite.ts`.
+4. Run `pnpm check-composite <slug> --self-test`. Every correct answer must pass and every wrong one must fail.
+5. Run models of very different sizes before a lineup, and read `--failures`, to find out whether the questions separate them and whether the misses are fair.
+6. Grade with `pnpm check-composite <slug> --write`. Results appear at `/benchmarks/<benchmark>/scoreboard`.
+
+Any grader that runs model code uses the Docker sandbox, and `pnpm tsx scripts/composite/sandbox-check.ts` must report that it held. An empty answer counts as wrong. A question the provider never answered is left out of the score.
+
+Hosts differ. One model on two OpenRouter hosts can differ in quantization and in whether it thinks by default. Unpinned routing mixes them within a run, so compare models on named hosts before drawing conclusions.

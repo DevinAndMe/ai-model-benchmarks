@@ -1,0 +1,20 @@
+{
+  "name": "Small Models pilot: six more models join the two shakedown rounds",
+  "lineup__comment": "3B to 27B open-weight models, sharing rounds with gemma-3-4b, qwen3-14b and the Gemini 3.8 Flash reference. Temperature matches the shakedown. Effort is left at each provider's default.",
+  "maxSpendUsd": 6,
+  "retries": 1,
+  "temperature": 0.7,
+  "concurrency": 3,
+  "items": [
+    {
+      "label": "PYTHON QUICK TEN · full lineup",
+      "extendSession": "e2f6d6c6-44ed-4e68-90f1-bb855e3469dc",
+      "add": ["mistralai/ministral-3b-2512", "mistralai/ministral-8b-2512", "qwen/qwen3.5-9b", "openai/gpt-oss-20b", "google/gemma-4-26b-a4b-it", "qwen/qwen3.8-27b"]
+    },
+    {
+      "label": "TAILWIND QUICK TEN · full lineup",
+      "extendSession": "5149a024-02d9-4631-8bcb-1bfa2b8c93bb",
+      "add": ["mistralai/ministral-3b-2512", "mistralai/ministral-8b-2512", "qwen/qwen3.5-9b", "openai/gpt-oss-20b", "google/gemma-4-26b-a4b-it", "qwen/qwen3.8-27b"]
+    }
+  ]
+}

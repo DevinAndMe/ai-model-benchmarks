@@ -241,7 +241,37 @@ Verified: `--self-test` holds on both keys, every reference and alternate passes
 Gemini 3.8 Flash wording pass, $0.041 total. Reverted two edits: "sorted by start time" (integers) and "In dark mode" (restored "With the system", because the check uses system preference).
 Docker Desktop was started for this.
 
-Pending: shakedown plan `small-models-shakedown-2026-11-04.json`, grading, full lineup, scoreboard page.
+Shakedown failed first with no spend: the background shell did not reach `frontend`, and its `sqlite3` left a 0-byte `dev.db` at the repo root, now removed. Background commands now use `cd "S:/..." || exit 1`.
+Grader bug found by reading gemma-3-4b's answers: a doubled opening fence read as an empty answer. Fixed in `extract.ts`; 0 empty on regrade. Tailwind grading went from over 200 s to 31 s by waiting only for hover and dark checks.
+
+Results, 180 + 360 answers, stored with `--write`, $0.67 ($0.33 of it the Gemini reference, $0.26 qwen3.8-27b):
+
+| Model | Mean | Python | Tailwind | Cut off (Python) | Python avg tokens |
+|---|---|---|---|---|---|
+| gemini-3.8-flash (reference) | 100.0 | 100.0 | 100.0 | 0 | 1,452 |
+| gemma-4-26b-a4b-it | 98.3 | 96.7 | 100.0 | 0 | 220 |
+| gpt-oss-20b | 96.7 | 96.7 | 96.7 | 0 | 673 |
+| qwen3.8-27b | 76.7 | 56.7 | 96.7 | 13 | 3,851 |
+| qwen3-14b | 73.3 | 66.7 | 80.0 | 2 | 1,748 |
+| qwen3.5-9b | 68.3 | 60.0 | 76.7 | 5 | 3,006 |
+| ministral-8b-2512 | 68.3 | 50.0 | 86.7 | 0 | 136 |
+| ministral-3b-2512 | 41.7 | 36.7 | 46.7 | 0 | 138 |
+| gemma-3-4b-it | 23.4 | 46.7 | 0.0 | 0 | 126 |
+
+Spot-read failures are real: qwen3-14b `max-w-7xl` for 1200px and `mr-[-3]`, broken add_months and flatten; gemma-3-4b wrong sizes.
+
+Host is a hidden variable: unpinned routing sent one model's answers to as many as 7 hosts. qwen3.8-27b Python: Darkbloom 2 of 8 with 6 empty, Tenstorrent 3 of 9 with 6 empty, Wafer + ModelRun + DekaLLM 9 of 9 at 313 to 769 tokens. qwen3.5-9b averages 49 tokens on PrimeIntellect and about 3,300 on Together and DeepInfra. qwen3-14b: DeepInfra 116 tokens, 0 of 3 on Python, NextBit 1,929. Host quantization runs fp4 to bf16. Questions are not balanced across hosts, so these splits are suggestive. Scoreboard column changed from last host to all hosts.
+
+Verified: `/benchmarks/small-models` and `/scoreboard` return 200; screenshots at 1400 and 500 px, tables scroll inside their frames. The page itself overflows at 500 px because of the existing nav header.
+
+Ripple fingerprints: pick-ten and ten-canvas have 3 takes; name-ten has 1, its resubmit returned a provider 500. Nearest: ten-canvas Muse Spark 1.3 0.33; pick-ten MiMo V2.6 Pro 0.17 and Gemini 3.8 Flash 0.16; name-ten nothing above 0.09.
+
+Pending: Johanna's call on the pinned re-run, Hy4 grades (4 proposed, 3 new ungraded), Hy4 video decision, Ripple name-ten takes.
+
+## Hy4 at low effort: all 10 rounds finished, 3 complete
+
+Complete (`stop`): escalator 28,841 chars (47,277 reasoning tokens), the-contradictory-spec 38,286 (28,826), two-kilobyte-wonder 2,758 (44,746). Cut off at 65,536: bird 13,796 chars, stadium 22,683, last-one-standing 2,522, neon 32,571. No answer at 65,536: spinning-cat, tablecloth, cybertruck. $0.75 in total. Spinning-cat's first attempt failed on a truncated JSON reply and the retry ran.
+Across both efforts, 7 of the 14 coding rounds have a complete answer: umbrella, slinky, hose, page-two-again at high; escalator, contradictory-spec, two-kilobyte at low. The three new ones are not graded.
 
 ## Model watch: comeback alerts
 

@@ -2,13 +2,17 @@
 // removed first, because a draft inside it is not the answer.
 
 export function extractCode(response: string, language: "python" | "html", mustContain?: string): string | null {
-  const text = response.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  const text = response
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    // A doubled opening fence, which gemma-3-4b writes often, must not read as an
+    // empty code block followed by stray text.
+    .replace(/^```[\w+-]*[ \t]*\n(?=```[\w+-]+[ \t]*\n)/gm, "")
+    .trim();
   if (!text) return null;
 
-  const fences = [...text.matchAll(/```([\w+-]*)[^\n]*\n([\s\S]*?)```/g)].map((m) => ({
-    lang: m[1].toLowerCase(),
-    code: m[2].trim(),
-  }));
+  const fences = [...text.matchAll(/```([\w+-]*)[^\n]*\n([\s\S]*?)```/g)]
+    .map((m) => ({ lang: m[1].toLowerCase(), code: m[2].trim() }))
+    .filter((f) => f.code);
   // An unterminated fence is what a cut-off answer looks like. It is graded as
   // written, so an answer that was complete apart from the closing fence counts.
   if (fences.length === 0) {
