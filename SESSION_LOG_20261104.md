@@ -214,6 +214,21 @@ Slinky: 503 on the first two attempts. The rest and fingerprint plans are held. 
 Direct streaming test of the umbrella prompt with default, `reasoning.enabled` true and false: `ripple_stream.cjs` in the scratchpad, output `ripple-stream-*.json`, at most $0.03.
 The three empty runs count as answered, so `extendSession` will refuse Ripple in those rounds.
 
+Streaming test: default, `reasoning.enabled` true and false each billed 14,324 completion tokens, 0 reasoning, 0 text; first byte at 345 to 365 s; only `role` and an empty `content` in the deltas. The reasoning field had no effect.
+`ripple_diag.cjs`: ten-canvas prompt at temp 1.0 `stop`, 228 tokens, 874 chars of valid JSON, 91 s. Umbrella at temp 1.0: `length`, 14,324, 0 chars, 386 s. Umbrella on raw `/completions`: `length`, 14,000, 0 chars, 335 s.
+`ripple_truncate.cjs`: counting to 500 capped at 60: `length`, 0 chars; uncapped: `stop`, 2,361 tokens, 1,892 chars; ball page: `stop`, 678 tokens, 1,992 chars; umbrella capped at 1,000: `length`, 0 chars.
+`ripple_truncate2.cjs`: ball capped at 600: `length`, 1,738 chars. Count capped at 2,200: `length`, 1,645 chars. Count at 2,300: `stop`, 1,197 tokens, 1,892 chars. Count repeat: `stop`, 2,456 tokens, 1,892 chars. Ball repeat: `stop`, 536 tokens, 1,623 chars.
+Reading: the host keeps truncated text, which retracts the "host discards it" idea told to Johanna earlier. One visible count answer bills 1,197 to 2,456 tokens with 0 reasoning reported, so some billed output is not returned. Hidden thinking that does not end within the ceiling fits umbrella, not directly observed. No setting tested changes it.
+
+Fingerprints: 3 of 3 `stop`, 52 to 219 tokens, 1 to 5 s, $0.000338 total. Runs cmw2laoc60000ngunw5spegl3, cmw2lasvs0002ngun5t6k08v3, cmw2lauuo0004ngunwd3ke25n.
+Takes 2-3: POST resubmit returned 500, "Jest worker encountered 2 child process exceptions", no rows created. Home page and `/api/runs` still 200.
+Port 3058 is held by PID 15760 from 07:58, with 32520, 21880 and 11740 in its tree, the server orphaned by the low-memory stop. Second time today this error came from a dev server whose launching shell was stopped. Stopping them was refused by the permission classifier, so they are still running and the fresh `pnpm dev` could not take the port. Takes 2-3 wait on that.
+Coding rest held: `ripple-65b-rest-2026-11-04.json`, about $0.09 and 5 min per round, likely empty, each empty run blocks a later join.
+
+## Composite challenges for small models
+
+Johanna proposed fixed composite challenges per topic with auto-grading and part-by-part submission, to rank home-lab open-weight models. Memory note: `small_model_composite_challenges.md`. Catalog: 183 live models carry a Hugging Face id, 74 of them at $0.60/M output or less, a count that includes some non-text and guard models. Existing fits: `chainMode` sampler, `Turn.rawScore`, `judgeNotes`, `check-*.ts`, `grade-capture`. Awaiting their go-ahead.
+
 ## Model watch: comeback alerts
 
 Johanna reported two "models back on OpenRouter" alerts in a week and suspected short outages. `model-watch/logs/watch.log` shows two events at 32 models, not 60: 2026-10-31 23:58 UTC and 2026-11-04 18:43 UTC. Same 32 ids both times, 31 `:batch` variants plus `openai/gpt-5.2-chat`. Each was present for one check; feed size 503 before and after. Of those ids, 28 base models were in the feed the whole time, so it was not an outage. The same ids were in the watcher's URL at about 20:35 UTC (536 generative, with and without the key) and gone by 20:40 (504). Cause on OpenRouter's side not established.
