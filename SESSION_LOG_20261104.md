@@ -53,3 +53,35 @@ Reference pairs from the same output: Opus/Sonnet 0.40, 0.24, 0.31; Gemini Argon
 nothing about lineage.
 
 Pending: 14 coding rounds, chained in the background from 06:15. Logs `hy4-first-4.log`, `hy4-rest.log` in the session scratchpad.
+
+## Hy4 coding results: 0 answers in 6 rounds, chain stopped
+
+Johanna asked for status and an evaluation at about 06:58. All six finished rounds were `finish_reason: length`, native `length`, 65,536
+output tokens, all 65,536 reported as reasoning, 0 response characters. Run status reads `completed`, and batch-run printed a check mark.
+
+| Challenge | Answer chars | Reasoning chars | Last new text in reasoning | s | Cost |
+|---|---|---|---|---|---|
+| umbrella-in-high-wind | 0 | 234,425 | 5% | 400 | $0.0821 |
+| escalator-reversal-disaster | 0 | 302,276 | 2% | 380 | $0.0821 |
+| bird-breakdance-animation | 0 | 240,469 | 6% | 400 | $0.0821 |
+| drop-the-slinky | 0 | 326,079 | 18% | 444 | $0.0823 |
+| cybertruck-rally | 0 | 232,914 | 100% | 567 | $0.0823 |
+| two-kilobyte-wonder | 0 | 234,119 | 16% | 397 | $0.0822 |
+
+"Last new text" is the point after which every 60-character window had already appeared. Examples: umbrella repeats `Need maybe "wind"
+actual can be negative if manual -60 and autoRamp 0.`; slinky ends in `need need need maybe`. Cybertruck has no exact loop and ends in a
+line-by-line `Need okay` review of a draft.
+
+Preview, 5 of 5 answered: `stop`, 10,388 to 41,243 tokens, new text to the end of the reasoning. Its plans set no temperature, so both ran at
+the batch-run default 0.3 (`scripts/batch-run.ts:739`). Its the-same-soldier run used the provider default effort, listed today as high.
+Fingerprints at temp 1.0 and high answered 9 of 9 on short prompts, so temperature 0.3, prompt length and the endpoint are not separated yet.
+
+Stopped: TaskStop ended the shell, but the `hy4-rest` node processes survived. PIDs 7728, 16008 and 31492 were stopped at 07:00 after their
+command lines were checked; 0 remain.
+- `neon-unicorn-frappuccino` was in flight from 06:59:10. Its row stays `running` until the startup sweep marks it failed after an hour. Any
+  partial charge is not in the $0.5169 recorded for Hy4.
+- Not run: stadium, tablecloth, hose, contradictory-spec, last-one-standing, page-two-again, spinning-cat-meme.
+- The six empty runs count as answered, so `extendSession` refuses Hy4 there. A retest needs new rounds (`challenge` + `lineup`).
+
+Not graded: there are no pages to capture.
+Pending: Johanna's call. Proposed: one umbrella run at effort high, temp 1.0, about $0.08, as its own round.
