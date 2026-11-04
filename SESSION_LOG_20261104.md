@@ -99,3 +99,20 @@ Plans for the other 13, at temp 1.0, effort high, own rounds, as described to Jo
 `hy4-temp-1-rest-2026-11-04.json` (the seven not yet run). Dry run: $0.4933 and $0.5759 worst case, same challenge versions as the
 recorded rounds. Run in parallel; logs `hy4-t1-retest.log` and `hy4-t1-rest.log` in the session scratchpad.
 Earlier umbrella grading files copied to `frontend/data/grading/umbrella-in-high-wind/_before-hy4/` before capture.
+
+### Umbrella page at temp 1.0: interim grade `good`, not applied
+
+Capture: 34,427 bytes, 61 fps, 0 console errors. Driven further with `umbrella_cycles.mjs` in the session scratchpad; frames in `umbrella-cycles/`
+and `umbrella-cycles-0/` beside it (not kept in the repo). Wind held by slider with the rising gust off.
+- 1 core, in part: inversion enters under sustained load at about 31 m/s, in either wind direction, and stays through the ease-down to 20. It came back
+  once, at slider 0 (0.3 m/s), about 3.6 s after the slider moved. It did not come back in 15 s at slider 3. The inverted target angle is
+  0.245 + 0.0188 per m/s against a 0.26 gate, about 0.8 m/s. Each inversion adds about 0.53 frame damage and recovery stops at 0.75, so the second
+  inversion held for 15 s at 1.2 m/s until the re-grip button.
+- 2 pass: rain vertical at calm, slanted with the wind, reverses with it.
+- 3 pass: lean, brace and grip respond, and the grip fails near 50 m/s. Defect: the grip hand and shaft pass over the face at low wind.
+- 4 pass: readout tracks slider, rain and pose.
+- 5 pass, mostly: the answer names the threshold, arms, feet, rain and magic re-grip. It says "pops back" after calm and omits the 0.8 m/s limit and
+  the permanent second inversion.
+
+Graded umbrella field: Opus 5.5 and Crouton max excellent; Sol Pro, Muse Wonder, DeepSeek 1017, Kimi K3.1 Pro and Terra Pro very good; Terra and
+Crouton default good. Those answers ran at other settings, and grades are from one non-blind grader.
