@@ -136,3 +136,16 @@ Reproduced with curl: `/` 200, both bird arena URLs 500. Stopped the four verifi
 bird and umbrella arena pages return 200. Why the old server's workers failed is not established. Batches were unaffected: 6 batch-run processes alive throughout.
 
 Temp 1.0 at 07:58: umbrella stop 36,068 chars; slinky stop 15,151; bird cut off at 14,151; escalator cut off at 8,019; stadium and tablecloth 0 at the ceiling.
+
+## Hy4 temp 1.0: all 14 rounds finished, 4 complete
+
+Stop: umbrella, slinky, hose, page-two-again. Cut off: escalator 8,019, bird 14,151, spinning-cat 37,460 (page blank, script ends mid-function).
+No answer: stadium, tablecloth, cybertruck, contradictory-spec, two-kilobyte, last-one-standing, neon. Recorded Hy4 total $1.6058 across 24 runs. The first-pass neon row
+(cmw22d5gl) is still `running`; the next batch-run older than an hour marks it failed.
+
+Measured from instrumented copies (`measure_hy4.mjs` in the session scratchpad):
+- Slinky: bottom delta 0.00 px through 351 ms, 0.54 at 401, above 1 px at 408, 114 at 501. Predicted onset 240-270 ms. Neighboring coils never cross through 1,000 ms.
+- Hose, 8 s sampled from 12 s after load: nozzle lateral range 0.110 m at 35 psi, 0.126 at 45, 0.127 at 60, 0.103 at 80, with 0.0 direction changes per second. Length 4.199-4.200 m of 4.2.
+  The answer claims high pressure self-excites into a traveling whip.
+
+Home page request from Johanna, mid-grading: 3 full rows, the rest as tiles at 3, 4 or 6 per row, all rounds with arena runs in the last 12 hours.
