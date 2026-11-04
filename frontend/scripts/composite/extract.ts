@@ -1,0 +1,29 @@
+// Pull the code out of a model's answer. Thinking that leaked into the text is
+// removed first, because a draft inside it is not the answer.
+
+export function extractCode(response: string, language: "python" | "html", mustContain?: string): string | null {
+  const text = response.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  if (!text) return null;
+
+  const fences = [...text.matchAll(/```([\w+-]*)[^\n]*\n([\s\S]*?)```/g)].map((m) => ({
+    lang: m[1].toLowerCase(),
+    code: m[2].trim(),
+  }));
+  // An unterminated fence is what a cut-off answer looks like. It is graded as
+  // written, so an answer that was complete apart from the closing fence counts.
+  if (fences.length === 0) {
+    const open = /```[\w+-]*[^\n]*\n([\s\S]*)$/.exec(text);
+    if (open) fences.push({ lang: language, code: open[1].trim() });
+  }
+
+  const aliases = language === "python" ? ["python", "python3", "py"] : ["html", "xml", "markup"];
+  const matching = fences.filter((f) => aliases.includes(f.lang));
+  const candidates = matching.length ? matching : fences;
+  const named = mustContain ? candidates.find((f) => f.code.includes(mustContain)) : undefined;
+  if (named) return named.code;
+  if (candidates.length) return candidates[0].code;
+
+  // No fence at all, and the instructions asked for one. The code still counts if
+  // the answer is nothing but code.
+  return text;
+}

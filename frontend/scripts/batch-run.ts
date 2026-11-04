@@ -84,6 +84,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { prisma } from "@/lib/db";
+import { compositeTakes, parseCompositePrompt } from "@/lib/composite";
 import { loadImageRunHistory, loadMediaRunHistory } from "@/lib/imageRunHistory";
 import { loadVideoModelSpecs } from "@/lib/videoModels";
 import { resolveVideoSettings, videoCostUsd, type VideoModelSpec } from "@/lib/videoGeneration";
@@ -270,6 +271,8 @@ type ResolvedItem = {
   challengeVersionId: string;
   versionLabel: string;
   promptChars: number;
+  /** Model calls per run: 1, or questions × takes on a composite challenge. */
+  callsPerRun: number;
   arenaSessionId: string;
   models: string[];
   /** Input already hosted (from a session, or an explicit inputUrl). */
@@ -731,6 +734,11 @@ async function resolveItem(
     challengeVersionId: version.id,
     versionLabel: `v${version.majorVersion}.${version.minorVersion}`,
     promptChars: version.openingPrompt.length,
+    callsPerRun:
+      challenge.chainMode === "composite"
+        ? parseCompositePrompt(version.openingPrompt).parts.length *
+          compositeTakes(challenge.maxTurns, parseCompositePrompt(version.openingPrompt).parts.length)
+        : 1,
     arenaSessionId: item.extendSession ?? newSessionId(),
     models,
     media,
@@ -912,7 +920,7 @@ function estimateItem(
       unpriced.push(model);
       continue;
     }
-    usd += (price.prompt ?? 0) * promptTokens + (price.completion ?? 0) * item.maxTokens;
+    usd += ((price.prompt ?? 0) * promptTokens + (price.completion ?? 0) * item.maxTokens) * item.callsPerRun;
   }
   return { usd, batchUsd, unpriced };
 }

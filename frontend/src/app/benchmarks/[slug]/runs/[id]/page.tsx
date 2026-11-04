@@ -278,7 +278,8 @@ export default async function RunDetailPage({
           credits, so they must never render on the public site. */}
       {!isFailed &&
         run.provider === "openrouter" &&
-        run.challenge.chainMode !== "single" && (
+        run.challenge.chainMode !== "single" &&
+        run.challenge.chainMode !== "composite" && (
           <AdminOnly>
             <section className="mb-8">
               <ContinueChainButtons

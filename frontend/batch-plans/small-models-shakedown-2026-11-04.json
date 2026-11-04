@@ -1,0 +1,20 @@
+{
+  "name": "Small Models pilot, shakedown: three anchor models before the full lineup",
+  "anchors__comment": "A 4B model, a 14B model, and Gemini 3.8 Flash as a strong reference. They show whether the questions spread models apart before the rest of the lineup is spent on them. Effort is left at each provider's default.",
+  "maxSpendUsd": 3,
+  "retries": 1,
+  "temperature": 0.7,
+  "concurrency": 3,
+  "items": [
+    {
+      "label": "PYTHON QUICK TEN · anchors",
+      "challenge": "python-quick-ten",
+      "lineup": ["google/gemma-3-4b-it", "qwen/qwen3-14b", "google/gemini-3.8-flash"]
+    },
+    {
+      "label": "TAILWIND QUICK TEN · anchors",
+      "challenge": "tailwind-quick-ten",
+      "lineup": ["google/gemma-3-4b-it", "qwen/qwen3-14b", "google/gemini-3.8-flash"]
+    }
+  ]
+}

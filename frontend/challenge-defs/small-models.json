@@ -1,0 +1,32 @@
+{
+  "benchmark": "small-models",
+  "defaults": {
+    "type": "code",
+    "mode": "automatic",
+    "chainMode": "composite",
+    "maxTurns": 30,
+    "scoringMethod": "numeric",
+    "maxScore": 100,
+    "visibility": "private",
+    "category": "composite",
+    "defaultMaxTokens": 8000
+  },
+  "challenges": [
+    {
+      "slug": "python-quick-ten",
+      "title": "Python Quick Ten",
+      "description": "Ten short Python functions from easy to tricky, each sent on its own and run against hidden tests. Three takes per question.",
+      "promptFile": "prompts/python-quick-ten.md",
+      "details": "**What is measured.** Ten small functions, level 1 to 4. An answer passes only if every hidden test passes, with edge cases such as exact decimal ties, generators and month ends.\n\n**How it runs.** Every model gets each question separately with a fresh context, three times. The score is the share of answers that passed.\n\n**How it is graded.** The code runs in an isolated container with no network. No judge reads it. An empty answer counts as wrong. A question the provider never answered is reported separately and left out of the score.",
+      "judgeNotes": "Graded by pnpm check-composite against challenge-defs/assets/composite/python-quick-ten.ts. Do not re-grade by reading the code."
+    },
+    {
+      "slug": "tailwind-quick-ten",
+      "title": "Tailwind Quick Ten",
+      "description": "Ten short Tailwind CSS v4 layout tasks from easy to tricky, each sent on its own, rendered in a real browser and measured. Three takes per question.",
+      "promptFile": "prompts/tailwind-quick-ten.md",
+      "details": "**What is measured.** Ten small layouts, level 1 to 4. An answer passes only if the rendered page meets every measurement: position, size, color, responsive behavior, hover and dark mode.\n\n**How it runs.** Every model gets each question separately with a fresh context, three times. The score is the share of answers that passed.\n\n**How it is graded.** The answer is compiled with Tailwind v4 and measured in headless Chrome, so any classes that produce the layout pass. Inline styles and style tags fail. No judge reads it. An empty answer counts as wrong. A question the provider never answered is reported separately and left out of the score.",
+      "judgeNotes": "Graded by pnpm check-composite against challenge-defs/assets/composite/tailwind-quick-ten.ts. Do not re-grade by reading the code."
+    }
+  ]
+}

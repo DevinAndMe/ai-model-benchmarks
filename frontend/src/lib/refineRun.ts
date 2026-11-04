@@ -68,6 +68,9 @@ export async function refineRun(opts: {
   if (run.challenge.chainMode === "sampler") {
     return reject(400, "Sampler challenges do not chat — use /api/runs/:id/resubmit instead.");
   }
+  if (run.challenge.chainMode === "composite") {
+    return reject(400, "Composite challenges do not chat: each question has a fresh context.");
+  }
 
   const currentTurnCount = await prisma.turn.count({ where: { runId: id } });
   if (currentTurnCount >= run.challenge.maxTurns) {

@@ -24,6 +24,8 @@
     "db:seed-script-models": "tsx scripts/seed-script-models.ts",
     "db:seed-tuned-models": "tsx scripts/seed-tuned-models.ts",
     "batch-run": "tsx scripts/batch-run.ts",
+    "check-composite": "tsx scripts/check-composite.ts",
+    "check-composite__comment": "pnpm check-composite <slug> [--self-test] [--write] [--session <id>]: grade a composite challenge mechanically against challenge-defs/assets/composite/<slug>.ts. Python runs in a locked-down Docker container; Tailwind is compiled and measured in headless Chrome. No model calls.",
     "grade-capture": "tsx scripts/grade-capture.ts",
     "grade-capture__comment": "Drive each answer's page in headless Chrome through the challenge's probe (scripts/gradeProbes.ts) and save screenshots + evidence.json to data/grading/<slug>/. e.g. pnpm grade-capture umbrella-in-high-wind --models anthropic/claude-opus-5.5,moonshotai/kimi-k3.1-pro",
     "grade-apply": "tsx scripts/grade-apply.ts",

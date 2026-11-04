@@ -109,7 +109,7 @@ function normalizePrompt(text: string): string {
 }
 
 const MODES = ["automatic", "manual", "both"];
-const CHAIN_MODES = ["single", "chat", "sampler"];
+const CHAIN_MODES = ["single", "chat", "sampler", "composite"];
 const VISIBILITIES = ["public", "private"];
 
 function fail(message: string): never {

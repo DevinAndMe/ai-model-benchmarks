@@ -28,6 +28,12 @@ import {
   type BatchRequestItem,
   type BatchResultItem,
 } from "@/lib/openrouterBatch";
+import {
+  compositeTakes,
+  compositeTurnNumber,
+  fitToContext,
+  parseCompositePrompt,
+} from "@/lib/composite";
 
 // Shared persistence for "the first turn of an OpenRouter run finished".
 // Used by POST /api/runs (blocking) and POST /api/runs/stream (SSE) so the two
@@ -476,7 +482,7 @@ export type ExecuteRunOutcome =
 
 type PreparedRun = {
   run: { id: string; startedAt: Date | null };
-  challenge: { id: string; slug: string; type: string };
+  challenge: { id: string; slug: string; type: string; chainMode: string; maxTurns: number };
   version: { id: string; majorVersion: number; minorVersion: number };
   openingPrompt: string;
   maxTokens: number;
@@ -609,7 +615,13 @@ async function prepareRun(
     ok: true,
     prepared: {
       run: { id: run.id, startedAt: run.startedAt },
-      challenge: { id: challenge.id, slug: challenge.slug, type: challenge.type },
+      challenge: {
+        id: challenge.id,
+        slug: challenge.slug,
+        type: challenge.type,
+        chainMode: challenge.chainMode,
+        maxTurns: challenge.maxTurns,
+      },
       version: {
         id: version.id,
         majorVersion: version.majorVersion,
@@ -631,6 +643,10 @@ export async function executeRun(input: ExecuteRunInput): Promise<ExecuteRunOutc
   if (!preparation.ok) return preparation.outcome;
   const { run, challenge, openingPrompt, maxTokens, reasoningEffort, media } =
     preparation.prepared;
+
+  if (challenge.chainMode === "composite") {
+    return executeCompositeRun({ prepared: preparation.prepared, input, logTag });
+  }
 
   try {
     // `script/…` ids are served by local CLIs, not OpenRouter — see
@@ -738,6 +754,177 @@ export async function executeRun(input: ExecuteRunInput): Promise<ExecuteRunOutc
   }
 }
 
+// ─── Composite: every question on its own, every take on its own ────────────
+//
+// See lib/composite.ts. Questions share no history, so they can go out together,
+// and one question failing at the provider must not cost the others. A question
+// that exhausts its attempts leaves a gap in the turn numbers and is listed in
+// externalMeta, because a transport failure is not a wrong answer. A question the
+// model answered with nothing is a Turn with an empty response, and that is one.
+
+const COMPOSITE_CONCURRENCY = 4;
+const COMPOSITE_ATTEMPTS = 3;
+
+async function executeCompositeRun(opts: {
+  prepared: PreparedRun;
+  input: ExecuteRunInput;
+  logTag: string;
+}): Promise<ExecuteRunOutcome> {
+  const { prepared, input, logTag } = opts;
+  const { run, challenge, openingPrompt, maxTokens, reasoningEffort } = prepared;
+  const { model } = input;
+
+  const { parts } = parseCompositePrompt(openingPrompt);
+  const takes = compositeTakes(challenge.maxTurns, parts.length);
+  const temperature = input.temperature ?? 0.7;
+  const catalog = await prisma.openRouterModel.findUnique({
+    where: { id: model },
+    select: { contextLength: true },
+  });
+  const modalities = isScriptModel(model) ? undefined : await resolveModalities(model, challenge.type);
+
+  const jobs = parts.flatMap((prompt, part) =>
+    Array.from({ length: takes }, (_, take) => ({ prompt, part, take }))
+  );
+
+  const totals = { input: 0, output: 0, reasoning: 0, cached: 0, all: 0, cost: 0, answered: 0 };
+  const missing: { part: number; take: number; error: string }[] = [];
+  let last: RunModelResult | null = null;
+  let lastError: unknown = null;
+
+  // Turns are written as they land so a crash keeps what was paid for. One chain,
+  // because SQLite takes one writer at a time.
+  let writes: Promise<unknown> = Promise.resolve();
+  const persist = (job: (typeof jobs)[number], result: RunModelResult) => {
+    writes = writes.then(() =>
+      prisma.turn.create({
+        data: {
+          runId: run.id,
+          turnNumber: compositeTurnNumber(job.part, job.take, takes),
+          userMessage: job.prompt,
+          response: result.response,
+          messages: JSON.stringify([
+            { role: "user", content: job.prompt },
+            { role: "assistant", content: result.response },
+          ]),
+          inputTokens: result.inputTokens,
+          outputTokens: result.outputTokens,
+          durationMs: result.durationMs,
+          costUsd: result.costUsd,
+          openrouterId: result.openrouterId,
+          providerName: result.providerName,
+          resolvedModel: result.resolvedModel,
+          finishReason: result.finishReason,
+          rawResponse: JSON.stringify(result.rawResponse),
+          startedAt: new Date(Date.now() - (result.durationMs ?? 0)),
+          completedAt: new Date(),
+        },
+      })
+    );
+    return writes;
+  };
+
+  const callOnce = (prompt: string) =>
+    isScriptModel(model)
+      ? runScriptModel(model, { prompt })
+      : runModel({
+          model,
+          prompt,
+          temperature,
+          maxTokens: fitToContext(maxTokens, catalog?.contextLength, prompt.length),
+          reasoningEffort,
+          modalities,
+        });
+
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(COMPOSITE_CONCURRENCY, jobs.length) }, async () => {
+      for (let i = next++; i < jobs.length; i = next++) {
+        const job = jobs[i];
+        for (let attempt = 1; attempt <= COMPOSITE_ATTEMPTS; attempt++) {
+          try {
+            const result = await callOnce(job.prompt);
+            last = result;
+            totals.input += result.inputTokens;
+            totals.output += result.outputTokens;
+            totals.reasoning += result.reasoningTokens;
+            totals.cached += result.cachedInputTokens;
+            totals.all += result.totalTokens;
+            totals.cost += result.costUsd;
+            totals.answered += 1;
+            await persist(job, result);
+            break;
+          } catch (error) {
+            lastError = error;
+            if (attempt === COMPOSITE_ATTEMPTS) {
+              const message = formatRunModelError(summarizeRunModelError(error));
+              missing.push({ part: job.part + 1, take: job.take + 1, error: message });
+              devLog.warn(logTag, `composite question failed`, { run: run.id, ...job, prompt: undefined, message });
+            } else {
+              await new Promise((r) => setTimeout(r, attempt * 5000));
+            }
+          }
+        }
+      }
+    })
+  );
+  await writes;
+
+  const meta = { composite: { temperature, takes, parts: parts.length, missing } };
+
+  if (totals.answered === 0) {
+    const errMeta = summarizeRunModelError(lastError);
+    await markRunFailed({ runId: run.id, startedAt: run.startedAt, errMeta });
+    await prisma.run.update({ where: { id: run.id }, data: { externalMeta: JSON.stringify(meta) } });
+    return {
+      ok: false,
+      kind: "failed",
+      httpStatus: 500,
+      error: "Run failed",
+      details: formatRunModelError(errMeta),
+      upstreamStatus: errMeta.status ?? null,
+      upstreamProvider: upstreamProviderName(errMeta),
+      code: errMeta.code ?? null,
+      runId: run.id,
+    };
+  }
+
+  const finished = last as RunModelResult | null;
+  const completedAt = new Date();
+  const updatedRun = await prisma.run.update({
+    where: { id: run.id },
+    data: {
+      status: "completed",
+      completedAt,
+      durationMs: run.startedAt ? completedAt.getTime() - run.startedAt.getTime() : null,
+      totalInputTokens: totals.input,
+      totalOutputTokens: totals.output,
+      totalCostUsd: totals.cost,
+      openrouterId: finished?.openrouterId,
+      providerName: finished?.providerName,
+      resolvedModel: finished?.resolvedModel,
+      finishReason: finished?.finishReason,
+      externalMeta: JSON.stringify(meta),
+    },
+    include: RUN_INCLUDE,
+  });
+
+  return {
+    ok: true,
+    run: updatedRun,
+    latestUsage: {
+      inputTokens: totals.input,
+      outputTokens: totals.output,
+      reasoningTokens: totals.reasoning,
+      cachedInputTokens: totals.cached,
+      totalTokens: totals.all,
+    },
+    latestReasoning: "",
+    latestRefusal: finished?.refusalText ?? "",
+    maxTokensUsed: maxTokens,
+  };
+}
+
 // ─── Video: submit, record the job, wait ────────────────────────────────────
 //
 // Every clip is made at VIDEO_DEFAULTS, adjusted only where the model's own
@@ -833,6 +1020,28 @@ export async function prepareRunForBatch(
   input: ExecuteRunInput
 ): Promise<PrepareBatchRunOutcome> {
   const logTag = input.logTag ?? "batch-api";
+
+  // One Batch API request carries one prompt, and a composite run is many.
+  const target = await prisma.challenge.findUnique({
+    where: { id: input.challengeId },
+    select: { chainMode: true },
+  });
+  if (target?.chainMode === "composite") {
+    return {
+      ok: false,
+      outcome: {
+        ok: false,
+        kind: "rejected",
+        httpStatus: 400,
+        error: "Not batchable: a composite challenge sends each question separately",
+        details: null,
+        upstreamStatus: null,
+        upstreamProvider: null,
+        code: null,
+        runId: null,
+      },
+    };
+  }
 
   // Refuse before the row exists. The Batch API validates asynchronously, so a
   // request it will not accept is not rejected at submission — it comes back

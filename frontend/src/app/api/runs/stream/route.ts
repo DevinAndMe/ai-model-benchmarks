@@ -75,6 +75,14 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
+  // A composite run is many separate calls, so there is no single answer to
+  // stream. pnpm batch-run and POST /api/runs both go through executeRun.
+  if (challenge.chainMode === "composite") {
+    return NextResponse.json(
+      { error: "Composite challenges do not stream. Run them with pnpm batch-run." },
+      { status: 400 }
+    );
+  }
 
   const version = challengeVersionId
     ? await prisma.challengeVersion.findFirst({

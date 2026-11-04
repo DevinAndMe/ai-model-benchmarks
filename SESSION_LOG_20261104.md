@@ -227,7 +227,21 @@ Coding rest held: `ripple-65b-rest-2026-11-04.json`, about $0.09 and 5 min per r
 
 ## Composite challenges for small models
 
-Johanna proposed fixed composite challenges per topic with auto-grading and part-by-part submission, to rank home-lab open-weight models. Memory note: `small_model_composite_challenges.md`. Catalog: 183 live models carry a Hugging Face id, 74 of them at $0.60/M output or less, a count that includes some non-text and guard models. Existing fits: `chainMode` sampler, `Turn.rawScore`, `judgeNotes`, `check-*.ts`, `grade-capture`. Awaiting their go-ahead.
+Johanna proposed fixed composite challenges per topic with auto-grading and part-by-part submission, to rank home-lab open-weight models. Memory note: `small_model_composite_challenges.md`. Catalog: 183 live models carry a Hugging Face id, 74 of them at $0.60/M output or less, a count that includes some non-text and guard models. Existing fits: `chainMode` sampler, `Turn.rawScore`, `judgeNotes`, `check-*.ts`, `grade-capture`. Johanna approved the Python and Tailwind pilot.
+
+Competition, web search only, no channel names or view counts available: one-off YouTube head-to-heads, Reddit test posts, blog guides, BenchLM (method not stated on the page), a Hugging Face low-bit leaderboard. No repeatable per-question scoreboard found. Hidden-upload setting confirmed; no data on search effect. Suggested 3 or 4 test videos before 20. DB: 331 MB, about 3.5 KB per short answer, so no split.
+
+Built:
+- `src/lib/composite.ts`, `executeCompositeRun` in `runExecution.ts`: `chainMode: composite`, questions split on `===PART===` from the opening prompt, one Turn per question and take, fresh context, 4 at a time, 3 attempts per question. Turn number = part × takes + take + 1, so a provider failure leaves a gap. No schema change.
+- Guards: no streaming, no Batch API, no refine. `batch-run` estimate now multiplies by calls per run.
+- `scripts/check-composite.ts` with `scripts/composite/`: Python in Docker (`python:3.13-slim`, no network, no mounts, read-only, non-root, 256 MB, 1 CPU, 64 PIDs), Tailwind compiled with the v4 compiler and measured in headless Chrome. `Turn.rawScore` per answer, `Run.finalScore` percent. Provider failures left out of the score; empty answers count as wrong.
+- `challenge-defs/small-models.json`, `prompts/{python,tailwind}-quick-ten.md`, keys in `assets/composite/`. Benchmark `small-models`. 10 questions × 3 takes, 8,000 tokens per answer, temp 0.7, private.
+
+Verified: `--self-test` holds on both keys, every reference and alternate passes and every wrong answer fails. `scripts/composite/sandbox-check.ts`: 9 of 9 attacks held. `tsc` clean on changed files.
+Gemini 3.8 Flash wording pass, $0.041 total. Reverted two edits: "sorted by start time" (integers) and "In dark mode" (restored "With the system", because the check uses system preference).
+Docker Desktop was started for this.
+
+Pending: shakedown plan `small-models-shakedown-2026-11-04.json`, grading, full lineup, scoreboard page.
 
 ## Model watch: comeback alerts
 
