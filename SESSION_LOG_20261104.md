@@ -341,3 +341,9 @@ A timed-out Rust test leaves its line unfinished, so the status line landed on i
 Gemini 3.8 Flash wording pass, $0.13 (pilot was $0.04): all edits kept, no hints added. Its two ambiguity notes need no change: `parallel_sum` thread count is not tested, and any 4 valid /22 blocks pass `subnets`.
 Plans: `batch-plans/small-models-aws-rust-anchors-2026-11-04.json` (4 anchors, 8 runs, worst case $0.70), `small-models-aws-rust-ripple-2026-11-04.json` (full lineup; per-run cap $0.10, Ripple $0.08, plan ceiling $1.50). Gemini reference skipped to save about $0.33; strong anchors stand in, and misses are read by hand.
 Anchors running as background task bzxugpl6a.
+
+Anchors done, $0.04: gemma-3-4b, qwen3-14b deepinfra, gpt-oss-20b deepinfra, gemma-4-26b nextbit. DeepInfra returned 429 for gpt-oss-20b, leaving 25 AWS and 27 Rust questions unanswered; `--fill` to complete.
+Misses read against raw answers. Two were grader faults, fixed in 2249def: correct ARNs nested under the `arns` label (unwrapped in `gradeJson`), and a placeholder `Fib` block followed by a corrected one (the last matching block now stands). Regrading Python and Tailwind with the new extraction changed no score, compared against a saved baseline.
+Real misses kept: `GLACIER_FLEXIBLE_RETRIEVAL` (the API value is `GLACIER`), `eventName` and `regex` in event patterns, `aws:ExternalId`, `arn:aws:iam::111122223333:*`, `Bool` on MFA, unaliased `status`, /23 from forgetting the 5 reserved addresses.
+Anchor scores: AWS 73.3 / 40.0 (5 answered) / 23.3 / 10.0; Rust 73.3 / 66.7 (3 answered) / 46.7 / 26.7.
+Full plan launched with `--yes`: dry-run worst case $2.11, ceiling lowered to $1.00 on actual spend.

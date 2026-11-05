@@ -41,10 +41,12 @@ export const VIDEO_DEFAULTS: VideoSettings = {
   generateAudio: false,
 };
 
-// The models that can make a 3-second clip, newest family first: all eleven
-// except HappyHorse 1.0, which 1.1 supersedes. Used as the Arena preset for video
-// challenges and as the reference lineup for plans.
+// Models that can make a 3-second clip, newest family first. Left out: HappyHorse
+// 1.0 for 1.1, Gemini Omni 1.1 for 1.2, and TBC Mischief 1, described as image to
+// video. Used as the Arena preset for video challenges and as the reference lineup
+// for plans.
 export const VIDEO_LINEUP = [
+  "google/gemini-omni-1.2-flash",
   "x-ai/grok-imagine-video-1.5-lite",
   "x-ai/grok-imagine-video-1.5",
   "x-ai/grok-imagine-video",
@@ -202,7 +204,12 @@ export function videoCostUsd(
       audio ? null : first(n(`duration_seconds_without_audio_${r}`), n("duration_seconds_without_audio")),
       n(`${mode}_duration_seconds_${r}`),
       n(`duration_seconds_${r}`),
-      n("duration_seconds")
+      n("duration_seconds"),
+      // Gemini Omni lists only `with_audio` SKUs but has an audio switch. With
+      // audio off that is still the only price it states, so a spend gate counts
+      // it instead of reading the clip as free.
+      n(`duration_seconds_with_audio_${r}`),
+      n("duration_seconds_with_audio")
     );
   }
   if (perSecond == null) {

@@ -1,0 +1,13 @@
+{
+  "name": "Gemini Omni 1.2 Flash: first clip, joins the Scottish fold round. Checks the audio switch, the billed seconds and the file before anything else runs",
+  "maxSpendUsd": 2,
+  "retries": 0,
+  "batchApi": false,
+  "items": [
+    {
+      "label": "JOIN · scottish-fold-knocks-the-glass (v1.0) — Omni 1.2 Flash",
+      "extendSession": "63cae9fe-9c61-47a1-9dbd-bd278615054a",
+      "add": ["google/gemini-omni-1.2-flash"]
+    }
+  ]
+}

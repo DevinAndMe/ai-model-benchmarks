@@ -2573,8 +2573,9 @@ of the same prompt. The Arena used to ignore that and record one take per model.
   720p, 16:9, audio off. `resolveVideoSettings(spec)` is strict on duration (a
   model that can't make 3 s is out, never given another length), falls back on
   resolution, sends `aspect_ratio` / `generate_audio` only to models that list
-  them. Eleven models qualify; `VIDEO_LINEUP` (the `video` preset bucket) is ten
-  of them, HappyHorse 1.0 left out for 1.1.
+  them. Fourteen models qualify as of 2026-11-05; `VIDEO_LINEUP` (the `video`
+  preset bucket) is eleven of them. Left out: HappyHorse 1.0 for 1.1, Gemini Omni
+  1.1 for 1.2, and TBC Mischief 1, described as image to video.
 - **Model limits and prices** come from `GET /api/v1/videos/models`
   (`lib/videoModels.ts`, 1 h cache + `data/video-models.json`). The main catalog
   says price "0" for every video model. `/api/admin/models?outputModality=video`

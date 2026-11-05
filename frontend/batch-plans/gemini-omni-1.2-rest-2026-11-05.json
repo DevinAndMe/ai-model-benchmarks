@@ -1,0 +1,32 @@
+{
+  "name": "Gemini Omni 1.2 Flash: the other four rounds. Body cam is a new round, with the two models the other four rounds already have",
+  "maxSpendUsd": 3,
+  "retries": 1,
+  "batchApi": false,
+  "items": [
+    {
+      "label": "JOIN · count-to-five-on-her-fingers (v1.0) — Omni 1.2 Flash",
+      "extendSession": "ffa3ef19-a46b-4c7e-88db-80dde9905851",
+      "add": ["google/gemini-omni-1.2-flash"]
+    },
+    {
+      "label": "JOIN · typewriter-types-richmond (v1.0) — Omni 1.2 Flash",
+      "extendSession": "b76d0620-8313-47dd-ad86-57741b7d470f",
+      "add": ["google/gemini-omni-1.2-flash"]
+    },
+    {
+      "label": "JOIN · the-clown-in-the-storm-drain (v1.0) — Omni 1.2 Flash",
+      "extendSession": "9a62aca5-ea9e-4e29-bab5-99381c76eadb",
+      "add": ["google/gemini-omni-1.2-flash"]
+    },
+    {
+      "label": "NEW ROUND · body-cam-carjacking (v1.0) — Omni 1.2 Flash, Grok 1.5 Lite, Kling 3.0 Std",
+      "challenge": "body-cam-carjacking",
+      "lineup": [
+        "google/gemini-omni-1.2-flash",
+        "x-ai/grok-imagine-video-1.5-lite",
+        "kwaivgi/kling-v3.0-std"
+      ]
+    }
+  ]
+}

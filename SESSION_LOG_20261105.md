@@ -1,0 +1,41 @@
+# Session log 2026-11-05
+
+## Gemini Omni 1.2 Flash
+
+Johanna pasted the 11-05 lineup changes (`frontend/openrouter-model-lineup-changes/20261105-0735.md`, `20261105-1314.md`) and asked whether Omni 1.2 is next, with the Hy4 and "the other one" videos not made. "The other one" read as Ripple-65B: `[local path]` has a final render, so Crouton's video exists.
+
+Source: `GET https://openrouter.ai/api/v1/videos/models`, 33 models.
+- `google/gemini-omni-1.2-flash`, listed 11-05: 3-15 s, 360p to 4K, 16:9 and 9:16, first and last frame, audio switch. $0.069504/s at 720p, 1.1 is $0.10136/s. Only `with_audio` SKUs.
+- `google/gemini-omni-1.1-flash` was listed 11-04 and has no runs here.
+- Omni's 3 s minimum fits the 3-second rule. New since 10-06 and able to make 3 s: both Omnis, `tbc/mischief-1` (described as image to video, 3-5 s).
+
+State of `video-generation` in `dev.db`: 4 rounds, each with only Kling 3.0 Std and Grok 1.5 Lite; `body-cam-carjacking` has 0 runs; no scores. `batch-plans/video-generation-2026-10-06-complete.json` was never run: dry run says 42 runs, worst case $20.43, over its $20 ceiling.
+
+Fixed: `videoCostUsd` returned null for Omni with audio off, so the dry run printed `≤ $0.000000` and left it out of the spend gate. It now falls back to the `with_audio` SKU. Omni 1.2 added first in `VIDEO_LINEUP`, the Arena video preset.
+
+Plans (`frontend/batch-plans/`): `gemini-omni-1.2-first-2026-11-05.json` (Scottish fold), `gemini-omni-1.2-rest-2026-11-05.json` (other three rounds, plus a new body-cam round with Grok 1.5 Lite and Kling 3.0 Std). Nothing run yet.
+
+First clip checks: does `generate_audio: false` get accepted, is the clip silent, billed seconds (3 or the 5-second minimum seen on Kling and Wan), what per-second price is billed.
+
+Budget given to Johanna, not yet approved: Omni 1.2, Wan 3.0 and Grok 1.5 join the 4 existing rounds, 12 new clips, $3.71 to $5.07, about $6.50 with one repeat on the clown prompt.
+
+## Ripple: Sam Witteveen's video, Quick Ten scores
+
+Johanna pasted the transcript and comments of "Ripple 65B: A Chip Design Lab Just Beat Every US Open Model" and asked whether it is hype, and about a reaction video. The URL was not fetched; no `yt-dlp`.
+
+Ripple's four 11-05 Quick Ten runs had no scores. Docker Desktop started; `pnpm check-composite <slug> --new` on all four, without `--write`, so nothing stored. Full output: `grade-*.log` in the session scratchpad.
+
+| Entrant | Python | Tailwind | AWS | Rust | Mean | Cost |
+|---|---|---|---|---|---|---|
+| gemma-4-26b nextbit | 93.3 | 100.0 | 73.3 | 73.3 | 85.0 | |
+| gemma-4-26b akashml | 96.7 | 96.7 | 73.3 | 70.0 | 84.2 | about $0.012 |
+| ripple-65b gmicloud bf16 | 93.3 | 86.7 | 73.3 | 76.7 | 82.5 | $0.193 |
+| gpt-oss-20b akashml | 90.0 | 90.0 | 56.7 | 53.3 | 72.5 | |
+
+qwen3.8-27b is on Python and Tailwind only: means 95.0, 93.3 and 90.0 against Ripple's 90.0. Ripple averaged 3,029 output tokens per Python answer and 480 visible characters; 3 of 120 answers empty.
+
+Ricursive's card (huggingface.co/ricursiveAI/Ripple-65B-Preview): Terminal-Bench 2.1 self-reported Ripple 80.5, Beam 80.1, Spark Open 76.4; on Terminus 2 Ripple 80.5, Beam 70.8, Spark Open 78.7, rivals' Terminus figures being Ricursive's in-house evals. Ripple loses SWE-bench Verified (Beam 81.6), SWE-bench Pro v1.0 (Beam 66.1), DeepSWE 1.1 (Spark Open 60.0), MCP Atlas (Spark Open 89.2). No independent Ripple result found. BenchLM's board puts it 31 of 83. Sam reports 10,000 thinking tokens locally; GMICloud returns no thinking, which fits the hidden-output reading.
+
+GMICloud at 11-05: 1,048,576 context, 131,072 max output, status 0, 90% uptime over 1 day. Coding retest worst case about $0.08 per round. Three empty coding runs block `extendSession`, so new rounds.
+
+Pending: Johanna's call on the reaction video, the coding retest, and `--write` for the Quick Ten scores. Hy4 state is in `SESSION_LOG_20261104.md`; Hy4 grades are still not applied. Docker Desktop was left running.

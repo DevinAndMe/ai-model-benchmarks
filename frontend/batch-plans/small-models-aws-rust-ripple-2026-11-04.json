@@ -14,7 +14,7 @@
     "aws-quick-ten": "31db831f-6589-4664-a5ce-6dfe9b74c0d5"
   },
   "temperature": 0.7,
-  "maxSpendUsd": 1.5,
+  "maxSpendUsd": 1,
   "maxUsdPerRun": 0.1,
   "concurrency": 4,
   "entrants": [
