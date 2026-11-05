@@ -1,0 +1,32 @@
+{
+  "name": "Ripple-65B retest at the raised 131,072 output limit: first 4 coding rounds",
+  "test__comment": "The 11-04 runs hit a 14,745 ceiling and returned 0 characters. Umbrella, escalator and bird are new rounds because those empty runs block extendSession. Slinky joins its round: its three earlier attempts failed without an answer. Temperature stays at the batch-run default of 0.3, as recorded. No effort field: the host lists no reasoning parameter.",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "items": [
+    {
+      "label": "CODING · umbrella-in-high-wind — Ripple at 131,072, own round",
+      "challenge": "umbrella-in-high-wind",
+      "lineup": ["ricursiveai/ripple-65b-preview"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · escalator-reversal-disaster — Ripple at 131,072, own round",
+      "challenge": "escalator-reversal-disaster",
+      "lineup": ["ricursiveai/ripple-65b-preview"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · bird-breakdance-animation — Ripple at 131,072, own round",
+      "challenge": "bird-breakdance-animation",
+      "lineup": ["ricursiveai/ripple-65b-preview"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · drop-the-slinky — Ripple joins at 131,072",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": ["ricursiveai/ripple-65b-preview"],
+      "maxTokens": 131072
+    }
+  ]
+}

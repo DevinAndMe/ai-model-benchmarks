@@ -38,4 +38,27 @@ Ricursive's card (huggingface.co/ricursiveAI/Ripple-65B-Preview): Terminal-Bench
 
 GMICloud at 11-05: 1,048,576 context, 131,072 max output, status 0, 90% uptime over 1 day. Coding retest worst case about $0.08 per round. Three empty coding runs block `extendSession`, so new rounds.
 
-Pending: Johanna's call on the reaction video, the coding retest, and `--write` for the Quick Ten scores. Hy4 state is in `SESSION_LOG_20261104.md`; Hy4 grades are still not applied. Docker Desktop was left running.
+## After the crash: scores stored, retest, reaction treatment
+
+Machine crash: previous shutdown 13:35:52, rebooted 13:48. Windows bugcheck 0xD1, "Possibly related driver: nvlddmkm.sys" (NVIDIA display driver); cause beyond that not established. After reboot: `dev.db` integrity_check and quick_check `ok`, 91f9027 intact, Docker down and restarted. Backup: `[local path]`.
+
+Johanna approved the retest and storing scores. `check-composite --new --write` on all four Quick Ten topics: Ripple Python 93.3, Tailwind 86.7, AWS 73.3, Rust 76.7, plus the other unscored runs from the 11-04 plan. All three of Ripple's empty answers are `length` at exactly 14,745: Python turns 11 and 12 (`round_half_up`), Rust turn 28 (`TreeNode`). Others ran at 32,000, so Ripple's mean could reach 85.0 had they passed.
+
+Retest: `batch-plans/ripple-65b-retest-131k-2026-11-05.json`, worst case $0.315, new rounds for umbrella, escalator, bird, slinky joining its round. Log `[local path]`. The batch-run start swept one stale `running` row (`qwen3.5-9b`, Rust, DeepInfra high, 29 of 30 answers, from 11-05 03:12), which is now failed and unscored; `--fill` can finish it.
+
+Treatment: `[local path]`. Gemini 3.8 Flash draft through `tools/gemini.py`, thread `treatment`, $0.0448; prompt in `writers/prompts/01_draft.md`.
+
+Corrected from the draft:
+- Rank 31 of 83 used against the title. That board includes closed and non-US models and the title says US open, so it is cut from the argument.
+- "2 of 7" benchmarks: the table has 7 rows and 6 benchmarks, Terminal-Bench twice. 2 of 6.
+- SWE-bench Verified "second": Ripple is 4th of 5.
+- "His title made that claim" about "almost the best open coding model": the title claims only US open.
+- Paraphrases in quote marks at 3:35, 5:45, 6:17, 7:06 and 17:25 replaced with transcript text.
+- Ornith: "lists an address" and "Terminus-2 leaderboard" invented; Ornith-1.0 lineage is stated on the 1.5 card. Santa Clara rests on one search summary; a fetch of that Baseten page returned only a title. Stays [verify], optional.
+- "Floating-point operations" replaced with weights run per token. Added the memory side: 65B against 501B total.
+- "Raw code syntax": Quick Ten also covers IAM policies and layouts.
+- "Discarded before reaching the response": not observed, now "fits".
+- Self-standard lines said "my draft title" as though published; marked for Johanna to check. Johanna's channel was not looked up.
+- Analogies for pretraining and base model rewritten; thumbnail changed from "2 of 7"; "The Truth About" title dropped.
+
+Pending: retest results into the treatment, Johanna's read of the treatment, the video-model decision. Hy4 state is in `SESSION_LOG_20261104.md`; Hy4 grades are still not applied. Docker Desktop is running.
