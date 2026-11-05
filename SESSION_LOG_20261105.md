@@ -78,4 +78,26 @@ Johanna caught a logic error in what I told them: the 8-entrant field and Sam's 
 
 US open-weight answers already in `dev.db` on all 4 rounds, `stop`, ungraded: `reflection/beam-1.0-501b-a23b` (10-16), `meta/muse-spark-open` (10-15), `nvidia/nemotron-3.5-super-vl:free` (10-15), `recursive/flint-v1.0:free` (10-21; US location not verified). Slinky only: Inkling, Inkling-Small (no score), Muse Glimmer 30B (mediocre). Nemotron 3 Ultra has none. Grading these costs no API money.
 
-Pending: Johanna's call on grading the US open models, Johanna's OK to apply the four grades (`pnpm grade-apply <slug>`), the other 10 coding rounds (about $0.30 at these token counts), Johanna's read of the treatment, the video-model decision. Hy4 state is in `SESSION_LOG_20261104.md`; Hy4 grades are still not applied. Docker Desktop is running.
+## Muse Spark Open and Beam grades, proposed and not applied
+
+Johanna: "grade as needed... I doubt ripple beats Muse Spark Open". Graded the two rivals Sam names; Nemotron 3.5 Super VL and Flint left ungraded because these two answer the question. `grade-capture` on all 8 pages, 0 console errors, every page read. Measured with `grading-frames\instrument2.py` in the reaction folder. Rows in each round's `grades.json`; `grade-apply --dry-run` shows 12 rows set across the 4 rounds and no others changing.
+
+| Round | Ripple | Spark Open | Beam |
+|---|---|---|---|
+| Slinky | mediocre | very good | very good |
+| Umbrella | bad | very good | bad |
+| Escalator | bad | bad | mediocre |
+| Bird | bad | good | good |
+| Average | 35.0 | 67.5 | 58.75 |
+
+- Spark slinky: bottom 1 px at 465 ms, no crossing, smallest gap 2.58. 700 px canvas past the fold at 1280x800. Answer says "when I open the file".
+- Beam slinky: bottom 1 px at 4.23 s, no crossing. g 10 px/s², damping 0.5, terminal 20 px/s.
+- Spark umbrella: inverted 24 of 24 at 19 to 24 m/s, 3 detached, 21 of 21 recovered within 2.9 s of reaching 5 m/s. Skyline uses `Math.random()` per draw.
+- Beam umbrella: hand y -99, hub y -183 at 1264x705. Detach at 8.7 m/s, 0 frames inverted in 3 runs, canopy visible 155 frames while falling.
+- Spark escalator: contact normal points down. Mean 127 px below the line at 0.5 s, 96 respawns in 5 s unpressed.
+- Beam escalator: 18 fall in one frame; 0 overlapping pairs; group up to 8 at 4 to 5 s with 0 to 3 on canvas; 0 of 18 up after restoring. Riders off by 5 s and steps by 15 s unpressed.
+- Birds: state logged per frame over 75 s. Spark no blending, joins 5 to 165 px with an estimated 70 px rotation radius. Beam blended, 0 px at 24 joins. My first metric counted full turns as jumps (1,881 px); fixed by wrapping rotation before use. Graded from stills and logs, motion not watched. Ripple's bird jumps were measured at head and hip, so the method differs.
+
+Ripple lost 3 and tied 1 against each. Not a refutation of Terminal-Bench. Non-blind, one take, and Johanna's expected result was known to the grader. Spark and Beam answers are from 10-15 and 10-16, no effort recorded, temperature not stored. Treatment Segment 7 updated.
+
+Pending: Johanna's OK to apply the 12 grades (`pnpm grade-apply <slug>`), the other 10 coding rounds (about $0.30 at these token counts), Johanna's read of the treatment, the video-model decision. Hy4 state is in `SESSION_LOG_20261104.md`; Hy4 grades are still not applied. Docker Desktop is running.
