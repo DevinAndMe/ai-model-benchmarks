@@ -1,7 +1,14 @@
 // Pull the code out of a model's answer. Thinking that leaked into the text is
 // removed first, because a draft inside it is not the answer.
 
-export function extractCode(response: string, language: "python" | "html", mustContain?: string): string | null {
+const ALIASES = {
+  python: ["python", "python3", "py"],
+  html: ["html", "xml", "markup"],
+  rust: ["rust", "rs"],
+  json: ["json", "jsonc"],
+};
+
+export function extractCode(response: string, language: keyof typeof ALIASES, mustContain?: string): string | null {
   const text = response
     .replace(/<think>[\s\S]*?<\/think>/gi, "")
     // A doubled opening fence, which gemma-3-4b writes often, must not read as an
@@ -20,8 +27,7 @@ export function extractCode(response: string, language: "python" | "html", mustC
     if (open) fences.push({ lang: language, code: open[1].trim() });
   }
 
-  const aliases = language === "python" ? ["python", "python3", "py"] : ["html", "xml", "markup"];
-  const matching = fences.filter((f) => aliases.includes(f.lang));
+  const matching = fences.filter((f) => ALIASES[language].includes(f.lang));
   const candidates = matching.length ? matching : fences;
   const named = mustContain ? candidates.find((f) => f.code.includes(mustContain)) : undefined;
   if (named) return named.code;

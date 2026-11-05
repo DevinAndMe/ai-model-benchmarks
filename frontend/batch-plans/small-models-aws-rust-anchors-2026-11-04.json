@@ -1,0 +1,36 @@
+{
+  "name": "Small Models: AWS and Rust, anchors",
+  "comment": "Four models of different sizes on the two new topics, to read the misses before the full lineup. Same session ids as the full plan, so these runs count toward it.",
+  "challenges": [
+    "rust-quick-ten",
+    "aws-quick-ten"
+  ],
+  "sessions": {
+    "python-quick-ten": "a89fe7fb-6594-49f2-9e10-c5dddf48ed66",
+    "tailwind-quick-ten": "1f65e908-fc9d-41e3-82b5-5f81c9ae6013",
+    "rust-quick-ten": "61354456-d12b-480f-85d5-92f413697d0b",
+    "aws-quick-ten": "31db831f-6589-4664-a5ce-6dfe9b74c0d5"
+  },
+  "temperature": 0.7,
+  "maxSpendUsd": 1.5,
+  "maxUsdPerRun": 0.1,
+  "concurrency": 4,
+  "entrants": [
+    {
+      "model": "google/gemma-3-4b-it",
+      "host": "deepinfra/bf16"
+    },
+    {
+      "model": "qwen/qwen3-14b",
+      "host": "deepinfra/fp8"
+    },
+    {
+      "model": "openai/gpt-oss-20b",
+      "host": "deepinfra/bf16"
+    },
+    {
+      "model": "google/gemma-4-26b-a4b-it",
+      "host": "nextbit/bf16"
+    }
+  ]
+}

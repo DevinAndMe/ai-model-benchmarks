@@ -27,6 +27,22 @@
       "promptFile": "prompts/tailwind-quick-ten.md",
       "details": "**What is measured.** Ten small layouts, level 1 to 4. An answer passes only if the rendered page meets every measurement: position, size, color, responsive behavior, hover and dark mode.\n\n**How it runs.** Every model gets each question separately with a fresh context, three times. The score is the share of answers that passed.\n\n**How it is graded.** The answer is compiled with Tailwind v4 and measured in headless Chrome, so any classes that produce the layout pass. Inline styles and style tags fail. No judge reads it. An empty answer counts as wrong. A question the provider never answered is reported separately and left out of the score.",
       "judgeNotes": "Graded by pnpm check-composite against challenge-defs/assets/composite/tailwind-quick-ten.ts. Do not re-grade by reading the code."
+    },
+    {
+      "slug": "rust-quick-ten",
+      "title": "Rust Quick Ten",
+      "description": "Ten short Rust tasks from easy to tricky, each sent on its own, compiled and run against hidden tests. Three takes per question.",
+      "promptFile": "prompts/rust-quick-ten.md",
+      "details": "**What is measured.** Ten small functions and types, level 1 to 4, covering lifetimes, generics, closures, iterators, error types, threads and shared ownership. An answer passes only if it compiles and every hidden test passes.\n\n**How it runs.** Every model gets each question separately with a fresh context, three times. The score is the share of answers that passed.\n\n**How it is graded.** The code is compiled by rustc and run in an isolated container with no network. No judge reads it. A compile error fails the answer. An empty answer counts as wrong. A question the provider never answered is reported separately and left out of the score.",
+      "judgeNotes": "Graded by pnpm check-composite against challenge-defs/assets/composite/rust-quick-ten.ts. Do not re-grade by reading the code."
+    },
+    {
+      "slug": "aws-quick-ten",
+      "title": "AWS Quick Ten",
+      "description": "Ten short AWS configuration tasks from easy to tricky, each sent on its own and checked against a table of requests or events. Three takes per question.",
+      "promptFile": "prompts/aws-quick-ten.md",
+      "details": "**What is measured.** Ten small AWS tasks, level 1 to 4: IAM identity and trust policies, ARNs, VPC subnet sizing, S3 lifecycle rules, a DynamoDB query, an EventBridge pattern and effective permissions. An answer passes only if it decides every test case correctly.\n\n**How it runs.** Every model gets each question separately with a fresh context, three times. The score is the share of answers that passed.\n\n**How it is graded.** Answers are JSON. A policy is evaluated against a table of requests and a pattern against a table of events, so any layout that behaves correctly passes. The evaluators implement AWS's documented rules offline and no AWS account is involved. No judge reads it. An empty answer counts as wrong. A question the provider never answered is reported separately and left out of the score.",
+      "judgeNotes": "Graded by pnpm check-composite against challenge-defs/assets/composite/aws-quick-ten.ts. Do not re-grade by reading the code."
     }
   ]
 }

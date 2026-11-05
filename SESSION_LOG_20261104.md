@@ -322,3 +322,22 @@ Each quantization comes with a different host, so no comparison separates the tw
 Scoreboard: Cost column clipped at 1400 px, fixed by narrowing the table to 1180 px; checked by screenshot. Nothing pushed or published; all runs private.
 
 Pending: Ripple on the composites (not run), AWS and Rust topics, test videos.
+
+## Small models: Johanna's answers, AWS and Rust, Ripple
+
+End of the previous chat: `S:\Temp\small-model-benchmark-end-of-previous-chat.md`.
+
+Johanna's answers:
+1. qwen3.8-27b: "not that important of a model... set 32,000 or even skip". Decision: skip it on AWS and Rust, because 32,000 at default thinking is the setup that cost $0.87. Its rows leave the Overall table, which requires every topic; the topic tables keep them.
+2. Add AWS and Rust.
+3. Add Ripple.
+
+Ripple's endpoint changed since the 14:59 catalog read: `gmicloud/bf16` now states 1,048,576 context and 131,072 max output (was 16,384 and 14,745), status 0, uptime 70% over 1 day, $0.20/$0.60 per M. No `reasoning` parameter. The memory note's retest condition ("a host with a larger window") is met; the coding rest stays held until Johanna says.
+
+Plan: `rust-quick-ten` graded in Docker, `aws-quick-ten` graded as JSON by evaluators (IAM, EventBridge, DynamoDB expression). Self-test, sandbox check, anchors first, then the rest. Same session ids for Python and Tailwind so Ripple joins those rounds.
+
+Built: `scripts/composite/gradeRust.ts` (`rust:1.99.1-slim`, rustc 1.99.1, edition 2024, no network, read-only, non-root, 1 GB, 2 CPUs, 128 PIDs, 60 s compile, 15 s tests; /tmp allows exec because the test binary runs from it), `gradeJson.ts`, `awsEval.ts` (IAM evaluator with policy variables and IfExists, EventBridge matcher, DynamoDB expression resolver, CIDR), keys and prompts `rust-quick-ten`, `aws-quick-ten`. Self-test holds on both. `sandbox-check.ts` now covers Rust: 18 of 18 attacks held.
+A timed-out Rust test leaves its line unfinished, so the status line landed on it and read as "no result". Fixed with a newline before the status.
+Gemini 3.8 Flash wording pass, $0.13 (pilot was $0.04): all edits kept, no hints added. Its two ambiguity notes need no change: `parallel_sum` thread count is not tested, and any 4 valid /22 blocks pass `subnets`.
+Plans: `batch-plans/small-models-aws-rust-anchors-2026-11-04.json` (4 anchors, 8 runs, worst case $0.70), `small-models-aws-rust-ripple-2026-11-04.json` (full lineup; per-run cap $0.10, Ripple $0.08, plan ceiling $1.50). Gemini reference skipped to save about $0.33; strong anchors stand in, and misses are read by hand.
+Anchors running as background task bzxugpl6a.

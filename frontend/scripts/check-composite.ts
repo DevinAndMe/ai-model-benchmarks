@@ -19,12 +19,18 @@ import path from "path";
 import { prisma } from "../src/lib/db";
 import { compositeSlot, compositeTakes, entrantKey, parseCompositeMeta, parseCompositePrompt } from "../src/lib/composite";
 import { assertDockerReady, gradePython } from "./composite/gradePython";
+import { assertRustReady, gradeRust } from "./composite/gradeRust";
+import { gradeJson } from "./composite/gradeJson";
 import { Browser, gradeTailwind } from "./composite/gradeTailwind";
-import type { PartVerdict, PythonPart, TailwindPart } from "./composite/types";
+import type { JsonPart, PartVerdict, PythonPart, RustPart, TailwindPart } from "./composite/types";
 
 type Key =
   | { grader: "python"; parts: PythonPart[] }
+  | { grader: "rust"; parts: RustPart[] }
+  | { grader: "json"; parts: JsonPart[] }
   | { grader: "tailwind"; parts: TailwindPart[] };
+
+const FENCE_LANGUAGE = { python: "python", rust: "rust", json: "json", tailwind: "html" };
 
 const AUTO_PREFIX = "[Auto-graded by check-composite]";
 
@@ -46,6 +52,19 @@ async function makeGrader(key: Key) {
       close: () => {},
     };
   }
+  if (key.grader === "rust") {
+    assertRustReady();
+    return {
+      grade: (part: number, response: string) => gradeRust(key.parts[part], response),
+      close: () => {},
+    };
+  }
+  if (key.grader === "json") {
+    return {
+      grade: async (part: number, response: string) => gradeJson(key.parts[part], response),
+      close: () => {},
+    };
+  }
   const browser = await Browser.launch();
   return {
     grade: (part: number, response: string) => gradeTailwind(browser, key.parts[part], response),
@@ -54,7 +73,7 @@ async function makeGrader(key: Key) {
 }
 
 async function selfTest(key: Key): Promise<boolean> {
-  const lang = key.grader === "python" ? "python" : "html";
+  const lang = FENCE_LANGUAGE[key.grader];
   const grader = await makeGrader(key);
   let ok = true;
   for (let i = 0; i < key.parts.length; i++) {

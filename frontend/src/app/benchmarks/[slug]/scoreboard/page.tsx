@@ -41,7 +41,7 @@ type Row = {
 function questionName(question: string): string {
   const id = /id="([^"]+)"/.exec(question)?.[1];
   if (id) return id;
-  return /`([A-Za-z_]\w*)/.exec(question)?.[1] ?? "?";
+  return /`([A-Za-z_][\w-]*)/.exec(question)?.[1] ?? "?";
 }
 
 function cellClass(passes: number | null, takes: number): string {
@@ -175,6 +175,7 @@ export default async function ScoreboardPage({
       mean: (e.scores as number[]).reduce((a, b) => a + b, 0) / e.scores.length,
     }))
     .sort((a, b) => b.mean - a.mean || a.row.key.localeCompare(b.row.key));
+  const unranked = overall.size - standings.length;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -244,6 +245,12 @@ export default async function ScoreboardPage({
               </tbody>
             </table>
           </div>
+          {unranked > 0 && (
+            <p className="mt-2 text-sm text-zinc-500">
+              {unranked} {unranked === 1 ? "entrant has" : "entrants have"} no score on at least one topic and {unranked === 1 ? "is" : "are"} left
+              out of this table. The topic tables below still show them.
+            </p>
+          )}
         </section>
       )}
 

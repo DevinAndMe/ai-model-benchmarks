@@ -406,6 +406,10 @@ To add a topic:
 7. Grade with `pnpm check-composite <slug> --new --write`. Results appear at `/benchmarks/<benchmark>/scoreboard`.
 8. If a run reached its spend cap or lost questions to provider failures, run `pnpm composite-run <plan> --fill` and grade again. The cap skips the last questions, which are the hardest, so a capped score covers an easier set and does not compare with a full one.
 
+Four graders exist. Python runs the answer against tests in Docker. Rust compiles the answer with its tests in Docker, so a compile error fails it. Tailwind compiles and measures the answer in headless Chrome. JSON (`gradeJson.ts`) parses the answer and hands it to the key's `check` function, for topics answered with data, such as `aws-quick-ten`. Where several documents are correct, a check should evaluate behavior over a table of cases, as `scripts/composite/awsEval.ts` does for IAM policies and EventBridge patterns, and should not compare against one expected document.
+
+The scoreboard names a question column after its first `id="..."` or first backticked word. A question that has neither natural name opens with a short backticked label, as in `` `reports-read`: Write an IAM identity policy... ``. The label is sent to the model, so it must not give the answer away.
+
 Any grader that runs model code uses the Docker sandbox, and `pnpm tsx scripts/composite/sandbox-check.ts` must report that it held. An empty answer counts as wrong. A question the provider never answered is left out of the score.
 
 One model on two OpenRouter hosts can differ in quantization and in how much it thinks by default. Unpinned routing mixes them within a run, and the scoreboard hides such runs unless `?mixed=1` is in the URL. Each scoreboard row is one model + host + thinking setting. The quantization is what the host stated on the day of the run, and each quantization usually comes with a different host, so a gap between two quantizations can also be a gap between two hosts.
