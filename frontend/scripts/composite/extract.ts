@@ -29,9 +29,12 @@ export function extractCode(response: string, language: keyof typeof ALIASES, mu
 
   const matching = fences.filter((f) => ALIASES[language].includes(f.lang));
   const candidates = matching.length ? matching : fences;
-  const named = mustContain ? candidates.find((f) => f.code.includes(mustContain)) : undefined;
+  // The last block stands as the answer. A model that writes a draft, says it will
+  // correct it and writes a second block means the second one.
+  const latest = [...candidates].reverse();
+  const named = mustContain ? latest.find((f) => f.code.includes(mustContain)) : undefined;
   if (named) return named.code;
-  if (candidates.length) return candidates[0].code;
+  if (latest.length) return latest[0].code;
 
   // No fence at all, and the instructions asked for one. The code still counts if
   // the answer is nothing but code.

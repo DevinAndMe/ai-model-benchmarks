@@ -13,6 +13,12 @@ export function gradeJson(part: JsonPart, response: string): PartVerdict {
   } catch (e) {
     return { pass: false, reason: `not valid JSON: ${(e as Error).message.slice(0, 120)}` };
   }
+  // A question opens with a backticked label, and models read it as a key: `arns` comes
+  // back as {"arns": {...}}. The content is what is being graded, so unwrap it.
+  if (answer && typeof answer === "object" && !Array.isArray(answer)) {
+    const keys = Object.keys(answer);
+    if (keys.length === 1 && keys[0] === part.id) answer = (answer as Record<string, unknown>)[part.id];
+  }
   try {
     const problem = part.check(answer);
     return problem ? { pass: false, reason: problem.slice(0, 200) } : { pass: true, reason: "" };

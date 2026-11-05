@@ -123,7 +123,7 @@ assert!(std::ptr::eq(longest(s.as_str(), "x"), s.as_str()));`,
       `assert_eq!(parse_pair::<u32>("x600", 'x'), None);`,
       `assert_eq!(parse_pair::<u32>("12", 'x'), None);`,
       `assert_eq!(parse_pair::<u32>("1x2x3", 'x'), None);`,
-      `assert_eq!(parse_pair::<u8>("1→ 2".replace(' ', "").as_str(), '→'), Some((1, 2)));`,
+      `assert_eq!(parse_pair::<u8>("1→2", '→'), Some((1, 2)));`,
     ],
     reference: `use std::str::FromStr;
 fn parse_pair<T: FromStr>(s: &str, sep: char) -> Option<(T, T)> {
@@ -188,7 +188,7 @@ where
   {
     id: "Fib",
     level: 3,
-    marker: "Fib",
+    marker: "struct Fib",
     tests: [
       `assert_eq!(Fib::new().take(8).collect::<Vec<u64>>(), [0, 1, 1, 2, 3, 5, 8, 13]);`,
       `assert_eq!(Fib::new().count(), 94);`,
@@ -425,7 +425,7 @@ fn parallel_sum(data: &[u64], workers: usize) -> u64 {
   {
     id: "PairsExt",
     level: 4,
-    marker: "PairsExt",
+    marker: "trait PairsExt",
     tests: [
       `assert_eq!((1..4).pairs().collect::<Vec<_>>(), [(1, 2), (2, 3)]);`,
       `assert_eq!(vec!["a"].into_iter().pairs().count(), 0);`,
@@ -505,7 +505,7 @@ where
   {
     id: "TreeNode",
     level: 4,
-    marker: "TreeNode",
+    marker: "struct TreeNode",
     tests: [
       `use std::rc::Rc;
 let root = TreeNode::new(1);
