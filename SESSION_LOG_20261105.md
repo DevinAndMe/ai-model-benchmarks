@@ -74,4 +74,8 @@ Johanna asked for grades on the 4 retest pages. Skill `grade-round`. `pnpm grade
 
 Average 35.0. Full-set field on these 4: Opus 5.5 90.0, Kimi K3.1 Pro 87.5, Terra Pro 80.0, Crouton max 75.0, DeepSeek 1017 65.0, Terra 65.0, Crouton default 60.0, Muse Wonder 48.8. Non-blind; hand and auto grades mixed; one take. Added to the treatment as proposed.
 
-Pending: Johanna's OK to apply the four grades (`pnpm grade-apply <slug>`), the other 10 coding rounds (about $0.30 at these token counts), Johanna's read of the treatment, the video-model decision. Hy4 state is in `SESSION_LOG_20261104.md`; Hy4 grades are still not applied. Docker Desktop is running.
+Johanna caught a logic error in what I told them: the 8-entrant field and Sam's "not the best" remarks were set against a title that claims rank among US open models. None of the 8 is a US open-weight model. Removed from the treatment. Valid comparisons so far: Ricursive's card (Beam, Spark Open, Nemotron 3 Ultra, Inkling) and Quick Ten against Gemma 4 26B and GPT-OSS 20B.
+
+US open-weight answers already in `dev.db` on all 4 rounds, `stop`, ungraded: `reflection/beam-1.0-501b-a23b` (10-16), `meta/muse-spark-open` (10-15), `nvidia/nemotron-3.5-super-vl:free` (10-15), `recursive/flint-v1.0:free` (10-21; US location not verified). Slinky only: Inkling, Inkling-Small (no score), Muse Glimmer 30B (mediocre). Nemotron 3 Ultra has none. Grading these costs no API money.
+
+Pending: Johanna's call on grading the US open models, Johanna's OK to apply the four grades (`pnpm grade-apply <slug>`), the other 10 coding rounds (about $0.30 at these token counts), Johanna's read of the treatment, the video-model decision. Hy4 state is in `SESSION_LOG_20261104.md`; Hy4 grades are still not applied. Docker Desktop is running.
