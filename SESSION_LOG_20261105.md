@@ -63,4 +63,15 @@ Corrected from the draft:
 
 Retest finished: 4 of 4 `stop`, $0.1067, 16m39s. Tokens, characters, cost: umbrella 42,248, 17,459, $0.0254, session 8c1e6eb8; escalator 42,693, 16,105, $0.0257, session 903f4cd2; bird 42,995, 19,095, $0.0259, session d5f5147e; slinky 49,307, 11,605, $0.0297, joined 576dc502. Not graded. Added to the treatment. The other 10 coding rounds are not run; `ripple-65b-rest-2026-11-04.json` still carries the old `maxTokens`.
 
-Pending: grading the 4 retest pages, the other 10 coding rounds (about $0.30 at these token counts), Johanna's read of the treatment, the video-model decision. Hy4 state is in `SESSION_LOG_20261104.md`; Hy4 grades are still not applied. Docker Desktop is running.
+## Ripple grades, proposed and not applied
+
+Johanna asked for grades on the 4 retest pages. Skill `grade-round`. `pnpm grade-capture` on each: 0 console errors, 61 fps. Earlier `grades.json` and `sheet.png` copied to each round's `_before-ripple/` (`data/grading` is gitignored). Rows added to `grades.json`; `grade-apply --dry-run` only, so `dev.db` has no Ripple grades yet. Measured with instrumented copies, script and frames in `[local path]\`.
+
+- drop-the-slinky: mediocre. Core passes with 4 other misses. Bottom 0.004 px at 450 ms, 1 px at 494 ms, predicted 0.5 s. Coils cross from 81 ms, top 80 px below the bottom at 520 ms. `advance = elapsed / speed`: 0.05x runs 20 times faster, measured. Clock under the panel. Camera follows the top, marker off the canvas at 511 ms.
+- umbrella-in-high-wind: bad. Flip at `st.w > 13.5`, measured 13.53 up and 10.46 down. Crown stays above both rims, centroid moves 1.05 radii upwind. `st.wrench` is never read. Lost 4 times on the 6 s timer while holding 25.
+- escalator-reversal-disaster: bad. 18 of 18 down in 100 to 167 ms on every press. `dist < -p.r` fires away from the band and pushes further away: up to about 5.9 million px at 0.45 s. Up after the 0.35 s cooldown. Largest group within 60 px 3 to 6. Pressing back from settled drops 0. Steps drawn static. Unpressed, 0 on canvas by 8 s. One of 3 late-press runs had 13 down at 8 s, cause not traced.
+- bird-breakdance-animation: bad. One-frame jumps 356, 372, 119, 172 px at move boundaries; 231 of 321 headspin frames more than 10 px below the floor, up to 375 at 1264x705; 265 px per frame inside the flare.
+
+Average 35.0. Full-set field on these 4: Opus 5.5 90.0, Kimi K3.1 Pro 87.5, Terra Pro 80.0, Crouton max 75.0, DeepSeek 1017 65.0, Terra 65.0, Crouton default 60.0, Muse Wonder 48.8. Non-blind; hand and auto grades mixed; one take. Added to the treatment as proposed.
+
+Pending: Johanna's OK to apply the four grades (`pnpm grade-apply <slug>`), the other 10 coding rounds (about $0.30 at these token counts), Johanna's read of the treatment, the video-model decision. Hy4 state is in `SESSION_LOG_20261104.md`; Hy4 grades are still not applied. Docker Desktop is running.
