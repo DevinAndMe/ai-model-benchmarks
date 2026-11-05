@@ -61,4 +61,6 @@ Corrected from the draft:
 - Self-standard lines said "my draft title" as though published; marked for Johanna to check. Johanna's channel was not looked up.
 - Analogies for pretraining and base model rewritten; thumbnail changed from "2 of 7"; "The Truth About" title dropped.
 
-Pending: retest results into the treatment, Johanna's read of the treatment, the video-model decision. Hy4 state is in `SESSION_LOG_20261104.md`; Hy4 grades are still not applied. Docker Desktop is running.
+Retest finished: 4 of 4 `stop`, $0.1067, 16m39s. Tokens, characters, cost: umbrella 42,248, 17,459, $0.0254, session 8c1e6eb8; escalator 42,693, 16,105, $0.0257, session 903f4cd2; bird 42,995, 19,095, $0.0259, session d5f5147e; slinky 49,307, 11,605, $0.0297, joined 576dc502. Not graded. Added to the treatment. The other 10 coding rounds are not run; `ripple-65b-rest-2026-11-04.json` still carries the old `maxTokens`.
+
+Pending: grading the 4 retest pages, the other 10 coding rounds (about $0.30 at these token counts), Johanna's read of the treatment, the video-model decision. Hy4 state is in `SESSION_LOG_20261104.md`; Hy4 grades are still not applied. Docker Desktop is running.
