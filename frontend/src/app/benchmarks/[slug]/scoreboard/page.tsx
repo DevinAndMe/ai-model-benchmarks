@@ -260,10 +260,10 @@ export default async function ScoreboardPage({
               </span>
             </h2>
             <div className="overflow-x-auto rounded-lg border border-zinc-800">
-              <table className="w-full min-w-[1240px] table-fixed text-sm">
+              <table className="w-full min-w-[1180px] table-fixed text-sm">
                 <colgroup>
-                  <col className="w-48" />
-                  <col className="w-36" />
+                  <col className="w-44" />
+                  <col className="w-32" />
                   <col className="w-14" />
                   <col className="w-16" />
                   <col className="w-16" />
@@ -310,7 +310,7 @@ export default async function ScoreboardPage({
                       <Setup row={row} />
                       <td
                         className="px-2 py-1.5 text-right font-semibold tabular-nums text-zinc-100"
-                        title={row.noResponse ? `${row.noResponse} questions got no response and are not scored` : undefined}
+                        title={row.noResponse ? `${row.noResponse} questions have no answer (provider failure or spend cap) and are not scored` : undefined}
                       >
                         {row.score.toFixed(1)}%{row.noResponse ? "*" : ""}
                       </td>

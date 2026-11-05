@@ -3,8 +3,14 @@
 //   pnpm composite-run batch-plans/<plan>.json --dry-run
 //   pnpm composite-run batch-plans/<plan>.json
 //   pnpm composite-run batch-plans/<plan>.json --yes     when the worst case is over maxSpendUsd
+//   pnpm composite-run batch-plans/<plan>.json --fill [--fill-usd 0.10]
 //
 // maxSpendUsd stops the plan on actual spend. maxUsdPerRun stops one entrant's run.
+//
+// A run stopped by its cap skips its last questions, which are the hardest ones, so its
+// score covers an easier set than its neighbors. --fill sends only the unanswered
+// questions into the same run and stops sending once it has spent --fill-usd on that run.
+// Answers already in flight can pass that amount. check-composite --new then regrades it.
 //
 // pnpm batch-run treats a model as one column in a round. Here one model can appear
 // several times, because a host, a quantization or a thinking setting makes a
@@ -31,8 +37,9 @@ import "dotenv/config"; // MUST be first, as in batch-run.ts: lib/openrouter rea
 import fs from "node:fs";
 
 import { prisma } from "@/lib/db";
-import { executeRun } from "@/lib/runExecution";
+import { executeRun, fillCompositeRun } from "@/lib/runExecution";
 import {
+  COMPOSITE_SPEND_CAP_ERROR,
   compositeTakes,
   entrantKey,
   parseCompositeMeta,
@@ -78,13 +85,53 @@ async function loadEndpoints(model: string): Promise<Endpoint[]> {
   return ((await res.json()) as { data: { endpoints: Endpoint[] } }).data.endpoints;
 }
 
+async function fillGaps(plan: Plan, maxUsd: number, dryRun: boolean) {
+  const runs = await prisma.run.findMany({
+    where: { arenaSessionId: { in: Object.values(plan.sessions) }, status: "completed" },
+    orderBy: { totalCostUsd: "asc" },
+    select: { id: true, model: true, totalCostUsd: true, externalMeta: true, challenge: { select: { slug: true } } },
+  });
+  let spent = runs.reduce((sum, r) => sum + r.totalCostUsd, 0);
+  const gaps = runs.filter((r) => (parseCompositeMeta(r.externalMeta)?.missing.length ?? 0) > 0);
+  console.log(`${gaps.length} runs have unanswered questions. The plan has spent ${money(spent)} of ${money(plan.maxSpendUsd)}.`);
+
+  for (const run of gaps) {
+    const meta = parseCompositeMeta(run.externalMeta)!;
+    const name = `${run.challenge.slug} · ${entrantKey(run.model, meta)}`;
+    if (dryRun) {
+      console.log(`  ${name}: ${meta.missing.length} questions, up to ${money(maxUsd)} more`);
+      continue;
+    }
+    if (spent >= plan.maxSpendUsd) {
+      console.log(`Stopping: ${money(spent)} spent, over the plan ceiling.`);
+      break;
+    }
+    const result = await fillCompositeRun({ runId: run.id, maxUsd, logTag: "composite-run" });
+    spent += result.costUsd;
+    console.log(
+      `✓ ${name}: ${result.answered} of ${result.sent} answered, ${money(result.costUsd)}` +
+        (result.missing.length ? `, ${result.missing.length} still unanswered` : "") +
+        (result.spendCapHit ? "  ! spend cap reached" : "")
+    );
+  }
+  console.log(dryRun ? "--dry-run: nothing was run." : `\nThe plan has now spent ${money(spent)}. Grade with check-composite --new --write.`);
+}
+
 async function main() {
   const argv = process.argv.slice(2);
-  const file = argv.find((a) => !a.startsWith("--"));
-  if (!file) fail("usage: pnpm composite-run <plan.json> [--dry-run]");
+  const file = argv.find((a) => !a.startsWith("--") && argv[argv.indexOf(a) - 1] !== "--fill-usd");
+  if (!file) fail("usage: pnpm composite-run <plan.json> [--dry-run] [--yes] [--fill [--fill-usd 0.10]]");
   const dryRun = argv.includes("--dry-run");
   const plan = JSON.parse(fs.readFileSync(file, "utf8")) as Plan;
   const temperature = plan.temperature ?? 0.7;
+
+  if (argv.includes("--fill")) {
+    const i = argv.indexOf("--fill-usd");
+    const maxUsd = i >= 0 ? Number(argv[i + 1]) : 0.1;
+    if (!(maxUsd > 0)) fail("--fill-usd needs a positive amount");
+    await fillGaps(plan, maxUsd, dryRun);
+    return;
+  }
 
   // Every entrant is checked before anything is spent, because a typo found halfway
   // through a plan leaves a table that cannot be compared.
@@ -214,9 +261,10 @@ async function main() {
         const empty = run.turns.filter((t) => !t.response.trim()).length;
         const cutOff = run.turns.filter((t) => t.finishReason === "length").length;
         const strays = [...new Set(run.turns.map((t) => t.providerName).filter((p) => p && p !== entrant.host.name))];
+        const unsent = meta?.missing.filter((m) => m.error === COMPOSITE_SPEND_CAP_ERROR).length ?? 0;
         console.log(
           `✓ ${name}: ${run.turns.length} answers, ${empty} empty, ${cutOff} cut off, ` +
-            `${meta?.missing.length ?? 0} no response, ${meta?.reasoningTokens ?? 0} reasoning tokens, ` +
+            `${(meta?.missing.length ?? 0) - unsent} no response, ${unsent} unsent, ${meta?.reasoningTokens ?? 0} reasoning tokens, ` +
             `${money(run.totalCostUsd)}, ${seconds}s` +
             (meta?.spendCapHit ? "  ! spend cap reached" : "") +
             (strays.length ? `  ! answered by ${strays.join(", ")}` : "")

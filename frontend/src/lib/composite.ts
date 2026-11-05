@@ -30,6 +30,9 @@ export type CompositeHost = {
   contextLength: number | null;
 };
 
+/** The error on a question that was never sent because the run reached its spend cap. */
+export const COMPOSITE_SPEND_CAP_ERROR = "spend cap reached";
+
 /** What makes one result distinct from another by the same model. Run.externalMeta. */
 export type CompositeMeta = {
   temperature: number;

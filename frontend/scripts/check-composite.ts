@@ -161,7 +161,7 @@ async function main() {
           scoreNotes:
             `${AUTO_PREFIX} ${new Date().toISOString().slice(0, 10)}\n\n` +
             `${passed} of ${answered} answers passed` +
-            (answered < expected ? `; ${expected - answered} got no response from the provider` : "") +
+            (answered < expected ? `; ${expected - answered} have no answer (provider failure or spend cap)` : "") +
             `.\n\n` +
             (failures.length ? failures.map((f) => `- ${f}`).join("\n") : "No failures."),
         },
@@ -186,7 +186,7 @@ async function main() {
   for (const r of rows.sort((a, b) => b.score - a.score)) {
     console.log(
       `${r.score.toFixed(1).padStart(5)}%  ${r.model.padEnd(68)} ${r.line}   ` +
-        `empty ${r.empty}  no response ${r.missing}  avg ${r.output} tok  $${r.cost.toFixed(4)}`
+        `empty ${r.empty}  unanswered ${r.missing}  avg ${r.output} tok  $${r.cost.toFixed(4)}`
     );
   }
   console.log(write ? "\nScores written." : "\nNothing written. Add --write to store the scores.");

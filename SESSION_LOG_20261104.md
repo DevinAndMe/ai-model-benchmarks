@@ -285,3 +285,40 @@ Test: sandboxed run of the real script with a fake clock and feed, 12 scenarios 
 - Johanna's OK on the four Hy4 grades. Not applied. page-two-again has no capture folder, so how to apply it and its runId are still to look up.
 - Johanna's video decision.
 - Memory note `hy4_reasoning_loops.md` has the final tally and proposed grades.
+
+## Small models: host pinning, entrants, token limit 32,000
+
+Johanna asked for host pinning, separate rows per quantization and thinking setting, and high token limits on cheap models. Commit 0f6023a: `pnpm composite-run <plan>`, pinned with `provider.order` and `allow_fallbacks: false`, one scoreboard row per model + host + thinking. Quantization is read live from `/models/{id}/endpoints` when the plan starts. Limit raised from 8,000 to 32,000. Earlier mixed-host runs stay in the DB, hidden behind `?mixed=1`.
+
+Plan `batch-plans/small-models-pinned-2026-11-04.json`, 16 entrants on 2 topics, 32 runs. First pass $0.90. No answer came from another host.
+
+Two runs hit the $0.25 cap: `qwen3.8-27b` Python at default thinking on DeepInfra (9 questions unsent) and Tenstorrent (4). `round_half_up` burned 3 × 32,000 tokens at $1.875/M first. Questions go in level order, so the cap skips the hardest and the score covers an easier set. Added `composite-run --fill [--fill-usd]`, which sends only the unanswered questions into the same run and clears the score for `check-composite --new`. Fill cost $0.16 and $0.12, both over the $0.10 setting, because the cap is checked before each question and up to 4 are in flight. Plan total $1.18; those two runs are $0.87 of it ($0.43 each).
+
+Answers passed of 60, Python + Tailwind:
+
+| Entrant | Passed | Mean |
+|---|---|---|
+| gemma-4-26b akashml fp4 | 29 + 29 | 96.7 |
+| gemma-4-26b nextbit bf16 | 28 + 30 | 96.7 |
+| gpt-oss-20b deepinfra bf16 | 29 + 28 | 95.0 |
+| qwen3.8-27b tenstorrent fp4 | 27 + 30 | 95.0 |
+| qwen3.8-27b deepinfra bf16 | 26 + 30 | 93.3 |
+| gpt-oss-20b akashml fp4 | 27 + 27 | 90.0 |
+| qwen3.8-27b deepinfra bf16 none | 27 + 27 | 90.0 |
+| qwen3-14b deepinfra fp8 | 27 + 26 | 88.3 |
+| qwen3.5-9b deepinfra bf16 | 23 + 25 | 80.0 |
+| qwen3.5-9b deepinfra bf16 high | 21 + 26 | 78.3 |
+| qwen3.5-9b darkbloom fp4 | 20 + 26 | 76.7 |
+| qwen3-14b nextbit int4 | 22 + 24 | 76.7 |
+| qwen3.5-9b deepinfra bf16 none | 23 + 16 | 65.0 |
+| ministral-8b mistral | 15 + 23 | 63.4 |
+| ministral-3b mistral | 12 + 13 | 41.6 |
+| gemma-3-4b deepinfra bf16 | 14 + 0 | 23.4 |
+
+Empty answers: 19 of 960, all thinking with no answer. 18 hit the 32,000 limit, one stopped at 24,768 (Tenstorrent). Darkbloom `qwen3.5-9b` Python has 9 of them (14,049 reasoning tokens per answer, DeepInfra 3,439). Repetition measured from the thinking in `rawResponse`: several `qwen3.5-9b` answers end in loops (second half 573 lines, 9 distinct); `qwen3.8-27b` on `round_half_up` works through float digits and hand-written decimal code, passing 2 of 3 with thinking off and 0 of 6 at default on both hosts.
+
+Each quantization comes with a different host, so no comparison separates the two. Mistral states no quantization ("unknown"). `gemma-3-4b` Tailwind 0 of 30 is real: `w-64` for 240 px and similar.
+
+Scoreboard: Cost column clipped at 1400 px, fixed by narrowing the table to 1180 px; checked by screenshot. Nothing pushed or published; all runs private.
+
+Pending: Ripple on the composites (not run), AWS and Rust topics, test videos.

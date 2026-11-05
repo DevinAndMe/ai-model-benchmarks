@@ -402,8 +402,10 @@ To add a topic:
 3. Write `assets/composite/<slug>.ts`, with one part per question in the same order. Give each part a `reference`, plausible `wrong` answers, and `alternates` wherever a second approach is valid. A new language also needs a grader in `scripts/composite/` and a branch in `scripts/check-composite.ts`.
 4. Run `pnpm check-composite <slug> --self-test`. Every correct answer must pass and every wrong one must fail.
 5. Run models of very different sizes before a lineup, and read `--failures`, to find out whether the questions separate them and whether the misses are fair.
-6. Grade with `pnpm check-composite <slug> --write`. Results appear at `/benchmarks/<benchmark>/scoreboard`.
+6. Run with `pnpm composite-run batch-plans/<plan>.json --dry-run`, then without `--dry-run`. Copy `small-models-pinned-2026-11-04.json`: each entrant names a model, a host tag from OpenRouter's `/models/{id}/endpoints`, and optionally a thinking rung. `pnpm batch-run` also works but does not pin hosts.
+7. Grade with `pnpm check-composite <slug> --new --write`. Results appear at `/benchmarks/<benchmark>/scoreboard`.
+8. If a run reached its spend cap or lost questions to provider failures, run `pnpm composite-run <plan> --fill` and grade again. The cap skips the last questions, which are the hardest, so a capped score covers an easier set and does not compare with a full one.
 
 Any grader that runs model code uses the Docker sandbox, and `pnpm tsx scripts/composite/sandbox-check.ts` must report that it held. An empty answer counts as wrong. A question the provider never answered is left out of the score.
 
-Hosts differ. One model on two OpenRouter hosts can differ in quantization and in whether it thinks by default. Unpinned routing mixes them within a run, so compare models on named hosts before drawing conclusions.
+One model on two OpenRouter hosts can differ in quantization and in how much it thinks by default. Unpinned routing mixes them within a run, and the scoreboard hides such runs unless `?mixed=1` is in the URL. Each scoreboard row is one model + host + thinking setting. The quantization is what the host stated on the day of the run, and each quantization usually comes with a different host, so a gap between two quantizations can also be a gap between two hosts.

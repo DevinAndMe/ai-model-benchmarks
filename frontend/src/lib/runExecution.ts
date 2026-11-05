@@ -29,9 +29,11 @@ import {
   type BatchResultItem,
 } from "@/lib/openrouterBatch";
 import {
+  COMPOSITE_SPEND_CAP_ERROR,
   compositeTakes,
   compositeTurnNumber,
   fitToContext,
+  parseCompositeMeta,
   parseCompositePrompt,
   type CompositeHost,
   type CompositeMeta,
@@ -771,41 +773,58 @@ export async function executeRun(input: ExecuteRunInput): Promise<ExecuteRunOutc
 const COMPOSITE_CONCURRENCY = 4;
 const COMPOSITE_ATTEMPTS = 3;
 
-async function executeCompositeRun(opts: {
-  prepared: PreparedRun;
-  input: ExecuteRunInput;
-  logTag: string;
-}): Promise<ExecuteRunOutcome> {
-  const { prepared, input, logTag } = opts;
-  const { run, challenge, openingPrompt, maxTokens, reasoningEffort } = prepared;
-  const { model } = input;
+type CompositeJob = { prompt: string; part: number; take: number };
 
-  const { parts } = parseCompositePrompt(openingPrompt);
-  const takes = compositeTakes(challenge.maxTurns, parts.length);
-  const temperature = input.temperature ?? 0.7;
+async function compositeAsker(opts: {
+  model: string;
+  challengeType: string;
+  temperature: number;
+  maxTokens: number;
+  reasoningEffort: ReasoningEffort | null | undefined;
+  host: CompositeHost | null | undefined;
+}) {
+  const { model, challengeType, temperature, maxTokens, reasoningEffort, host } = opts;
   const catalog = await prisma.openRouterModel.findUnique({
     where: { id: model },
     select: { contextLength: true },
   });
-  const modalities = isScriptModel(model) ? undefined : await resolveModalities(model, challenge.type);
+  const modalities = isScriptModel(model) ? undefined : await resolveModalities(model, challengeType);
+  return (prompt: string) =>
+    isScriptModel(model)
+      ? runScriptModel(model, { prompt })
+      : runModel({
+          model,
+          prompt,
+          temperature,
+          maxTokens: fitToContext(maxTokens, host?.contextLength ?? catalog?.contextLength, prompt.length),
+          reasoningEffort,
+          modalities,
+          ...(host ? { hostPin: host.tag } : {}),
+        });
+}
 
-  const jobs = parts.flatMap((prompt, part) =>
-    Array.from({ length: takes }, (_, take) => ({ prompt, part, take }))
-  );
-
+async function askCompositeQuestions(opts: {
+  runId: string;
+  jobs: CompositeJob[];
+  takes: number;
+  maxUsd: number | null | undefined;
+  logTag: string;
+  ask: (prompt: string) => Promise<RunModelResult>;
+}) {
+  const { runId, jobs, takes, maxUsd, logTag, ask } = opts;
   const totals = { input: 0, output: 0, reasoning: 0, cached: 0, all: 0, cost: 0, answered: 0 };
-  const missing: { part: number; take: number; error: string }[] = [];
+  const missing: CompositeMeta["missing"] = [];
   let last: RunModelResult | null = null;
   let lastError: unknown = null;
 
   // Turns are written as they land so a crash keeps what was paid for. One chain,
   // because SQLite takes one writer at a time.
   let writes: Promise<unknown> = Promise.resolve();
-  const persist = (job: (typeof jobs)[number], result: RunModelResult) => {
+  const persist = (job: CompositeJob, result: RunModelResult) => {
     writes = writes.then(() =>
       prisma.turn.create({
         data: {
-          runId: run.id,
+          runId,
           turnNumber: compositeTurnNumber(job.part, job.take, takes),
           userMessage: job.prompt,
           response: result.response,
@@ -830,23 +849,6 @@ async function executeCompositeRun(opts: {
     return writes;
   };
 
-  const callOnce = (prompt: string) =>
-    isScriptModel(model)
-      ? runScriptModel(model, { prompt })
-      : runModel({
-          model,
-          prompt,
-          temperature,
-          maxTokens: fitToContext(
-            maxTokens,
-            input.host?.contextLength ?? catalog?.contextLength,
-            prompt.length
-          ),
-          reasoningEffort,
-          modalities,
-          ...(input.host ? { hostPin: input.host.tag } : {}),
-        });
-
   let spendCapHit = false;
   let next = 0;
   await Promise.all(
@@ -855,14 +857,14 @@ async function executeCompositeRun(opts: {
         const job = jobs[i];
         // A model that runs away on every question would otherwise spend its full
         // token limit sixty times. What is left unsent is listed, never scored.
-        if (input.maxUsdPerRun != null && totals.cost >= input.maxUsdPerRun) {
+        if (maxUsd != null && totals.cost >= maxUsd) {
           spendCapHit = true;
-          missing.push({ part: job.part + 1, take: job.take + 1, error: "spend cap reached" });
+          missing.push({ part: job.part + 1, take: job.take + 1, error: COMPOSITE_SPEND_CAP_ERROR });
           continue;
         }
         for (let attempt = 1; attempt <= COMPOSITE_ATTEMPTS; attempt++) {
           try {
-            const result = await callOnce(job.prompt);
+            const result = await ask(job.prompt);
             last = result;
             totals.input += result.inputTokens;
             totals.output += result.outputTokens;
@@ -878,7 +880,7 @@ async function executeCompositeRun(opts: {
             if (attempt === COMPOSITE_ATTEMPTS) {
               const message = formatRunModelError(summarizeRunModelError(error));
               missing.push({ part: job.part + 1, take: job.take + 1, error: message });
-              devLog.warn(logTag, `composite question failed`, { run: run.id, ...job, prompt: undefined, message });
+              devLog.warn(logTag, `composite question failed`, { run: runId, ...job, prompt: undefined, message });
             } else {
               await new Promise((r) => setTimeout(r, attempt * 5000));
             }
@@ -888,6 +890,106 @@ async function executeCompositeRun(opts: {
     })
   );
   await writes;
+  return { totals, missing, spendCapHit, last: last as RunModelResult | null, lastError };
+}
+
+/**
+ * Send a composite run's unanswered questions into the same run, with the settings it
+ * started with. The run's score is cleared because it no longer covers what was graded.
+ */
+export async function fillCompositeRun(opts: { runId: string; maxUsd: number; logTag?: string }) {
+  const logTag = opts.logTag ?? "composite-fill";
+  const run = await prisma.run.findUniqueOrThrow({
+    where: { id: opts.runId },
+    select: {
+      id: true,
+      model: true,
+      totalInputTokens: true,
+      totalOutputTokens: true,
+      totalCostUsd: true,
+      externalMeta: true,
+      challenge: { select: { type: true } },
+      challengeVersion: { select: { openingPrompt: true } },
+    },
+  });
+  const meta = parseCompositeMeta(run.externalMeta);
+  if (!meta) throw new Error(`Run ${run.id} is not a composite run`);
+  const { parts } = parseCompositePrompt(run.challengeVersion?.openingPrompt ?? "");
+  const jobs: CompositeJob[] = meta.missing.map((m) => ({
+    prompt: parts[m.part - 1],
+    part: m.part - 1,
+    take: m.take - 1,
+  }));
+
+  const ask = await compositeAsker({
+    model: run.model,
+    challengeType: run.challenge.type,
+    temperature: meta.temperature,
+    maxTokens: meta.maxTokens,
+    reasoningEffort: isReasoningEffort(meta.thinking) ? meta.thinking : null,
+    host: meta.host,
+  });
+  const { totals, missing, spendCapHit } = await askCompositeQuestions({
+    runId: run.id,
+    jobs,
+    takes: meta.takes,
+    maxUsd: opts.maxUsd,
+    logTag,
+    ask,
+  });
+
+  const composite: CompositeMeta = {
+    ...meta,
+    reasoningTokens: meta.reasoningTokens + totals.reasoning,
+    missing,
+    spendCapHit,
+  };
+  await prisma.run.update({
+    where: { id: run.id },
+    data: {
+      totalInputTokens: run.totalInputTokens + totals.input,
+      totalOutputTokens: run.totalOutputTokens + totals.output,
+      totalCostUsd: run.totalCostUsd + totals.cost,
+      finalScore: null,
+      externalMeta: JSON.stringify({ composite }),
+    },
+  });
+  return { sent: jobs.length, answered: totals.answered, costUsd: totals.cost, missing, spendCapHit };
+}
+
+async function executeCompositeRun(opts: {
+  prepared: PreparedRun;
+  input: ExecuteRunInput;
+  logTag: string;
+}): Promise<ExecuteRunOutcome> {
+  const { prepared, input, logTag } = opts;
+  const { run, challenge, openingPrompt, maxTokens, reasoningEffort } = prepared;
+  const { model } = input;
+
+  const { parts } = parseCompositePrompt(openingPrompt);
+  const takes = compositeTakes(challenge.maxTurns, parts.length);
+  const temperature = input.temperature ?? 0.7;
+
+  const jobs = parts.flatMap((prompt, part) =>
+    Array.from({ length: takes }, (_, take) => ({ prompt, part, take }))
+  );
+
+  const ask = await compositeAsker({
+    model,
+    challengeType: challenge.type,
+    temperature,
+    maxTokens,
+    reasoningEffort,
+    host: input.host,
+  });
+  const { totals, missing, spendCapHit, last, lastError } = await askCompositeQuestions({
+    runId: run.id,
+    jobs,
+    takes,
+    maxUsd: input.maxUsdPerRun,
+    logTag,
+    ask,
+  });
 
   const composite: CompositeMeta = {
     temperature,
@@ -919,7 +1021,7 @@ async function executeCompositeRun(opts: {
     };
   }
 
-  const finished = last as RunModelResult | null;
+  const finished = last;
   const completedAt = new Date();
   const updatedRun = await prisma.run.update({
     where: { id: run.id },
