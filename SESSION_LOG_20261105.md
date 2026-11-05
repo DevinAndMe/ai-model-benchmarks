@@ -100,4 +100,6 @@ Johanna: "grade as needed... I doubt ripple beats Muse Spark Open". Graded the t
 
 Ripple lost 3 and tied 1 against each. Not a refutation of Terminal-Bench. Non-blind, one take, and Johanna's expected result was known to the grader. Spark and Beam answers are from 10-15 and 10-16, no effort recorded, temperature not stored. Treatment Segment 7 updated.
 
-Pending: Johanna's OK to apply the 12 grades (`pnpm grade-apply <slug>`), the other 10 coding rounds (about $0.30 at these token counts), Johanna's read of the treatment, the video-model decision. Hy4 state is in `SESSION_LOG_20261104.md`; Hy4 grades are still not applied. Docker Desktop is running.
+Johanna approved. Backup in `[local path]\` with the suffix `before-ripple-grades`, then `pnpm grade-apply` on the 4 rounds: 12 grades stored with the auto-grade prefix, all 12 runs still private, `quick_check` ok. Averages read back from `dev.db`: Spark Open 67.5, Beam 58.8, Ripple 35.0.
+
+Pending: the other 10 coding rounds (about $0.30 at these token counts), Johanna's read of the treatment, the video-model decision. Hy4 state is in `SESSION_LOG_20261104.md`; Hy4 grades are still not applied. Docker Desktop is running.
