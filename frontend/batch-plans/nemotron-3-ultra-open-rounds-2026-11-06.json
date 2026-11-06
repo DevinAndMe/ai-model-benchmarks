@@ -1,0 +1,16 @@
+{
+  "name": "Nemotron 3 Ultra joins the 8 U.S. open rounds, free slug",
+  "test__comment": "Not run until Johanna approves. The free slug's only host is Nvidia, 65,536 max output, 89% uptime over 1 day. Nemotron 3.5 Super VL's coding answers also came from its free slug. The paid twin is BaseTen at $0.60 in, $2.40 out; DeepInfra's 16,384 limit is too low for these rounds. Temperature stays at the batch-run default of 0.3.",
+  "maxSpendUsd": 0.1,
+  "retries": 1,
+  "items": [
+    { "label": "CODING · drop-the-slinky — Nemotron 3 Ultra joins", "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54", "add": ["nvidia/nemotron-3-ultra-550b-a55b:free"], "maxTokens": 65536 },
+    { "label": "CODING · umbrella-in-high-wind — Nemotron 3 Ultra joins", "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9", "add": ["nvidia/nemotron-3-ultra-550b-a55b:free"], "maxTokens": 65536 },
+    { "label": "CODING · escalator-reversal-disaster — Nemotron 3 Ultra joins", "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863", "add": ["nvidia/nemotron-3-ultra-550b-a55b:free"], "maxTokens": 65536 },
+    { "label": "CODING · bird-breakdance-animation — Nemotron 3 Ultra joins", "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb", "add": ["nvidia/nemotron-3-ultra-550b-a55b:free"], "maxTokens": 65536 },
+    { "label": "CODING · cybertruck-rally — Nemotron 3 Ultra joins", "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15", "add": ["nvidia/nemotron-3-ultra-550b-a55b:free"], "maxTokens": 65536 },
+    { "label": "CODING · neon-unicorn-frappuccino — Nemotron 3 Ultra joins", "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0", "add": ["nvidia/nemotron-3-ultra-550b-a55b:free"], "maxTokens": 65536 },
+    { "label": "CODING · spinning-cat-meme — Nemotron 3 Ultra joins", "extendSession": "65931746-101d-4b45-af8b-51403ecf5935", "add": ["nvidia/nemotron-3-ultra-550b-a55b:free"], "maxTokens": 65536 },
+    { "label": "CODING · two-kilobyte-wonder — Nemotron 3 Ultra joins", "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036", "add": ["nvidia/nemotron-3-ultra-550b-a55b:free"], "maxTokens": 65536 }
+  ]
+}

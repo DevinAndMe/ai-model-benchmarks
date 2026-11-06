@@ -1,0 +1,14 @@
+{
+  "name": "Inkling joins the 6 of 8 U.S. open rounds it is missing",
+  "test__comment": "Not run until Johanna approves. Slinky and 2 KB already have Inkling answers from 08-21. Together is its only host, $1.00 in, $4.05 out. 64,000 is well above Inkling's 4,784 to 17,971 tokens on 5 earlier coding rounds and keeps one looping answer to about $0.26. Temperature stays at the batch-run default of 0.3.",
+  "maxSpendUsd": 1.6,
+  "retries": 1,
+  "items": [
+    { "label": "CODING · umbrella-in-high-wind — Inkling joins", "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9", "add": ["thinkingmachines/inkling"], "maxTokens": 64000 },
+    { "label": "CODING · escalator-reversal-disaster — Inkling joins", "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863", "add": ["thinkingmachines/inkling"], "maxTokens": 64000 },
+    { "label": "CODING · bird-breakdance-animation — Inkling joins", "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb", "add": ["thinkingmachines/inkling"], "maxTokens": 64000 },
+    { "label": "CODING · cybertruck-rally — Inkling joins", "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15", "add": ["thinkingmachines/inkling"], "maxTokens": 64000 },
+    { "label": "CODING · neon-unicorn-frappuccino — Inkling joins", "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0", "add": ["thinkingmachines/inkling"], "maxTokens": 64000 },
+    { "label": "CODING · spinning-cat-meme — Inkling joins", "extendSession": "65931746-101d-4b45-af8b-51403ecf5935", "add": ["thinkingmachines/inkling"], "maxTokens": 64000 }
+  ]
+}

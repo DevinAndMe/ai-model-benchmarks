@@ -1,0 +1,19 @@
+{
+  "name": "Small Models: Nemotron 3 Ultra and Inkling on all four topics",
+  "comment": "Not run until Johanna approves. Same sessions, temperature and 32,000 per-answer limit as the other U.S. open rows. Concurrency 1 so the plan ceiling can pass by at most one run's cap. Inkling's cap of $0.60 per run is 148,000 output tokens at $4.05; Spark Open's largest run used 128,690.",
+  "challenges": ["python-quick-ten", "tailwind-quick-ten", "rust-quick-ten", "aws-quick-ten"],
+  "sessions": {
+    "python-quick-ten": "a89fe7fb-6594-49f2-9e10-c5dddf48ed66",
+    "tailwind-quick-ten": "1f65e908-fc9d-41e3-82b5-5f81c9ae6013",
+    "rust-quick-ten": "61354456-d12b-480f-85d5-92f413697d0b",
+    "aws-quick-ten": "31db831f-6589-4664-a5ce-6dfe9b74c0d5"
+  },
+  "temperature": 0.7,
+  "maxSpendUsd": 1.7,
+  "maxUsdPerRun": 0.6,
+  "concurrency": 1,
+  "entrants": [
+    { "model": "nvidia/nemotron-3-ultra-550b-a55b:free", "host": "nvidia" },
+    { "model": "thinkingmachines/inkling", "host": "together", "maxUsdPerRun": 0.6 }
+  ]
+}

@@ -93,3 +93,16 @@ Pending:
 - Ripple's 4 coding rounds. Watcher is a shell loop in this session and dies with the machine. If power goes out, run `pnpm batch-run batch-plans/ripple-65b-open-rounds-131k-2026-11-06.json` from `frontend/` once GMICloud's status is 0. Then grade with `grade-capture`.
 - Ripple's Quick Ten ran at 14,745, rivals at 32,000. Rerun only if wanted; best case 85.0 stays below the other three.
 - Nemotron 3 Ultra and Inkling not run. Hy4 grades and the video-model decision still pending from earlier logs.
+
+## Grades applied; Nemotron 3 Ultra and Inkling priced, not run
+
+Johanna: "yes, please apply". Backup `[local path]`, then `pnpm grade-apply` on all 8 rounds: 16 grades stored, runs private, `quick_check` ok. Read back: Spark Open 78.75, Beam 69.38, Nemotron 3.5 Super VL 56.25 (8 rounds each), Ripple 35.0 (4).
+
+Johanna on the two extra models: $4 total is fine, $8 is not; wanted exact costs first. Plans written, dry-run only:
+- `inkling-open-rounds-2026-11-06.json`: 6 rounds, 64,000 limit, worst case $1.56. Slinky and 2 KB answers exist from 08-21, ungraded.
+- `nemotron-3-ultra-open-rounds-2026-11-06.json`: 8 rounds on the free slug, $0.
+- `small-models-ultra-inkling-2026-11-06.json`: Quick Ten, Ultra free on `nvidia`, Inkling on `together`, $0.60 per run, ceiling $1.70, concurrency 1.
+
+Live prices 08:0x: Inkling only on Together, $1.00 in, $4.05 out, status -2, 72% uptime over 1 day. Ultra free on Nvidia, 65,536 limit, 89% over 1 day. Ultra paid BaseTen $0.60 in, $2.40 out; DeepInfra's 16,384 limit too low for coding.
+
+Estimates from output tokens already recorded: Inkling coding $0.28 (its own 11,161 mean on 5 earlier rounds) to $0.70 (rivals' 28,669 mean). Inkling Quick Ten $0.76 (Beam's 180,414) to $1.49 (Spark Open's 362,038). Ultra free $0; paid fallback $0.87 to $1.41. Expected $1.03 to $2.19; ceiling worst case $3.36. Waiting on Johanna's go.
