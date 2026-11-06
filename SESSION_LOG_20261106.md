@@ -66,3 +66,30 @@ Nemotron Rust gap filled alone with a throwaway script calling `fillCompositeRun
 Cybertruck proposed, saved: Spark Open excellent, Beam excellent, Nemotron very good (2 of 4 rivals wreck on an idle player within 3 s, `truck_idle.py`). Cat: Nemotron very bad, throws `catX` on load. Spark Open and Beam cat wait on a new four-click probe added to `frontend/scripts/gradeProbes.ts`.
 Unicorn so far (`unicorn_counters.py`, fake clock): Beam 21 catastrophes in 1,234 served, one per 59, predicted 30 to 60, outside queue 0 or 1. Spark Open 6 in 800, one per 133, predicted 35 to 50, 14.9%. Nemotron at 20x read `Inside shop 10857 / 8`; being retested at lower speed.
 GMICloud still -5 at 07:26.
+
+Unicorn: Nemotron proposed bad, measured live with `grading-frames\cdp_checks.mjs`: 18 / 8 at 1x, 224 / 8 at 5x, 10857 / 8 at 20x; counts drop only off screen. Fake-clock run of its page crashed the renderer, so its numbers are real-time. GMICloud still -5 at 07:36.
+
+## All rival grades proposed, none applied
+
+Saved in each round's `frontend/data/grading/<slug>/grades.json` and `[local path]\`. `grade-apply --dry-run` run on all 8 rounds; `dev.db` has no new coding grades yet. Johanna to confirm, then `pnpm grade-apply <slug>` with a fresh backup first.
+
+| Round | Ripple | Spark Open | Beam | Nemotron 3.5 Super VL |
+|---|---|---|---|---|
+| Slinky | 50 | 85 | 85 | 85 |
+| Umbrella | 30 | 85 | 30 | 70 |
+| Escalator | 30 | 30 | 50 | 50 |
+| Bird | 30 | 70 | 70 | 50 |
+| Shared 4 average | 35.0 | 67.5 | 58.75 | 63.75 |
+| Cybertruck | waiting | 95 | 95 | 85 |
+| Unicorn | waiting | 85 | 85 | 30 |
+| Cat | waiting | 85 | 70 | 10 |
+| 2 KB | waiting | 95 | 70 | 70 |
+| All 8 average | n/a | 78.75 | 69.4 | 56.25 |
+
+Live vs. fake clock on unicorn: Beam 14 in 567 live and 21 in 1,234 fake. Spark Open 1 in 647 live and 6 in 800 fake. Capture's 0 in 219 for Beam did not repeat.
+Probe note: page-center clicks in the new cat probe can miss a moving cat; for Ripple's cat use `grading-frames\cdp_checks.mjs cat <folder> <selector>`.
+
+Pending:
+- Ripple's 4 coding rounds. Watcher is a shell loop in this session and dies with the machine. If power goes out, run `pnpm batch-run batch-plans/ripple-65b-open-rounds-131k-2026-11-06.json` from `frontend/` once GMICloud's status is 0. Then grade with `grade-capture`.
+- Ripple's Quick Ten ran at 14,745, rivals at 32,000. Rerun only if wanted; best case 85.0 stays below the other three.
+- Nemotron 3 Ultra and Inkling not run. Hy4 grades and the video-model decision still pending from earlier logs.

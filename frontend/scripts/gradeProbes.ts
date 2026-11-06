@@ -239,6 +239,8 @@ const PROBES: Record<string, (answer: string) => Scenario[]> = {
   ],
 
   // The scoring guide says to click four times; no control is named, so the page center it is.
+  // A cat that moves can leave the center and later clicks miss, so read the stage before
+  // trusting these frames (Beam 1.0's world tilts after the first click).
   "spinning-cat-meme": () => [
     {
       name: "clicks",
