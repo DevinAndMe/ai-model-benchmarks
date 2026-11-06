@@ -156,3 +156,5 @@ Pending: Johanna to approve applying the 20 grades. Open question: Ultra's 6 fai
 Johanna: apply yes; paid Ultra rerun yes if under $0.50. Backup `dev-*-before-ripple-inkling-ultra-grades.db`, 20 grades applied.
 
 Paid Ultra rerun: `batch-run` gained a `hostPin` plan field, passed through `executeRun` to the plain `runModel` call. Plan `nemotron-3-ultra-paid-baseten-2026-11-06.json`: baseten/fp4, 24,000 per answer, $0.45 ceiling. Log `ultra-paid-20261106.log`.
+
+Ultra paid (BaseTen) finished: 8 of 8 `stop`, $0.2595, 7m10s. Captured. Rows go to separate runs from the free slug; free grades stay.
