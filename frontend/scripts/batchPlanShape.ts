@@ -42,6 +42,7 @@ const ITEM_KEYS = new Set([
   "maxTokens",
   "temperature",
   "effort",
+  "hostPin",
   "batchApi",
   "allowUnpinnedVersion",
   "label",
@@ -249,6 +250,7 @@ export function planShapeProblems(plan: unknown): string[] {
     push(checkNumber(item.maxTokens, `${where}: "maxTokens"`, { integer: true, min: 0, exclusiveMin: true }));
     push(checkNumber(item.temperature, `${where}: "temperature"`, { min: 0, max: 2 }));
     push(checkEffort(item.effort, `${where}: "effort"`));
+    push(checkType(item.hostPin, `${where}: "hostPin"`, "string"));
     push(checkType(item.batchApi, `${where}: "batchApi"`, "boolean"));
     push(checkType(item.allowUnpinnedVersion, `${where}: "allowUnpinnedVersion"`, "boolean"));
     push(checkType(item.label, `${where}: "label"`, "string"));
