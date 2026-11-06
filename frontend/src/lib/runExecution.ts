@@ -432,7 +432,7 @@ export type ExecuteRunInput = {
   challengeVersionId?: string | null;
   /** devLog tag, so a line in the terminal says which caller produced it. */
   logTag?: string;
-  /** Composite only: answer on this one endpoint. Omit for open routing. */
+  /** Answer on this one endpoint, no fallbacks. Omit for open routing. */
   host?: CompositeHost | null;
   /** Composite only: stop sending questions once the run has cost this much. */
   maxUsdPerRun?: number | null;
@@ -679,6 +679,7 @@ export async function executeRun(input: ExecuteRunInput): Promise<ExecuteRunOutc
         // Already resolved (and already recorded on the run) above.
         reasoningEffort,
         modalities,
+        ...(input.host ? { hostPin: input.host.tag } : {}),
         ...(await resolveInputMedia(media)),
       });
     }

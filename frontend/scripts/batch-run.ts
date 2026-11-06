@@ -160,6 +160,8 @@ type PlanItem = {
   temperature?: number;
   /** A rung off lib/reasoningEffort, or "default"/null for the provider's own. */
   effort?: string | null;
+  /** Answer on this one endpoint tag (e.g. "baseten/fp4"), no fallbacks. Omit for open routing. */
+  hostPin?: string;
 
   /** Force this item on or off the Batch API, overriding the plan-level setting. */
   batchApi?: boolean;
@@ -282,6 +284,7 @@ type ResolvedItem = {
   maxTokens: number;
   temperature: number;
   effort: ReasoningEffort | null;
+  hostPin: string | null;
   /**
    * The rung the challenge itself sets, for the header line only. `effort` above
    * is the plan's override and is null far more often than a rung is actually
@@ -746,6 +749,7 @@ async function resolveItem(
     maxTokens: item.maxTokens ?? challenge.defaultMaxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS,
     temperature: item.temperature ?? plan.temperature ?? 0.3,
     effort: effort.value,
+    hostPin: item.hostPin ?? null,
     challengeEffort: isReasoningEffort(challenge.defaultReasoningEffort)
       ? challenge.defaultReasoningEffort
       : null,
@@ -1091,6 +1095,9 @@ async function runModelsOnce(
       // version once up front means every model in the item answers the same
       // prompt even if the challenge is edited while the batch is running.
       challengeVersionId: item.challengeVersionId,
+      ...(item.hostPin
+        ? { host: { tag: item.hostPin, name: item.hostPin, quantization: "unknown", contextLength: null } }
+        : {}),
       logTag: "batch",
     });
 

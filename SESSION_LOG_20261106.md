@@ -154,3 +154,5 @@ Spend today: Quick Ten rivals $1.84, Ultra and Inkling $0.93 (Ultra $0), Ripple 
 Pending: Johanna to approve applying the 20 grades. Open question: Ultra's 6 failures came from the free slug; paid BaseTen rerun of its 8 rounds is about $0.21 at these token counts, not run.
 
 Johanna: apply yes; paid Ultra rerun yes if under $0.50. Backup `dev-*-before-ripple-inkling-ultra-grades.db`, 20 grades applied.
+
+Paid Ultra rerun: `batch-run` gained a `hostPin` plan field, passed through `executeRun` to the plain `runModel` call. Plan `nemotron-3-ultra-paid-baseten-2026-11-06.json`: baseten/fp4, 24,000 per answer, $0.45 ceiling. Log `ultra-paid-20261106.log`.

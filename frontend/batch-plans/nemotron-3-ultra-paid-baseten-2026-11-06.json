@@ -1,0 +1,16 @@
+{
+  "name": "Nemotron 3 Ultra paid twin on BaseTen, the 8 U.S. open rounds",
+  "test__comment": "Tests whether the free slug's broken pages came from the model or the host. Pinned to baseten/fp4, $0.60 in, $2.40 out, no fallbacks. Johanna's limit is $0.50: 24,000 tokens per answer is 8 x $0.058 worst case, and the $0.45 ceiling stops the plan before it could pass that. The free slug's largest answer was 16,296 tokens. Temperature stays at the batch-run default of 0.3.",
+  "maxSpendUsd": 0.45,
+  "retries": 1,
+  "items": [
+    { "label": "CODING · drop-the-slinky — Ultra paid", "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54", "add": ["nvidia/nemotron-3-ultra-550b-a55b"], "maxTokens": 24000, "hostPin": "baseten/fp4" },
+    { "label": "CODING · umbrella-in-high-wind — Ultra paid", "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9", "add": ["nvidia/nemotron-3-ultra-550b-a55b"], "maxTokens": 24000, "hostPin": "baseten/fp4" },
+    { "label": "CODING · escalator-reversal-disaster — Ultra paid", "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863", "add": ["nvidia/nemotron-3-ultra-550b-a55b"], "maxTokens": 24000, "hostPin": "baseten/fp4" },
+    { "label": "CODING · bird-breakdance-animation — Ultra paid", "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb", "add": ["nvidia/nemotron-3-ultra-550b-a55b"], "maxTokens": 24000, "hostPin": "baseten/fp4" },
+    { "label": "CODING · cybertruck-rally — Ultra paid", "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15", "add": ["nvidia/nemotron-3-ultra-550b-a55b"], "maxTokens": 24000, "hostPin": "baseten/fp4" },
+    { "label": "CODING · neon-unicorn-frappuccino — Ultra paid", "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0", "add": ["nvidia/nemotron-3-ultra-550b-a55b"], "maxTokens": 24000, "hostPin": "baseten/fp4" },
+    { "label": "CODING · spinning-cat-meme — Ultra paid", "extendSession": "65931746-101d-4b45-af8b-51403ecf5935", "add": ["nvidia/nemotron-3-ultra-550b-a55b"], "maxTokens": 24000, "hostPin": "baseten/fp4" },
+    { "label": "CODING · two-kilobyte-wonder — Ultra paid", "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036", "add": ["nvidia/nemotron-3-ultra-550b-a55b"], "maxTokens": 24000, "hostPin": "baseten/fp4" }
+  ]
+}
