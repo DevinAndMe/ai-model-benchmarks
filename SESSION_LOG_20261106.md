@@ -30,3 +30,31 @@ Nemotron 3.5 Super VL grades PROPOSED in each round's `grades.json`, not applied
 Standing beside them: Spark Open 67.5, Beam 58.75, Ripple 35.0. Non-blind, one take, grader knew the other scores; birds from frames and logs.
 
 Pending: Johanna asked how slinky coil crossing is detected; rechecking it in code through the pages' real loops. Grades on cybertruck, unicorn, cat, 2 KB. Ripple's 4 rounds wait on GMICloud. Quick Ten scoring needs `check-composite --new --write`.
+
+## Coil crossing, checked in code
+
+Johanna asked how crossing is detected and whether it comes from screenshots. It does not. `grading-frames\instrument.py` and `instrument2.py` compute `y[i+1]-y[i]` after each `step()`; a negative value means two neighbors swapped order. All coils share one x, so a screenshot cannot show this, and Nemotron's 6 px dots overlap at gaps under 6 px with no crossing.
+
+Rechecked with `grading-frames\slinky_cross.py`: page's own rAF callback, Release button and slider, fake clock, every neighbor pair on every frame, 6 s at top speed and 30 s at the slowest. Neighbor order holding for every pair means no pair at all crossed.
+
+| Model | Starting gaps, top / bottom | Smallest gap, top speed | Frames with an inverted pair | Bottom moves 1 px |
+|---|---|---|---|---|
+| Ripple | 11.85 / 3.15 | -7.392 | 254 of 360, first at 100 ms, up to 39 pairs | 500 ms |
+| Spark Open | 9.28 / 6.08 | 2.586 | 0 | 467 ms |
+| Beam | 6.95 / 4.05 | 2.809 | 0 | 4,233 ms |
+| Nemotron | 8.45 / 6.05 | 5.215 | 0 | 1,100 ms |
+
+Ripple's linear springs have no coil contact, so gaps pass through zero. Its first inversion at frame level is 100 ms; yesterday's 81 ms came from 4 kHz steps, between frames. Its slider divides by speed, so at 0.05x the first inversion comes 17 ms after release.
+
+## Quick Ten scored
+
+`check-composite --new --write` on all four; $1.84 spent. Docker up. Scores stored, runs private. Output: `[local path].<slug>`.
+
+| Entrant | Python | Tailwind | Rust | AWS | Mean | Cost |
+|---|---|---|---|---|---|---|
+| Muse Spark Open, BaseTen fp4 | 100.0 | 100.0 | 96.7 | 100.0 | 99.2 | $1.56 |
+| Beam, Nebius fp4 | 96.7 | 100.0 | 83.3 | 86.7 | 91.7 | $0.18 |
+| Nemotron 3.5 Super VL, Crusoe bf16 | 100.0 | 93.3 | 86.2 | 80.0 | 89.9 | $0.10 |
+| Ripple, GMICloud bf16 (11-05, 14,745 ceiling) | 93.3 | 86.7 | 76.7 | 73.3 | 82.5 | $0.19 |
+
+Nemotron Rust: 29 of 30 answered, one lost to a Crusoe 429. The plan's `--fill` refuses because `fillGaps` sums the whole session's spend ($3.55) against the $3.50 ceiling, and it would also fill two old GPT-OSS rows. Ripple's mean could reach 85.0 had its 3 empties passed (11-05 log).
