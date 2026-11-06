@@ -193,3 +193,27 @@ Johanna renamed the folder to `[local path]` at 11:17. `cdp_run.mjs` still held 
 Links tested with the dev server on 3058: 33 Arena URL forms over 11 sessions returned 200, scoreboard and run pages 200, and `&models=` confirmed in a browser on umbrella. Server stopped afterward; port free; no `nul` file.
 
 New problem, not fixed: `/publish` returns 500 on every load, Prisma `P2029` query parameter limit, `frontend/src/app/publish/page.tsx:15`. Database: 1,643 runs, 4,482 turns. Blocks publishing, not local links.
+
+## Slideshow for the Ripple vs. American models video
+
+Johanna (after /clear): build a slideshow as the basis for the video. Hook mentions Sam Witteveen's video (the handoff's open question, now answered: yes in the hook, not a reaction video). Hype, misleading titles, Ricursive's name and buzzwords as her opinion. Then Ripple vs. U.S. open, U.S. open vs. U.S. closed, then Chinese models of similar size. Refresher slides on each model. Links to localhost, no publishing. "The more stats and the nerdier, the better": quantization, parameters, OpenRouter prices. Must stay readable on mobile: no small fonts, split wide tables across slides, one summary slide with the main numbers.
+
+Format decision: Johanna says the handoff's Remotion advice is outdated. The TemuBenchmark deck source is `[local path]` (not in the `_IDEAS\TemuBenchmark` folder): one HTML file, `.step` builds, Space to advance, N notes, C webcam outline, rem-based so browser zoom works. New deck goes in `[local path]\`.
+
+Snapshots for the deck (no API spend, public GETs): `_IDEAS\Ripple65B-AmericanModelsLineup\data\openrouter-20261106\` (catalog plus per-host endpoints with quantization, price, uptime), `data\hf-20261106.json` (license, tensor count, downloads, likes). Combined by `tools\build_deck_data.py` into `data\deck-data.json`.
+Temu render shows the avatar beside the slide, so the slide is about 74% of frame width; no webcam reserve in this deck, and type sized for that. Chart colors validated with the dataviz script: Ripple #DC6612, U.S. open #2F86E6, Chinese #A99220, U.S. closed #C85CC1, all checks pass on #15131B.
+Verified on ricursive.com 11-06: page title "Recursive Self-Improvement via AI for Chip Design & Chip Design for AI", and "recursively accelerating the path to artificial superintelligence". Ripple page: $32M, 1.4M rollouts, "about 70x fewer" than Beam. Coverage gaps: closed and Chinese models have no cat round; Qwen3.8 27B has 2 of 8 graded; Gemini, Grok, MiniMax M3.1 Flash, Flint have answers but no grades. DeepSeek's 3 very-bad rounds are cut-offs (64,000 and 128,000 ceilings, one error), so its average needs that note.
+
+Deck wording: Gemini 3.8 Flash thread `writers/threads/deck_01.md`, $0.2306 (above the usual $0.05: 147 slides, 55,111 output tokens). Audited by `slideshow/tools/audit_copy.py` and by reading all of it; corrections live in `slideshow/tools/apply_copy_edits.py`. Fixed: "unquantized" for an unknown-quant free slug, Ripple's umbrella "detached" (grade note: dome goes dark, jumps upwind; my fact sheet introduced the word), "tensors" for parameter counts, an invented reason Gemma had no coding rounds, Beam's unicorn 41 vs. grade note's 40, gendered pronouns for Sam.
+Johanna reviewing live: parameter sizes rounded to whole numbers on slides (25B, 4B; decimals made Gemma look huge); decimals on scores gray and smaller, with column padding so points line up.
+
+Decks changes from Johanna's review: both score-spread slides removed (`c-spread`, `res-spread`), the numbers moved to `c-avg` speaker notes. Her passing line, "more expensive models are more consistent", holds with exceptions: Opus 4.5 and Sol Pro 4.9, but Muse Wonder ($20 out) 30.4; Kimi K3.1 Pro (open weights, $10 out) 4.9.
+Card positioning sentences: Gemini thread `writers/threads/cards_01.md`, $0.0198. 311 vs. 312 likes: Gemini's 312 matched the snapshot; my "correction" came from an earlier fetch and was reverted.
+
+Deck finished: `[local path]`, 145 slides, README beside it, stills in `slideshow\shots\`. Checks: 0 layout issues at 1640x1090 and 1920x1080 with a 33 px type floor; 30 unique links return 200 on the dev server; Space, Left and number keys driven in headless Chrome; closed-round Arena link confirmed by screenshot, "Showing 7 picked of 28 models". Only that one Arena view was checked by eye. `_IDEAS` is not a git repo, so the deck itself is not committed anywhere. Dev server left running on 3058 for Johanna's review.
+
+Open:
+- Sam Witteveen timestamps come from a pasted transcript; check against the video. Re-check for an independent Ripple result before recording.
+- Qwen3.8 27B, the closest dense match, has 2 graded rounds. Running 6 more coding rounds and Rust and AWS Quick Ten needs Johanna's approval; rough cost $1 to $1.50.
+- Ungraded answers exist for Gemini 4 Argon, Gemini 3.8 Flash, Grok 4.7, MiniMax M3.1 Flash, Flint; grading costs no API credits. Hy4 grades still proposed, not applied.
+- Funding figures are press reports, some sources conflict. Nemotron 3.5 Super VL's license (OpenMDW 1.1) is from secondary sources; the official card returned 401.
