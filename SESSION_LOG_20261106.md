@@ -106,3 +106,5 @@ Johanna on the two extra models: $4 total is fine, $8 is not; wanted exact costs
 Live prices 08:0x: Inkling only on Together, $1.00 in, $4.05 out, status -2, 72% uptime over 1 day. Ultra free on Nvidia, 65,536 limit, 89% over 1 day. Ultra paid BaseTen $0.60 in, $2.40 out; DeepInfra's 16,384 limit too low for coding.
 
 Estimates from output tokens already recorded: Inkling coding $0.28 (its own 11,161 mean on 5 earlier rounds) to $0.70 (rivals' 28,669 mean). Inkling Quick Ten $0.76 (Beam's 180,414) to $1.49 (Spark Open's 362,038). Ultra free $0; paid fallback $0.87 to $1.41. Expected $1.03 to $2.19; ceiling worst case $3.36. Waiting on Johanna's go.
+
+Johanna: "yes, run both now." Order: Ultra free coding, check first answer, then Inkling coding and Quick Ten. Logs in `[local path]\`: `ultra-coding-20261106.log`, `inkling-coding-20261106.log`, `quickten-ultra-inkling-20261106.log`. If a session dies, re-run the same plan with `--resume` for batch-run, or plainly for composite-run, which skips finished entrants.
