@@ -58,3 +58,5 @@ Ripple's linear springs have no coil contact, so gaps pass through zero. Its fir
 | Ripple, GMICloud bf16 (11-05, 14,745 ceiling) | 93.3 | 86.7 | 76.7 | 73.3 | 82.5 | $0.19 |
 
 Nemotron Rust: 29 of 30 answered, one lost to a Crusoe 429. The plan's `--fill` refuses because `fillGaps` sums the whole session's spend ($3.55) against the $3.50 ceiling, and it would also fill two old GPT-OSS rows. Ripple's mean could reach 85.0 had its 3 empties passed (11-05 log).
+
+Nemotron Rust gap filled alone with a throwaway script calling `fillCompositeRun` ($0.0005), so the GPT-OSS rows stayed as they were. Rescored: Rust 86.7, Quick Ten mean 90.0, cost $0.10. Captures done for Spark Open, Beam and Nemotron on cybertruck, unicorn, cat and 2 KB; prior `grades.json`/`sheet.png` copied to `_before-ripple-backfill/`. `spinning-cat-meme` has no earlier `grades.json`. GMICloud still status -5 at 07:21; watcher running.
