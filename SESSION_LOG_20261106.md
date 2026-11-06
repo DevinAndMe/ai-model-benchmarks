@@ -158,3 +158,24 @@ Johanna: apply yes; paid Ultra rerun yes if under $0.50. Backup `dev-*-before-ri
 Paid Ultra rerun: `batch-run` gained a `hostPin` plan field, passed through `executeRun` to the plain `runModel` call. Plan `nemotron-3-ultra-paid-baseten-2026-11-06.json`: baseten/fp4, 24,000 per answer, $0.45 ceiling. Log `ultra-paid-20261106.log`.
 
 Ultra paid (BaseTen) finished: 8 of 8 `stop`, $0.2595, 7m10s. Captured. Rows go to separate runs from the free slug; free grades stay.
+
+Stall 09:3x to 10:08 came from a stray `cat > /tmp/x` in my check command, waiting on stdin; not a page hang.
+
+## Nemotron 3 Ultra on paid BaseTen: grades proposed, not applied
+
+Johanna: "grade the paid Nemotron 3 Ultra pages when it finishes". 8 rows in `grades.json` and `T:` (`rows-ultra-paid.json`). Same answers' prompts, new runs; free-slug grades stay.
+
+| Round | Ultra free | Ultra BaseTen | Ripple |
+|---|---|---|---|
+| Slinky | 30 | 85 | 50 |
+| Umbrella | 10 | 10 | 30 |
+| Escalator | 10 | 30 | 30 |
+| Bird | 30 | 10 | 30 |
+| Cybertruck | 10 | 70 | 85 |
+| Unicorn | 30 | 30 | 10 |
+| Cat | 10 | 70 | 70 |
+| 2 KB | 70 | 70 | 70 |
+| Average | 25.0 | 46.9 | 46.9 |
+
+Ripple against Ultra BaseTen: 3 wins, 2 losses, 3 ties. One take on each host, so two takes cannot separate host from run-to-run variation. Quick Ten for Ultra exists only on the free slug. Today's API spend: $3.11.
+Pending: Johanna to approve applying these 8.
