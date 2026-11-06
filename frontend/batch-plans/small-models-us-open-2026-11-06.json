@@ -1,0 +1,37 @@
+{
+  "name": "Small Models: Spark Open, Beam and Nemotron 3.5 Super VL on all four topics",
+  "comment": "U.S. open-weight rivals of Ripple-65B join the pinned rounds. Same sessions, temperature and 32,000 per-answer limit as the 11-04 lineup. No thinking field, as Ripple ran at its host default. Nemotron uses the paid twin because the coding answers' free slug has no pinnable host list here. Ripple's existing rows ran at a 14,745 ceiling.",
+  "challenges": [
+    "python-quick-ten",
+    "tailwind-quick-ten",
+    "rust-quick-ten",
+    "aws-quick-ten"
+  ],
+  "sessions": {
+    "python-quick-ten": "a89fe7fb-6594-49f2-9e10-c5dddf48ed66",
+    "tailwind-quick-ten": "1f65e908-fc9d-41e3-82b5-5f81c9ae6013",
+    "rust-quick-ten": "61354456-d12b-480f-85d5-92f413697d0b",
+    "aws-quick-ten": "31db831f-6589-4664-a5ce-6dfe9b74c0d5"
+  },
+  "temperature": 0.7,
+  "maxSpendUsd": 3.5,
+  "maxUsdPerRun": 0.4,
+  "concurrency": 4,
+  "entrants": [
+    {
+      "model": "nvidia/nemotron-3.5-super-vl",
+      "host": "crusoe/bf16",
+      "maxUsdPerRun": 0.2
+    },
+    {
+      "model": "reflection/beam-1.0-501b-a23b",
+      "host": "nebius/fp4",
+      "maxUsdPerRun": 0.4
+    },
+    {
+      "model": "meta/muse-spark-open",
+      "host": "baseten/fp4",
+      "maxUsdPerRun": 1
+    }
+  ]
+}

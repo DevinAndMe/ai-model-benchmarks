@@ -1,0 +1,32 @@
+{
+  "name": "Ripple-65B joins the 4 remaining rounds shared with Spark Open, Beam and Nemotron 3.5 Super VL, at 131,072",
+  "test__comment": "These rounds have Spark Open, Beam, Nemotron 3.5 Super VL and Flint answers from October. Ripple has no run on them, so it joins each round instead of opening a new one. Temperature stays at the batch-run default of 0.3, as recorded. No effort field: the host lists no reasoning parameter.",
+  "maxSpendUsd": 1,
+  "retries": 1,
+  "items": [
+    {
+      "label": "CODING · cybertruck-rally — Ripple joins at 131,072",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": ["ricursiveai/ripple-65b-preview"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · two-kilobyte-wonder — Ripple joins at 131,072",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": ["ricursiveai/ripple-65b-preview"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · neon-unicorn-frappuccino — Ripple joins at 131,072",
+      "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
+      "add": ["ricursiveai/ripple-65b-preview"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · spinning-cat-meme — Ripple joins at 131,072",
+      "extendSession": "65931746-101d-4b45-af8b-51403ecf5935",
+      "add": ["ricursiveai/ripple-65b-preview"],
+      "maxTokens": 131072
+    }
+  ]
+}
