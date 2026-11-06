@@ -123,3 +123,5 @@ Inkling coding 6 of 6 `stop`, $0.3349. Inkling total $0.93; estimate was $1.03 t
 GMICloud back at 08:45; watcher started Ripple plan, log `ripple-open-rounds-20261106.log`. Inkling captured on all 8 rounds, prior grades in `_before-inkling/`.
 
 Ripple plan finished: 4 of 4 `stop`, $0.0821. Cybertruck 46,948 tokens, 2 KB 13,461, unicorn 34,439, cat 41,144. Ultra coding: 6 of 8 done, cat running since 08:43.
+
+Ultra coding finished: 8 of 8 `stop`, $0, 51m10s. All three new sets captured (Inkling 8 pages, Ultra 8, Ripple 4). Grading now. Flags from capture to test: Ultra cybertruck 661 errors (`updateWorldMatrix`), Ultra umbrella Force NaN, Ultra slinky screenshot timeouts, Ripple unicorn `createRadialGradient` non-finite with Served 0, Inkling cybertruck `colors` error with 27,500 at 3 s, Inkling slinky blank.
