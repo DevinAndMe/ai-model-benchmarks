@@ -238,6 +238,35 @@ const PROBES: Record<string, (answer: string) => Scenario[]> = {
     { name: "plain", settleMs: 4000, steps: [{ shot: "load-4s" }, { text: "hud" }] },
   ],
 
+  // The scoring guide says to click four times; no control is named, so the page center it is.
+  "spinning-cat-meme": () => [
+    {
+      name: "clicks",
+      settleMs: 1500,
+      steps: [
+        { shot: "opening" },
+        { motion: "idle", ms: 500 },
+        { click: "^nothing-matches-this$", fallbackCenter: true },
+        { wait: 2500 },
+        { shot: "stage1" },
+        { text: "stage1" },
+        { click: "^nothing-matches-this$", fallbackCenter: true },
+        { wait: 2500 },
+        { shot: "stage2" },
+        { text: "stage2" },
+        { click: "^nothing-matches-this$", fallbackCenter: true },
+        { wait: 2500 },
+        { shot: "stage3" },
+        { text: "stage3" },
+        { click: "^nothing-matches-this$", fallbackCenter: true },
+        { wait: 2500 },
+        { shot: "stage4" },
+        { motion: "stage4", ms: 500 },
+        { text: "stage4" },
+      ],
+    },
+  ],
+
   "two-kilobyte-wonder": () => [
     {
       name: "watch",

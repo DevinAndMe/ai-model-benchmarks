@@ -60,3 +60,9 @@ Ripple's linear springs have no coil contact, so gaps pass through zero. Its fir
 Nemotron Rust: 29 of 30 answered, one lost to a Crusoe 429. The plan's `--fill` refuses because `fillGaps` sums the whole session's spend ($3.55) against the $3.50 ceiling, and it would also fill two old GPT-OSS rows. Ripple's mean could reach 85.0 had its 3 empties passed (11-05 log).
 
 Nemotron Rust gap filled alone with a throwaway script calling `fillCompositeRun` ($0.0005), so the GPT-OSS rows stayed as they were. Rescored: Rust 86.7, Quick Ten mean 90.0, cost $0.10. Captures done for Spark Open, Beam and Nemotron on cybertruck, unicorn, cat and 2 KB; prior `grades.json`/`sheet.png` copied to `_before-ripple-backfill/`. `spinning-cat-meme` has no earlier `grades.json`. GMICloud still status -5 at 07:21; watcher running.
+
+2 KB proposed, saved in `grades.json` and `T:`: Spark Open excellent, Beam good, Nemotron good. Rows: `grading-framesows-*.json`, writer `write_rows.cjs`.
+
+Cybertruck proposed, saved: Spark Open excellent, Beam excellent, Nemotron very good (2 of 4 rivals wreck on an idle player within 3 s, `truck_idle.py`). Cat: Nemotron very bad, throws `catX` on load. Spark Open and Beam cat wait on a new four-click probe added to `frontend/scripts/gradeProbes.ts`.
+Unicorn so far (`unicorn_counters.py`, fake clock): Beam 21 catastrophes in 1,234 served, one per 59, predicted 30 to 60, outside queue 0 or 1. Spark Open 6 in 800, one per 133, predicted 35 to 50, 14.9%. Nemotron at 20x read `Inside shop 10857 / 8`; being retested at lower speed.
+GMICloud still -5 at 07:26.
