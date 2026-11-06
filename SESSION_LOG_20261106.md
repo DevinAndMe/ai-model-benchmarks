@@ -125,3 +125,9 @@ GMICloud back at 08:45; watcher started Ripple plan, log `ripple-open-rounds-202
 Ripple plan finished: 4 of 4 `stop`, $0.0821. Cybertruck 46,948 tokens, 2 KB 13,461, unicorn 34,439, cat 41,144. Ultra coding: 6 of 8 done, cat running since 08:43.
 
 Ultra coding finished: 8 of 8 `stop`, $0, 51m10s. All three new sets captured (Inkling 8 pages, Ultra 8, Ripple 4). Grading now. Flags from capture to test: Ultra cybertruck 661 errors (`updateWorldMatrix`), Ultra umbrella Force NaN, Ultra slinky screenshot timeouts, Ripple unicorn `createRadialGradient` non-finite with Served 0, Inkling cybertruck `colors` error with 27,500 at 3 s, Inkling slinky blank.
+
+Live checks (`grading-frames\cdp_run.mjs`, results `grading-frames\rr\`):
+- Ripple unicorn: one exception at first customer draw (`createRadialGradient` non-finite), Served 0, Sim time 00:00 at 20 s and 40 s.
+- Ripple 2 KB: tentacles use `bx=Math.cos(a)*105*p` with no `cx`, so they sit at the left window edge.
+- Ultra slinky: y[0] = 136 at 0.2 s after release, then evals time out (page hung). Ultra umbrella: Force NaN, State Airborne at wind 0 from load. Ultra escalator: Standing 18, Falling 0 through 7.5 s of reversal. Ultra cybertruck: `updateWorldMatrix` every frame, HUD 0 and 120. Ultra cat: `room` before initialization, black. Ultra unicorn at 10x: Served 10, Neon 3, Events 3 at 60 s; Served 31, Events 3 at 180 s; queue 328.
+- Inkling slinky: 44 of 45 y values NaN at load. Inkling escalator: 18 DOWN by 1 s, 17 DOWN 45 s after restore. Inkling unicorn at 6x: Served 66, 27.3%, Inside 0 at every sample, 0 events in 180 s.
