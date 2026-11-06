@@ -101,6 +101,8 @@ The 11-06 estimates were $1.04 to $2.19 for Inkling and Nemotron 3 Ultra (actual
 - **`pgrep` does not see Windows processes from Git Bash.** A Monitor using it ended immediately. Poll `dev.db` for run rows instead.
 - **Escaping.** JavaScript inside Python inside a heredoc loses backslashes, as with `/\s*\n\s*/` and `f.replace('\\','/')`. Use `String.fromCharCode(10)` and `chr(92)`, or write the script file with the Write tool.
 - **`sqlite3 -readonly dev.db`** is the safe way to query while runs are writing. `createdAt` is ISO text. Do not write non-ASCII through the CLI (`sqlite_cli_non_ascii_breaks_libsql` memory).
+- **Hard-coded paths recreate moved folders.** The project folder was renamed mid-session, and `mkdirSync(..., {recursive:true})` in `cdp_run.mjs` quietly rebuilt the old one. Check that a path still exists before writing to it.
+- **A failed link test can look like a broken app.** `pnpm -s dev` exited silently once and every link refused the connection; plain `pnpm dev` worked. Check the ready line first. A hand-written regex on Next's page payload also found 0 models on working pages, so confirm columns in a real browser.
 - **Skip the sandbox override.** Nothing in this workflow needs it.
 - **`> nul` in Git Bash creates a real file** and breaks Turbopack. Use `/dev/null`.
 

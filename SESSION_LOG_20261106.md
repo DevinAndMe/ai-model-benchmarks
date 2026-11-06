@@ -181,3 +181,15 @@ Ripple against Ultra BaseTen: 3 wins, 2 losses, 3 ties. One take on each host, s
 Pending: Johanna to approve applying these 8.
 
 `HOW_TO_GRADE_RESULTS.md` written at the repo root at Johanna's request; linked from the `grade-round` skill and from memory. Paid Cybertruck clock remeasured alone: 30 fps, 104 after 31.5 s, 15 errors in 35 s. The earlier 113 and 6 came from running four browsers at once. Label unchanged, row corrected.
+
+## Paid grades applied; handoff for the slideshow
+
+Johanna: apply the 8 paid grades, then write a handoff for a new chat that will build an animated slideshow. Backup `[local path]`, 8 applied, `quick_check` ok. Read back: Spark Open 78.75, Beam 69.38, Nemotron 3.5 56.25, Inkling 54.38, Ripple 46.88, Ultra BaseTen 46.88, Ultra free 25.0. All 56 grades private.
+
+Johanna renamed the folder to `[local path]` at 11:17. `cdp_run.mjs` still held the old path and recreated it; file moved back, empty old folder removed, script paths fixed.
+
+`HANDOFF_20261106.md` written at the repo root. Stats export: `tools\export_stats.py` writes `data\us-open-stats.json` in the project folder, 56 coding rows and 44 Quick Ten rows. Deck rules found at `[local path]`.
+
+Links tested with the dev server on 3058: 33 Arena URL forms over 11 sessions returned 200, scoreboard and run pages 200, and `&models=` confirmed in a browser on umbrella. Server stopped afterward; port free; no `nul` file.
+
+New problem, not fixed: `/publish` returns 500 on every load, Prisma `P2029` query parameter limit, `frontend/src/app/publish/page.tsx:15`. Database: 1,643 runs, 4,482 turns. Blocks publishing, not local links.
