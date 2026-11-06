@@ -110,3 +110,12 @@ Estimates from output tokens already recorded: Inkling coding $0.28 (its own 11,
 Johanna: "yes, run both now." Order: Ultra free coding, check first answer, then Inkling coding and Quick Ten. Logs in `[local path]\`: `ultra-coding-20261106.log`, `inkling-coding-20261106.log`, `quickten-ultra-inkling-20261106.log`. If a session dies, re-run the same plan with `--resume` for batch-run, or plainly for composite-run, which skips finished entrants.
 
 Inkling coding finished: see `inkling-coding-20261106.log`. Ultra coding and Quick Ten still running.
+
+Quick Ten scored, stored, private. Backup `dev-*-before-ultra-inkling-scores.db` in `[local path]\`.
+
+| Entrant | Python | Tailwind | Rust | AWS | Mean | Cost |
+|---|---|---|---|---|---|---|
+| Nemotron 3 Ultra, Nvidia free, quantization unknown | 100.0 | 96.7 | 86.7 | 90.0 | 93.3 | $0 |
+| Inkling, Together, quantization unknown | 100.0 | 96.7 | 93.3 | 76.7 | 91.7 | $0.60 |
+
+Inkling coding 6 of 6 `stop`, $0.3349. Inkling total $0.93; estimate was $1.03 to $2.19.
