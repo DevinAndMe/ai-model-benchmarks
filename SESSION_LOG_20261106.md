@@ -179,3 +179,5 @@ Johanna: "grade the paid Nemotron 3 Ultra pages when it finishes". 8 rows in `gr
 
 Ripple against Ultra BaseTen: 3 wins, 2 losses, 3 ties. One take on each host, so two takes cannot separate host from run-to-run variation. Quick Ten for Ultra exists only on the free slug. Today's API spend: $3.11.
 Pending: Johanna to approve applying these 8.
+
+`HOW_TO_GRADE_RESULTS.md` written at the repo root at Johanna's request; linked from the `grade-round` skill and from memory. Paid Cybertruck clock remeasured alone: 30 fps, 104 after 31.5 s, 15 errors in 35 s. The earlier 113 and 6 came from running four browsers at once. Label unchanged, row corrected.

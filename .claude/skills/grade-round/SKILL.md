@@ -9,6 +9,9 @@ The grading happens in this Claude Code session, on the subscription. Do not
 send pages or screenshots to an OpenRouter judge for this: OpenRouter credits
 are for challenge runs only.
 
+Read `HOW_TO_GRADE_RESULTS.md` at the repo root first: measurement traps, how to
+keep grades consistent across rounds, cost estimates, and tooling problems on this machine.
+
 ## 1. Capture
 
 From `frontend/`:
