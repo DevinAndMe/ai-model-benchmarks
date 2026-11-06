@@ -152,3 +152,5 @@ Quick Ten: Spark Open 99.2, Nemotron 3 Ultra 93.3, Beam 91.7, Inkling 91.7, Nemo
 
 Spend today: Quick Ten rivals $1.84, Ultra and Inkling $0.93 (Ultra $0), Ripple 4 rounds $0.08, fill $0.0005.
 Pending: Johanna to approve applying the 20 grades. Open question: Ultra's 6 failures came from the free slug; paid BaseTen rerun of its 8 rounds is about $0.21 at these token counts, not run.
+
+Johanna: apply yes; paid Ultra rerun yes if under $0.50. Backup `dev-*-before-ripple-inkling-ultra-grades.db`, 20 grades applied.
