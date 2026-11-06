@@ -131,3 +131,24 @@ Live checks (`grading-frames\cdp_run.mjs`, results `grading-frames\rr\`):
 - Ripple 2 KB: tentacles use `bx=Math.cos(a)*105*p` with no `cx`, so they sit at the left window edge.
 - Ultra slinky: y[0] = 136 at 0.2 s after release, then evals time out (page hung). Ultra umbrella: Force NaN, State Airborne at wind 0 from load. Ultra escalator: Standing 18, Falling 0 through 7.5 s of reversal. Ultra cybertruck: `updateWorldMatrix` every frame, HUD 0 and 120. Ultra cat: `room` before initialization, black. Ultra unicorn at 10x: Served 10, Neon 3, Events 3 at 60 s; Served 31, Events 3 at 180 s; queue 328.
 - Inkling slinky: 44 of 45 y values NaN at load. Inkling escalator: 18 DOWN by 1 s, 17 DOWN 45 s after restore. Inkling unicorn at 6x: Served 66, 27.3%, Inside 0 at every sample, 0 events in 180 s.
+
+## Ripple, Inkling, Nemotron 3 Ultra grades proposed, not applied
+
+20 rows in `grades.json` and `[local path]\` (`rows-final3.json`). Non-blind; earlier grades visible to the grader; one take; birds and cats from frames and code.
+
+| Round | Ripple | Spark Open | Beam | Nemotron 3.5 | Inkling | Nemotron 3 Ultra |
+|---|---|---|---|---|---|---|
+| Slinky | 50 | 85 | 85 | 85 | 10 | 30 |
+| Umbrella | 30 | 85 | 30 | 70 | 70 | 10 |
+| Escalator | 30 | 30 | 50 | 50 | 50 | 10 |
+| Bird | 30 | 70 | 70 | 50 | 70 | 30 |
+| Cybertruck | 85 | 95 | 95 | 85 | 50 | 10 |
+| Unicorn | 10 | 85 | 85 | 30 | 30 | 30 |
+| Cat | 70 | 85 | 70 | 10 | 85 | 10 |
+| 2 KB | 70 | 95 | 70 | 70 | 70 | 70 |
+| Average | 46.9 | 78.75 | 69.4 | 56.25 | 54.4 | 25.0 |
+
+Quick Ten: Spark Open 99.2, Nemotron 3 Ultra 93.3, Beam 91.7, Inkling 91.7, Nemotron 3.5 90.0, Ripple 82.5.
+
+Spend today: Quick Ten rivals $1.84, Ultra and Inkling $0.93 (Ultra $0), Ripple 4 rounds $0.08, fill $0.0005.
+Pending: Johanna to approve applying the 20 grades. Open question: Ultra's 6 failures came from the free slug; paid BaseTen rerun of its 8 rounds is about $0.21 at these token counts, not run.
