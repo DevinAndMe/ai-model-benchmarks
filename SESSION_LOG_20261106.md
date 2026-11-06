@@ -108,3 +108,5 @@ Live prices 08:0x: Inkling only on Together, $1.00 in, $4.05 out, status -2, 72%
 Estimates from output tokens already recorded: Inkling coding $0.28 (its own 11,161 mean on 5 earlier rounds) to $0.70 (rivals' 28,669 mean). Inkling Quick Ten $0.76 (Beam's 180,414) to $1.49 (Spark Open's 362,038). Ultra free $0; paid fallback $0.87 to $1.41. Expected $1.03 to $2.19; ceiling worst case $3.36. Waiting on Johanna's go.
 
 Johanna: "yes, run both now." Order: Ultra free coding, check first answer, then Inkling coding and Quick Ten. Logs in `[local path]\`: `ultra-coding-20261106.log`, `inkling-coding-20261106.log`, `quickten-ultra-inkling-20261106.log`. If a session dies, re-run the same plan with `--resume` for batch-run, or plainly for composite-run, which skips finished entrants.
+
+Inkling coding finished: see `inkling-coding-20261106.log`. Ultra coding and Quick Ten still running.
