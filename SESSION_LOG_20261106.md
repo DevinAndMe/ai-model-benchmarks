@@ -119,3 +119,7 @@ Quick Ten scored, stored, private. Backup `dev-*-before-ultra-inkling-scores.db`
 | Inkling, Together, quantization unknown | 100.0 | 96.7 | 93.3 | 76.7 | 91.7 | $0.60 |
 
 Inkling coding 6 of 6 `stop`, $0.3349. Inkling total $0.93; estimate was $1.03 to $2.19.
+
+GMICloud back at 08:45; watcher started Ripple plan, log `ripple-open-rounds-20261106.log`. Inkling captured on all 8 rounds, prior grades in `_before-inkling/`.
+
+Ripple plan finished: 4 of 4 `stop`, $0.0821. Cybertruck 46,948 tokens, 2 KB 13,461, unicorn 34,439, cat 41,144. Ultra coding: 6 of 8 done, cat running since 08:43.
