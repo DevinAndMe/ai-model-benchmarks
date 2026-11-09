@@ -80,3 +80,12 @@ Pending: Johanna decides the re-run cap and whether to delete the 14 empty Ember
   f20ddd7). It fires only on thrown provider errors, never on empty or token-exhausted answers (those are stored as empty
   Turns). 3 attempts did not save the 11-04 DeepInfra 429 (52 questions left unanswered) or the 11-06 Crusoe 429. Johanna:
   set it to 1 unless needed. Set to 1; gaps go through `pnpm composite-run <plan> --fill`.
+
+### Fable 5.2 escalator result (14:46)
+
+- Run `cmw9nej7y0000pgund3l5kw6k`: **$5.12**, 24m17s, 593 in / 128,000 out, all 128,000 reported as reasoning,
+  **empty answer**, finish `length` (native `max_tokens`), Anthropic. Status `completed`. No retry fired.
+- Reasoning summary is 131,085 chars and ends "Still writing the simulation code ... Still writing the `ctlUp` function":
+  the code was being drafted inside the thinking and never reached the answer.
+- Effort was provider default. Fable 5.1's coding runs that answered were at effort medium (cybertruck 51,307 out).
+- Over Johanna's $2 bar, so umbrella was not started. Balance after: $15.78.
