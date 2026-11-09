@@ -1,0 +1,274 @@
+{
+  "name": "Muse Ember on the Crouton Alpha plans: 3 fingerprint rounds (take 1), 14 coding rounds at default, 14 at max in own rounds",
+  "maxSpendUsd__comment": "Johanna's limit is $0.50 total. Meta is the only provider, at the $0.10/$0.50 catalog price. With 16k per item the whole plan's worst case is about $0.25, under the limit even if every run hits its cap.",
+  "maxTokens__comment": "16000 instead of Crouton's 628000, to keep the $0.50 limit. Crouton's coding outputs ran 2k to 6.3k tokens at default and up to 9,581 at max. Check finishReason for 'length' afterward.",
+  "maxSpendUsd": 0.3,
+  "retries": 1,
+  "items": [
+    {
+      "label": "FINGERPRINT · ten-canvas-animation-ideas — Muse Ember joins",
+      "extendSession": "c3761a24-1a2c-4429-887d-4594b7b542ab",
+      "add": [
+        "meta/muse-ember"
+      ],
+      "maxTokens": 16000,
+      "temperature": 1
+    },
+    {
+      "label": "FINGERPRINT · name-ten-story-characters — Muse Ember joins",
+      "extendSession": "ac612672-23be-46a3-9b88-cdc80bc4d723",
+      "add": [
+        "meta/muse-ember"
+      ],
+      "maxTokens": 16000,
+      "temperature": 1
+    },
+    {
+      "label": "FINGERPRINT · pick-ten-random-things — Muse Ember joins",
+      "extendSession": "0fb7d616-7fa8-4445-b5ee-e551396bc997",
+      "add": [
+        "meta/muse-ember"
+      ],
+      "maxTokens": 16000,
+      "temperature": 1
+    },
+    {
+      "label": "CODING · umbrella-in-high-wind — Muse Ember joins",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": [
+        "meta/muse-ember"
+      ],
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · escalator-reversal-disaster — Muse Ember joins",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": [
+        "meta/muse-ember"
+      ],
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · bird-breakdance-animation — Muse Ember joins",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": [
+        "meta/muse-ember"
+      ],
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · drop-the-slinky — Muse Ember joins",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": [
+        "meta/muse-ember"
+      ],
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · cybertruck-rally — Muse Ember joins",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": [
+        "meta/muse-ember"
+      ],
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · two-kilobyte-wonder — Muse Ember joins",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+        "meta/muse-ember"
+      ],
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · neon-unicorn-frappuccino — Muse Ember joins",
+      "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
+      "add": [
+        "meta/muse-ember"
+      ],
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · stadium-exit-gate-bottleneck — Muse Ember joins",
+      "extendSession": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
+      "add": [
+        "meta/muse-ember"
+      ],
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · tablecloth-yank-trick — Muse Ember joins",
+      "extendSession": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
+      "add": [
+        "meta/muse-ember"
+      ],
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · dropped-garden-hose-whip — Muse Ember joins",
+      "extendSession": "37fcbe70-47a1-4ca4-8704-546ad4927817",
+      "add": [
+        "meta/muse-ember"
+      ],
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · the-contradictory-spec — Muse Ember joins",
+      "extendSession": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430",
+      "add": [
+        "meta/muse-ember"
+      ],
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · last-one-standing — Muse Ember joins",
+      "extendSession": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
+      "add": [
+        "meta/muse-ember"
+      ],
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · page-two-again — Muse Ember joins",
+      "extendSession": "e7d7e966-b442-4f08-90a3-9ae79734966e",
+      "add": [
+        "meta/muse-ember"
+      ],
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · spinning-cat-meme — Muse Ember joins",
+      "extendSession": "65931746-101d-4b45-af8b-51403ecf5935",
+      "add": [
+        "meta/muse-ember"
+      ],
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · escalator-reversal-disaster — Muse Ember at max effort, own round",
+      "challenge": "escalator-reversal-disaster",
+      "lineup": [
+        "meta/muse-ember"
+      ],
+      "effort": "max",
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · dropped-garden-hose-whip — Muse Ember at max effort, own round",
+      "challenge": "dropped-garden-hose-whip",
+      "lineup": [
+        "meta/muse-ember"
+      ],
+      "effort": "max",
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · cybertruck-rally — Muse Ember at max effort, own round",
+      "challenge": "cybertruck-rally",
+      "lineup": [
+        "meta/muse-ember"
+      ],
+      "effort": "max",
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · umbrella-in-high-wind — Muse Ember at max effort, own round",
+      "challenge": "umbrella-in-high-wind",
+      "lineup": [
+        "meta/muse-ember"
+      ],
+      "effort": "max",
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · bird-breakdance-animation — Muse Ember at max effort, own round",
+      "challenge": "bird-breakdance-animation",
+      "lineup": [
+        "meta/muse-ember"
+      ],
+      "effort": "max",
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · drop-the-slinky — Muse Ember at max effort, own round",
+      "challenge": "drop-the-slinky",
+      "lineup": [
+        "meta/muse-ember"
+      ],
+      "effort": "max",
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · two-kilobyte-wonder — Muse Ember at max effort, own round",
+      "challenge": "two-kilobyte-wonder",
+      "lineup": [
+        "meta/muse-ember"
+      ],
+      "effort": "max",
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · neon-unicorn-frappuccino — Muse Ember at max effort, own round",
+      "challenge": "neon-unicorn-frappuccino",
+      "lineup": [
+        "meta/muse-ember"
+      ],
+      "effort": "max",
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · stadium-exit-gate-bottleneck — Muse Ember at max effort, own round",
+      "challenge": "stadium-exit-gate-bottleneck",
+      "lineup": [
+        "meta/muse-ember"
+      ],
+      "effort": "max",
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · tablecloth-yank-trick — Muse Ember at max effort, own round",
+      "challenge": "tablecloth-yank-trick",
+      "lineup": [
+        "meta/muse-ember"
+      ],
+      "effort": "max",
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · the-contradictory-spec — Muse Ember at max effort, own round",
+      "challenge": "the-contradictory-spec",
+      "lineup": [
+        "meta/muse-ember"
+      ],
+      "effort": "max",
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · last-one-standing — Muse Ember at max effort, own round",
+      "challenge": "last-one-standing",
+      "lineup": [
+        "meta/muse-ember"
+      ],
+      "effort": "max",
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · page-two-again — Muse Ember at max effort, own round",
+      "challenge": "page-two-again",
+      "lineup": [
+        "meta/muse-ember"
+      ],
+      "effort": "max",
+      "maxTokens": 16000
+    },
+    {
+      "label": "CODING · spinning-cat-meme — Muse Ember at max effort, own round",
+      "challenge": "spinning-cat-meme",
+      "lineup": [
+        "meta/muse-ember"
+      ],
+      "effort": "max",
+      "maxTokens": 16000
+    }
+  ]
+}
