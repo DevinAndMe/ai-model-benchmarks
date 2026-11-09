@@ -40,3 +40,18 @@ token count (free model, nothing billed), or the two models differ. Reasoning su
 
 Pending: Johanna decides the re-run cap and whether to delete the 14 empty Ember columns before re-running
 (re-adding Ember to those rounds needs --force and would leave a duplicate column).
+
+## Claude Fable 5.2 prep (14:15)
+
+- `pnpm db:sync-models` → `frontend/openrouter-model-lineup-changes/20261109-1415.md`: +1 `anthropic/claude-fable-5.2`,
+  $8/$40 per M (Fable 5.1 is $10/$50), 1M ctx, 128k out, text+image+file in, Anthropic the only endpoint,
+  no `:batch` variant yet, catalog description empty. OpenRouter created 2026-11-07.
+- Plan `frontend/batch-plans/claude-fable-5.2-default-coding-2026-11-09.json`, built from
+  `particle-1-vs-deepseek-1017-2026-10-28.json`: 17 default coding rounds (128k) + 3 fingerprint rounds (16k, temp 1.0). Sync.
+  maxSpendUsd 45 is a placeholder until Johanna sets the budget.
+- Dry run: worst case ≤ $89.06 for 20 runs.
+- Expected, per `20260921_ESTIMATING_COSTS_FOR_BATCH_RUNS.md`: field-average output on these 20 sessions sums to 528k
+  tokens (~$21.50 with input). Using Opus 5.5's output where it ran (11 rounds) and field average elsewhere: 956k (~$38.70).
+  Earlier Fable data points: 5.1 cybertruck 51,307 out (Opus 5.5 87,839); Fable 5 two-kilobyte 20,979 (Opus 12,821);
+  5.1 the-same-soldier hit length at 40k and 60k.
+- **OpenRouter balance: $3.90.** Not enough for the plan. Not run. Waiting on Johanna for a top-up or a subset.
