@@ -89,3 +89,6 @@ Pending: Johanna decides the re-run cap and whether to delete the 14 empty Ember
   the code was being drafted inside the thinking and never reached the answer.
 - Effort was provider default. Fable 5.1's coding runs that answered were at effort medium (cybertruck 51,307 out).
 - Over Johanna's $2 bar, so umbrella was not started. Balance after: $15.78.
+- Johanna read the expected ranges as cost maximums and would have skipped Fable at $5. Rule saved: every pre-run quote leads
+  with the worst case at the token cap; expected figures come after, labeled as guesses.
+- Fable 5.2 next step (her call): wait for a `:batch` variant (worst case $2.56/round) and try `effort: medium`.
