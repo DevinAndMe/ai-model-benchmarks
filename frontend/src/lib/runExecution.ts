@@ -770,9 +770,14 @@ export async function executeRun(input: ExecuteRunInput): Promise<ExecuteRunOutc
 // that exhausts its attempts leaves a gap in the turn numbers and is listed in
 // externalMeta, because a transport failure is not a wrong answer. A question the
 // model answered with nothing is a Turn with an empty response, and that is one.
+//
+// One attempt per question (Johanna, 2026-11-09: nothing re-sends on its own).
+// A provider error can arrive after the tokens were billed, and the gaps a 429
+// leaves are filled deliberately with `pnpm composite-run <plan> --fill`, which
+// has its own spend cap.
 
 const COMPOSITE_CONCURRENCY = 4;
-const COMPOSITE_ATTEMPTS = 3;
+const COMPOSITE_ATTEMPTS = 1;
 
 type CompositeJob = { prompt: string; part: number; take: number };
 

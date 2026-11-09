@@ -76,3 +76,7 @@ Pending: Johanna decides the re-run cap and whether to delete the 14 empty Ember
   Doc: `20260814_BATCH_RUNS.md` §9. Tested: scratch plan with breakSeconds 20, batch-stop during the countdown →
   "stopped by request before pick-ten-random-things", 0 runs created, stop file removed. Ctrl-C path not tested.
 - Replaced the escalator kill-on-retry Monitor with a report-only one.
+- Found a second retry layer: composite runs tried each failed question 3 times (`COMPOSITE_ATTEMPTS`, added 2026-11-04 in
+  f20ddd7). It fires only on thrown provider errors, never on empty or token-exhausted answers (those are stored as empty
+  Turns). 3 attempts did not save the 11-04 DeepInfra 429 (52 questions left unanswered) or the 11-06 Crusoe 429. Johanna:
+  set it to 1 unless needed. Set to 1; gaps go through `pnpm composite-run <plan> --fill`.
