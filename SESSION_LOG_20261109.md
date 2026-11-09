@@ -59,3 +59,7 @@ Pending: Johanna decides the re-run cap and whether to delete the 14 empty Ember
   `frontend/batch-plans/claude-fable-5.2-coding-first-5-2026-11-09.json` (escalator, bird, slinky, cybertruck, two-kilobyte; 128k; sync;
   maxSpendUsd 14). Dry run worst case ≤ $25.62. Expected $6.35 (field average) to $12.20 (Opus 5.5's output).
   Not run: balance $3.90 covers neither figure.
+- Johanna asked for 4 rounds instead: escalator, cybertruck, spinning-cat, tablecloth. Plan
+  `frontend/batch-plans/claude-fable-5.2-coding-four-2026-11-09.json` (128k, sync, maxSpendUsd 16). Dry run worst case ≤ $20.50.
+  Expected $5.82 (field average) to $14.87 (Opus 5.5's output). spinning-cat: Opus 5.5 hit length on all three of its runs
+  (120k, 64k, 128k) and Sonnet 5.5 at 128k, so Fable 5.2 will likely spend the full $5.12 there. Not run, waiting on Johanna.

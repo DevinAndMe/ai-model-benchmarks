@@ -1,0 +1,41 @@
+{
+  "name": "Claude Fable 5.2 joins 4 coding rounds: escalator, cybertruck, spinning-cat, tablecloth (sync)",
+  "settings__comment": "128,000 is Fable 5.2's catalog output ceiling (reasoning + answer). Provider-default effort. Anthropic is the only endpoint and there is no :batch variant yet, so it runs synchronously at $8/$40 per M.",
+  "budget__comment": "Expected $5.82 (field-average output) to $14.87 (Opus 5.5's output on these rounds). Worst case $20.49.",
+  "maxSpendUsd": 16,
+  "retries": 1,
+  "items": [
+    {
+      "label": "CODING · escalator-reversal-disaster — Claude Fable 5.2 joins",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": [
+        "anthropic/claude-fable-5.2"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · cybertruck-rally — Claude Fable 5.2 joins",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": [
+        "anthropic/claude-fable-5.2"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · spinning-cat-meme — Claude Fable 5.2 joins",
+      "extendSession": "65931746-101d-4b45-af8b-51403ecf5935",
+      "add": [
+        "anthropic/claude-fable-5.2"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · tablecloth-yank-trick — Claude Fable 5.2 joins",
+      "extendSession": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
+      "add": [
+        "anthropic/claude-fable-5.2"
+      ],
+      "maxTokens": 128000
+    }
+  ]
+}
