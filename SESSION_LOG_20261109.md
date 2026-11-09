@@ -106,3 +106,11 @@ Pending: Johanna decides the re-run cap and whether to delete the 14 empty Ember
   Can't be cancelled. Results within 24h.
 - Standing rule from Johanna, saved to memory: every Fable model runs at `effort: "medium"`, set explicitly. Never leave the effort empty.
 - Pending: `pnpm batch-poll` to collect it, then check response length and `Run.reasoningEffort = medium`.
+
+### batch-run refuses Fable without effort medium (Johanna's request)
+
+- `fableEffortMissingPhrase` + `isFableModel` in `frontend/src/lib/reasoningEffort.ts`, called in `resolveItem` in `frontend/scripts/batch-run.ts` after effort parsing.
+- Rule: any `claude-fable-*` in an item's models needs effort `medium`. Any other effort (or none) passes only if the plan `name` or item `label` contains `effort: <value>` (`effort: default` for none). Reads the plan's value; the challenge default doesn't count.
+- Verified with 6 dry-run plans in the scratchpad: medium passes; no effort refused; high + "effort: high" in name passes; default + "effort: default" in label passes; high + "effort: default" in name refused; Opus with no effort unaffected. eslint and tsc clean.
+- Now refused as written (unrun or historical, left unchanged): claude-fable-5.2-coding-first-5, -coding-four, -default-coding, -escalator, -umbrella (all 2026-11-09, no effort).
+- Documented in 20260814_BATCH_RUNS.md §7.

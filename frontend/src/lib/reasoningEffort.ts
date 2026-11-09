@@ -96,6 +96,34 @@ export function isReasoningEffort(v: unknown): v is ReasoningEffort {
   return typeof v === "string" && (REASONING_EFFORTS as readonly string[]).includes(v);
 }
 
+/** Any Claude Fable model, any version, sync or `:batch`. */
+export function isFableModel(model: string): boolean {
+  return /(^|\/)claude-fable-/i.test(model);
+}
+
+/**
+ * Fable models run at effort `medium`, set explicitly. On 2026-11-09 Fable 5.2
+ * with no effort set (the model's own default) spent all 128,000 output tokens
+ * thinking and returned an empty answer for $5.12. The token cap can't go
+ * higher and Fable rejects a separate thinking budget, so effort is the only
+ * thing that leaves room for the answer.
+ *
+ * Any other effort, including none ("default"), is allowed only when one of
+ * `names` (the plan name, the item label) says so in the form `effort: high` /
+ * `effort: default`, so that choice is visible wherever the plan is read.
+ *
+ * Returns null when the effort is acceptable, or the phrase the name is missing.
+ */
+export function fableEffortMissingPhrase(
+  effort: ReasoningEffort | null,
+  names: (string | null | undefined)[]
+): string | null {
+  if (effort === "medium") return null;
+  const word = effort ?? "default";
+  const pattern = new RegExp(`effort:\\s*${word}\\b`, "i");
+  return names.some((n) => n && pattern.test(n)) ? null : `effort: ${word}`;
+}
+
 /**
  * Coerce an effort out of a request body / form field.
  *

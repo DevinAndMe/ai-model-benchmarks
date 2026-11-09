@@ -112,6 +112,8 @@ import {
   parseReasoningEffort,
   formatReasoningEffort,
   isReasoningEffort,
+  isFableModel,
+  fableEffortMissingPhrase,
   type ReasoningEffort,
 } from "@/lib/reasoningEffort";
 import {
@@ -698,6 +700,20 @@ async function resolveItem(
   const effortRaw = item.effort !== undefined ? item.effort : plan.effort;
   const effort = parseReasoningEffort(effortRaw);
   if ("error" in effort) throw new PlanError(`effort ${effort.error}`);
+
+  const fable = models.filter(isFableModel);
+  const missingPhrase = fable.length
+    ? fableEffortMissingPhrase(effort.value, [plan.name, item.label])
+    : null;
+  if (missingPhrase) {
+    throw new PlanError(
+      `${fable.join(", ")} must run at "effort": "medium" (this item has ` +
+        `${effort.value ? `"${effort.value}"` : "no effort, which means the model's own default"}). ` +
+        `Fable 5.2 at its default spent all 128,000 tokens thinking and answered nothing ($5.12, 2026-11-09). ` +
+        `To run it at "${effort.value ?? "default"}" on purpose, put "${missingPhrase}" in the plan's "name" ` +
+        `or this item's "label". If the rest of the lineup runs at another effort, give Fable its own item.`
+    );
+  }
 
   const label =
     item.label ??

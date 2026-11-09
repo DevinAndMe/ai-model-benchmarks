@@ -320,6 +320,17 @@ its effort dropped prints a `!` line naming the model and pointing at
 The Arena has always said this before the fact ("reaches 5 of 8"); a batch job
 has no before.
 
+**Claude Fable models must run at `"effort": "medium"`** (from 2026-11-09). An
+item whose lineup holds any `claude-fable-*` model is refused at resolution
+unless its effort is `medium`. Another effort, including none (`"default"` or
+omitted), passes only when the plan's `name` or the item's `label` contains the
+phrase `effort: high` / `effort: default` / etc., e.g. `"name": "Fable 5.2,
+explicitly running with effort: high"`. Reason: Fable 5.2 with no effort set
+spent all 128,000 output tokens thinking and returned nothing for $5.12. The cap
+can't go higher and Fable rejects a separate thinking budget, so effort is the
+only lever. The check is `fableEffortMissingPhrase` in `lib/reasoningEffort.ts`;
+it reads the plan, so a challenge's own `defaultReasoningEffort` doesn't count.
+
 Lineups resolve from `data/arena-preset.json` — the same file the Arena's
 **Save** button writes — for the challenge's *bucket* (`presetBucketFor`), never
 a global list. An image challenge inheriting the text lineup would be five
