@@ -133,3 +133,10 @@ Pending: Johanna decides the re-run cap and whether to delete the 14 empty Ember
 - Verdict: the balance controller can't hold a figure upright; the pile in the video formed before reverse. The answer says "I wrote this
   without running it" and predicts a "rare" unprovoked fall. Collisions are not the cause of the falls.
 - Memory updated: fable_52_burns_ceiling_thinking.md.
+
+### Ripple65B deck recovery (Johanna deleted the folder before backing it up)
+
+- Not in [local path], the S:/F: recycle bins, or [local path]. S: is a Samsung 980 PRO SSD (TRIM), so undelete is unlikely.
+- Rebuilt 13 files from Claude Code transcripts (Write inputs + Edits, Read outputs for gemini.py / gemini_brief.md / REACTION_TREATMENT.md)
+  with scratchpad `recover_ripple.py` into `[local path]`.
+  Sessions: d76c5701 (deck tooling, 11-06) and d20df8b7 (export_stats.py). Generated index.html, Gemini threads and renders are not in them.
