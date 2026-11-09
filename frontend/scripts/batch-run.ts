@@ -181,6 +181,11 @@ type Plan = {
    * per-item spend check, so a retry can pay for the same column twice.
    */
   retries?: number;
+  /**
+   * Seconds of countdown before each item starts spending, so a stop can land
+   * while nothing is in flight. Default 5; 0 turns it off. See "Stopping".
+   */
+  breakSeconds?: number;
   /** Models in flight per item. Default 0 = all of them, like the Arena. */
   concurrency?: number;
   /**
@@ -976,6 +981,71 @@ function ledgerPathFor(planPath: string): string {
   return path.join(process.cwd(), "data", "batch-runs", `${base}.json`);
 }
 
+// ─── Stopping ───────────────────────────────────────────────────────────────
+//
+// OpenRouter cannot cancel a request. Once one is sent it is billed whether or
+// not anyone waits for the answer, so killing batch-run mid-request pays for the
+// tokens, loses the answer and strands the run row at "running". A stop is
+// therefore only ever honored BETWEEN items:
+//
+//   - Before each item there is a short countdown (`breakSeconds`, default 5).
+//     A stop during it means that item never starts.
+//   - `pnpm batch-stop <plan>` writes a stop file next to the ledger. It is the
+//     way for a script or an agent to stop a run without killing the process.
+//   - Ctrl-C while a request is in flight lets it finish, records it, and stops
+//     before the next item. A second Ctrl-C quits anyway, and says what that costs.
+//
+// --resume picks up from the first item that did not run.
+
+function stopFilePathFor(planPath: string): string {
+  const base = path.basename(planPath).replace(/\.json$/i, "");
+  return path.join(process.cwd(), "data", "batch-runs", `${base}.stop`);
+}
+
+let stopFile: string | null = null;
+let interrupted = false;
+let requestsInFlight = false;
+
+function stopRequested(): boolean {
+  return interrupted || (stopFile !== null && fs.existsSync(stopFile));
+}
+
+function installStopHandler(): void {
+  process.on("SIGINT", () => {
+    if (!requestsInFlight) {
+      // Nothing billed is pending; the ledger is written after every item.
+      console.log("\nstopped (Ctrl-C) with no request in flight.");
+      process.exit(130);
+    }
+    if (interrupted) {
+      console.log(
+        "\nquitting with a request in flight: OpenRouter still bills it, the answer is lost, and the run row stays \"running\" until the reaper marks it."
+      );
+      process.exit(130);
+    }
+    interrupted = true;
+    console.log(
+      "\nstop requested. A request is in flight and already billed, so it finishes and is recorded first; nothing after it starts." +
+        "\n  Ctrl-C again quits now and loses that answer."
+    );
+  });
+}
+
+/** Countdown before an item. Returns true if a stop was requested during it. */
+async function breakBefore(label: string, seconds: number, planPath: string): Promise<boolean> {
+  if (stopRequested()) return true;
+  if (seconds <= 0) return false;
+  console.log(
+    `\nnext: ${label} in ${seconds}s · stop now with Ctrl-C or \`pnpm batch-stop ${planPath}\``
+  );
+  const until = Date.now() + seconds * 1000;
+  while (Date.now() < until) {
+    if (stopRequested()) return true;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  return stopRequested();
+}
+
 function readLedger(file: string): Ledger | null {
   try {
     return JSON.parse(fs.readFileSync(file, "utf8"));
@@ -1310,6 +1380,7 @@ async function runItem(
   // and re-running it is a decision for whoever reads that.
   const passes = plan.retries ?? 0;
   for (let pass = 1; pass <= passes; pass++) {
+    if (stopRequested()) break;
     const failed = [...byModel.values()]
       .filter((o) => o.status === "error" && !split.batch.includes(o.model))
       .map((o) => o.model);
@@ -1573,6 +1644,16 @@ async function main() {
   const carried = ledger.items.reduce((sum, i) => sum + i.costUsd, 0);
   let spentNow = 0;
 
+  stopFile = stopFilePathFor(opts.planPath);
+  if (fs.existsSync(stopFile)) {
+    // Left over from an earlier stop; it asked that run to stop, not this one.
+    fs.rmSync(stopFile);
+    console.log(`\nremoved a leftover stop file: ${stopFile}`);
+  }
+  installStopHandler();
+  const breakSeconds = plan.breakSeconds ?? 5;
+  let stoppedBefore: string | null = null;
+
   for (const item of resolved) {
     if (alreadyDone.has(item.key)) continue;
 
@@ -1604,6 +1685,12 @@ async function main() {
       }
     }
 
+    if (await breakBefore(item.label, breakSeconds, opts.planPath)) {
+      stoppedBefore = item.label;
+      break;
+    }
+
+    requestsInFlight = true;
     const record = await runItem(
       item,
       `[${item.index + 1}/${resolved.length}]`,
@@ -1612,10 +1699,19 @@ async function main() {
       pricing,
       splits.get(item.key)!
     );
+    requestsInFlight = false;
     ledger.items.push(record);
     spentNow += record.costUsd;
     writeLedger(ledgerFile, ledger);
   }
+
+  if (stoppedBefore) {
+    console.log(
+      `\nstopped by request before ${stoppedBefore}. Nothing was sent for it.` +
+        `\n  pnpm batch-run ${opts.planPath} --resume continues from there.`
+    );
+  }
+  if (stopFile && fs.existsSync(stopFile)) fs.rmSync(stopFile);
 
   // ── Summary ──
   const ran = ledger.items.filter((i) => !alreadyDone.has(i.key));

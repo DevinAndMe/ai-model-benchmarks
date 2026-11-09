@@ -37,6 +37,8 @@
     "agent-run": "tsx scripts/agent-run.ts",
     "agent-run__comment": "Agent runs: multi-turn coding sessions in OpenCode, one identical repo copy per model, set up / collected / judged / ingested from here. pnpm agent-run <setup|launch|collect|judge|ingest|finish|status> agent-plans/<plan>.json [--model id] [--dry-run] [--force]. Same buttons on /agentic. Doc: 20261005_AGENTIC_CODING_RUNS.md",
     "batch-poll": "tsx scripts/batch-poll.ts",
+    "batch-stop": "tsx scripts/batch-stop.ts",
+    "batch-stop-comment": "pnpm batch-stop <plan.json>: asks a running batch-run to stop at its next break. A request already in flight finishes; it is billed either way.",
     "review-rounds": "tsx scripts/review-rounds.ts",
     "review-rounds__comment": "Fire a Round Review on every round in review-plans/<plan>.json (focus models, judge, transport), no dev server needed. --dry-run shows coverage, --status collects queued decks and prints deck links, --rerun-queued-sync gives up on a slow batch and fires those rounds at full price.",
     "reupload-images": "tsx scripts/reupload-images.ts",

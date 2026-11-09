@@ -377,6 +377,16 @@ challenge last.
   error after its tokens were billed, and the retry is not covered by the
   per-item spend check, so one column can be paid for twice. A cut-off answer
   (`finish_reason: length`) is `completed`, not an error, and is never retried.
+- **Stopping.** OpenRouter cannot cancel a request, so batch-run only stops
+  between items (since 2026-11-09). Before each item it counts down
+  `breakSeconds` (default 5, 0 turns it off); a stop during the countdown means
+  the item never starts. `pnpm batch-stop <plan>` writes
+  `data/batch-runs/<plan>.stop`, which the countdown checks, and is how a script
+  or an agent stops a run. Ctrl-C with a request in flight lets it finish and
+  stops before the next item; a second Ctrl-C quits and loses that answer.
+  Killing the process (TaskStop, Stop-Process) pays for the in-flight request,
+  throws the answer away and leaves the run row at "running". `--resume`
+  continues a stopped plan.
 - **Nothing aborts the batch.** A model that fails is recorded as a failed run
   and the item continues; an item is only `failed` in the ledger when it produced
   no answers at all.

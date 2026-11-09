@@ -69,3 +69,10 @@ Pending: Johanna decides the re-run cap and whether to delete the 14 empty Ember
   `frontend/scripts/batch-run.ts` default from 1 to 0 and updated `20260814_BATCH_RUNS.md` §9. The escalator run was already
   started with retries 1 (loaded at start). Watch armed to kill it if a retry line appears.
 - If escalator costs < $2, run `frontend/batch-plans/claude-fable-5.2-umbrella-2026-11-09.json` next (expected $1.35–$3.67, worst $5.12).
+- Johanna: wire in a brief break so a stop can land before money moves; once a request is sent, let it run.
+  batch-run now counts down `breakSeconds` (default 5) before each item; `pnpm batch-stop <plan>` (new
+  `frontend/scripts/batch-stop.ts`) writes `data/batch-runs/<plan>.stop`; Ctrl-C mid-request finishes the request first,
+  a second Ctrl-C quits. Retries are skipped once a stop is requested. `breakSeconds` added to batchPlanShape.ts.
+  Doc: `20260814_BATCH_RUNS.md` §9. Tested: scratch plan with breakSeconds 20, batch-stop during the countdown →
+  "stopped by request before pick-ten-random-things", 0 runs created, stop file removed. Ctrl-C path not tested.
+- Replaced the escalator kill-on-retry Monitor with a report-only one.

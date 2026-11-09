@@ -23,6 +23,7 @@ const PLAN_KEYS = new Set([
   "name",
   "maxSpendUsd",
   "retries",
+  "breakSeconds",
   "concurrency",
   "batchApi",
   "batchMinPricePerM",
@@ -170,6 +171,7 @@ export function planShapeProblems(plan: unknown): string[] {
   push(checkType(plan.name, "plan.name", "string"));
   push(checkNumber(plan.maxSpendUsd, "plan.maxSpendUsd", { min: 0, exclusiveMin: true }));
   push(checkNumber(plan.retries, "plan.retries", { integer: true, min: 0 }));
+  push(checkNumber(plan.breakSeconds, "plan.breakSeconds", { min: 0 }));
   push(checkNumber(plan.concurrency, "plan.concurrency", { integer: true, min: 0 }));
   push(checkType(plan.batchApi, "plan.batchApi", "boolean"));
   push(checkNumber(plan.batchMinPricePerM, "plan.batchMinPricePerM", { min: 0 }));
