@@ -95,3 +95,14 @@ Pending: Johanna decides the re-run cap and whether to delete the 14 empty Ember
 - `anthropic/claude-fable-5.2:batch` is listed ($4/$20 per M). Synced. Plan
   `frontend/batch-plans/claude-fable-5.2-escalator-batch-medium-2026-11-09.json`: escalator as its own round, effort medium,
   128k, batchApi. Dry run: worst case ≤ $2.56 (sync would be $5.12). Not run, waiting on Johanna.
+
+### Fable 5.2 escalator second try, batch API at effort medium (17:31)
+
+- Token cap can't go above 128,000 (Fable 5.2 `maxCompletionTokens`). Fable rejects `budget_tokens`, so effort is the only way to leave room for the answer.
+- `anthropic/claude-fable-5.2:batch` appeared in the 22:24 UTC catalog sync ($4/$20 per M).
+- Dry run: 1 column on the batch API, worst case $2.56 (about $2.82 if it overshoots the cap by 10%). Johanna's limit: $4.
+- Submitted `frontend/batch-plans/claude-fable-5.2-escalator-batch-medium-2026-11-09.json`:
+  batch `batch-1794263507-yqQGmmZmm82v1I3aeolT`, Arena session `c83b67b7-dc39-427a-ac1c-af53c43feee8`.
+  Can't be cancelled. Results within 24h.
+- Standing rule from Johanna, saved to memory: every Fable model runs at `effort: "medium"`, set explicitly. Never leave the effort empty.
+- Pending: `pnpm batch-poll` to collect it, then check response length and `Run.reasoningEffort = medium`.
