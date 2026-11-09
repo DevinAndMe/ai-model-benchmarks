@@ -1,0 +1,17 @@
+{
+  "name": "Claude Fable 5.2 joins escalator-reversal-disaster (sync), a cost probe before the other rounds",
+  "settings__comment": "128,000 is Fable 5.2's catalog output ceiling (reasoning + answer). Provider-default effort. Anthropic is the only endpoint and there is no :batch variant yet, so it runs synchronously at $8/$40 per M.",
+  "budget__comment": "Expected $1.41 (field-average output) to $3.51 (Opus 5.5's 87,794 tokens). Worst case $5.12.",
+  "maxSpendUsd": 5.5,
+  "retries": 1,
+  "items": [
+    {
+      "label": "CODING · escalator-reversal-disaster — Claude Fable 5.2 joins",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": [
+        "anthropic/claude-fable-5.2"
+      ],
+      "maxTokens": 128000
+    }
+  ]
+}

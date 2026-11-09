@@ -63,3 +63,5 @@ Pending: Johanna decides the re-run cap and whether to delete the 14 empty Ember
   `frontend/batch-plans/claude-fable-5.2-coding-four-2026-11-09.json` (128k, sync, maxSpendUsd 16). Dry run worst case ≤ $20.50.
   Expected $5.82 (field average) to $14.87 (Opus 5.5's output). spinning-cat: Opus 5.5 hit length on all three of its runs
   (120k, 64k, 128k) and Sonnet 5.5 at 128k, so Fable 5.2 will likely spend the full $5.12 there. Not run, waiting on Johanna.
+- Balance topped up to $20.90. Johanna: run escalator only first, as a cost probe. Plan
+  `frontend/batch-plans/claude-fable-5.2-escalator-2026-11-09.json` (128k, sync, maxSpendUsd 5.5, worst $5.12). Started.
