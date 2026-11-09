@@ -1,0 +1,50 @@
+{
+  "name": "Claude Fable 5.2 joins the first 5 coding rounds (sync)",
+  "scope__comment": "Same 5 sessions as qwen3.8-max-0902-coding-first-5-2026-11-09.json: escalator, bird, slinky, cybertruck, two-kilobyte.",
+  "settings__comment": "128,000 is Fable 5.2's catalog output ceiling (reasoning + answer). Provider-default effort. Anthropic is the only endpoint and there is no :batch variant yet, so it runs synchronously at $8/$40 per M.",
+  "budget__comment": "Expected $6.35 (field-average output) to $12.20 (Opus 5.5's output on these rounds). maxSpendUsd 14 covers the Opus-like case; worst case is $25.60.",
+  "maxSpendUsd": 14,
+  "retries": 1,
+  "items": [
+    {
+      "label": "CODING · escalator-reversal-disaster — Claude Fable 5.2 joins",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": [
+        "anthropic/claude-fable-5.2"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · bird-breakdance-animation — Claude Fable 5.2 joins",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": [
+        "anthropic/claude-fable-5.2"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · drop-the-slinky — Claude Fable 5.2 joins",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": [
+        "anthropic/claude-fable-5.2"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · cybertruck-rally — Claude Fable 5.2 joins",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": [
+        "anthropic/claude-fable-5.2"
+      ],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · two-kilobyte-wonder — Claude Fable 5.2 joins",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+        "anthropic/claude-fable-5.2"
+      ],
+      "maxTokens": 128000
+    }
+  ]
+}

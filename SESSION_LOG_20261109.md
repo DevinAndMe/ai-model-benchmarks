@@ -55,3 +55,7 @@ Pending: Johanna decides the re-run cap and whether to delete the 14 empty Ember
   Earlier Fable data points: 5.1 cybertruck 51,307 out (Opus 5.5 87,839); Fable 5 two-kilobyte 20,979 (Opus 12,821);
   5.1 the-same-soldier hit length at 40k and 60k.
 - **OpenRouter balance: $3.90.** Not enough for the plan. Not run. Waiting on Johanna for a top-up or a subset.
+- Johanna: only a few coding tests for now, the 5 from the qwen first-5 plan. Plan
+  `frontend/batch-plans/claude-fable-5.2-coding-first-5-2026-11-09.json` (escalator, bird, slinky, cybertruck, two-kilobyte; 128k; sync;
+  maxSpendUsd 14). Dry run worst case ≤ $25.62. Expected $6.35 (field average) to $12.20 (Opus 5.5's output).
+  Not run: balance $3.90 covers neither figure.
