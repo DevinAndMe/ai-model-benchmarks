@@ -114,3 +114,22 @@ Pending: Johanna decides the re-run cap and whether to delete the 14 empty Ember
 - Verified with 6 dry-run plans in the scratchpad: medium passes; no effort refused; high + "effort: high" in name passes; default + "effort: default" in label passes; high + "effort: default" in name refused; Opus with no effort unaffected. eslint and tsc clean.
 - Now refused as written (unrun or historical, left unchanged): claude-fable-5.2-coding-first-5, -coding-four, -default-coding, -escalator, -umbrella (all 2026-11-09, no effort).
 - Documented in 20260814_BATCH_RUNS.md §7.
+
+### Fable 5.2 escalator (medium) review: why it looks bad (18:45)
+
+- Run `cmw9u5zjx000080unbwz5ne0h`: effort medium, 593 in / 113,767 out, finish `stop`, $2.28, answered (30.5 kB).
+- Johanna's recording: `[local path] Recordings\Screen Recording 2026-11-09 183905.mp4` (12.4 s).
+  Contact sheet at 2 fps: riders stand ~2 s, start stumbling at 2–4 s with the belt still UP, most are down by ~8 s; reverse pressed ~9 s.
+  The pile forms before the button.
+- Response + prompt dumped to the scratchpad; running the page's JS headless in Node to measure per-figure steps and falls.
+- Headless harness (scratchpad `sim/run.js`, `sim/trace.js`): extracts the page's `<script>`, stubs DOM/canvas, seeds Math.random,
+  string-replaces instrumentation into the page's own code. Belt left forward, never reversed, 10 s:
+  - baseline 25–33 falls (seeds 1–3); contacts off 34; belt stopped 25; flat floor stopped 34; flat floor moving 36.
+  - friction ×10: 34. Reflex off: 25. No foot reaction from hip push: 32. Swing-foot speed 650→150: 25–33. ITER 3→12: 27–34.
+  - Riders take ~100 reflex steps in the first 2 s (uphill 54–69, downhill 27–56). Idle stance steps: 0.
+  - Traces: feet hover 0.1–8 px over the tread and slide; leg stretches to 39.8 px against a 38 px limb; on a stopped flat floor the hip
+    reaches 99 px/s forward in 0.05 s (cap 210–320 px/s²), runs 20 px ahead of the feet, steps chase it, figure falls.
+  - Contact corrections per 0.5 s: ~540 while standing, 6–21k once piles form.
+- Verdict: the balance controller can't hold a figure upright; the pile in the video formed before reverse. The answer says "I wrote this
+  without running it" and predicts a "rare" unprovoked fall. Collisions are not the cause of the falls.
+- Memory updated: fable_52_burns_ceiling_thinking.md.
