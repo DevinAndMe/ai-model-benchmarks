@@ -92,3 +92,6 @@ Pending: Johanna decides the re-run cap and whether to delete the 14 empty Ember
 - Johanna read the expected ranges as cost maximums and would have skipped Fable at $5. Rule saved: every pre-run quote leads
   with the worst case at the token cap; expected figures come after, labeled as guesses.
 - Fable 5.2 next step (her call): wait for a `:batch` variant (worst case $2.56/round) and try `effort: medium`.
+- `anthropic/claude-fable-5.2:batch` is listed ($4/$20 per M). Synced. Plan
+  `frontend/batch-plans/claude-fable-5.2-escalator-batch-medium-2026-11-09.json`: escalator as its own round, effort medium,
+  128k, batchApi. Dry run: worst case ≤ $2.56 (sync would be $5.12). Not run, waiting on Johanna.

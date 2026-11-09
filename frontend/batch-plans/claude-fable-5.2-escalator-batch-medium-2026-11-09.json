@@ -1,0 +1,20 @@
+{
+  "name": "Claude Fable 5.2 on escalator-reversal-disaster, Batch API, effort medium (second try)",
+  "settings__comment": "128,000 tokens (reasoning + answer), Fable 5.2's ceiling. effort medium: the default-effort run on 2026-11-09 spent all 128,000 thinking and returned nothing ($5.12). Fable 5.1's coding answers ran at medium.",
+  "budget__comment": "Worst case $2.56 at the :batch price ($4/$20 per M) if it fills 128,000 tokens. A batch column has once reported 10% more output than its max_tokens (2026-08-21), which would be about $2.82. An OpenRouter batch cannot be cancelled once submitted. maxSpendUsd does not cover batched columns; maxTokens is the bound.",
+  "maxSpendUsd": 5.5,
+  "retries": 0,
+  "items": [
+    {
+      "label": "CODING · escalator-reversal-disaster — Claude Fable 5.2, batch, effort medium",
+      "challenge": "escalator-reversal-disaster",
+      "lineup": [
+        "anthropic/claude-fable-5.2"
+      ],
+      "effort": "medium",
+      "maxTokens": 128000
+    }
+  ],
+  "retries__comment": "Never retry: a run that errors after its tokens were billed would be paid for twice, outside the per-item spend check.",
+  "batchApi": true
+}
