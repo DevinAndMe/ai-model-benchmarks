@@ -4,7 +4,7 @@
   "settings__comment": "128,000 is Fable 5.2's catalog output ceiling (reasoning + answer). Provider-default effort. Anthropic is the only endpoint and there is no :batch variant yet, so it runs synchronously at $8/$40 per M.",
   "budget__comment": "Expected $6.35 (field-average output) to $12.20 (Opus 5.5's output on these rounds). maxSpendUsd 14 covers the Opus-like case; worst case is $25.60.",
   "maxSpendUsd": 14,
-  "retries": 1,
+  "retries": 0,
   "items": [
     {
       "label": "CODING · escalator-reversal-disaster — Claude Fable 5.2 joins",
@@ -46,5 +46,6 @@
       ],
       "maxTokens": 128000
     }
-  ]
+  ],
+  "retries__comment": "Never retry: a run that errors after its tokens were billed would be paid for twice, outside the per-item spend check."
 }

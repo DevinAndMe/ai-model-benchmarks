@@ -4,7 +4,7 @@
   "settings__comment": "128,000 is Fable 5.2's catalog output ceiling (reasoning + answer). Provider-default effort. Anthropic is the only endpoint and there is no :batch variant yet, so everything runs synchronously at $8/$40 per M.",
   "refusals__comment": "Fable 5 refused last-one-standing and the-same-soldier at the classifier. A content_filter result is a result: keep it, don't retry it.",
   "maxSpendUsd": 45,
-  "retries": 1,
+  "retries": 0,
   "items": [
     {
       "label": "CODING · umbrella-in-high-wind — Claude Fable 5.2 joins",
@@ -169,5 +169,6 @@
       "maxTokens": 16000,
       "temperature": 1
     }
-  ]
+  ],
+  "retries__comment": "Never retry: a run that errors after its tokens were billed would be paid for twice, outside the per-item spend check."
 }

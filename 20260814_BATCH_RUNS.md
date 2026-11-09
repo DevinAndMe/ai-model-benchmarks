@@ -123,7 +123,7 @@ from the take. Adding it to all four recorded rounds afterwards is one plan file
 {
   "name": "Coding 2026-08-14 — add Qwen3.8 27B to the four recorded rounds",
   "maxSpendUsd": 2,
-  "retries": 1,
+  "retries": 0,
   "items": [
     {
       "label": "two-kilobyte-wonder +qwen3.8-27b",
@@ -371,10 +371,12 @@ challenge last.
 
 ## 9. Failure, retry, resume, orphans
 
-- **Retries.** After the first pass, whatever errored is re-run (`retries`,
-  default 1). A free endpoint returning 429 mid-batch is the ordinary case; the
-  retry is free when it fails and saves the round when it works. Retries reuse
-  the same session id, so they land in the round they repair.
+- **Retries.** Off unless the plan sets `retries` (default 0, since
+  2026-11-09). With `retries: N`, whatever errored after the first pass is re-run
+  up to N times in the same session id. Leave it at 0 for paid models: a run can
+  error after its tokens were billed, and the retry is not covered by the
+  per-item spend check, so one column can be paid for twice. A cut-off answer
+  (`finish_reason: length`) is `completed`, not an error, and is never retried.
 - **Nothing aborts the batch.** A model that fails is recorded as a failed run
   and the item continues; an item is only `failed` in the ledger when it produced
   no answers at all.

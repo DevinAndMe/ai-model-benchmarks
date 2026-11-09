@@ -65,3 +65,7 @@ Pending: Johanna decides the re-run cap and whether to delete the 14 empty Ember
   (120k, 64k, 128k) and Sonnet 5.5 at 128k, so Fable 5.2 will likely spend the full $5.12 there. Not run, waiting on Johanna.
 - Balance topped up to $20.90. Johanna: run escalator only first, as a cost probe. Plan
   `frontend/batch-plans/claude-fable-5.2-escalator-2026-11-09.json` (128k, sync, maxSpendUsd 5.5, worst $5.12). Started.
+- Johanna: never retry; always default to `retries: 0`. Set `retries: 0` in all five Fable 5.2 plans, changed
+  `frontend/scripts/batch-run.ts` default from 1 to 0 and updated `20260814_BATCH_RUNS.md` §9. The escalator run was already
+  started with retries 1 (loaded at start). Watch armed to kill it if a retry line appears.
+- If escalator costs < $2, run `frontend/batch-plans/claude-fable-5.2-umbrella-2026-11-09.json` next (expected $1.35–$3.67, worst $5.12).

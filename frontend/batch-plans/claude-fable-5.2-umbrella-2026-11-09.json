@@ -1,0 +1,18 @@
+{
+  "name": "Claude Fable 5.2 joins umbrella-in-high-wind (sync), run only if escalator came in under $2",
+  "settings__comment": "128,000 is Fable 5.2's catalog output ceiling (reasoning + answer). Provider-default effort. Anthropic is the only endpoint and there is no :batch variant yet, so it runs synchronously at $8/$40 per M.",
+  "budget__comment": "Expected $1.35 (field-average output, 33,531) to $3.67 (Opus 5.5's 91,435 tokens). Worst case $5.12.",
+  "maxSpendUsd": 5.5,
+  "retries": 0,
+  "items": [
+    {
+      "label": "CODING · umbrella-in-high-wind — Claude Fable 5.2 joins",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": [
+        "anthropic/claude-fable-5.2"
+      ],
+      "maxTokens": 128000
+    }
+  ],
+  "retries__comment": "Never retry: a run that errors after its tokens were billed would be paid for twice, outside the per-item spend check."
+}

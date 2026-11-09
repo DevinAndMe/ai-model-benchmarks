@@ -175,7 +175,11 @@ type Plan = {
   name?: string;
   /** Hard ceiling. The estimate is checked before the first call and before each item. */
   maxSpendUsd?: number;
-  /** Extra passes over the models that errored, per item. Default 1. */
+  /**
+   * Extra passes over the models that errored, per item. Default 0: a run can
+   * error after its tokens were billed, and the retry is not covered by the
+   * per-item spend check, so a retry can pay for the same column twice.
+   */
   retries?: number;
   /** Models in flight per item. Default 0 = all of them, like the Arena. */
   concurrency?: number;
@@ -1298,13 +1302,13 @@ async function runItem(
     if (outcome) byModel.set(outcome.model, outcome);
   }
 
-  // Retry passes over whatever errored. A free endpoint returning 429 in the
-  // middle of an unattended batch is the ordinary case, and the retry costs
-  // nothing when it fails and saves the round when it works.
+  // Retry passes over whatever errored, only when the plan asks for them. The
+  // default is 0 (Johanna, 2026-11-09): an error can arrive after the tokens
+  // were billed, and the retry runs outside the per-item spend check.
   // Retries cover the synchronous columns only. A batched column that failed
   // cannot be retried here — its answer is hours away — so the poller reports it
   // and re-running it is a decision for whoever reads that.
-  const passes = plan.retries ?? 1;
+  const passes = plan.retries ?? 0;
   for (let pass = 1; pass <= passes; pass++) {
     const failed = [...byModel.values()]
       .filter((o) => o.status === "error" && !split.batch.includes(o.model))
