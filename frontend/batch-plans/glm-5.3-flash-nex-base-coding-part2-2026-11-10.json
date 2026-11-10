@@ -1,0 +1,46 @@
+{
+  "name": "GLM-5.3-Flash (Nex's base) coding part 2 of 3 (4 rounds)",
+  "settings__comment": "Same settings as Nex-N2.6 on these rounds: 235,929-token ceiling (Nex's), temperature 0.3, provider-default reasoning. Pinned to Together: open routing sent the 2026-10-28 attempt to Relace (~36 tok/s), which cut umbrella off at 30 min with an empty answer. Together measured 92 tok/s on earlier GLM runs here and serves the full 943k ceiling at $0.50/M out.",
+  "budget__comment": "Worst case $0.47. Split so the parts run in parallel (user wants results during recording); starts staggered ~60 s apart because three batch-runs started in one second locked dev.db on 2026-11-10.",
+  "maxSpendUsd": 0.52,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "CODING · two-kilobyte-wonder — GLM-5.3-Flash (Nex's base) joins",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 235929,
+      "hostPin": "together"
+    },
+    {
+      "label": "CODING · neon-unicorn-frappuccino — GLM-5.3-Flash (Nex's base) joins",
+      "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
+      "add": [
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 235929,
+      "hostPin": "together"
+    },
+    {
+      "label": "CODING · stadium-exit-gate-bottleneck — GLM-5.3-Flash (Nex's base) joins",
+      "extendSession": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
+      "add": [
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 235929,
+      "hostPin": "together"
+    },
+    {
+      "label": "CODING · tablecloth-yank-trick — GLM-5.3-Flash (Nex's base) joins",
+      "extendSession": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
+      "add": [
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 235929,
+      "hostPin": "together"
+    }
+  ]
+}

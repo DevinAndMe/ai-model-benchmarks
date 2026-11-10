@@ -153,3 +153,38 @@ If cut-off or failed results pile up, stop: no video without answers, so don't s
   DeepSeek $0.50, 58k, $0.029, 53.6; Ripple $0.60, 39k, $0.023, 43.6; Beam $1.00, 25k, $0.025, 69.3; Kimi $0.49.
 - Two cost-per-answer heat tables (cost at Nov 10 list price + grade). Replaced the old "comparison class" slide.
 - Deck now 45 slides, 0 layout issues, 52 links OK.
+
+## GLM-5.3-Flash (Nex's base) on the 12 Nex rounds — user: "yeah, run it, and then fix the slideshow"
+
+- Why: the deck had no base-model comparison; GLM-5.3-Flash had no usable answer on the 12 rounds
+  (10-28 attempt routed to Relace, umbrella cut off at 30 min / 64,429 tokens / 0 chars, escalator killed).
+  Base is Flash, not FlashX (Nex description links zai-org/GLM-5.3-Flash-BF16).
+- dev.db backup: `[local path]`. Then umbrella run `cmvsk0icg000098unzukc7qr9`
+  (completed/error/0 chars) marked `failed` so the extend repairs it.
+- Plans: `glm-5.3-flash-nex-base-umbrella-2026-11-10.json` (shakedown, ≤ $0.118) and
+  `glm-5.3-flash-nex-base-coding-11-2026-11-10.json` (≤ $1.30). Nex's settings: 235,929 ceiling, temp 0.3,
+  default reasoning, `hostPin: together` (92 tok/s on earlier GLM runs, full ceiling, $0.50/M out).
+- One batch-run process at a time (busy_timeout fix still pending). Stop rule: 2 cut-off/failed/empty → batch-stop.
+- 10:33 umbrella shakedown started. User (recording the video) asked for speed: the 11 were split into
+  `glm-5.3-flash-nex-base-coding-part{1,2,3}-2026-11-10.json` (4/4/3, ≤ $0.52/$0.52/$0.40) and started
+  10:36:54, 10:37:59, ~10:39 — staggered ~60 s, not the same second, to avoid this morning's dev.db lock.
+  The -coding-11 plan is marked superseded. Stop rule still applies per part.
+- 10:42 umbrella shakedown: stop, 88,176 tok, 38,937 chars, Together, 533 s, $0.044. Parts 1-3 running.
+- umbrella GLM graded excellent (proposed; rows in _IDEAS/Nex-N2.6/grading-frames/glm/rows-umbrella.json, copied to T:). VS items in data/vs-glm.json.
+- hose GLM graded bad (never whips 0-60 psi, tailEMA 0; prediction 20 psi). 2KB (stop, 103,845 tok, 3,475 chars) and escalator (stop, 136,144 tok) landed.
+- 2KB GLM graded good (1,887 vs 1,886 reported; body margin gives scrollbars).
+- escalator GLM graded bad (all 16 riders fall on the forward escalator with no press).
+- unicorn GLM graded very bad (duplicate bwin declaration, SyntaxError on load; same bug class as Nex's cybertruck).
+
+### GLM-5.3-Flash state at usage-limit stop (~11:15)
+- Graded (proposed, in each round's grades.json + [local path], rows in
+  `_IDEAS/Nex-N2.6/grading-frames/glm/rows-*.json`): umbrella excellent, hose bad, 2 KB good, escalator bad, unicorn very bad.
+- Still to grade (runs finishing in parts 1-3 batch-runs, left running): bird, slinky, cybertruck, stadium, tablecloth,
+  spec, cat. Same steps: back up grades.json/sheet.png to `_before-glm/`, `pnpm grade-capture <slug> --models z-ai/glm-5.3-flash`,
+  read guide + Nex/Kimi rows, measure live with `grading-frames/cdp_run.mjs` (one browser at a time), write rows, write_rows.cjs,
+  add ✓/✗ items to `_IDEAS/Nex-N2.6/data/vs-glm.json`.
+- Deck: build_deck_data.py has the `glm` model (group "base"); build_deck.py has GLM on base/means/heat/h2h/price/per-round
+  slides + a "NEX-N2.6 VS. GLM-5.3-FLASH" section from vs-glm.json, and `--out <file>` for previews.
+  Rebuild: `python tools/build_deck_data.py && python slideshow/tools/build_deck.py --out preview-glm.html`; only write
+  index.html (no --out) once the user is done recording / approves. Speaker notes for new slides not drafted yet (Gemini pass).
+- Then: show the user the grades table, apply only after approval (back up dev.db, grade-apply --dry-run, apply).

@@ -1,0 +1,110 @@
+{
+  "name": "GLM-5.3-Flash joins the other 11 Nex-N2.6 coding rounds",
+  "settings__comment": "Same settings as Nex-N2.6 on these rounds: 235,929-token ceiling (Nex's), temperature 0.3, provider-default reasoning. Pinned to Together: open routing sent the 2026-10-28 attempt to Relace (~36 tok/s), which cut umbrella off at 30 min with an empty answer. Together measured 92 tok/s on earlier GLM runs here and serves the full 943k ceiling at $0.50/M out.",
+  "budget__comment": "Worst case $1.30: 11 x 235,929 output tokens at $0.50/M plus prompts. One process only (dev.db busy_timeout not fixed). Stop rule: 2 items cut off / failed / empty -> pnpm batch-stop.",
+  "maxSpendUsd": 1.4,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "CODING · escalator-reversal-disaster — GLM-5.3-Flash (Nex's base) joins",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": [
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 235929,
+      "hostPin": "together"
+    },
+    {
+      "label": "CODING · bird-breakdance-animation — GLM-5.3-Flash (Nex's base) joins",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": [
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 235929,
+      "hostPin": "together"
+    },
+    {
+      "label": "CODING · drop-the-slinky — GLM-5.3-Flash (Nex's base) joins",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": [
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 235929,
+      "hostPin": "together"
+    },
+    {
+      "label": "CODING · cybertruck-rally — GLM-5.3-Flash (Nex's base) joins",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": [
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 235929,
+      "hostPin": "together"
+    },
+    {
+      "label": "CODING · two-kilobyte-wonder — GLM-5.3-Flash (Nex's base) joins",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 235929,
+      "hostPin": "together"
+    },
+    {
+      "label": "CODING · neon-unicorn-frappuccino — GLM-5.3-Flash (Nex's base) joins",
+      "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
+      "add": [
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 235929,
+      "hostPin": "together"
+    },
+    {
+      "label": "CODING · stadium-exit-gate-bottleneck — GLM-5.3-Flash (Nex's base) joins",
+      "extendSession": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
+      "add": [
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 235929,
+      "hostPin": "together"
+    },
+    {
+      "label": "CODING · tablecloth-yank-trick — GLM-5.3-Flash (Nex's base) joins",
+      "extendSession": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
+      "add": [
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 235929,
+      "hostPin": "together"
+    },
+    {
+      "label": "CODING · dropped-garden-hose-whip — GLM-5.3-Flash (Nex's base) joins",
+      "extendSession": "37fcbe70-47a1-4ca4-8704-546ad4927817",
+      "add": [
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 235929,
+      "hostPin": "together"
+    },
+    {
+      "label": "CODING · the-contradictory-spec — GLM-5.3-Flash (Nex's base) joins",
+      "extendSession": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430",
+      "add": [
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 235929,
+      "hostPin": "together"
+    },
+    {
+      "label": "CODING · spinning-cat-meme — GLM-5.3-Flash (Nex's base) joins",
+      "extendSession": "65931746-101d-4b45-af8b-51403ecf5935",
+      "add": [
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 235929,
+      "hostPin": "together"
+    }
+  ],
+  "superseded__comment": "Split into glm-5.3-flash-nex-base-coding-part{1,2,3}-2026-11-10.json; do not run this file."
+}

@@ -1,0 +1,19 @@
+{
+  "name": "GLM-5.3-Flash joins umbrella-in-high-wind (shakedown for the Nex-N2.6 base-model comparison)",
+  "settings__comment": "Same settings as Nex-N2.6 on these rounds: 235,929-token ceiling (Nex's), temperature 0.3, provider-default reasoning. Pinned to Together: open routing sent the 2026-10-28 attempt to Relace (~36 tok/s), which cut umbrella off at 30 min with an empty answer. Together measured 92 tok/s on earlier GLM runs here and serves the full 943k ceiling at $0.50/M out.",
+  "budget__comment": "Worst case $0.12: 235,929 output tokens at $0.50/M plus the prompt. The 2026-10-28 empty run was marked failed so the extend repairs it.",
+  "maxSpendUsd": 0.15,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "CODING · umbrella-in-high-wind — GLM-5.3-Flash (Nex's base) joins",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": [
+        "z-ai/glm-5.3-flash"
+      ],
+      "maxTokens": 235929,
+      "hostPin": "together"
+    }
+  ]
+}
