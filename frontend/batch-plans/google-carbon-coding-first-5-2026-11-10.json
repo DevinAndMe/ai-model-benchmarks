@@ -1,0 +1,52 @@
+{
+  "name": "Google Carbon joins the first 5 coding rounds (batch API)",
+  "maxSpendUsd": 5.00,
+  "batchApi": true,
+  "batchMinPricePerM": 0,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "escalator-reversal-disaster",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": ["google/gemini-4-carbon"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "umbrella-in-high-wind — gemini carbon joins",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": ["google/gemini-4-carbon"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "bird-breakdance-animation",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": ["google/gemini-4-carbon"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "drop-the-slinky",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": ["google/gemini-4-carbon"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "cybertruck-rally",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": ["google/gemini-4-carbon"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "two-kilobyte-wonder",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": ["google/gemini-4-carbon"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "spinning-cat-meme",
+      "extendSession": "65931746-101d-4b45-af8b-51403ecf5935",
+      "add": ["google/gemini-4-carbon"],
+      "maxTokens": 131072
+    }
+  ]
+}

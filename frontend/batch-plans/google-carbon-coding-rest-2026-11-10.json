@@ -1,0 +1,36 @@
+{
+  "name": "Google Carbon joins unicorn, stadium and tablecloth (batch API)",
+  "scope__comment": "User picked these three of the 12-round set on 2026-11-10; hose and spec left out.",
+  "settings__comment": "Same settings as google-carbon-coding-first-5-2026-11-10.json: batch API, 131,072 ceiling, temperature 0.3, provider-default reasoning. Two of those seven (slinky, 2 KB) stopped at exactly 32,768 tokens with no answer, so the batch path appears to cap output at 32k.",
+  "maxSpendUsd": 5,
+  "batchApi": true,
+  "batchMinPricePerM": 0,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "neon-unicorn-frappuccino",
+      "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
+      "add": [
+        "google/gemini-4-carbon"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "stadium-exit-gate-bottleneck",
+      "extendSession": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
+      "add": [
+        "google/gemini-4-carbon"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "tablecloth-yank-trick",
+      "extendSession": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
+      "add": [
+        "google/gemini-4-carbon"
+      ],
+      "maxTokens": 131072
+    }
+  ]
+}

@@ -200,3 +200,12 @@ If cut-off or failed results pile up, stop: no video without answers, so don't s
 - Ceiling: plan asked 131,072 and catalog says 943,718 max completion, yet slinky and 2 KB both stopped at exactly 32,768.
   Something on the Google/OpenRouter batch side caps at 32k; the outgoing request body isn't stored, so not verified which.
 - Pending: decide whether to rerun Carbon on slinky + 2 KB (non-batch) to test the 32k cap.
+
+### Gemini 4 Carbon: unicorn, stadium, tablecloth (batch API)
+- User asked for "the rest" of Carbon in batch mode. Carbon had 7 of the default 17. Offered 12-set rest (5) or all 10 missing;
+  user picked unicorn, stadium, tablecloth only (hose, spec and the 5 default-17 extras left out).
+- Plan `frontend/batch-plans/google-carbon-coding-rest-2026-11-10.json`: same settings as first-5 (batchApi, 131,072, temp 0.3,
+  default reasoning, retries 0). Dry-run worst case ≤ $0.656 per column, ≤ $1.97 total.
+- 12:09 submitted, 3 separate batches (unicorn, batch-1794330564-SMN3D5WTcnnnKSc7oyXS stadium, batch-1794330570-1NPGFqwr5JhohPK0hEpt tablecloth).
+  Runs sit at status "queued". Collect with `pnpm batch-poll`. Ledger: frontend/data/batch-runs/google-carbon-coding-rest-2026-11-10.json.
+- Pending: batch-poll; check each finish reason / completion tokens for the 32,768 cap.
