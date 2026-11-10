@@ -40,6 +40,7 @@
 // successors listed on or before that date. A model listed afterwards puts the
 // slot back in the report with the pin shown next to it — the claude-opus-5 pin
 // was written to keep Fable out and then hid claude-opus-5.5 for two weeks.
+// (Fable is now excluded outright — see NEVER_SUGGEST — so no pin is needed.)
 //
 // It deliberately does NOT rewrite anything. Picking a lineup is an editorial
 // act — CLIP_LINEUP spreads the hears/deaf axis and a ~40× price range on
@@ -269,8 +270,19 @@ export function productLine(id: string): string {
  * be filmed. Router aliases are excluded for the reason rankCatalog already
  * sinks them: they hide which model actually answered.
  */
+/**
+ * Model families this audit never suggests, for any slot, whatever their listing
+ * date. Not a pin: a pin dates itself and reopens when a newer model lists, and
+ * that is how anthropic/claude-fable-5.2 came back as a suggestion to replace
+ * claude-opus-5.5 on 2026-11-10. Fable costs several times Opus per token and
+ * spends far more tokens reasoning (128k of thinking and $5.12 for one empty
+ * escalator answer), so it is never a default — it is run only when named.
+ */
+const NEVER_SUGGEST: RegExp[] = [/^anthropic\/claude-fable/];
+
 function isCandidate(row: FreshnessRow, caps: Capability[]): boolean {
   if (!row.availableOnOpenRouter) return false;
+  if (NEVER_SUGGEST.some((re) => re.test(row.id))) return false;
   if (isRouterAlias(row)) return false;
   if (row.id.includes(":")) return false;
   return caps.every((c) => can(row, c));
