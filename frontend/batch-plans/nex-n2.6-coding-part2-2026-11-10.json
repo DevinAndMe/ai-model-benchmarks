@@ -1,0 +1,44 @@
+{
+  "name": "Nex-N2.6 coding part 2 of 3 (4 rounds) at 235,929 tokens",
+  "scope__comment": "Same 11 rounds as qwen3.8-max-0902-coding-first-5 and -rest (2026-11-09). Umbrella is its own plan, run first as a shakedown.",
+  "settings__comment": "235,929 is Nex-N2.6's catalog output ceiling (reasoning + answer), set explicitly per item. Temperature 0.3, provider-default reasoning, synchronous (one host, no :batch variant).",
+  "budget__comment": "Worst case $0.38.",
+  "maxSpendUsd": 0.43,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "CODING · two-kilobyte-wonder — Nex-N2.6 joins",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+        "nex-agi/nex-n2.6"
+      ],
+      "maxTokens": 235929
+    },
+    {
+      "label": "CODING · neon-unicorn-frappuccino — Nex-N2.6 joins",
+      "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
+      "add": [
+        "nex-agi/nex-n2.6"
+      ],
+      "maxTokens": 235929
+    },
+    {
+      "label": "CODING · stadium-exit-gate-bottleneck — Nex-N2.6 joins",
+      "extendSession": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
+      "add": [
+        "nex-agi/nex-n2.6"
+      ],
+      "maxTokens": 235929
+    },
+    {
+      "label": "CODING · tablecloth-yank-trick — Nex-N2.6 joins",
+      "extendSession": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
+      "add": [
+        "nex-agi/nex-n2.6"
+      ],
+      "maxTokens": 235929
+    }
+  ],
+  "split__comment": "nex-n2.6-coding-11 split three ways so the parts run in parallel; items in one plan run one after another (~23 min each on umbrella)."
+}

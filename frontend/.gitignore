@@ -98,3 +98,7 @@ dev.db-wal
 dev.db-shm
 *.db-wal
 *.db-shm
+
+# Model answers whose database write failed — the only copy until `pnpm run-recover`
+# commits them. See src/lib/runSpool.ts.
+/data/run-spool/

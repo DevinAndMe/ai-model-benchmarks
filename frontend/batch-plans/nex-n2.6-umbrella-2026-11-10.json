@@ -1,0 +1,16 @@
+{
+  "name": "Nex-N2.6 joins umbrella-in-high-wind at its 235,929-token ceiling (shakedown item)",
+  "settings__comment": "235,929 is Nex-N2.6's catalog output ceiling (reasoning + answer), set explicitly. Temperature 0.3, the usual coding setting. Provider-default reasoning. One host (Nex AGI), no :batch variant, so synchronous.",
+  "budget__comment": "Worst case $0.10: 235,929 output tokens at $0.40/M plus the prompt. Run first and check finish reason and response length before the other 11 items, since its GLM-5.3-Flash base errored on umbrella and failed on escalator.",
+  "maxSpendUsd": 0.15,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "CODING · umbrella-in-high-wind — Nex-N2.6 joins",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": ["nex-agi/nex-n2.6"],
+      "maxTokens": 235929
+    }
+  ]
+}

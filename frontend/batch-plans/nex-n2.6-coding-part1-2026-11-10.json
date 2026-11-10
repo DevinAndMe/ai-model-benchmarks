@@ -1,0 +1,44 @@
+{
+  "name": "Nex-N2.6 coding part 1 of 3 (4 rounds) at 235,929 tokens",
+  "scope__comment": "Same 11 rounds as qwen3.8-max-0902-coding-first-5 and -rest (2026-11-09). Umbrella is its own plan, run first as a shakedown.",
+  "settings__comment": "235,929 is Nex-N2.6's catalog output ceiling (reasoning + answer), set explicitly per item. Temperature 0.3, provider-default reasoning, synchronous (one host, no :batch variant).",
+  "budget__comment": "Worst case $0.38.",
+  "maxSpendUsd": 0.43,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "CODING · escalator-reversal-disaster — Nex-N2.6 joins",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": [
+        "nex-agi/nex-n2.6"
+      ],
+      "maxTokens": 235929
+    },
+    {
+      "label": "CODING · bird-breakdance-animation — Nex-N2.6 joins",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": [
+        "nex-agi/nex-n2.6"
+      ],
+      "maxTokens": 235929
+    },
+    {
+      "label": "CODING · drop-the-slinky — Nex-N2.6 joins",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": [
+        "nex-agi/nex-n2.6"
+      ],
+      "maxTokens": 235929
+    },
+    {
+      "label": "CODING · cybertruck-rally — Nex-N2.6 joins",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": [
+        "nex-agi/nex-n2.6"
+      ],
+      "maxTokens": 235929
+    }
+  ],
+  "split__comment": "nex-n2.6-coding-11 split three ways so the parts run in parallel; items in one plan run one after another (~23 min each on umbrella)."
+}

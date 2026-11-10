@@ -22,3 +22,79 @@
   $0.12 in / $0.40 out per M (base GLM 5.3 Flash: $0.15 / $0.50), one provider
   (Nex AGI). Default temp 0.7. HF card `nex-agi/Nex-N2.6` returns 401 (gated).
 - No runs recorded yet. Pending: user's decision on whether to run it.
+
+## Nex-N2.6 runs (user approved: "sure, run it")
+
+Scope from user: the 11 rounds in `qwen3.8-max-0902-coding-{first-5,rest}-2026-11-09.json`
+plus umbrella (not the-first-soldier), at Nex's max tokens; the 4 Quick Ten composites;
+grade everything; then a comparison slideshow modeled on the Ripple65B deck
+(tooling recovered at `[local path]`).
+
+Plans (frontend/batch-plans):
+- `nex-n2.6-umbrella-2026-11-10.json` — shakedown, session 8d40774d…, maxTokens 235,929, temp 0.3. Dry run ≤ $0.0944.
+- `nex-n2.6-coding-11-2026-11-10.json` — 11 items, maxTokens 235,929 each, temp 0.3. Dry run ≤ $1.04.
+- `nex-n2.6-quick-ten-2026-11-10.json` — composite-run, host `nex-agi/fp8` (only host), temp 0.7,
+  challenge default 32,000 per answer (same protocol as the other rows), maxUsdPerRun 0.40. Dry run ≤ $1.54 at cap.
+- Worst case for everything: about $2.70.
+
+Comparison sessions: the 12 coding rounds have graded peers in the cheap class —
+deepseek-v4.1-flash-1017 (all 12), gpt-6.1-terra (11), crouton-alpha, Spark Open / Beam /
+Nemotron 3.5 Super VL / Inkling (the 8 shared rounds). Base z-ai/glm-5.3-flash has no usable
+answer on these rounds (umbrella `error`, escalator `failed`).
+
+### Stop rule (user, 12:2x)
+If cut-off or failed results pile up, stop: no video without answers, so don't spend more rounds.
+- Umbrella shakedown cut off / empty / failed → do not start `nex-n2.6-coding-11`.
+- During the 11: 2 items with `length`, `failed`, `error` or an empty response → `pnpm batch-stop` (never kill).
+- Earlier Nex AGI runs: none. Catalog has nex-n1 (2025-12-08, retired), n2-pro/mini (2026-06, retired), n2.5-pro/mini (2026-09-08, still listed), never run here.
+
+### Quick Ten done (composite-run, nex-agi/fp8, 32,000/answer, temp 0.7)
+- Pulled Docker images python:3.13-slim and rust:1.99.1-slim (were missing), then `check-composite <slug> --new --write`.
+- Tailwind 100.0 · Python 96.7 (1 cut off) · AWS 93.3 · Rust 86.7 (1 empty/cut off; PairsExt 1/3, TreeNode 1/3). Mean 94.2. 118/120 answered. $0.090 total.
+- Field means for reference (11-06 log): Spark Open 99.2, Ultra 93.3, Beam 91.7, Inkling 91.7, Nemotron 3.5 90.0, Ripple 82.5.
+
+### Umbrella shakedown passed → 11 rounds started
+- Umbrella: `stop`, 96,731 tokens, 39,979 chars, $0.0387, 23m23s (run cmwanlv2c0000scunj7g9ub0h).
+- Items in one plan run sequentially, so `nex-n2.6-coding-11` was split into
+  `nex-n2.6-coding-part{1,2,3}-2026-11-10.json` (4/4/3 items, worst cases $0.38/$0.38/$0.28) and all three started ~07:42.
+  The original 11 plan was re-encoded to UTF-8 (first write was cp1252) and marked superseded.
+- Monitor polls dev.db every 30 s and sends `pnpm batch-stop` to all 3 parts at 2 bad items
+  (not completed, finish ≠ stop, or < 2,000 response chars).
+  Manual stop: `pnpm batch-stop batch-plans/nex-n2.6-coding-partN-2026-11-10.json` for N=1..3.
+
+### Grading
+- Grading tools live in `[local path]\` (cdp_run.mjs with OUT moved there; write_rows.cjs backs up to `[local path]\`).
+- Umbrella (proposed, not applied): **bad**. Instrumented copy `data/grading/umbrella-in-high-wind/nex-instr/` exposes `__S()`. 3 ramps at 1–2 km/h/s: torn away at 34–35 km/h, never inverted (w_inv 65). Answer claims an inside-out snap before the rip.
+
+### Part 2 locked the database (07:40–07:50)
+- Part 2's first item (two-kilobyte-wonder) printed "nothing to answer yet · 0s" with no Run row: executeRun threw and
+  `mapWithConcurrency` swallowed the rejection. All three parts had started within the same second (07:40:37–38).
+- Its next item (unicorn) said "answering now" but its Run row never became visible, and `BEGIN IMMEDIATE` on dev.db
+  failed with "database is locked" for minutes: part 2's connection held an open write transaction.
+  Parts 1 and 3 would have lost their results on write.
+- 07:50:15: killed part 2's process tree (taskkill /T). The lock freed at once and unicorn's row never appeared
+  (rolled back). Its in-flight request may still be billed (≤ $0.094). Parts 1 and 3 kept running; hose saved at 07:5x.
+- Likely mechanism: @libsql/client 0.17.2 `transaction()` hands the client's connection to the transaction and
+  lazily opens a new one (`this.#db = null`). `PRAGMA busy_timeout = 5000` in src/lib/db.ts is set once, on the first
+  connection, so every later connection runs at busy_timeout 0 and fails at once on contention. Not yet proven by a repro.
+- Fixed now: batch-run logs a rejected executeRun (`✗ <model> threw before a result: …`) instead of hiding it.
+- Pending root fix: re-apply busy_timeout on every new libsql connection (or pass `timeout` through to libsql's
+  Database). Until then, run one batch-run process at a time.
+- Part 2's 4 rounds (2 KB, unicorn, stadium, tablecloth) will re-run in one process after parts 1 and 3 finish.
+- Hose (proposed): **mediocre**. Settles at 20/25 psi, whips at 35 (prediction 30). From rest at 40/50/60 psi it coils at the spigot and stays at 0 J; swept to 60 it slides off the left edge. Length within 0.4%.
+  `cdp_run.mjs` patched to accept `file:` URLs (it silently loaded an error page for `file:///…#psi=`).
+- Escalator (proposed): **mediocre**. 19 figures, rule-driven, no overlaps; 12 of 19 thrown up to 1,134 px (19 m) above the floor after the press; 13 of 19 still down 30 s after Resume.
+- User (mid-run): when a row cannot be committed, keep the result on disk and commit it later. OpenRouter's
+  /generation?id= gives tokens/cost but not the text, and the id only arrives with the response. Plan: spool file
+  per run in `frontend/data/run-spool/` before any DB write, `pnpm run-recover` to commit leftovers, batch-run runs it at start.
+
+### Run spool built (08:10)
+- `src/lib/runSpool.ts`: executeRun writes the model result (plus the run row's challenge/version/session/effort) to
+  `frontend/data/run-spool/<runId>.json` before any DB write, deletes it after persistFirstTurn commits, and notes the
+  error on the file if the commit throws. Gitignored. `RUN_SPOOL_DIR` env overrides the folder (tests).
+- `src/lib/runRecover.ts` + `pnpm run-recover [--dry-run]`: stale file → delete; row missing → recreate then commit;
+  row failed/half-written → drop partial turns/artifacts, commit through persistFirstTurn. Skips files < 2 min old.
+- batch-run calls recoverSpool at start, before the orphan sweep.
+- Tested on a `.backup` copy of dev.db in the scratchpad: stale, recovered, recreated and young-skip all behaved; real DB untouched.
+- Not covered yet: composite turns (written per answer), and the busy_timeout root cause (pnpm patch of
+  @libsql/client to set busy_timeout on every new connection; do it after the running parts finish, since it needs pnpm install).

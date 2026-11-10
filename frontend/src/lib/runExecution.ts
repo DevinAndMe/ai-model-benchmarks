@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { storeGeneratedImage } from "@/lib/s3";
 import { devLog } from "@/lib/devLog";
 import { persistHtmlArtifacts } from "@/lib/htmlArtifact";
+import { spoolResult, markSpoolError, clearSpool } from "@/lib/runSpool";
 import { inlineAudioFromUrls } from "@/lib/mediaInput";
 import {
   runModel,
@@ -692,14 +693,41 @@ export async function executeRun(input: ExecuteRunInput): Promise<ExecuteRunOutc
       images: result.images.length,
     });
 
-    const { updatedRun, missingImage } = await persistFirstTurn({
+    // On disk before any database write: the answer cannot be fetched again.
+    // See lib/runSpool.ts; `pnpm run-recover` commits whatever is left here.
+    spoolResult({
       runId: run.id,
       model,
       openingPrompt,
       startedAt: run.startedAt,
+      // The same values prepareRun wrote to the row (provider is the default).
+      runRow: {
+        challengeId: challenge.id,
+        challengeVersionId: preparation.prepared.version.id,
+        arenaSessionId: input.arenaSessionId ?? null,
+        reasoningEffort,
+        provider: "openrouter",
+      },
       result,
-      logTag,
     });
+
+    let persisted: Awaited<ReturnType<typeof persistFirstTurn>>;
+    try {
+      persisted = await persistFirstTurn({
+        runId: run.id,
+        model,
+        openingPrompt,
+        startedAt: run.startedAt,
+        result,
+        logTag,
+      });
+    } catch (err) {
+      markSpoolError(run.id, err);
+      devLog.error(logTag, `run ${run.id}: answer kept in data/run-spool, commit failed`, err, { model });
+      throw err;
+    }
+    clearSpool(run.id);
+    const { updatedRun, missingImage } = persisted;
 
     // Already recorded as failed by persistFirstTurn, with the turn kept. Report
     // it as a failure so the Arena shows it and batch-run retries it.

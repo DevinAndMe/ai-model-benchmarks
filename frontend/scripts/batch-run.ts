@@ -77,6 +77,7 @@
 // summary prints each round's arena URL instead, so reviewing a batch is a click
 // per round. That extraction is the obvious next step.
 
+import { recoverSpool } from "@/lib/runRecover";
 import "dotenv/config"; // MUST be first: lib/openrouter builds its client at
 // module load and reads OPENROUTER_API_KEY there, so anything that imports it
 // before the env is loaded gets a client with an empty key.
@@ -1130,15 +1131,24 @@ function col(text: string, width: number): string {
 }
 
 /** Run `fn` over `items`, at most `limit` at a time (0 = no limit). */
+const errorText = (err: unknown) =>
+  (err instanceof Error ? `${err.name}: ${err.message}` : String(err)).replace(/\s+/g, " ").slice(0, 400);
+
 async function mapWithConcurrency<T, R>(
   items: T[],
   limit: number,
   fn: (item: T) => Promise<R>
 ): Promise<R[]> {
   if (limit <= 0 || limit >= items.length) {
-    return (await Promise.allSettled(items.map(fn))).map((r) =>
-      r.status === "fulfilled" ? r.value : (undefined as R)
-    );
+    // A rejection here used to vanish: the item then printed "nothing to answer
+    // yet · 0s" with no run row and no reason. On 2026-11-10 that hid a throw in
+    // executeRun (three batch-run processes starting in the same second) that
+    // left an open write transaction holding the database lock. Say it.
+    return (await Promise.allSettled(items.map(fn))).map((r, i) => {
+      if (r.status === "fulfilled") return r.value;
+      console.log(`      ✗ ${String(items[i])} threw before a result: ${errorText(r.reason)}`);
+      return undefined as R;
+    });
   }
   const results: R[] = new Array(items.length);
   let next = 0;
@@ -1147,7 +1157,8 @@ async function mapWithConcurrency<T, R>(
       for (let i = next++; i < items.length; i = next++) {
         try {
           results[i] = await fn(items[i]);
-        } catch {
+        } catch (err) {
+          console.log(`      ✗ ${String(items[i])} threw before a result: ${errorText(err)}`);
           results[i] = undefined as R;
         }
       }
@@ -1482,6 +1493,13 @@ async function main() {
   console.log(
     `\n${plan.name ?? path.basename(opts.planPath)} — ${plural(plan.items.length, "item")}`
   );
+
+  // Answers a previous process was paid for but could not write (lib/runSpool.ts).
+  // Before the orphan sweep, which would otherwise mark their rows failed first.
+  if (!opts.dryRun) {
+    const recovered = await recoverSpool({ log: (line) => console.log(line) });
+    if (recovered.length) console.log(`run-spool: ${recovered.length} leftover answer file(s) handled (see above)`);
+  }
 
   if (opts.reap && !opts.dryRun) {
     const reaped = await reapOrphans();
