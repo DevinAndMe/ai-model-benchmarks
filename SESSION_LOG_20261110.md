@@ -189,3 +189,14 @@ If cut-off or failed results pile up, stop: no video without answers, so don't s
   index.html (no --out) once the user is done recording / approves. Speaker notes for new slides not drafted yet (Gemini pass).
 - Then: show the user the grades table, apply only after approval (back up dev.db, grade-apply --dry-run, apply).
 - All 12 GLM runs done, $0.677 total. 11 stop; tablecloth finish 'length' at 200,000 tokens (below the 235,929 plan ceiling, so Together likely caps at 200k) — check its response before grading.
+
+### Gemini 4 Carbon 2 KB column: "summarize" reasoning (checked ~afternoon)
+- Run `cmwawxlrq0005igunjz0sj1om` (session 3cffe64d…, plan google-carbon-coding-first-5-2026-11-10.json, batch API).
+- Stored `Turn.messages`: one user message, the correct two-kilobyte-wonder prompt, no system message. 688 input tokens, same as gemini-4-argon on this challenge. Prompts and challenges are not mixed up.
+- rawResponse: content null, finish length / native CONTINUATION, 32,768 completion = 32,765 reasoning tokens, provider Google.
+  The 5,778-char `reasoning` is the output of Google's thought-summarizer pass ("Summarize the text below, in the first person…
+  bolded header"): its own thinking plus, at the tail, a summary of the real thoughts (a koi-pond demo). Only this one Carbon run
+  contains that text (grep for 'Summarize the text below' over all 6 Carbon turns).
+- Ceiling: plan asked 131,072 and catalog says 943,718 max completion, yet slinky and 2 KB both stopped at exactly 32,768.
+  Something on the Google/OpenRouter batch side caps at 32k; the outgoing request body isn't stored, so not verified which.
+- Pending: decide whether to rerun Carbon on slinky + 2 KB (non-batch) to test the 32k cap.
