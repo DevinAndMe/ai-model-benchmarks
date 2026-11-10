@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { track, weigh } from "@/lib/perf";
 import { FlaskConical, Play, GitCompareArrows, Table2 } from "lucide-react";
 import { isAdminMode } from "@/lib/adminMode";
-import { loadRecentArenaLineups, RECENT_LINEUPS } from "@/lib/recentArenaLineups";
+import { loadRecentArenaLineups, RECENT_LINEUP_HOURS, RECENT_LINEUPS } from "@/lib/recentArenaLineups";
 import { RecentArenaLineups } from "@/components/RecentArenaLineups";
 import { RatingsMatrix, type Cell, type MatrixRow } from "./RatingsMatrix";
 
@@ -43,7 +43,11 @@ export default async function BenchmarkPage({
   // Same section as the home page, narrowed to this benchmark. Admin-gated at
   // the call site: the arena 404s on the public deploy, so the query that feeds
   // links into it does not run there.
-  const lineups = isAdminMode() ? await loadRecentArenaLineups(RECENT_LINEUPS, { benchmarkSlug: slug }) : [];
+  // Same window and layout as the home page: every round from the last
+  // RECENT_LINEUP_HOURS, three full rows, the rest as tiles.
+  const lineups = isAdminMode()
+    ? await loadRecentArenaLineups(RECENT_LINEUPS, { benchmarkSlug: slug, withinHours: RECENT_LINEUP_HOURS })
+    : [];
   t.mark("lineups");
 
   // Build the model ratings matrix
@@ -140,7 +144,7 @@ export default async function BenchmarkPage({
 
       {/* Above the matrix: the matrix is the standings, these are the rounds
           still being filled in. */}
-      <RecentArenaLineups lineups={lineups} showBenchmark={false} />
+      <RecentArenaLineups lineups={lineups} showBenchmark={false} tilesForHours={RECENT_LINEUP_HOURS} />
 
       <RatingsMatrix
         benchmarkSlug={slug}

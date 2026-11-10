@@ -117,7 +117,7 @@ function LineupRow({
 /** The compact form: only the newest column's badge, which also tells two rounds
     of the same challenge apart. A thumbnail only where the round has an input
     image; most rounds have none, and a placeholder would fill the tile. */
-function LineupTile({ lineup: l }: { lineup: ArenaLineupCard }) {
+function LineupTile({ lineup: l, showBenchmark }: { lineup: ArenaLineupCard; showBenchmark: boolean }) {
   return (
     <Link
       href={l.href}
@@ -139,12 +139,14 @@ function LineupTile({ lineup: l }: { lineup: ArenaLineupCard }) {
         )}
         {l.challengeTitle}
       </span>
-      <span
-        className="truncate text-[11px]"
-        style={{ color: l.benchmarkColor ?? "rgb(113 113 122)" }}
-      >
-        {l.benchmarkTitle}
-      </span>
+      {showBenchmark && (
+        <span
+          className="truncate text-[11px]"
+          style={{ color: l.benchmarkColor ?? "rgb(113 113 122)" }}
+        >
+          {l.benchmarkTitle}
+        </span>
+      )}
       <span className="text-[11px] text-zinc-500">{countsLine(l)}</span>
       <div className="mt-auto flex min-w-0 items-center gap-1 pt-1">
         <span className="min-w-0 truncate">
@@ -168,8 +170,9 @@ export function RecentArenaLineups({
   /** Set on a model page: this model's badge leads every row and is ringed, so
       it stays visible in a lineup long enough to collapse into "+N more". */
   highlightModel,
-  /** Set on the home page, whose loader returned every round from this many
-      hours: rounds past the first three become tiles and nothing collapses. */
+  /** Set on the home and benchmark pages, whose loader returned every round
+      from this many hours: rounds past the first three become tiles and
+      nothing collapses. */
   tilesForHours,
 }: {
   lineups: ArenaLineupCard[];
@@ -214,7 +217,7 @@ export function RecentArenaLineups({
         <ul className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
           {tiles.map((l) => (
             <li key={l.sessionId}>
-              <LineupTile lineup={l} />
+              <LineupTile lineup={l} showBenchmark={showBenchmark} />
             </li>
           ))}
         </ul>
