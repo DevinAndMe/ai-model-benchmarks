@@ -113,3 +113,23 @@ If cut-off or failed results pile up, stop: no video without answers, so don't s
 - Stadium (proposed): **bad**. Calm never clears (3 locked in an arch, 217/220 by 81 s, through 900 s); rush 23.1–23.6 s; column +3.8 s (pred +15); overlap up to 0.19 yd, 59 pairs, against a stated guarantee. Capture timed out (calm-column never empties), measured with stadium2.sh instead.
 - Stadium (proposed): **bad**. Calm never clears (3 locked in an arch, 217/220 by 81 s, through 900 s); rush 23.1–23.6 s; column +3.8 s (pred +15); overlap up to 0.19 yd, 59 pairs, against a stated guarantee. Capture timed out (calm-column never empties); evidence.json written by hand, measured with stadium2.sh.
 - Kimi K3.1 Pro cat (proposed, for the Nex-vs-Kimi slides): **very bad**. vec3(12.9898,78.233) in a shader → compile error on any GPU; page says the GPU cannot start the shader.
+- Tablecloth (proposed): **mediocre**. Predicted <3.3 none, >10.3 all. Measured 2.3→0/7, 3.3→1/7, 11.3→4/7, 25→6/7; repeatable. Probe swept 31–33 (read g=32.2) and gave up before the 60 s settle; measured via physStep loop (cloth.json).
+
+### All 12 coding rounds answered and graded (proposed) — 09:2x
+- Totals: 16 Nex runs recorded at $0.456 (12 coding $0.366, Quick Ten $0.090) + the lost unicorn request (≤ $0.094).
+  All 12 coding answers `stop`. Spool folder empty at the end.
+- Nex coding mean 54.6 over 12; class: Beam 69.4 (8), Nemotron 3.5 56.2 (8), DeepSeek Flash 48.6 (11), Ripple 46.9 (8).
+- Nex vs Kimi K3.1 Pro, all 12: W1 L9 T2; 54.6 vs 77.1; $0.37 vs $6.08; 101 vs 49 output tok/s.
+- Kimi's cat graded (proposed) very bad for the comparison: `vec3(12.9898,78.233)` shader compile error.
+
+### Deck
+- `[local path]\` (README.md there). 39 slides, check_deck 0 issues at 1640x1090, 49 links all 200.
+- User asked mid-session for Nex-vs-Kimi slides: price/speed strip, rotating frames from the live captures, 3–4 ✓/✗ items. Built for 8 rounds.
+- Wording: Gemini 3.8 Flash draft ($0.0706), 13 corrections in `slideshow/tools/apply_copy_edits.py` (km/h→mph, unsupported Kimi claim removed, unicorn counter name, final 12-round numbers).
+- check_deck.mjs now fails content that starts under the title (centered .body hid overflow upward).
+- Grading traps added to HOW_TO_GRADE_RESULTS.md.
+
+### Pending
+- Johanna's approval of the 13 proposed grades (12 Nex + Kimi cat), then: back up dev.db to [local path], `pnpm grade-apply <slug> --dry-run`, apply, PRAGMA quick_check.
+- busy_timeout root fix (pnpm patch @libsql/client so every new connection gets busy_timeout) — needs pnpm install with no node processes holding libsql.
+- Runs are private until published.

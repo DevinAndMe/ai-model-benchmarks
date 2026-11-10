@@ -106,6 +106,16 @@ The 11-06 estimates were $1.04 to $2.19 for Inkling and Nemotron 3 Ultra (actual
 - **Skip the sandbox override.** Nothing in this workflow needs it.
 - **`> nul` in Git Bash creates a real file** and breaks Turbopack. Use `/dev/null`.
 
+## Traps found 2026-11-10 (Nex-N2.6)
+
+- **Probe sweeps read the wrong number.** The tablecloth probe takes the numbers before "ft/s" in The prediction, and Nex's prediction quoted g = 32.2 ft/s², so it swept 31.2 to 33.2 instead of the predicted 3.3 and 10.3. Check the sweep values in the capture folder names against the prediction before trusting them.
+- **The probe waits less than the page.** Tablecloth pages may post their count only after 60 s of simulated time; the probe stops at 16 to 30 s and records "still changing". Fast-forward the page's own step function (`physStep`, `step`) in a loop instead.
+- **A capture that times out writes no `evidence.json`.** Stadium's calm-with-column scenario never empties, so grade-capture hit its timeout after the screenshots. `write_rows.cjs` needs the file for the run id; write a minimal one with `model`, `runId` and a note saying it was made by hand.
+- **Arrays keep the people who left.** Nex's stadium keeps exited agents in `PPL` with `out = true`; overlap counts must filter them or they report thousands of pairs.
+- **Units.** Slinky positions in meters again: `slinky_cross.py`'s 1 px onset field read null. Measure in mm.
+- **A page that blames something else.** Nex's cybertruck says three.js failed to load from the CDN, Kimi's cat says the GPU cannot start its shader; both are their own code errors (a duplicate `const`, `vec3()` with two arguments). Read the console error, not the page's message.
+- **Content under the title.** `.body` centers its content, so a slide that is too tall overflows upward and the old overflow check passed it. The Nex deck's `check_deck.mjs` also fails a slide whose content starts above the bottom of its title.
+
 ## Files that are not in git
 
 `frontend/data/grading/` is gitignored, and so is `dev.db`. During bad weather or a long session:
