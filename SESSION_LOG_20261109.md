@@ -140,3 +140,11 @@ Pending: Johanna decides the re-run cap and whether to delete the 14 empty Ember
 - Rebuilt 13 files from Claude Code transcripts (Write inputs + Edits, Read outputs for gemini.py / gemini_brief.md / REACTION_TREATMENT.md)
   with scratchpad `recover_ripple.py` into `[local path]`.
   Sessions: d76c5701 (deck tooling, 11-06) and d20df8b7 (export_stats.py). Generated index.html, Gemini threads and renders are not in them.
+
+### Fable 5.2 vs. Opus 5.5 escalator review deck ([local path])
+
+- Opus 5.5 escalator run `cmucwt6690003gkun2r4rdztx` compared on its own code (analysis/cmp.js, 5 seeds): 9–18 falls before reverse
+  (0–2 on the incline) vs Fable's 25–33 (18–21). Opus riders stand because the hip is held by a force with no reaction (removing that one
+  line: 31–37 falls); its walkers fall (walk speed 0: 0–1 falls). Recovery blocked by its "column above" get-up check.
+- Built 15 scene pages + clips from the models' own code, and a 22-slide deck with Gemini-drafted copy (40 logged corrections).
+  Full log in that folder's SESSION_LOG_20261109.md and README.md. The folder is not a git repo.
