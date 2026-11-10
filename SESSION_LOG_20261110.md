@@ -209,3 +209,13 @@ If cut-off or failed results pile up, stop: no video without answers, so don't s
 - 12:09 submitted, 3 separate batches (unicorn, batch-1794330564-SMN3D5WTcnnnKSc7oyXS stadium, batch-1794330570-1NPGFqwr5JhohPK0hEpt tablecloth).
   Runs sit at status "queued". Collect with `pnpm batch-poll`. Ledger: frontend/data/batch-runs/google-carbon-coding-rest-2026-11-10.json.
 - Pending: batch-poll; check each finish reason / completion tokens for the 32,768 cap.
+- Limit reset; user asked for bare-bones mode: the other 7 rounds got light grades from captures only (rows-light.json):
+  bird good, slinky very good, cybertruck very bad (SyntaxError on load), stadium good, spec very good, cat very good;
+  tablecloth ungraded (cut off at Together's 200,000 cap, no page). GLM mean 58.2 over 11; on the 11 both graded Nex 55.0,
+  GLM 58.2, Nex 5 wins / 3 losses / 3 ties.
+- OpenRouter list price for z-ai/glm-5.3-flash fell to $0.0399 / $0.0784 per M (catalog 16:36 UTC); runs were billed at
+  Together's $0.50. Footnotes on base and vsg-intro slides say so.
+- Deck preview `_IDEAS/Nex-N2.6/slideshow/preview-glm.html`: 57 slides, check_deck 0 issues (gallery images shrunk,
+  spec body shortened in apply_copy_edits.py). check_deck.mjs reads DECK_FILE env for the file to check.
+  index.html NOT rebuilt (user recording). No speaker notes for the new GLM slides. Backup [local path].
+- Pending: user approval of GLM grades before grade-apply; promote preview to index.html when user says.
