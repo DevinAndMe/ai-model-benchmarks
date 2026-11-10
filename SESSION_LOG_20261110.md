@@ -219,3 +219,7 @@ If cut-off or failed results pile up, stop: no video without answers, so don't s
   spec body shortened in apply_copy_edits.py). check_deck.mjs reads DECK_FILE env for the file to check.
   index.html NOT rebuilt (user recording). No speaker notes for the new GLM slides. Backup [local path].
 - Pending: user approval of GLM grades before grade-apply; promote preview to index.html when user says.
+- User: "go apply, and swap the preview in as index". dev.db + WAL backed up to [local path]);
+  grade-apply on 11 rounds (dry runs touched only GLM rows); 11 GLM grades, mean 58.2; quick_check ok.
+- Deck index.html rebuilt from applied grades (identical to the preview), check_deck 0 issues, check_links 73 links / 87 buttons / 0 failed.
+  Old index saved as [local path]. README sections updated.
