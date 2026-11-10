@@ -188,3 +188,4 @@ If cut-off or failed results pile up, stop: no video without answers, so don't s
   Rebuild: `python tools/build_deck_data.py && python slideshow/tools/build_deck.py --out preview-glm.html`; only write
   index.html (no --out) once the user is done recording / approves. Speaker notes for new slides not drafted yet (Gemini pass).
 - Then: show the user the grades table, apply only after approval (back up dev.db, grade-apply --dry-run, apply).
+- All 12 GLM runs done, $0.677 total. 11 stop; tablecloth finish 'length' at 200,000 tokens (below the 235,929 plan ceiling, so Together likely caps at 200k) — check its response before grading.
