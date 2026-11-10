@@ -1,0 +1,30 @@
+{
+  "name": "ERNIE-5.5-Flash-Preview shakedown: escalator, umbrella, cybertruck at effort high",
+  "scope__comment": "User picked these three on 2026-11-10, escalator first (hardest). If they deliver, the follow-up is the other 7 rounds Gemini 4 Carbon ran today: bird, slinky, 2 KB, cat, unicorn, stadium, tablecloth.",
+  "settings__comment": "Effort high (user's choice). 131,072-token ceiling, same as Gemini 4 Carbon's runs today; the catalog allows 921,600. Temperature 0.3, the usual coding setting. One host (Baidu), no :batch variant, so synchronous.",
+  "budget__comment": "Worst case about $0.45: 3 x 131,072 output tokens at $1.13/M plus the prompts. Stop after 2 cut-off, failed or empty items.",
+  "maxSpendUsd": 0.5,
+  "retries": 0,
+  "temperature": 0.3,
+  "effort": "high",
+  "items": [
+    {
+      "label": "CODING · escalator-reversal-disaster — ERNIE-5.5-Flash-Preview joins",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": ["baidu/ernie-5.5-flash-preview"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · umbrella-in-high-wind — ERNIE-5.5-Flash-Preview joins",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": ["baidu/ernie-5.5-flash-preview"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · cybertruck-rally — ERNIE-5.5-Flash-Preview joins",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": ["baidu/ernie-5.5-flash-preview"],
+      "maxTokens": 131072
+    }
+  ]
+}

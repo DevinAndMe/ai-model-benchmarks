@@ -244,3 +244,18 @@ If cut-off or failed results pile up, stop: no video without answers, so don't s
   (price notes rewritten, 4-decimal prices rounded to 3, umbrella mph restored, tablecloth adds GLM's 200k cut-off, 2 KB and cat GLM items, limits items).
 - index.html rebuilt: 57 slides, check_deck 0 issues, check_links 73 links / 87 buttons / 0 failed. Backup before/after: [local path]).
 - Pending: the vsg-* notes are new (none before) — user may want to read them before recording.
+
+## ERNIE-5.5-Flash-Preview shakedown (user: "set up the 5.5 Flash shakedown", escalator first, effort high)
+- Source: lineup-change file `frontend/openrouter-model-lineup-changes/20261110-1547.md` (2 Baidu models added). Researched both:
+  5.5 Flash Preview = 280B total / 14B active MoE, 1M ctx, $0.28/$1.13, max completion 921,600, one host (Baidu); base weights on HF Nov 5.
+  ERNIE-Light-DT-1.0 = GLM-derived + Baidu Sparse Attention, $1.13/$3.94. No published benchmarks for either. No ERNIE runs in dev.db before today.
+  Light-DT not run (user only asked for 5.5 Flash).
+- Plan `frontend/batch-plans/ernie-5.5-flash-preview-shakedown-2026-11-10.json`: escalator, umbrella, cybertruck; effort high, 131,072 ceiling
+  (same as Carbon today), temp 0.3, retries 0, synchronous. Dry run worst case $0.4448. Started in background, log in scratchpad ernie-shakedown.log.
+- Stop rule: 2 cut-off/failed/empty items → `pnpm batch-stop`.
+- Follow-up if it delivers: the other 7 rounds Carbon ran today (bird, slinky, 2 KB, cat, unicorn, stadium, tablecloth), as 2 plans in parallel
+  (user asked). busy_timeout root fix has NOT landed (see parallel-batch-runs memory); start the second plan after the first has its first run row, not in the same second.
+- Escalator done: run cmwb63p190000fgunga112olr, stop, 73,190 out (67,722 reasoning), 13,203-char complete HTML, $0.0828, host Baidu.
+- User: escalator page is blank, 'Identifier 'H' has already been declared'. User decides after umbrella whether to continue; if umbrella also errors, likely drop ERNIE.
+- Escalator cause: `const W=cv.width, H=cv.height` (line 5) and `const H=1/120` (line 251, timestep) in one scope; node --check SyntaxError. Umbrella done: run cmwb690hy0003fgunknb240sl, stop, 52,484 out, 26,160-char HTML, $0.0594, node --check passes. Awaiting user's look at umbrella before the follow-up 7.
+- Cybertruck done: run cmwb6cowo0006fgunetjdpdar, stop, 55,982 out, 31,527-char HTML (three.js r128 CDN), $0.0635, node --check passes. Shakedown total $0.2057 of $0.4448 worst case; all 3 finish stop. Follow-up part1/part2 plans written + dry-run ($0.5932 / $0.4448), not started.

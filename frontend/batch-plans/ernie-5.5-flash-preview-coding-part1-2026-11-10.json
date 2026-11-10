@@ -1,0 +1,44 @@
+{
+  "name": "ERNIE-5.5-Flash-Preview coding part1 (4 rounds) at effort high",
+  "scope__comment": "The 7 rounds Gemini 4 Carbon ran today that the shakedown (escalator, umbrella, cybertruck) did not cover, split in 2 plans so they run in parallel (user's request). Start part2 after part1 has its first run row.",
+  "settings__comment": "Same as ernie-5.5-flash-preview-shakedown-2026-11-10.json: effort high, 131,072 ceiling, temperature 0.3, synchronous.",
+  "budget__comment": "Worst case about $0.59.",
+  "maxSpendUsd": 0.64,
+  "retries": 0,
+  "temperature": 0.3,
+  "effort": "high",
+  "items": [
+    {
+      "label": "CODING · bird-breakdance-animation — ERNIE-5.5-Flash-Preview joins",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": [
+        "baidu/ernie-5.5-flash-preview"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · drop-the-slinky — ERNIE-5.5-Flash-Preview joins",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": [
+        "baidu/ernie-5.5-flash-preview"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · two-kilobyte-wonder — ERNIE-5.5-Flash-Preview joins",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+        "baidu/ernie-5.5-flash-preview"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · spinning-cat-meme — ERNIE-5.5-Flash-Preview joins",
+      "extendSession": "65931746-101d-4b45-af8b-51403ecf5935",
+      "add": [
+        "baidu/ernie-5.5-flash-preview"
+      ],
+      "maxTokens": 131072
+    }
+  ]
+}

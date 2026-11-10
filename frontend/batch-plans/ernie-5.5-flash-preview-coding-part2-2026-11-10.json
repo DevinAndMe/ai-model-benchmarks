@@ -1,0 +1,36 @@
+{
+  "name": "ERNIE-5.5-Flash-Preview coding part2 (3 rounds) at effort high",
+  "scope__comment": "The 7 rounds Gemini 4 Carbon ran today that the shakedown (escalator, umbrella, cybertruck) did not cover, split in 2 plans so they run in parallel (user's request). Start part2 after part1 has its first run row.",
+  "settings__comment": "Same as ernie-5.5-flash-preview-shakedown-2026-11-10.json: effort high, 131,072 ceiling, temperature 0.3, synchronous.",
+  "budget__comment": "Worst case about $0.44.",
+  "maxSpendUsd": 0.49,
+  "retries": 0,
+  "temperature": 0.3,
+  "effort": "high",
+  "items": [
+    {
+      "label": "CODING · neon-unicorn-frappuccino — ERNIE-5.5-Flash-Preview joins",
+      "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
+      "add": [
+        "baidu/ernie-5.5-flash-preview"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · stadium-exit-gate-bottleneck — ERNIE-5.5-Flash-Preview joins",
+      "extendSession": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
+      "add": [
+        "baidu/ernie-5.5-flash-preview"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · tablecloth-yank-trick — ERNIE-5.5-Flash-Preview joins",
+      "extendSession": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
+      "add": [
+        "baidu/ernie-5.5-flash-preview"
+      ],
+      "maxTokens": 131072
+    }
+  ]
+}
