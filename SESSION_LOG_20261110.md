@@ -98,3 +98,18 @@ If cut-off or failed results pile up, stop: no video without answers, so don't s
 - Tested on a `.backup` copy of dev.db in the scratchpad: stale, recovered, recreated and young-skip all behaved; real DB untouched.
 - Not covered yet: composite turns (written per answer), and the busy_timeout root cause (pnpm patch of
   @libsql/client to set busy_timeout on every new connection; do it after the running parts finish, since it needs pnpm install).
+
+### Progress 08:3x
+- Answered, all `stop`: umbrella, escalator, hose, contradictory spec, bird, cat, slinky (7 of 12). Part 3 done.
+- Part 2 redo started (`nex-n2.6-coding-part2-redo-2026-11-10.json`, same 4 items, spool-protected code) while only part 1 (cybertruck left) runs.
+- Proposed grades so far: umbrella bad, hose mediocre, escalator mediocre, contradictory spec very good, bird good
+  (joins 0–0.3 px, body never below floor, but FP.sq stays 1.00 though the notes claim squash-and-stretch; max drop 1.65 px/frame).
+- Cat (proposed): **excellent**. Room with window light, formant voice timed to spin, AudioContext on click, stages 1–4 read from state, lift 55→225 px, mute works. Sound read in code.
+- Slinky (proposed): **good**. Bottom 0.000 mm through 250 ms, 1 mm at 306 ms (step-level); coils invert up to 22.1 mm (~12 px); predicted 0.15–0.20 s.
+  `slinky_cross.py` thresholds are px; this page is in meters, so its 1 px onset field read null — measured in mm instead.
+- 2 KB (proposed): **very good**. 1,966 bytes measured vs 1,971 reported; four jellyfish; same rule as Terra's 3-byte miss.
+- Cybertruck (proposed): **very bad**. `const wGeo` declared twice (lines 483, 516) → SyntaxError, module never runs; page then claims three.js failed to load from the CDN.
+- Unicorn (proposed): **bad**. stepTo() returns true at the first waypoint, so 'enter' never crosses the door waypoint; inside never true, unicorn count 0, 0 catastrophes in 229 + 151 served; predicted 1 per ~50.
+- Stadium (proposed): **bad**. Calm never clears (3 locked in an arch, 217/220 by 81 s, through 900 s); rush 23.1–23.6 s; column +3.8 s (pred +15); overlap up to 0.19 yd, 59 pairs, against a stated guarantee. Capture timed out (calm-column never empties), measured with stadium2.sh instead.
+- Stadium (proposed): **bad**. Calm never clears (3 locked in an arch, 217/220 by 81 s, through 900 s); rush 23.1–23.6 s; column +3.8 s (pred +15); overlap up to 0.19 yd, 59 pairs, against a stated guarantee. Capture timed out (calm-column never empties); evidence.json written by hand, measured with stadium2.sh.
+- Kimi K3.1 Pro cat (proposed, for the Nex-vs-Kimi slides): **very bad**. vec3(12.9898,78.233) in a shader → compile error on any GPU; page says the GPU cannot start the shader.
