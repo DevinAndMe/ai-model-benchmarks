@@ -223,3 +223,24 @@ If cut-off or failed results pile up, stop: no video without answers, so don't s
   grade-apply on 11 rounds (dry runs touched only GLM rows); 11 GLM grades, mean 58.2; quick_check ok.
 - Deck index.html rebuilt from applied grades (identical to the preview), check_deck 0 issues, check_links 73 links / 87 buttons / 0 failed.
   Old index saved as [local path]. README sections updated.
+
+## GLM-5.3-Flash on the four Quick Ten composites (user: "can you run GLM 5.3 flash on our ten-pack challenges", then compare to Nex and add to the deck, plus a deck review)
+- Plan `frontend/batch-plans/glm-5.3-flash-quick-ten-2026-11-10.json`: same sessions, temp 0.7, 32,000/answer and no thinking field as Nex's Quick Ten row.
+  Host `together` (host of GLM's 12 coding rounds; $0.15/$0.50 per M). Dry run ≤ $1.93 for 4 runs, ceiling $2.10, maxUsdPerRun $0.52.
+- Started ~(see run output) in background; output in scratchpad glm-qt.log. After it: `pnpm check-composite <slug> --new --write` per topic.
+- First start failed (log redirect pointed at a non-existent relative path; nothing ran). Restarted 13:59; Tailwind done: 30/30, 0 cut off, $0.0105.
+- Deck work (`_IDEAS/Nex-N2.6`, backup of pre-edit files at [local path]):
+  - build_deck.py: GLM priced at Together ($0.15/$0.50, the host its runs used) on price/base/vsg slides; the $0.078 list price is Relace,
+    max output 131,072 < 3 of GLM's 12 answers (escalator 136,144, spec 154,080, tablecloth 200,000). Footnotes say so.
+  - GLM added to Quick Ten bars; qt-topics is now Nex vs GLM by topic (FACTS["qtNexGlm"] footnote filled after check-composite).
+  - "SAY THESE ON CAMERA" slide retitled "LIMITS OF THESE RESULTS" (title showed on screen); added "7 of GLM's 11 grades from screenshots only".
+  - 3-up round galleries: caption font shrunk, no wrap ("GLM-5.3-/Flash", "very/good" wrapped).
+  - Stale notes found: base (still says GLM errored on umbrella / failed escalator), r-umbrella (km/h), means/means8/h2h/price/cover/summary/r-* omit GLM,
+    vsg-* have none. Gemini pass: writers/prompts/02_notes.md on a subset spec writers/slide_spec_02.json.
+- GLM Quick Ten done 14:05, $0.159 (plan worst case $1.93). check-composite --new --write on all four:
+  Python 90.0 (round_half_up 0/3, all three empty: cut off at 32,000), Tailwind 96.7 (corner-badge 2/3), Rust 90.0 (Fib 1/3, PairsExt 2/3), AWS 100.0. Mean 94.2 —
+  same as Nex (96.7/100/86.7/93.3 = 94.2). Cost GLM $0.159 vs Nex $0.090. (A `--failures` pass was stopped: it re-grades the whole session in Docker, writes nothing.)
+- Gemini 3.8 Flash notes pass: thread notes2 ($0.14), 34 slides. Fact-checked against deck-data.json / vs-glm.json; corrections in NOTES2_EDITS
+  (price notes rewritten, 4-decimal prices rounded to 3, umbrella mph restored, tablecloth adds GLM's 200k cut-off, 2 KB and cat GLM items, limits items).
+- index.html rebuilt: 57 slides, check_deck 0 issues, check_links 73 links / 87 buttons / 0 failed. Backup before/after: [local path]).
+- Pending: the vsg-* notes are new (none before) — user may want to read them before recording.
