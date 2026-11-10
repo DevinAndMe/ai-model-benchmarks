@@ -133,3 +133,23 @@ If cut-off or failed results pile up, stop: no video without answers, so don't s
 - Johanna's approval of the 13 proposed grades (12 Nex + Kimi cat), then: back up dev.db to [local path], `pnpm grade-apply <slug> --dry-run`, apply, PRAGMA quick_check.
 - busy_timeout root fix (pnpm patch @libsql/client so every new connection gets busy_timeout) — needs pnpm install with no node processes holding libsql.
 - Runs are private until published.
+- Bird grade note corrected and re-applied (label unchanged, good): squash does change (0.76 on hop landings, 0.986–1.057 elsewhere); the first sample read 1.00, cause unknown. Deck ✓/✗ and copy updated.
+
+### Grades applied (user approved) — 09:2x
+- Backup: `[local path]` (quick_check ok, 1,689 runs).
+- grade-apply dry-run then apply on all 12 slugs: 12 Nex rows + Kimi cat; read back, Nex mean 54.6 over 12; PRAGMA quick_check ok.
+- Bird note corrected and re-applied (label unchanged): squash does change; first sample was wrong.
+
+### Fixed copies (user: "one line or even just minor fix") in `[local path]\`
+- cybertruck: rename second `const wGeo` → runs, #demo 5000, round ends 5500.
+- unicorn: `stepTo` returns `c.wp.length===0` → counted inside, cap holds, 5 catastrophes / 420 drinks (1 per 84; predicted 1 per 50).
+- umbrella: tauMax 255 → 510 (2x; 3x and 4x the same) → inside out at 46 km/h, gone near 117–128 km/h.
+- stadium: sway base 6 → 12 / 20 tried, calm still 217/220 at 300 s → no fix.
+- cdp_run.mjs now awaits promises in evals (needed to wait for a catastrophe).
+- Deck: 4 "What a small fix does" slides (rotating original vs fixed frames, diff, links).
+
+### Price slides (user asked after slide 6)
+- "What each model costs" on the 7 shared class rounds: Nex $0.40/M, 76k tokens, $0.030/answer, 49.3; Nemotron 3.5 $0.47, 22k, $0.010, 62.9;
+  DeepSeek $0.50, 58k, $0.029, 53.6; Ripple $0.60, 39k, $0.023, 43.6; Beam $1.00, 25k, $0.025, 69.3; Kimi $0.49.
+- Two cost-per-answer heat tables (cost at Nov 10 list price + grade). Replaced the old "comparison class" slide.
+- Deck now 45 slides, 0 layout issues, 52 links OK.
