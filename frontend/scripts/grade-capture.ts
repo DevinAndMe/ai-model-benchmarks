@@ -438,7 +438,21 @@ async function runScenario(
   shotIndex: { n: number },
   ev: Evidence
 ) {
-  const url = pathToFileURL(pageFile).href + (scenario.hash ? `#${scenario.hash}` : "");
+  // The Open-tab shell, as pageLaunch.ts/openPageInTab and app/page-shell build it: frame appended,
+  // laid out, then srcdoc. The page source is inlined as a JSON string.
+  let target = pageFile;
+  if (scenario.openTab) {
+    target = path.join(dir, "_open-tab.html");
+    const src = fs.readFileSync(pageFile, "utf8").replace(/^\ufeff/, "");
+    fs.writeFileSync(
+      target,
+      '<!doctype html><html><head><meta charset="utf-8"><title>open tab</title>' +
+        "<style>html,body{margin:0;height:100%;background:#fff}iframe{border:0;display:block;width:100%;height:100%}</style></head><body>" +
+        "<script>const html=" + JSON.stringify(src).replace(/<\//g, "<\\/") + ";" +
+        "const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts');document.body.appendChild(f);void f.offsetWidth;f.srcdoc=html;</script></body></html>"
+    );
+  }
+  const url = pathToFileURL(target).href + (scenario.hash ? `#${scenario.hash}` : "");
   // A hash-only change does not reload a page, so go through about:blank first.
   await tab.send("Page.navigate", { url: "about:blank" });
   await sleep(200);

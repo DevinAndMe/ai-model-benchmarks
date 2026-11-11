@@ -80,3 +80,19 @@
   the same port; same sandboxed frame + layout-before-srcdoc) and openPageInTab() opens it on the other local host name. Deployed site
   keeps the old path. Tested: localhost Arena → Open → tab at http://127.0.0.1:3058/page-shell, iframe sandbox allow-scripts, srcdoc 15,465 chars.
 - Memory: chrome_localhost_zoom_175.md.
+
+## Grading pipeline v2 + ERNIE/GLM re-grade (proposed, not applied)
+- Built (committed): grade-capture viewer scenario (975x470 @2.625, loaded through an Open-tab shell: GLM's umbrella draws NO scene when
+  loaded directly at that size, draws it with the figure behind the controls inside the frame), 12-frame grids, bug scan (node --check per
+  script, canvas NaN counter, unchanged on-screen numbers); grade-apply tech+look 50:50; skill + HOW_TO_GRADE updated; deck-scores API.
+- Bug scan hits: ERNIE escalator t1 SyntaxError line 251 (H); t2 316,512 NaN draw calls; ERNIE cybertruck unchanged "0"/"1:30";
+  GLM cybertruck line 646 `if (s.life <= ){`; GLM unicorn line 629 duplicate bwin.
+- Measurements: ERNIE slinky bottom 567 ms (pred 0.25-0.45 s), 32 pairs cross 6.75 px; GLM slinky bottom 383 ms (pred 380), all 47 pairs cross
+  (named). ERNIE unicorn 16x 180 s: 574 served, 15.2% unicorns, 1 catastrophe (pred 1 per ~60). Stadium (own step fn): ERNIE calm 68.9 / rush 37.4 /
+  rush+col 36.5 / calm+col 63.4 s; GLM 82.2 / 39.0 / 40.3 / 64.7 s.
+- Rows: [local path] → grades.json (backup [local path]).
+- Proposed (tech + look → score): ERNIE escalator 10, t2 10, umbrella 85, cybertruck 78, bird 90, slinky 70, 2 KB 90, unicorn 78, stadium 70 → mean 71.4 (8).
+  GLM escalator 40, umbrella 63, cybertruck 10, bird 85, slinky 90, 2 KB 83, unicorn 10, stadium 60 → mean 55.1 (old-method mean on the same 8: 55.0).
+  ERNIE vs GLM: 6 wins, 2 losses (escalator, slinky).
+- Deck folder [local path] (not in git): tools copied from Nex, build_deck_data adapted, live.js + deck.js slidechange event.
+- Pending: user approval to apply; deck build; Gemini wording pass.

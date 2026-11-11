@@ -59,7 +59,7 @@ export function viewerViewport(): Viewport {
  */
 export function standardScenarios(): Scenario[] {
   return [
-    { name: "viewer", viewport: viewerViewport(), settleMs: 1500, steps: [{ shot: "load" }, { frames: "first-3s" }] },
+    { name: "viewer", viewport: viewerViewport(), openTab: true, settleMs: 1500, steps: [{ shot: "load" }, { frames: "first-3s" }] },
     { name: "frames", settleMs: 1500, steps: [{ frames: "first-3s" }] },
   ];
 }
@@ -72,6 +72,15 @@ export type Scenario = {
   settleMs?: number;
   /** Window for this scenario; the default is 1280x800 at a pixel ratio of 1. */
   viewport?: Viewport;
+  /**
+   * Load the page the way the Arena's Open button does: inside a full-window
+   * sandbox="allow-scripts" iframe (null origin). Some pages differ there: at
+   * 975x470, GLM-5.3-Flash's umbrella drew no scene loaded directly and drew it
+   * (figure behind its control panel) inside the frame, as the user saw it.
+   * Page state is out of reach from the probe in this mode, so text and NaN
+   * readings stay empty; screenshots are the evidence.
+   */
+  openTab?: boolean;
   steps: Step[];
 };
 
