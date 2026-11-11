@@ -48,3 +48,10 @@
 - check-composite --new --write: Tailwind 100.0, AWS 96.7 (one item 2/3), Python 100.0, Rust 93.3 (one item 1/3, 1 empty). Mean 97.5.
   Reference: Spark Open 99.2, Nex 94.2, GLM 94.2, Ultra 93.3, Beam 91.7.
 - Pending: user's video decision; grading ERNIE's 8 working pages (grade-round); whether to record cat/tablecloth as failures; preset report (glm flashx-legal).
+
+## ERNIE video (user: "yeah, I do want to record the video.")
+- Coverage on ERNIE's 10 rounds (dev.db): graded on all 10 = Kimi K3.1 Pro 79.0, Nex 52.0; Opus 5.5 85.6 (9), GLM-5.3-Flash 58.3 (9), DeepSeek V4.1 Flash 53.1 (8).
+  Gemini 4 Carbon ran the same 10 on 11-10, ungraded.
+- User decisions: head-to-head reference = GLM-5.3-Flash. Escalator: grade both takes as they ran, link the one-line-fixed copies (ungraded), like Nex's fixed/.
+- Grading backups: data/grading/<slug>/_before-ernie/ (grades.json + sheet.png) for the 8 rounds.
+- Captures held: the other session started a 1440p ffmpeg render (CPU 51%); captures measure fps/timing, so they wait for it to finish.
