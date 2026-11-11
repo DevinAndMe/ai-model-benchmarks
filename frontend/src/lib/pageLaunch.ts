@@ -63,6 +63,24 @@ export function pageFilename(parts: {
  * appearing to do nothing.
  */
 export function openPageInTab(html: string, title: string): boolean {
+  // Locally, open on the other host name so the page has its own Chrome zoom
+  // (see src/app/page-shell/route.ts). The deployed site has one host name and
+  // keeps the written-in-place shell below.
+  const shell = otherLocalHostShell();
+  if (shell) {
+    const win = window.open(shell.href, "_blank");
+    if (!win) return false;
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== win || e.origin !== shell.origin || e.data?.type !== "page-shell-ready") return;
+      win.postMessage({ type: "page-shell-load", html, title }, shell.origin);
+      window.removeEventListener("message", onMessage);
+    };
+    window.addEventListener("message", onMessage);
+    // A tab that never says ready (closed at once, or blocked) leaves no listener behind.
+    setTimeout(() => window.removeEventListener("message", onMessage), 60_000);
+    return true;
+  }
+
   const win = window.open("", "_blank");
   if (!win) return false;
 
@@ -89,6 +107,14 @@ export function openPageInTab(html: string, title: string): boolean {
   // `</title><script>` would otherwise break out.
   frame.srcdoc = html;
   return true;
+}
+
+/** The page-shell URL on the other local host name, or null when not on a local host. */
+function otherLocalHostShell(): URL | null {
+  const { protocol, hostname, port } = window.location;
+  const other = hostname === "localhost" ? "127.0.0.1" : hostname === "127.0.0.1" ? "localhost" : null;
+  if (!other) return null;
+  return new URL(`${protocol}//${other}${port ? `:${port}` : ""}/page-shell`);
 }
 
 /** Save a model's page to disk under a name that says where it came from. */

@@ -67,3 +67,16 @@
   umbrella very good, cybertruck good (HUD never updates: clock 0:20 / score 5000 all round; state ends at ~20 s, final 5,704),
   bird very good, slinky good (bottom 567 ms vs predicted 0.25-0.45 s; 32 pairs cross, 6.75 px), 2 KB very good (1,917 vs 1,919),
   escalator take 1 very bad (SyntaxError), take 2 very bad (NaN riders never drawn).
+
+## Why the user's view differed from grading screenshots (resolved)
+- Displays: LG 2560x1440 at 150% (Windows "monitor 1", the one she uses) and a 3440x1440 ultrawide (not used for this).
+- Chrome Preferences: per-host zoom localhost = 175% (Default and Profile 6), 127.0.0.1 = 80%. Chrome zoom is per host, and the Open tab
+  was a window written by the Arena, so it shared localhost's 175%: DPR 2.625, page window ~975x470 CSS px.
+- Reproduced at 975x470 / DPR 2.625 in the Open-tab shell: GLM umbrella figure behind its control panel; Nex bird small at the bottom behind
+  its six move buttons. DPR 1 vs 1.5 at the same CSS size changed nothing. Both pages handle resize events, so the start size isn't the issue.
+- NVIDIA: one nvlddmkm event 153 in 30 days (2026-10-15); driver 32.0.16.2114 dated 2026-10-26.
+- User decisions: re-grade GLM-5.3-Flash with the new method too; Open loads pages from the other host name.
+- Built: src/app/page-shell/route.ts (static shell; accepts the page by postMessage only from the opener on localhost/127.0.0.1 at
+  the same port; same sandboxed frame + layout-before-srcdoc) and openPageInTab() opens it on the other local host name. Deployed site
+  keeps the old path. Tested: localhost Arena → Open → tab at http://127.0.0.1:3058/page-shell, iframe sandbox allow-scripts, srcdoc 15,465 chars.
+- Memory: chrome_localhost_zoom_175.md.
