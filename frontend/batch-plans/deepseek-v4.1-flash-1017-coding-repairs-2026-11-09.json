@@ -1,0 +1,37 @@
+{
+  "name": "DeepSeek V4.1 Flash 1017 repairs five coding results (batch API)",
+  "scope__comment": "Neon and spinning cat were empty at 128,000 tokens, so they can be repaired in place. Bird, Cybertruck, and Same Soldier returned partial code, so they get fresh rounds on the same prompt versions.",
+  "settings__comment": "200,000 tokens for reasoning and answer is the app ceiling. Keep temperature 0.3 and provider-default reasoning, as in the earlier passes.",
+  "routing__comment": "The base ID keeps one model history. The zero price threshold admits DeepSeek's batch variant. The one-cent maxSpendUsd applies to synchronous calls and guards against a paid fallback.",
+  "maxSpendUsd": 0.01,
+  "batchApi": true,
+  "batchMinPricePerM": 0,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "neon-unicorn-frappuccino (empty at 128k)",
+      "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
+      "add": ["deepseek/deepseek-v4.1-flash-1017"],
+      "maxTokens": 200000
+    },
+    {
+      "label": "spinning-cat-meme (empty at 128k)",
+      "extendSession": "65931746-101d-4b45-af8b-51403ecf5935",
+      "add": ["deepseek/deepseek-v4.1-flash-1017"],
+      "maxTokens": 200000
+    },
+    {
+      "label": "bird-breakdance-animation (stream error)",
+      "challenge": "bird-breakdance-animation",
+      "lineup": ["deepseek/deepseek-v4.1-flash-1017"],
+      "maxTokens": 200000
+    },
+    {
+      "label": "cybertruck-rally (cut off at 64k)",
+      "challenge": "cybertruck-rally",
+      "lineup": ["deepseek/deepseek-v4.1-flash-1017"],
+      "maxTokens": 200000
+    }
+  ]
+}

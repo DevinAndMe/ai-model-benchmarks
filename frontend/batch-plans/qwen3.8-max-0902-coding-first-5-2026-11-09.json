@@ -1,0 +1,43 @@
+{
+  "name": "Qwen3.8 Max 0902 joins the first 5 coding rounds (batch API)",
+  "scope__comment": "Uses the 17-round Particle-1 and DeepSeek comparison set. Umbrella already has a complete 0902 answer recorded under qwen/qwen3.8-max with resolvedModel qwen/qwen3.8-max-0902.",
+  "settings__comment": "131,072 tokens for reasoning and answer is the Alibaba batch ceiling. Use the usual coding temperature of 0.3 and provider-default reasoning.",
+  "routing__comment": "The base ID keeps one model history. The one-cent maxSpendUsd applies to synchronous calls and guards against a paid fallback.",
+  "maxSpendUsd": 0.01,
+  "batchApi": true,
+  "batchMinPricePerM": 0,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "escalator-reversal-disaster",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": ["qwen/qwen3.8-max-0902"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "bird-breakdance-animation",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": ["qwen/qwen3.8-max-0902"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "drop-the-slinky",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": ["qwen/qwen3.8-max-0902"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "cybertruck-rally",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": ["qwen/qwen3.8-max-0902"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "two-kilobyte-wonder",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": ["qwen/qwen3.8-max-0902"],
+      "maxTokens": 131072
+    }
+  ]
+}
