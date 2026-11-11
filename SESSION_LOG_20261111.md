@@ -96,3 +96,14 @@
   ERNIE vs GLM: 6 wins, 2 losses (escalator, slinky).
 - Deck folder [local path] (not in git): tools copied from Nex, build_deck_data adapted, live.js + deck.js slidechange event.
 - Pending: user approval to apply; deck build; Gemini wording pass.
+
+## Grades applied + ERNIE deck built
+- dev.db backup (sqlite backup API, includes WAL): [local path]; quick_check ok.
+- grade-apply on 8 rounds: only ERNIE (paid + :free escalator) and GLM rows changed; values as proposed. deck-scores returns them.
+- Deck [local path] (README there): 40 slides, live grades via live.js + deck-scores (verified: notes "live grades",
+  cover 71.4, rank 1 of 7, h2h 6,2,0). check_deck 0 issues at 1640x1090; check_links 39 links / 57 buttons / 0 failed.
+- check_deck.mjs and check_links.py had the Nex folder hard-coded (read-only use; first check ran against the Nex deck); repointed.
+- Gemini 3.8 Flash wording $0.0924; 17 slides corrected in apply_copy_edits.py (invented "eleven other models", umbrella "stays inverted",
+  "8 working pages", grading items wrong).
+- Fixed copies: fixed/escalator-take1-fixed.html, escalator-take2-fixed.html, cybertruck-rally-hud-fixed.html (#demo clock 0:20→0:00, score 5,000→6,233).
+- User declined an `rm -rf slideshow/img/*` (the folder was empty); no deletes used afterward.
