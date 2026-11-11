@@ -6,7 +6,8 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { prisma } from "@/lib/db";
 import { extractHtmlDocuments } from "@/lib/htmlArtifact";
-import { probeFor, type Scenario, type Step } from "./gradeProbes";
+import { spawnSync } from "node:child_process";
+import { probeFor, standardScenarios, type Scenario, type Step } from "./gradeProbes";
 
 // Evidence capture for grading single-page coding answers.
 //
@@ -96,6 +97,7 @@ class Tab {
       deviceScaleFactor: 1,
       mobile: false,
     });
+    if (existing) await tab.send("Page.addScriptToEvaluateOnNewDocument", { source: NAN_WATCH_JS });
     return tab;
   }
   /**
@@ -220,6 +222,25 @@ async function pixelSpread(helper: Tab, file: string): Promise<number> {
   })()`);
 }
 
+/** Lays out a frames step's screenshots as one 4-column grid image. */
+async function frameGrid(helper: Tab, dir: string, frames: string[], outFile: string) {
+  const cols = 4, cellW = 400, cellH = 250;
+  const rows = Math.ceil(frames.length / cols);
+  const width = cols * (cellW + 4) + 4, height = rows * (cellH + 20) + 4;
+  const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#111;color:#999;font:11px system-ui;overflow:hidden}
+    .g{display:grid;grid-template-columns:repeat(${cols},${cellW}px);gap:4px;padding:2px}
+    img{width:${cellW}px;height:${cellH}px;object-fit:contain;background:#000;display:block}</style><div class="g">${frames
+      .map((f, i) => `<div><img src="${pathToFileURL(path.join(dir, f)).href}"><div>${i + 1}</div></div>`)
+      .join("")}</div>`;
+  const file = path.join(dir, "frames", "_grid.html");
+  fs.writeFileSync(file, html);
+  await helper.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+  await helper.send("Page.navigate", { url: pathToFileURL(file).href });
+  await sleep(1200);
+  fs.writeFileSync(path.join(dir, outFile), Buffer.from(await helper.screenshot(), "base64"));
+  fs.rmSync(file, { force: true });
+}
+
 async function contactSheet(helper: Tab, dir: string, rows: { label: string; shots: string[] }[]) {
   const cols = Math.min(Math.max(...rows.map((r) => r.shots.length), 1), 5);
   const cellW = 320;
@@ -320,6 +341,60 @@ const INVENTORY_JS = `(() => ({
   ranges: [...document.querySelectorAll('input[type=range]')].map((r) => (r.id || r.name || r.getAttribute('aria-label') || '') + ' [' + r.min + '..' + r.max + ']'),
 }))()`;
 
+// Counts 2D canvas calls that receive NaN or Infinity. Those calls draw nothing,
+// so a page whose figures go NaN shows an empty scene with no error anywhere:
+// ERNIE-5.5-Flash's second escalator take divided by a zero first-frame dt and
+// every rider vanished, while the console stayed clean (2026-11-11). Installed
+// before the page's own scripts; it only counts and then calls the original.
+const NAN_WATCH_JS = `(() => {
+  const P = window.CanvasRenderingContext2D && CanvasRenderingContext2D.prototype;
+  if (!P || P.__nanWatch) return;
+  P.__nanWatch = true;
+  const w = (window.__gradeNaN = { calls: 0, byMethod: {}, first: null });
+  for (const m of ['moveTo','lineTo','arc','ellipse','rect','fillRect','strokeRect','quadraticCurveTo','bezierCurveTo','translate','scale','rotate','setTransform','drawImage','fillText','arcTo']) {
+    const orig = P[m];
+    if (typeof orig !== 'function') continue;
+    P[m] = function (...a) {
+      for (const v of a) if (typeof v === 'number' && !Number.isFinite(v)) {
+        w.calls++; w.byMethod[m] = (w.byMethod[m] || 0) + 1;
+        if (!w.first) w.first = m + '(' + a.map((x) => typeof x === 'number' ? String(x) : typeof x).join(', ') + ')';
+        break;
+      }
+      return orig.apply(this, a);
+    };
+  }
+})()`;
+
+/** Lines of on-screen text that contain a digit. */
+const NUMBER_LINES_JS = `(document.body ? document.body.innerText : '').split('\\n').map((l) => l.trim()).filter((l) => /\\d/.test(l) && l.length <= 80)`;
+
+/**
+ * Syntax-checks every inline script with node --check. A SyntaxError stops the
+ * whole script before its first line, and the page's own message often blames
+ * something else (Nex-N2.6's cybertruck said three.js failed to load).
+ */
+function syntaxCheck(page: string, tmpDir: string): string[] {
+  const out: string[] = [];
+  const re = /<script(?![^>]*\bsrc\s*=)([^>]*)>([\s\S]*?)<\/script>/gi;
+  let i = 0;
+  for (const m of page.matchAll(re)) {
+    i++;
+    const attrs = m[1] ?? "";
+    if (/type\s*=\s*["']?(?!module|text\/javascript|application\/javascript)[\w/+-]+/i.test(attrs)) continue; // JSON, shaders
+    const file = path.join(tmpDir, `script-${i}.${/module/i.test(attrs) ? "mjs" : "js"}`);
+    fs.writeFileSync(file, m[2]);
+    const r = spawnSync(process.execPath, ["--check", file], { encoding: "utf8", timeout: 20000 });
+    if (r.status !== 0) {
+      const lines = (r.stderr ?? "").split("\n");
+      const where = (lines.find((l) => l.includes(file))?.split(":").pop() ?? "?").trim();
+      const msg = lines.find((l) => /Error/.test(l)) ?? lines[0] ?? "failed";
+      out.push(`script ${i}, line ${where}: ${msg.trim()}`);
+    }
+    fs.rmSync(file, { force: true });
+  }
+  return out;
+}
+
 const FPS_JS = `new Promise((resolve) => { let n = 0; const t0 = performance.now();
   const f = () => { n++; if (performance.now() - t0 < 1000) requestAnimationFrame(f); else resolve(n); };
   requestAnimationFrame(f); })`;
@@ -329,6 +404,8 @@ type Evidence = {
   runId: string;
   bytes: number;
   consoleErrors: string[];
+  /** node --check per inline script; empty when every script parses. */
+  syntaxErrors?: string[];
   scenarios: {
     name: string;
     url: string;
@@ -340,6 +417,14 @@ type Evidence = {
     /** Frame pairs awaiting that computation; emptied once it has run. */
     motionPairs?: { label: string; a: string; b: string }[];
     text: Record<string, string>;
+    /** CSS window and pixel ratio this scenario ran at. */
+    viewport?: { width: number; height: number; dpr: number };
+    /** Canvas calls with NaN/Infinity arguments during the scenario (they draw nothing). */
+    nanDraw?: { calls: number; byMethod: Record<string, number>; first: string | null } | null;
+    /** Per frames step: on-screen lines with numbers that did not change over its span. */
+    unchangedNumbers?: Record<string, string[]>;
+    /** Frame grids awaiting composition; emptied once composed. */
+    framePending?: { file: string; frames: string[] }[];
     /** spread: luminance standard deviation, near 0 for a blank frame. */
     shots: { file: string; atMs: number; spread: number | null }[];
   }[];
@@ -357,6 +442,8 @@ async function runScenario(
   // A hash-only change does not reload a page, so go through about:blank first.
   await tab.send("Page.navigate", { url: "about:blank" });
   await sleep(200);
+  const vp = scenario.viewport ?? { width: WIDTH, height: HEIGHT, dpr: 1 };
+  await tab.send("Emulation.setDeviceMetricsOverride", { width: vp.width, height: vp.height, deviceScaleFactor: vp.dpr, mobile: false });
   await tab.send("Emulation.setScriptExecutionDisabled", { value: scenario.noScript === true });
   tab.events.length = 0;
   await tab.send("Page.navigate", { url });
@@ -372,6 +459,8 @@ async function runScenario(
     motion: {},
     motionPairs: [],
     text: {},
+    viewport: vp,
+    framePending: [],
     shots: [],
   };
 
@@ -431,12 +520,38 @@ async function runScenario(
         rec.log.push(`${step.untilStable}: ${stable ? "text stopped changing" : "still changing"} after ${Math.round((Date.now() - start) / 1000)} s`);
         await shoot(step.untilStable);
         rec.text[step.untilStable] = (await read()).slice(0, 2000);
+      } else if ("frames" in step) {
+        const count = step.count ?? 12;
+        const every = step.everyMs ?? 250;
+        const before = await tab.eval<string[]>(NUMBER_LINES_JS).catch(() => [] as string[]);
+        const frameDir = path.join(dir, "frames");
+        fs.mkdirSync(frameDir, { recursive: true });
+        const frames: string[] = [];
+        for (let k = 0; k < count; k++) {
+          if (k) await sleep(every);
+          const png = await tab.screenshot();
+          const f = path.join("frames", `${scenario.name}-${step.frames}-${String(k + 1).padStart(2, "0")}.png`.replace(/[^\w.\\/-]+/g, "_"));
+          fs.writeFileSync(path.join(dir, f), Buffer.from(png, "base64"));
+          frames.push(f);
+        }
+        const after = await tab.eval<string[]>(NUMBER_LINES_JS).catch(() => [] as string[]);
+        (rec.unchangedNumbers ??= {})[step.frames] = before.filter((l) => after.includes(l));
+        const file = `${String(++shotIndex.n).padStart(2, "0")}-${scenario.name}-${step.frames}-grid.png`.replace(/[^\w.-]+/g, "_");
+        rec.framePending!.push({ file, frames });
+        rec.shots.push({ file, atMs: Date.now() - t0, spread: null });
+        rec.log.push(`${count} frames, ${every} ms apart → ${file}`);
       } else if ("text" in step) {
         rec.text[step.text] = (await tab.eval<string>("document.body ? document.body.innerText : ''").catch(() => "")).slice(0, 2000);
       }
     } catch (err) {
       rec.log.push(`step failed: ${err instanceof Error ? err.message : String(err)}`);
     }
+  }
+
+  if (!scenario.noScript) {
+    rec.nanDraw = await tab
+      .eval<Evidence["scenarios"][number]["nanDraw"]>("window.__gradeNaN ? JSON.parse(JSON.stringify(window.__gradeNaN)) : null", 3000)
+      .catch(() => null);
   }
 
   for (const e of tab.events) {
@@ -511,7 +626,8 @@ async function main() {
       // turns every "·" and "—" in the model's HUD into mojibake. The Arena serves
       // the same file as UTF-8.
       fs.writeFileSync(pageFile, "﻿" + page);
-      const probe = probeFor(args.slug, response);
+      ev.syntaxErrors = syntaxCheck(page, dir);
+      const probe = [...probeFor(args.slug, response), ...standardScenarios()];
       const shotIndex = { n: 0 };
       const started = Date.now();
       try {
@@ -538,13 +654,21 @@ async function main() {
       const shots = ev.scenarios.flatMap((s) => s.shots.map((x) => path.join(safeName(model), x.file)));
       sheetRows.push({ label: `${model}<br><small>${bytes.toLocaleString("en-US")} bytes</small>`, shots: shots.slice(0, 15) });
       index.push({ model, runId: run.id, bytes, shots: shots.length, errors: ev.consoleErrors.length });
-      console.log(`✓ ${head}: ${shots.length} shots, ${ev.consoleErrors.length} errors, ${Math.round((Date.now() - started) / 1000)}s`);
+      const nan = ev.scenarios.reduce((n, s) => n + (s.nanDraw?.calls ?? 0), 0);
+      console.log(
+        `✓ ${head}: ${shots.length} shots, ${ev.consoleErrors.length} errors` +
+          (ev.syntaxErrors?.length ? `, ${ev.syntaxErrors.length} SYNTAX` : "") +
+          (nan ? `, ${nan} NaN draw calls` : "") +
+          `, ${Math.round((Date.now() - started) / 1000)}s`
+      );
     }
     // Pixel numbers, now that no page is running.
     await tab.closeTarget();
     helper = await Tab.open(chrome.port);
     for (const { dir, ev } of captured) {
       for (const sc of ev.scenarios) {
+        for (const g of sc.framePending ?? []) await frameGrid(helper, dir, g.frames, g.file);
+        delete sc.framePending;
         for (const shot of sc.shots) shot.spread = await pixelSpread(helper, path.join(dir, shot.file));
         for (const pair of sc.motionPairs ?? []) {
           sc.motion[pair.label] = await pixelDiff(helper, path.join(dir, pair.a), path.join(dir, pair.b));

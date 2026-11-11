@@ -16,6 +16,9 @@
 //   { slider: 0..1, match? }         set range inputs (all, or those whose label matches)
 //   { pick: n }                      pick the first n free seats/toggles (checkbox labels work with JS off)
 //   { text: label }                  record document.body.innerText
+//   { frames: label, count?, everyMs? } count screenshots everyMs apart (default 12 x 250 ms),
+//                                    saved as one grid image; also records which lines of
+//                                    on-screen text with numbers did not change meanwhile
 //   { untilStable: label, pollMs, maxMs, match? }
 //                                    poll the on-screen text until two polls in a row
 //                                    match (a finished timer), then shoot and record it;
@@ -31,7 +34,35 @@ export type Step =
   | { slider: number; match?: string }
   | { pick: number }
   | { text: string }
+  | { frames: string; count?: number; everyMs?: number }
   | { untilStable: string; pollMs: number; maxMs: number; match?: string };
+
+/** A browser window: CSS pixels and device pixel ratio. */
+export type Viewport = { width: number; height: number; dpr: number };
+
+/**
+ * The window the user actually watches pages in: Chrome on a 2560x1440 monitor at
+ * 150% Windows scaling with localhost zoomed to 175% (measured 2026-11-11), which
+ * leaves a page about 975x470 CSS px at a device pixel ratio of 2.625. Pages that
+ * looked fine at 1280x800 hid their figure behind their own controls there.
+ * GRADE_VIEWER="WxH@dpr" overrides it.
+ */
+export function viewerViewport(): Viewport {
+  const m = (process.env.GRADE_VIEWER ?? "").match(/^(\d+)x(\d+)@([\d.]+)$/);
+  return m ? { width: +m[1], height: +m[2], dpr: +m[3] } : { width: 975, height: 470, dpr: 2.625 };
+}
+
+/**
+ * Appended to every challenge's probe. `viewer` loads the page at the user's own
+ * window size; `frames` films the first seconds at 1280x800 as a 12-frame grid,
+ * so a defect between two probe shots (eyes leaving a face) is on record.
+ */
+export function standardScenarios(): Scenario[] {
+  return [
+    { name: "viewer", viewport: viewerViewport(), settleMs: 1500, steps: [{ shot: "load" }, { frames: "first-3s" }] },
+    { name: "frames", settleMs: 1500, steps: [{ frames: "first-3s" }] },
+  ];
+}
 
 export type Scenario = {
   name: string;
@@ -39,6 +70,8 @@ export type Scenario = {
   noScript?: boolean;
   /** Time between load and the first step. */
   settleMs?: number;
+  /** Window for this scenario; the default is 1280x800 at a pixel ratio of 1. */
+  viewport?: Viewport;
   steps: Step[];
 };
 

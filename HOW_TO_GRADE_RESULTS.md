@@ -76,7 +76,7 @@ If every neighbor pair keeps its order, no pair of coils crossed, so non-neighbo
 - **Routing.** `batch-run` routes openly unless an item sets `"hostPin": "baseten/fp4"` (added 2026-11-06). Use a pin when a quoted price or limit matters. A new plan key must also be added to `scripts/batchPlanShape.ts`.
 - **Free slugs.** They can return 403 from this app or work fine, so test one item first. Free and paid twins are different `Run.model` ids, so they coexist in a round and need separate grades.
 - **Extending a round.** `extendSession` joins a round and skips models already in it; empty runs from the same slug block it, so those need a new round.
-- **Composite fills.** `composite-run --fill` sums the whole session's spend against the plan ceiling and fills every entrant with gaps. To fill one run, call `fillCompositeRun` on that run ID from a throwaway script, then run `check-composite <slug> --new --write`.
+- **Composite fills.** Fixed 2026-11-11: `composite-run --fill` fills only the plan's own entrants and counts only their spend. Then run `check-composite <slug> --new --write`.
 - **Python scoring needs Docker Desktop running.**
 - **Orphan sweep.** A `batch-run` start marks `running` rows older than 1 hour as failed. Rows under an hour are safe, so plans can overlap.
 
@@ -141,3 +141,16 @@ In `[local path]\`, with copies in `[local path]\`:
 | `write_rows.cjs` | Upsert rows from a JSON file into `grades.json`, keyed by run ID, and copy to `T:` |
 
 In the repo: `pnpm grade-capture`, `pnpm grade-apply`, `pnpm check-composite`, `pnpm composite-run`, `pnpm batch-run`, and probes in `frontend/scripts/gradeProbes.ts`.
+
+## Changes 2026-11-11 (after the user's Nex video)
+
+The user disagreed with several 11-10 grades on camera (`[local path]`). Causes and fixes:
+
+- **Window size.** She watches pages in Chrome at 175% zoom on a 150% monitor: a 975x470 CSS window at a pixel ratio of 2.625. At that size GLM's umbrella figure stood behind its control panel and Nex's bird sat under its buttons; the 1280x800 shots showed neither. grade-capture now adds a `viewer` scenario at her size (GRADE_VIEWER overrides it), and the Arena's Open button loads pages on the other local host name so they keep their own zoom.
+- **Physics over looks.** Grades are now two halves, technical and look, combined 50:50 by grade-apply (see the skill). The look half covers framing at her size, art, motion, sound and controls.
+- **Uneven rules.** Apply each look rule to every model in the round.
+- **Small misses.** A 1-byte miscount cost a full step on 11-10; under 1% is now a note.
+- **Frames.** A 12-frame grid of the first 3 s (`frames` scenario); GLM's cat eyes left its face between probe shots.
+- **Bug scan.** `syntaxErrors`, `nanDraw` and `unchangedNumbers` in evidence.json (2026-11-11: found ERNIE's duplicate `const H` and 376,936 NaN canvas calls on its second escalator take, which has no console error).
+- **Composite fills** (the earlier trap in "Running models"): `composite-run --fill` now fills only the plan's own entrants and counts only their spend.
+- **Overrides.** The user re-grades in the Arena's grade window (click a step on the scale). A run she graded is never overwritten by grade-apply.
