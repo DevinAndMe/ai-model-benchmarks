@@ -1,0 +1,30 @@
+{
+  "name": "ERNIE-5.5-Flash-Preview (free) redo: cat, tablecloth, escalator at effort high",
+  "scope__comment": "The 3 rounds with no working page on 2026-11-10: cat (Baidu error at 302 s, 122,489 reasoning tokens), tablecloth (reasoning loop to the 131,072 ceiling), escalator (finished, but duplicate `const H` SyntaxError). User asked on 2026-11-11 to run everything on the free endpoint. The old runs stay in their sessions.",
+  "settings__comment": "Same as ernie-5.5-flash-preview-shakedown-2026-11-10.json: effort high, 131,072 ceiling, temperature 0.3. The paid slug has had no endpoints since 2026-11-11 morning; :free is the only one (Baidu, $0). A higher ceiling was not used: Baidu appears to end requests at ~300 s, which holds ~90k-165k tokens at the observed 295-554 tok/s.",
+  "budget__comment": "$0 (free variant). maxSpendUsd is a guard only.",
+  "maxSpendUsd": 0.05,
+  "retries": 0,
+  "temperature": 0.3,
+  "effort": "high",
+  "items": [
+    {
+      "label": "CODING · spinning-cat-meme — ERNIE-5.5-Flash-Preview (free) joins",
+      "extendSession": "65931746-101d-4b45-af8b-51403ecf5935",
+      "add": ["baidu/ernie-5.5-flash-preview:free"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · tablecloth-yank-trick — ERNIE-5.5-Flash-Preview (free) joins",
+      "extendSession": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
+      "add": ["baidu/ernie-5.5-flash-preview:free"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · escalator-reversal-disaster — ERNIE-5.5-Flash-Preview (free) joins",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": ["baidu/ernie-5.5-flash-preview:free"],
+      "maxTokens": 131072
+    }
+  ]
+}

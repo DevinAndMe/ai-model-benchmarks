@@ -14,3 +14,21 @@
 - Challenge defaultMaxTokens: escalator 64,000, tablecloth 128,000, cat 200,000 (plans overrode to 131,072).
 - Quick Ten reference protocol: `frontend/batch-plans/glm-5.3-flash-quick-ten-2026-11-10.json` (composite-run, temp 0.7, 32,000/answer, no thinking field, 4 topics).
 - Nothing started yet; waiting on the user's choice.
+
+### Escalator with the bug fixed (user: "try a couple fixes so I can see what it WOULD have looked like")
+- Original page exported from run cmwb63p190000fgunga112olr to scratchpad `ernie-escalator/original.html` (not changed in the DB).
+- One fix: the timestep `const H=1/120` (line 275) renamed to `DT`; it clashed with `const W=cv.width, H=cv.height` (line 29). File `[local path]`.
+- Real-time capture (scratchpad `cdp_shots.mjs`, Chrome over DevTools; `--virtual-time-budget` screenshots are useless here, the dt clamp slows the sim): no console errors.
+  Before: 18 stick figures riding up. 1 s after REVERSE: 0 upright, 18 down, speed -150 px/s. 6 s: all 18 piled at the bottom landing, some limbs past the left end.
+
+### Paid ERNIE slug gone, :free live
+- 09:4x: `/api/v1/models` lists only `baidu/ernie-5.5-flash-preview:free` (and Light-DT); the paid slug's /endpoints is empty.
+- Probe of :free with this app's key (env OPENROUTER_API_KEY; frontend/.env has it empty): stop, "ready", host Baidu, cost 0. Not gated like some :free slugs.
+- User: "while we have the free endpoint, try running everything on it."
+- dev.db backup: [local path]. `pnpm db:sync-models`: :free added, paid slug retired (availableOnOpenRouter 0),
+  lineup file 20261111-0951.md. Its preset report flags [clip] glm-5.3-flash vs glm-5.3-flashx-legal (not acted on).
+- Plans: `batch-plans/ernie-5.5-flash-preview-free-redo-3-2026-11-11.json` (cat, tablecloth, escalator; effort high, 131,072, temp 0.3, same as yesterday)
+  and `batch-plans/ernie-5.5-flash-preview-free-quick-ten-2026-11-11.json` (composite-run, host baidu, temp 0.7, 32,000/answer, no thinking field). Both dry-run $0.
+- Started ~09:55 chained (redo, then Quick Ten) — one dev.db writer at a time. Logs: scratchpad ernie-free-redo.log, ernie-free-qt.log.
+- Stop rule not applied to the redo plan: all 3 items are known-hard retries at $0 and ERNIE already has 7 working pages.
+- After Quick Ten: `pnpm check-composite <slug> --new --write` per topic — Docker, so wait until the other session's ffmpeg encode (PatronusAI build_cut.py) is finished.
