@@ -86,11 +86,17 @@ async function loadEndpoints(model: string): Promise<Endpoint[]> {
 }
 
 async function fillGaps(plan: Plan, maxUsd: number, dryRun: boolean) {
-  const runs = await prisma.run.findMany({
-    where: { arenaSessionId: { in: Object.values(plan.sessions) }, status: "completed" },
-    orderBy: { totalCostUsd: "asc" },
-    select: { id: true, model: true, totalCostUsd: true, externalMeta: true, challenge: { select: { slug: true } } },
-  });
+  // Sessions are shared by every plan that ever ran a topic, so only this plan's own
+  // entrants count: filling another plan's runs would re-send (and bill) its questions,
+  // and summing their spend would trip this plan's ceiling before anything is sent.
+  const planEntrants = new Set(plan.entrants.map((e) => [e.model, e.host, e.thinking ?? "default"].join(" | ")));
+  const runs = (
+    await prisma.run.findMany({
+      where: { arenaSessionId: { in: Object.values(plan.sessions) }, status: "completed" },
+      orderBy: { totalCostUsd: "asc" },
+      select: { id: true, model: true, totalCostUsd: true, externalMeta: true, challenge: { select: { slug: true } } },
+    })
+  ).filter((r) => planEntrants.has(entrantKey(r.model, parseCompositeMeta(r.externalMeta))));
   let spent = runs.reduce((sum, r) => sum + r.totalCostUsd, 0);
   const gaps = runs.filter((r) => (parseCompositeMeta(r.externalMeta)?.missing.length ?? 0) > 0);
   console.log(`${gaps.length} runs have unanswered questions. The plan has spent ${money(spent)} of ${money(plan.maxSpendUsd)}.`);

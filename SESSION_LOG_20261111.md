@@ -32,3 +32,19 @@
 - Started ~09:55 chained (redo, then Quick Ten) — one dev.db writer at a time. Logs: scratchpad ernie-free-redo.log, ernie-free-qt.log.
 - Stop rule not applied to the redo plan: all 3 items are known-hard retries at $0 and ERNIE already has 7 working pages.
 - After Quick Ten: `pnpm check-composite <slug> --new --write` per topic — Docker, so wait until the other session's ffmpeg encode (PatronusAI build_cut.py) is finished.
+
+### Results (redo + Quick Ten), all $0
+- Redo (09:53-10:05): cat run cmwc8nywl00007kunr8jnqksw `error` again at 194 s, 69,509 tokens, reasoning has a 166x repeated chunk.
+  Tablecloth cmwc8s8va00027kunl3mrt3yb `length` at 131,072 again, one sentence ("Need if it falls, it may hit floor.") ~1,181x.
+  Escalator cmwc8y39n00047kun1lje127d `stop`, 51,025 tokens, 11.5 KB page, parses, no console errors, but no riders visible.
+  batch-run printed ✓ for all three; it doesn't flag `error`/`length`.
+- Escalator take 2 cause: `abx=((beltV-prev)/dt)*cosT` with dt=0 on the first frame → NaN lean on every rider → nothing drawn.
+  One-line fix (`dt>0?…:0`) → scratchpad `ernie-free/escalator-take2-fixed.html`: 18 colored riders, all down within 1 s of reverse, pile past the bottom landing by 6 s.
+- Quick Ten first pass: 27 of 120 questions got Baidu 429 "temporarily rate-limited upstream" (Python 16, Rust 11).
+- `composite-run --fill` bug: it picked every completed run in the shared sessions (would have re-sent gpt-oss-20b's 52 missing questions, paid) and summed all
+  their spend ($4.40) against this plan's $0.10 ceiling. Fixed in scripts/composite-run.ts: fill only runs whose entrantKey matches a plan entrant.
+  Verified with dry runs (ERNIE plan: 2 runs; GLM plan: 0). Two fill passes answered all 27.
+- Docker Desktop was not running (Tailwind/AWS graded without it); started it. Other session's ffmpeg had finished; CPU 25%, 44.8 GB free.
+- check-composite --new --write: Tailwind 100.0, AWS 96.7 (one item 2/3), Python 100.0, Rust 93.3 (one item 1/3, 1 empty). Mean 97.5.
+  Reference: Spark Open 99.2, Nex 94.2, GLM 94.2, Ultra 93.3, Beam 91.7.
+- Pending: user's video decision; grading ERNIE's 8 working pages (grade-round); whether to record cat/tablecloth as failures; preset report (glm flashx-legal).
