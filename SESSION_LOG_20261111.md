@@ -115,3 +115,10 @@
 - Scoring guide check 1 in `code-probes.json` now says a lost umbrella staying gone until reset is a pass. DB copy of `details` not synced (create-challenges would rewrite every probe); grade-round reads the JSON.
 - HOW_TO_GRADE_RESULTS.md: new bullet under "Grading consistently".
 - Pending, user's call: six grades in `frontend/data/grading/umbrella-in-high-wind/grades.json` failed check 1 only on this rule (Kimi K3.1 Pro, GPT-6.1 Terra Pro, GPT-6.1 Sol Pro, DeepSeek V4.1 Flash, Muse Wonder, ERNIE 5.5 Flash; all "very good" with "one miss"). Not regraded.
+
+## Umbrella regrade (user said yes)
+
+- Checked each page's code for the part of check 1 that still applies, a held canopy coming out of inversion: Kimi K3.1 Pro below 7 m/s for 2.4 s; GPT-6.1 Terra Pro gust < 12 m/s; DeepSeek V4.1 Flash < 8 m/s; GPT-6.1 Sol Pro < 26 km/h for 2.2 s; ERNIE hysteresis 120 N up / 55 N down; Muse Wonder only via its Fix button (F) below 42 km/h, counted as a pass and noted in its row.
+- Rewrote the six rows in `frontend/data/grading/umbrella-in-high-wind/grades.json` (gitignored; pre-edit copy in the session scratchpad). DB backed up to `[local path]`.
+- `pnpm grade-apply umbrella-in-high-wind`: Kimi K3.1 Pro, Terra Pro, DeepSeek V4.1 Flash, Muse Wonder, Sol Pro 85 → 95; ERNIE 85 → 90 (tech excellent + look very good). Other 13 rows unchanged.
+- ERNIE deck: reran build_deck_data.py and build_deck.py --spec. ERNIE coding mean 71.4 → 72.0 (live fields). build_deck.py kept a static "UMBRELLA: VERY GOOD" heading because the copy title no longer matched the placeholder; the builder now treats "NAME: <grade word>" as unchanged so the live grade span stays.
