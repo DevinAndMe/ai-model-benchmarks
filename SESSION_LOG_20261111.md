@@ -107,3 +107,11 @@
   "8 working pages", grading items wrong).
 - Fixed copies: fixed/escalator-take1-fixed.html, escalator-take2-fixed.html, cybertruck-rally-hud-fixed.html (#demo clock 0:20→0:00, score 5,000→6,233).
 - User declined an `rm -rf slideshow/img/*` (the folder was empty); no deletes used afterward.
+
+## Umbrella "does not come back" rule removed (user request)
+
+- The user asked whether the umbrella prompt requires a torn-away umbrella to return when the wind drops. It does not (`frontend/challenge-defs/prompts/umbrella-in-high-wind.md`); scoring-guide check 1 is about the held canopy coming out of inversion.
+- ERNIE deck (`[local path]`): removed "The umbrella does not come back when the wind drops." from the r-umbrella body (`slideshow/tools/apply_copy_edits.py`) and the "Stays lost when the wind drops" bullet from `data/vs-glm.json`; reran apply_copy_edits.py and build_deck.py --spec. 0 remaining hits in index.html, copy.json, slide_spec.json.
+- Scoring guide check 1 in `code-probes.json` now says a lost umbrella staying gone until reset is a pass. DB copy of `details` not synced (create-challenges would rewrite every probe); grade-round reads the JSON.
+- HOW_TO_GRADE_RESULTS.md: new bullet under "Grading consistently".
+- Pending, user's call: six grades in `frontend/data/grading/umbrella-in-high-wind/grades.json` failed check 1 only on this rule (Kimi K3.1 Pro, GPT-6.1 Terra Pro, GPT-6.1 Sol Pro, DeepSeek V4.1 Flash, Muse Wonder, ERNIE 5.5 Flash; all "very good" with "one miss"). Not regraded.

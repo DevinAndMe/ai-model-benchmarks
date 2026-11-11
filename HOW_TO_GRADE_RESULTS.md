@@ -53,6 +53,7 @@ If every neighbor pair keeps its order, no pair of coils crossed, so non-neighbo
 ## Grading consistently
 
 - Read the earlier rows for the same round first, and apply the same rule. Examples: Beam's and Nemotron 3.5's slinky damping were both counted; Spark Open's and Inkling's stage 4 strobing were both counted.
+- Check a precedent against the prompt before copying it. Umbrella check 1 was failed on six pages (Kimi K3.1 Pro, GPT-6.1 Terra Pro, GPT-6.1 Sol Pro, DeepSeek V4.1 Flash, Muse Wonder, ERNIE 5.5 Flash) because a torn-away umbrella stayed gone when the wind dropped. The prompt asks for inversion to be a state the held canopy can leave; it never asks for a lost umbrella to return, and a reset or new-umbrella control is fine. The user caught it on 2026-11-11.
 - Count bytes from `evidence.json` and compare with the ledger, even for a small difference. Terra's 3-byte miss set the precedent. A stated trailing newline is exact.
 - "Core passes in part" plus three other misses is mediocre. Plus zero or one is good. See Beam's escalator.
 - A page throwing on load, frozen, or with motion near 0 is very bad regardless of how good its code or answer reads. A freeze after a real start, as on Nemotron 3 Ultra's slinky, is bad.
