@@ -51,3 +51,39 @@ export const AUTO_GRADE_PREFIX = "[Auto-graded by Claude Code from screenshots]"
 export function isAutoGraded(scoreNotes: string | null | undefined): boolean {
   return (scoreNotes ?? "").startsWith(AUTO_GRADE_PREFIX);
 }
+
+/** Marks a hand grade that replaced an auto-grade; the grade window reads it. */
+export const REPLACED_AUTO_MARKER = "Auto-grade it replaced";
+
+/**
+ * Notes for a grade set by hand on a run that may carry an auto-grade.
+ *
+ * Without this, picking a label on an auto-graded run kept the auto prefix, so
+ * the pill still said AUTO and the next `pnpm grade-apply` replaced the hand
+ * grade (it only leaves runs alone whose notes lack the prefix). The auto-grade's
+ * findings are kept below the hand grade's own reason, with its "Why" line
+ * renamed so the grade window does not show it as the reason for the new label.
+ * A run that was already hand-graded keeps its note as written.
+ */
+export function handGradeNotes(
+  previous: string | null | undefined,
+  label: string,
+  reason?: string | null
+): string | null {
+  const prev = (previous ?? "").trim();
+  const why = reason?.trim() ? `Why ${label}: ${reason.trim()}` : null;
+  if (!isAutoGraded(prev)) {
+    // Keep the earlier reason, but under the label it now explains.
+    if (!why) return prev.replace(/^Why [^:\n]+:/i, `Why ${label}:`) || null;
+    // Replace an earlier hand "Why" line rather than stacking a second one.
+    const rest = prev.replace(/^Why [^:\n]+:[^\n]*\n?/i, "").trim();
+    return rest ? `${why}\n${rest}` : why;
+  }
+  const lines = prev.split("\n");
+  const gradedOn = lines[0].slice(AUTO_GRADE_PREFIX.length).trim();
+  const body = lines.slice(1).join("\n").trim();
+  const autoLabel = body.match(/^Why ([^:\n]+):/im)?.[1]?.trim() ?? "unknown";
+  const autoBody = body.replace(/^Why ([^:\n]+):/gim, "Its reason ($1):");
+  const header = `${REPLACED_AUTO_MARKER}: ${autoLabel}${gradedOn ? `, ${gradedOn}` : ""}`;
+  return [why ?? `Why ${label}: set by hand in the grade window.`, "", header, autoBody].join("\n").trim();
+}

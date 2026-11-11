@@ -55,3 +55,15 @@
 - User decisions: head-to-head reference = GLM-5.3-Flash. Escalator: grade both takes as they ran, link the one-line-fixed copies (ungraded), like Nex's fixed/.
 - Grading backups: data/grading/<slug>/_before-ernie/ (grades.json + sheet.png) for the 8 rounds.
 - Captures held: the other session started a 1440p ffmpeg render (CPU 51%); captures measure fps/timing, so they wait for it to finish.
+
+## User feedback on auto-grading (Nex video transcript) + regrade-in-window feature
+- Read `[local path]` (flattened to scratchpad nex_transcript.txt) and GENERATED_SLIDES.txt.
+- Built: the grade window's six-step scale is clickable (GradePill `onRegrade`), with an optional reason and "Save as my grade".
+  `handGradeNotes()` in src/lib/scoring.ts drops the AUTO prefix (so grade-apply leaves the run alone), puts the user's "Why" first,
+  and keeps the auto findings under "Auto-grade it replaced: <label>, <date>" with its Why line renamed. Wired in ArenaView's column pill and large-view pill.
+- Fixed: the large view's rating bar saved the auto note verbatim, so a picked label still read as AUTO and grade-apply would overwrite it; it now converts too.
+- Verified: tsc clean for the 3 files; tsx test on Nex's umbrella note; dev-server check (gpt-6.1-terra umbrella pill → picker + reason box), nothing saved.
+- ERNIE grading paused mid-unicorn (16x run sampled; label lines only, values not captured). Proposed grades so far, not written:
+  umbrella very good, cybertruck good (HUD never updates: clock 0:20 / score 5000 all round; state ends at ~20 s, final 5,704),
+  bird very good, slinky good (bottom 567 ms vs predicted 0.25-0.45 s; 32 pairs cross, 6.75 px), 2 KB very good (1,917 vs 1,919),
+  escalator take 1 very bad (SyntaxError), take 2 very bad (NaN riders never drawn).

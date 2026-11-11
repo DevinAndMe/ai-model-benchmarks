@@ -7,10 +7,13 @@ import { ScoreBadge } from "@/components/ScoreBadge";
 import {
   SUBJECTIVE_LABELS,
   SUBJECTIVE_SCALE,
+  type SubjectiveLabel,
   numericToSubjective,
   scoreBgColor,
   scoreColor,
   AUTO_GRADE_PREFIX as AUTO_PREFIX,
+  REPLACED_AUTO_MARKER,
+  handGradeNotes,
 } from "@/lib/scoring";
 
 // The score pill, clickable: opens a window that says why the run got its grade.
@@ -20,15 +23,28 @@ import {
 // itself, and the screenshots grade-capture took of this run's page. A hand
 // grade shows its note, if it has one, and the guide.
 //
+// With `onRegrade`, the scale in the window is clickable: picking a label
+// (the current one included, to keep the grade but make it yours) saves it as a
+// hand grade. handGradeNotes drops the AUTO marker, so grade-apply leaves the
+// run alone from then on, and keeps the auto-grade's findings under it.
+//
 // Evidence comes from /api/admin/grading, which reads the local data/grading
 // folder and does not exist on the public deploy; there the window shows the
 // notes alone.
 
 
+export type RegradeFn = (payload: {
+  finalScore: number;
+  scoreLabel: string;
+  scoreNotes: string | null;
+}) => Promise<void>;
+
 type Check = { n: string; mark: "pass" | "miss" | "unclear" | null; text: string };
 
 type ParsedNotes = {
   auto: boolean;
+  /** A hand grade that replaced an auto-grade; its checks are the auto-grade's. */
+  replacedAuto: boolean;
   gradedOn: string | null;
   why: string | null;
   checks: Check[];
@@ -36,9 +52,10 @@ type ParsedNotes = {
 };
 
 function parseNotes(raw: string | null | undefined): ParsedNotes {
-  const out: ParsedNotes = { auto: false, gradedOn: null, why: null, checks: [], other: [] };
+  const out: ParsedNotes = { auto: false, replacedAuto: false, gradedOn: null, why: null, checks: [], other: [] };
   if (!raw?.trim()) return out;
   let text = raw.trim();
+  out.replacedAuto = text.includes(`\n${REPLACED_AUTO_MARKER}:`);
   if (text.startsWith(AUTO_PREFIX)) {
     out.auto = true;
     const firstLine = text.split("\n", 1)[0];
@@ -105,6 +122,7 @@ export function GradePill({
   runId,
   model,
   size = "sm",
+  onRegrade,
 }: {
   score: number | null;
   label?: string | null;
@@ -112,6 +130,8 @@ export function GradePill({
   runId?: string;
   model: string;
   size?: "sm" | "md" | "lg";
+  /** Saves a hand grade; without it the scale in the window is display-only. */
+  onRegrade?: RegradeFn;
 }) {
   const [open, setOpen] = useState(false);
   const parsed = parseNotes(notes);
@@ -143,6 +163,7 @@ export function GradePill({
             rawNotes={notes ?? null}
             runId={runId}
             model={model}
+            onRegrade={onRegrade}
             onClose={() => setOpen(false)}
           />,
           document.body
@@ -158,6 +179,7 @@ function GradeModal({
   rawNotes,
   runId,
   model,
+  onRegrade,
   onClose,
 }: {
   score: number | null;
@@ -166,8 +188,34 @@ function GradeModal({
   rawNotes: string | null;
   runId?: string;
   model: string;
+  onRegrade?: RegradeFn;
   onClose: () => void;
 }) {
+  // The label picked on the scale and waiting for Save, with an optional reason.
+  const [pick, setPick] = useState<SubjectiveLabel | null>(null);
+  const [reason, setReason] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  async function saveHandGrade() {
+    if (!onRegrade || !pick) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await onRegrade({
+        finalScore: SUBJECTIVE_SCALE[pick],
+        scoreLabel: pick,
+        scoreNotes: handGradeNotes(rawNotes, pick, reason),
+      });
+      setPick(null);
+      setReason("");
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : "Could not save the grade.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const [evidence, setEvidence] = useState<Evidence | null>(null);
   const [evidenceError, setEvidenceError] = useState<string | null>(null);
   const [zoomed, setZoomed] = useState<string | null>(null);
@@ -195,11 +243,12 @@ function GradeModal({
       e.stopPropagation();
       e.preventDefault();
       if (zoomed) setZoomed(null);
+      else if (pick) setPick(null);
       else onClose();
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [onClose, zoomed]);
+  }, [onClose, zoomed, pick]);
 
   const shotUrl = (file: string) =>
     evidence?.capture
@@ -234,9 +283,11 @@ function GradeModal({
               {" · "}
               {parsed.auto
                 ? `auto-graded by Claude Code from screenshots${parsed.gradedOn ? `, ${parsed.gradedOn}` : ""}`
-                : rawNotes
-                  ? "graded by hand"
-                  : "graded by hand, no note"}
+                : parsed.replacedAuto
+                  ? "graded by hand, replacing an auto-grade"
+                  : rawNotes
+                    ? "graded by hand"
+                    : "graded by hand, no note"}
               {evidence?.version ? ` · challenge v${evidence.version}` : ""}
             </p>
           </div>
@@ -252,24 +303,95 @@ function GradeModal({
         </div>
 
         <div className="space-y-6 px-5 py-5">
-          {/* The scale, so 50 vs 85 reads as two steps on a six-step ladder. */}
-          <div className="flex flex-wrap gap-1.5">
-            {SUBJECTIVE_LABELS.map((l) => {
-              const value = SUBJECTIVE_SCALE[l];
-              const current = l === label;
-              return (
-                <span
-                  key={l}
-                  className={`rounded-full border px-2.5 py-0.5 text-xs capitalize ${
-                    current
-                      ? `${scoreBgColor(value)} font-semibold`
-                      : "border-zinc-800 text-zinc-500"
-                  }`}
-                >
-                  <span className={current ? scoreColor(value) : ""}>{value}</span> {l}
-                </span>
-              );
-            })}
+          {/* The scale, so 50 vs 85 reads as two steps on a six-step ladder.
+              With onRegrade each step is a button that sets a hand grade. */}
+          <div>
+            <div className="flex flex-wrap gap-1.5">
+              {SUBJECTIVE_LABELS.map((l) => {
+                const value = SUBJECTIVE_SCALE[l];
+                const current = l === label;
+                const picked = l === pick;
+                const cls = `rounded-full border px-2.5 py-0.5 text-xs capitalize ${
+                  current || picked ? `${scoreBgColor(value)} font-semibold` : "border-zinc-800 text-zinc-500"
+                } ${picked ? "ring-2 ring-sky-400" : ""}`;
+                const body = (
+                  <>
+                    <span className={current || picked ? scoreColor(value) : ""}>{value}</span> {l}
+                  </>
+                );
+                return onRegrade ? (
+                  <button
+                    key={l}
+                    type="button"
+                    onClick={() => {
+                      setPick(l);
+                      setSaveError(null);
+                    }}
+                    title={
+                      current && parsed.auto
+                        ? "Keep this grade as your own"
+                        : current
+                          ? "Your current grade"
+                          : `Grade this ${l} yourself`
+                    }
+                    className={`${cls} hover:border-zinc-500 hover:text-zinc-200`}
+                  >
+                    {body}
+                  </button>
+                ) : (
+                  <span key={l} className={cls}>
+                    {body}
+                  </span>
+                );
+              })}
+            </div>
+            {onRegrade && !pick && (
+              <p className="mt-1.5 text-xs text-zinc-500">
+                {parsed.auto
+                  ? "Click a step to replace this auto-grade with your own grade (the current step keeps it, as yours)."
+                  : "Click a step to change the grade."}
+              </p>
+            )}
+            {onRegrade && pick && (
+              <div className="mt-3 rounded-lg border border-sky-500/30 bg-sky-500/5 p-3">
+                <p className="text-sm text-zinc-200">
+                  Your grade: <span className="font-semibold capitalize">{pick}</span> ({SUBJECTIVE_SCALE[pick]})
+                  {parsed.auto && label && (
+                    <span className="text-zinc-400">, replacing the auto-grade ({label}). Its findings stay below.</span>
+                  )}
+                </p>
+                <textarea
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void saveHandGrade();
+                  }}
+                  rows={2}
+                  autoFocus
+                  placeholder="Why, in a line (optional): e.g. the figure is too small to see in a normal window"
+                  className="mt-2 w-full rounded border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-sky-500 focus:outline-none"
+                />
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void saveHandGrade()}
+                    disabled={saving}
+                    className="rounded bg-sky-600 px-3 py-1 text-sm font-medium text-white hover:bg-sky-500 disabled:opacity-50"
+                  >
+                    {saving ? "Saving…" : "Save as my grade"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPick(null)}
+                    className="rounded px-3 py-1 text-sm text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+                  >
+                    Cancel
+                  </button>
+                  <span className="text-xs text-zinc-500">Ctrl+Enter saves</span>
+                  {saveError && <span className="text-xs text-rose-400">{saveError}</span>}
+                </div>
+              </div>
+            )}
           </div>
 
           <section>
@@ -292,7 +414,7 @@ function GradeModal({
           {parsed.checks.length > 0 && (
             <section>
               <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-                Checks from the scoring guide
+                {parsed.replacedAuto ? "The replaced auto-grade's checks" : "Checks from the scoring guide"}
                 {marked && (
                   <span className="ml-2 normal-case tracking-normal text-zinc-400">
                     {passes} of {parsed.checks.length} passed

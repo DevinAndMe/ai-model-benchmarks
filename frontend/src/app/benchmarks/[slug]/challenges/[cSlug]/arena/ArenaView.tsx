@@ -71,6 +71,8 @@ import {
   scoreColor,
   subjectiveToNumeric,
   type SubjectiveLabel,
+  handGradeNotes,
+  isAutoGraded,
 } from "@/lib/scoring";
 import { ModelBrowserModal } from "./ModelBrowserModal";
 import { SessionPager, columnDomId } from "./SessionPager";
@@ -2404,6 +2406,7 @@ export function ArenaView({
                       onOpenImage={setLightboxUrl}
                       onSetVisibility={(v) => setRunsVisibility([id], v)}
                       onRerun={() => rerunOne(id)}
+                      onScore={(payload) => scoreResult(id, payload)}
                       takesHref={
                         results.get(id)!.runId && samplerTakes && samplerTakes > 1
                           ? `/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}/takes?run=${results.get(id)!.runId}`
@@ -2884,6 +2887,7 @@ function ResultColumn({
   onSetVisibility,
   onRerun,
   takesHref,
+  onScore,
 }: {
   model: string;
   /** Names saved pages, so a folder of them says which challenge they answered. */
@@ -2901,6 +2905,8 @@ function ResultColumn({
   onRerun: () => void;
   /** Sampler challenges: this run's side-by-side Takes page. */
   takesHref?: string;
+  /** Saves a grade picked in the grade window (a hand grade). */
+  onScore: (payload: { finalScore: number | null; scoreLabel: string | null; scoreNotes?: string | null }) => Promise<void>;
 }) {
   const canExpand = result.status === "done";
   // Memoized because every column re-renders whenever any other column patches
@@ -3024,6 +3030,7 @@ function ResultColumn({
                   runId={result.runId}
                   model={model}
                   size="sm"
+                  onRegrade={onScore}
                 />
               )}
               {result.durationMs != null && <span>{(result.durationMs / 1000).toFixed(1)}s</span>}
@@ -3804,6 +3811,7 @@ function LargeResultModal({
                 runId={result.runId}
                 model={model}
                 size="sm"
+                onRegrade={onScore}
               />
             )}
             {/* Publish state lives with the other verdict chips: rating and
@@ -4286,7 +4294,14 @@ function useRatingControls({
       setSaving(true);
       setError(null);
       try {
-        await onScore({ ...payload, scoreNotes: notes.trim() || null });
+        // On an auto-graded run, keeping the note verbatim kept the AUTO marker,
+        // so the pick still read as an auto-grade and grade-apply replaced it.
+        const scoreNotes =
+          payload.scoreLabel && isAutoGraded(notes)
+            ? handGradeNotes(notes, payload.scoreLabel)
+            : notes.trim() || null;
+        await onScore({ ...payload, scoreNotes });
+        if (scoreNotes !== (notes.trim() || null)) setNotes(scoreNotes ?? "");
         setJustSaved(true);
         window.setTimeout(() => setJustSaved(false), 2000);
       } catch (err) {
