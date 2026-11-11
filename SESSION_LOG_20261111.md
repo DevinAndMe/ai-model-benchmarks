@@ -122,3 +122,11 @@
 - Rewrote the six rows in `frontend/data/grading/umbrella-in-high-wind/grades.json` (gitignored; pre-edit copy in the session scratchpad). DB backed up to `[local path]`.
 - `pnpm grade-apply umbrella-in-high-wind`: Kimi K3.1 Pro, Terra Pro, DeepSeek V4.1 Flash, Muse Wonder, Sol Pro 85 → 95; ERNIE 85 → 90 (tech excellent + look very good). Other 13 rows unchanged.
 - ERNIE deck: reran build_deck_data.py and build_deck.py --spec. ERNIE coding mean 71.4 → 72.0 (live fields). build_deck.py kept a static "UMBRELLA: VERY GOOD" heading because the copy title no longer matched the placeholder; the builder now treats "NAME: <grade word>" as unchanged so the live grade span stays.
+
+## Umbrella check 3: how the umbrella is held (user's rule)
+
+- User: a person should shield themselves with the umbrella, tipped into the slanted rain at low wind as Opus 5.5's figure does, and lose it downwind only as the wind rises. Not in the prompt or scoring guide before; folded into check 3 (person compensates), user's choice over a sixth check.
+- Scoring guide check 3 (`code-probes.json`) and HOW_TO_GRADE_RESULTS.md updated: tipped into the wind at low wind passes; an umbrella the wind only pushes downwind from vertical (passive) misses, as does one trailing downwind from the first breeze.
+- Evidence: 02-wind-rising and 03-wind-35pct at 900 px per model (sheets in the session scratchpad, `umb_pairs/`), plus each page's angle code. Active tilt into the wind: Opus, Kimi K3.1 Pro (desired -0.04 - 0.24 effort), Muse Wonder (thetaDes -0.14 - 0.5 wf), Crouton max (-0.12 - 0.004 wind), GLM (wrists tilt it into the wind). Held offset: ERNIE (-0.10 rad, overpowered at ~6.6 m/s, 10 degrees downwind at 11 m/s; counted as a pass, borderline). Passive: Terra Pro, DeepSeek V4.1 Flash, Sol Pro (rests 0.06 rad downwind), Spark Open, Nemotron 3.5. From shots only: Ripple pass, Inkling miss, Nex miss, Terra near level (check 3 already a miss), Crouton default and Beam could not tell (canopy out of frame).
+- Applied after DB backup `[local path]`: Terra Pro, DeepSeek, Sol Pro 95 → 85; Spark Open 85 → 70. Others unchanged in score, check 3 notes rewritten.
+- ERNIE deck rebuilt: ERNIE still 72.0 coding mean; vs DeepSeek now 5-3; DeepSeek class mean 48.3, Spark 76.9.
