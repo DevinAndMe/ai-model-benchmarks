@@ -33,3 +33,25 @@
 - two-kilobyte-wonder: `length` at exactly 65,536 completion tokens (65,533 reasoning, no reasoning text returned, content empty), native_finish_reason CONTINUATION, $0.2463. Plan asked 131,072.
   Same pattern as Carbon batched (stopped at exactly 32,768 on 3 of 10). Highest Hydrogen sync answer so far 33,729, so it is not yet known whether the 65,536 stop is the batch path or Google's own output limit for this model.
 - Pending (user's call): rerun 2 KB synchronously (≤ $0.98 at 131,072); grading the 11 pages (grade-round, read HOW_TO_GRADE_RESULTS.md first).
+
+## Grade Hydrogen + Carbon, deck like ERNIE (user: "auto-grade and compare with the carbon model? Or ... argon? similar to ... [local path]")
+- Coverage (dev.db): no grades for Argon, Carbon or Hydrogen on any of the 12 rounds.
+- User decisions: compare with Carbon; no reruns (Hydrogen 2 KB and Carbon slinky/stadium/2 KB stay empty, shown with the reason).
+- Pages to grade: Hydrogen 11 (all but 2 KB), Carbon 7 (escalator, umbrella, bird, cybertruck, cat, unicorn, tablecloth). Hose and spec: Hydrogen only (Carbon never ran them).
+- Deck folder will be [local path], tools copied from ERNIE-5.5-Flash. Deck build must end with the audio-check injector (global CLAUDE.md).
+- dev.db not touched for grading yet. Grading folders backed up to `data/grading/<slug>/_before-hydrogen/` (12 rounds). Helpers in [local path] (write_rows.cjs → [local path], cdp_run.mjs → realtime/).
+- Captures: one background loop, rounds in sequence (scratchpad captures.log). My live CDP checks ran while later captures were going, so capture fps numbers from those rounds may be low; no grade here rests on fps.
+- Umbrella (proposed, written to grades.json): Hydrogen tech good + look very good = 78 very good (snap-through inversion at ~30 m/s, never recovers while held at 12/5/0 m/s, disclosed). Carbon tech bad + look bad = 30 (inverts only ~0.25 s before the grip fails at ≥95 km/h; 0 inverted samples held at 60/70/80; umbrella lost 1.5 s after load at 10 km/h; answer claims Force 7-8 inversion).
+- Escalator (proposed): Hydrogen very bad + very bad = 10 (first frame dt=0 → invDt Infinity → all riders NaN, 362,160 NaN draw calls; readout '18 upright' unchanged; same bug as ERNIE take 2). One-line-fixed copy `[local path]` runs (16/18 up at 1.5 s, 14 down 6 s after reverse); not graded.
+  Carbon tech bad + look good = 50 mediocre (Standing 0/18 in normal ascent before any press, figures flung midair; 0/18 standing 30 s after restore).
+- Bird (proposed): Hydrogen very good + very good = 85; Carbon very good + very good = 85 (both miss check 2: same paper/sun-disc/cardboard/cypher staging as each other).
+- Cybertruck (proposed): Hydrogen very bad + very bad = 10 (closed stand-tier cylinders: cap discs cover the arena, camera sees no truck; state, #demo, P all work; one-word fix false→true in fixed/cybertruck-fixed.html). Carbon excellent + very good = 90.
+- Cat (proposed): Hydrogen excellent + very good = 90. Carbon very bad + very bad = 10 (shader compile error, 'active' reserved word, black page).
+- Unicorn (proposed): Hydrogen excellent + mediocre = 73 good (62 events / 2,704, gap 43.6 vs pred 40-42; shop and counters below the fold at viewer size). Carbon excellent + very good = 90 (47 / 2,278 = 48.5 vs pred 45-55). Live runs 180 s each, one browser at a time (capture loop running alongside).
+- Tablecloth (proposed): Hydrogen good + good = 70 (pred 2.78 / 15.89: 1.8 → 0/7 ✓, 16.9 → 6/7 salad plate falls ✗, all stay from 18). Carbon good + very good = 78 (pred 1.8 / 13.8: 0.8 all fall ✓, 14.8 → 5/6 ✗; no result banner at 0.8 and 25 ft/s, settle test never satisfied).
+- Slinky (Hydrogen only; Carbon empty at 32,768): excellent + good = 83 very good (bottom onset 350 ms vs pred 320-340; 0 coil crossings at 1x and 0.05x).
+- Stadium (Hydrogen only): bad + good = 50 mediocre (calm 210.5 s, rush 124.0 s vs pred +25 s; rush+column jams, 38/220 at 600 s; calm+column 196.8 s).
+- Hose (Hydrogen only): good + very good = 78 (pred 25 psi; 20/30/35 settle, 40 starts after 16-24 s, 45 sustains; length 4.500 m).
+- Spec (Hydrogen only): very good + excellent = 90 (both contradictions named; badge 12 JS on/off; euro labeled offline ref rate; no JS-off dollar total, stated). Bug-scan syntax error is a false positive (<script> inside the HTML comment).
+- Proposed totals: Hydrogen mean 65.2 over 11 (2 KB empty). Carbon mean 61.9 over 7. On the 7 both answered: Hydrogen 59.4, Carbon 61.9; Hydrogen 2 wins (umbrella, cat), Carbon 4 (escalator, cybertruck, unicorn, tablecloth), 1 tie (bird).
+- All rows in grades.json (gitignored) + [local path]. Row files: [local path]*.json. Not applied to dev.db yet: waiting for the user.
