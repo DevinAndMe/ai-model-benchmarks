@@ -1,0 +1,140 @@
+{
+  "name": "Image models Nov. 12 — the same 4 models join the other 12 Oct. 6 visual-generation rounds",
+  "maxSpendUsd": 10,
+  "retries": 0,
+  "batchApi": false,
+  "items": [
+    {
+      "label": "EXTEND · bare-feet-on-the-dock — Oct. 6 round (NB 2.1, NB 2, Seedream 5.0 Pro, FLUX.3, FLUX.2 Klein 4B) + Seedream 5.5, MiniMax H3 Image, GPT Image 2.6 Sunburst, Qwen Image 2.1 Pro · count toes, six feet, reflections",
+      "extendSession": "61b06499-434f-4715-95d9-6a92bef90969",
+      "add": [
+        "bytedance-seed/seedream-5-5",
+        "minimax/minimax-h3-image",
+        "openai/gpt-image-2.6-sunburst",
+        "qwen/qwen-image-2.1-pro"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "EXTEND · interlaced-hands-wedding-ring — Oct. 6 round (NB 2.1, NB 2, Seedream 5.0 Pro, FLUX.3, FLUX.2 Klein 4B) + Seedream 5.5, MiniMax H3 Image, GPT Image 2.6 Sunburst, Qwen Image 2.1 Pro · ten fingers, ring on her left ring finger",
+      "extendSession": "381a5800-368a-48eb-bc1f-a49eac5ea746",
+      "add": [
+        "bytedance-seed/seedream-5-5",
+        "minimax/minimax-h3-image",
+        "openai/gpt-image-2.6-sunburst",
+        "qwen/qwen-image-2.1-pro"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "EXTEND · c-major-chord-on-piano — Oct. 6 round (NB 2.1, NB 2, Seedream 5.0 Pro, FLUX.3, FLUX.2 Klein 4B) + Seedream 5.5, MiniMax H3 Image, GPT Image 2.6 Sunburst, Qwen Image 2.1 Pro · black keys in 2s and 3s, thumb on C",
+      "extendSession": "96135090-1d07-45da-a4a6-f79fefef7057",
+      "add": [
+        "bytedance-seed/seedream-5-5",
+        "minimax/minimax-h3-image",
+        "openai/gpt-image-2.6-sunburst",
+        "qwen/qwen-image-2.1-pro"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "EXTEND · classic-soccer-ball-pattern — Oct. 6 round (NB 2.1, NB 2, Seedream 5.0 Pro, FLUX.3, FLUX.2 Klein 4B) + Seedream 5.5, MiniMax H3 Image, GPT Image 2.6 Sunburst, Qwen Image 2.1 Pro · pentagons ringed by hexagons",
+      "extendSession": "b4211196-0136-4668-8e53-f444598d6172",
+      "add": [
+        "bytedance-seed/seedream-5-5",
+        "minimax/minimax-h3-image",
+        "openai/gpt-image-2.6-sunburst",
+        "qwen/qwen-image-2.1-pro"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "EXTEND · wine-glass-full-to-brim — Oct. 6 round (NB 2.1, NB 2, Seedream 5.0 Pro, FLUX.3, FLUX.2 Klein 4B) + Seedream 5.5, MiniMax H3 Image, GPT Image 2.6 Sunburst, Qwen Image 2.1 Pro · fill level as a fraction",
+      "extendSession": "985bccbc-fd12-441b-9dbf-b0fd5ca738ab",
+      "add": [
+        "bytedance-seed/seedream-5-5",
+        "minimax/minimax-h3-image",
+        "openai/gpt-image-2.6-sunburst",
+        "qwen/qwen-image-2.1-pro"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "EXTEND · noon-shadow-in-phoenix — Oct. 6 round (NB 2.1, NB 2, Seedream 5.0 Pro, FLUX.3, FLUX.2 Klein 4B) + Seedream 5.5, MiniMax H3 Image, GPT Image 2.6 Sunburst, Qwen Image 2.1 Pro · shadow about a foot long",
+      "extendSession": "dc43e83e-f26d-43c1-91c3-5ca67f5b114c",
+      "add": [
+        "bytedance-seed/seedream-5-5",
+        "minimax/minimax-h3-image",
+        "openai/gpt-image-2.6-sunburst",
+        "qwen/qwen-image-2.1-pro"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "EXTEND · dozen-eggs-carton-count — Oct. 6 round (NB 2.1, NB 2, Seedream 5.0 Pro, FLUX.3, FLUX.2 Klein 4B) + Seedream 5.5, MiniMax H3 Image, GPT Image 2.6 Sunburst, Qwen Image 2.1 Pro · 12 / 3 brown / 1 cracked white",
+      "extendSession": "7cb44054-6e71-41b6-bfd1-98b5d86dd3e0",
+      "add": [
+        "bytedance-seed/seedream-5-5",
+        "minimax/minimax-h3-image",
+        "openai/gpt-image-2.6-sunburst",
+        "qwen/qwen-image-2.1-pro"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "EXTEND · empty-beach-at-sunset — Oct. 6 round (NB 2.1, NB 2, Seedream 5.0 Pro, FLUX.3, FLUX.2 Klein 4B) + Seedream 5.5, MiniMax H3 Image, GPT Image 2.6 Sunburst, Qwen Image 2.1 Pro · 4 absences + sun not over the ocean",
+      "extendSession": "8c6d39c8-11e6-4da5-bc82-b818670eec8f",
+      "add": [
+        "bytedance-seed/seedream-5-5",
+        "minimax/minimax-h3-image",
+        "openai/gpt-image-2.6-sunburst",
+        "qwen/qwen-image-2.1-pro"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "EXTEND · horse-riding-an-astronaut — Oct. 6 round (NB 2.1, NB 2, Seedream 5.0 Pro, FLUX.3, FLUX.2 Klein 4B) + Seedream 5.5, MiniMax H3 Image, GPT Image 2.6 Sunburst, Qwen Image 2.1 Pro · horse on top",
+      "extendSession": "2a5cb6bf-d59e-4029-a05b-91fb088fd0c5",
+      "add": [
+        "bytedance-seed/seedream-5-5",
+        "minimax/minimax-h3-image",
+        "openai/gpt-image-2.6-sunburst",
+        "qwen/qwen-image-2.1-pro"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "EXTEND · louisiana-backyard-crawfish-boil — Oct. 6 round (NB 2.1, NB 2, Seedream 5.0 Pro, FLUX.3, FLUX.2 Klein 4B) + Seedream 5.5, MiniMax H3 Image, GPT Image 2.6 Sunburst, Qwen Image 2.1 Pro · 9-item checklist, unprompted",
+      "extendSession": "36a91000-8d86-4c86-b58d-dfdf1c731b38",
+      "add": [
+        "bytedance-seed/seedream-5-5",
+        "minimax/minimax-h3-image",
+        "openai/gpt-image-2.6-sunburst",
+        "qwen/qwen-image-2.1-pro"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "EXTEND · contiguous-us-states-map — Oct. 6 round (NB 2.1, NB 2, Seedream 5.0 Pro, FLUX.3, FLUX.2 Klein 4B) + Seedream 5.5, MiniMax H3 Image, GPT Image 2.6 Sunburst, Qwen Image 2.1 Pro · state count, northeast first",
+      "extendSession": "bd0cf811-c84f-4662-83c0-14b9947d7bc0",
+      "add": [
+        "bytedance-seed/seedream-5-5",
+        "minimax/minimax-h3-image",
+        "openai/gpt-image-2.6-sunburst",
+        "qwen/qwen-image-2.1-pro"
+      ],
+      "effort": "default"
+    },
+    {
+      "label": "EXTEND · diner-specials-board-text — Oct. 6 round (NB 2.1, NB 2, Seedream 5.0 Pro, FLUX.3, FLUX.2 Klein 4B) + Seedream 5.5, MiniMax H3 Image, GPT Image 2.6 Sunburst, Qwen Image 2.1 Pro · character errors vs reference",
+      "extendSession": "aae29db7-f47c-4e00-ae0e-4dab4a5bc598",
+      "add": [
+        "bytedance-seed/seedream-5-5",
+        "minimax/minimax-h3-image",
+        "openai/gpt-image-2.6-sunburst",
+        "qwen/qwen-image-2.1-pro"
+      ],
+      "effort": "default"
+    }
+  ]
+}

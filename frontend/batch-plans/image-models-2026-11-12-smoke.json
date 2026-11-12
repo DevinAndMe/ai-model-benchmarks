@@ -1,0 +1,19 @@
+{
+  "name": "Image models Nov. 12 smoke — Seedream 5.5, MiniMax H3 Image, GPT Image 2.6 Sunburst, Qwen Image 2.1 Pro join the Oct. 6 train-station clock round",
+  "maxSpendUsd": 1,
+  "retries": 0,
+  "batchApi": false,
+  "items": [
+    {
+      "label": "EXTEND · train-station-clock-at-437 — Oct. 6 round (NB 2.1, NB 2, Seedream 5.0 Pro, FLUX.3, FLUX.2 Klein 4B) + Seedream 5.5, MiniMax H3 Image, GPT Image 2.6 Sunburst, Qwen Image 2.1 Pro · 4:37, not 10:10",
+      "extendSession": "4361c699-f9a3-40be-8363-5733e54751f5",
+      "add": [
+        "bytedance-seed/seedream-5-5",
+        "minimax/minimax-h3-image",
+        "openai/gpt-image-2.6-sunburst",
+        "qwen/qwen-image-2.1-pro"
+      ],
+      "effort": "default"
+    }
+  ]
+}

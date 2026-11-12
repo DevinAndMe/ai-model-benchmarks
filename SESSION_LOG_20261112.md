@@ -97,3 +97,9 @@ Request: Seedream 5.5 listed today; how many image models are new since the last
 - Listed earlier but never run: Hy Image 3.5 Preview (10-05), Seedream 5.0 Flash (10-01),
   Recraft V4.1 Flash (09-23), MAI-Image-2.6 + Flash (09-04).
 - Nothing run yet. Pending: Johanna picks the lineup; then a smoke plan + extend-session plan over the 13 rounds.
+- User picked 4: Seedream 5.5, MiniMax H3 Image, GPT Image 2.6 Sunburst, Qwen Image 2.1 Pro.
+- Plans (extendSession on the Oct. 6 default-effort sessions; labels copied from nano-banana-2.1-2026-10-06.json; retries 0, sync):
+  `batch-plans/image-models-2026-11-12-smoke.json` (train-station-clock-at-437, 4361c699; maxSpend $1; dry run ≤ $0.8128) and
+  `batch-plans/image-models-2026-11-12.json` (other 12 rounds, 48 runs; maxSpend $10; dry run ≤ $9.75).
+  Per-round ceiling ≈ GPT Image 2.6 Sunburst $0.49 + Qwen 2.1 Pro $0.18 + Seedream 5.5 $0.086 + MiniMax H3 $0.062 (image_output × 16,384; no billing history for these yet).
+- NOT run. Next: run smoke, check each column stored one image and the real bill, then the 12-round plan.
