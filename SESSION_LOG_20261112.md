@@ -18,3 +18,18 @@
 - `batch-plans/gemini-4-hydrogen-coding-rest-2026-11-12.json` switched to batchApi: dry run ≤ $5.41 for 11 (sync would be ≤ $10.82).
 - Open risk before submitting: Carbon batched stopped at exactly 32,768 on 3 of 10; Hydrogen's sync umbrella already used 33,729. If the batch path caps at 32k, several Hydrogen columns come back cut off, and a submitted batch can't be cancelled.
 - Slinky probe submitted ~13:3x (plan gemini-4-hydrogen-batch-probe-slinky-2026-11-12.json, ≤ $0.49); rest plan trimmed to 10 items, ≤ $4.92. Collecting with `pnpm batch-poll --watch=120` (log scratchpad hydrogen-poll.log).
+- Slinky probe landed: run cmwdwsnlv0000coun5xh685fn, `stop`, 1,372 in / 37,557 out, $0.1419 billed, 22,374-char page ending </html>. No 32k cap on Hydrogen's batch path. Submitting the other 10 batched (user's rule).
+- Other 10 Hydrogen rounds submitted batched (10 queued). Poller: `pnpm batch-poll --watch=300` (scratchpad hydrogen-poll2.log).
+- User asked again: run Kimi K3.1 Pro on the 10-packs in batch mode?
+  - Blocker: runExecution refuses composite challenges for the batch API ("a composite challenge sends each question separately"); composite-run has no batch path. Needs building: 30 requests per run, batch-poll assembling them into one composite run.
+  - `moonshotai/kimi-k3.1-pro:batch` endpoints: only `sail-research/fp4` ($0.70 / $6.00). Kimi's 19 completed runs were all Moonshot AI (mxfp4, $2 / $10). Sync sail-research/fp4 is $1.40 / $9.35.
+  - Worst cases at 32,000/answer × 120 calls: batched ~$23.1; sync Moonshot $38.00 (plan cap); sync Sail fp4 ~$36.
+- User: skip Kimi 10-packs for now, asked why so expensive, mxfp4 vs fp4, why assemble; wants other options to discuss (e.g. fewer tokens).
+  - Measured Quick Ten usage, 8 larger models (Muse Spark Open, Nemotron Ultra, Beam, GLM-5.3-Flash, Nex, Inkling, ERNIE, Gemini 3.8 Flash): 8,512-169,584 output tokens per topic (30 calls); largest single call 32,000 (cap) on 5 runs.
+  - Composite spend cap (`maxUsdPerRun`): checked before each question is sent, runExecution.ts:894; COMPOSITE_CONCURRENCY = 4, so up to 4 in-flight calls can overshoot the cap (≤ 4 × $0.32 at Moonshot).
+  - Proposed (not run): AWS alone first, 32,000/answer, maxUsdPerRun $1.00, plan concurrency 1 → worst ≈ $2.29.
+- Hydrogen 10 batched: poller relaunched as tracked background job (scratchpad hydrogen-poll3.log); first `&` poller died with its shell, nothing lost.
+- Hydrogen batched 10 all settled by ~19:3x. 11 of 12 rounds `stop` with complete pages (24,610-57,994 out tokens). Total Hydrogen spend $2.0667 over 12 runs.
+- two-kilobyte-wonder: `length` at exactly 65,536 completion tokens (65,533 reasoning, no reasoning text returned, content empty), native_finish_reason CONTINUATION, $0.2463. Plan asked 131,072.
+  Same pattern as Carbon batched (stopped at exactly 32,768 on 3 of 10). Highest Hydrogen sync answer so far 33,729, so it is not yet known whether the 65,536 stop is the batch path or Google's own output limit for this model.
+- Pending (user's call): rerun 2 KB synchronously (≤ $0.98 at 131,072); grading the 11 pages (grade-round, read HOW_TO_GRADE_RESULTS.md first).
