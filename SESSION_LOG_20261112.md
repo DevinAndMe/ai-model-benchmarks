@@ -58,3 +58,17 @@
 - User approved the grades as proposed. Backup [local path] (quick_check ok, no dev.db-wal). `pnpm grade-apply <slug> --dry-run` on all 11 rounds: exactly the 18 proposed rows would change, every other model unchanged (ERNIE hand grades on umbrella and bird left alone). Applied for real: 18 rows set.
 - Read back from dev.db: Hydrogen 11 graded, mean 65.2; Carbon 7 graded, mean 61.9. PRAGMA quick_check ok.
 - Pending: deck in [local path] (tools from the ERNIE deck, ending with the audio-check injector). Not started; waiting for the user.
+
+## Gemini 4 Hydrogen deck (user: "create a slideshow ... in [local path], similar like ... ERNIE-5.5-Flash comparing ERNIE against GLM 5.3 Flash")
+- Template: [local path] (README; tools/build_deck_data.py, slideshow/tools/build_deck.py, live.js, deck.css/js, check_deck.mjs, check_links.py, apply_copy_edits.py, tools/gemini.py).
+- Head to head: Gemini 4 Carbon (user's pick for grading). Class = models at $4-10/M output on the current set: Terra, Terra Pro, Kimi K3.1 Pro, Spark Open, Inkling. References: ERNIE, GLM-5.3-Flash, DeepSeek Flash, Opus 5.5.
+- 12 rounds (hose and spec added; Carbon never ran them). No Quick Ten section (Hydrogen has no Quick Ten runs).
+- Batched runs have no durationMs (all Carbon, 11 of 12 Hydrogen), so no tokens/s slide; only the umbrella shakedown has a time (213 s).
+- Grade notes for the ✓/✗ lists: frontend/data/grading/<slug>/grades.json (dumped to scratchpad g4notes.txt).
+- Built: [local path], 38 slides + audio-check gate (injector run). README in the folder lists sections and the rebuild steps.
+  - Tools copied from ERNIE (deck.css/js, live.js, check_deck.mjs, check_links.py repointed; gemini.py). New: tools/build_deck_data.py (runs filtered to each round's pinned session), slideshow/tools/build_deck.py, apply_copy_edits.py, data/vs-carbon.json (✓/✗ from grade notes).
+  - Data check: Hydrogen 65.2 / 11, Carbon 61.9 / 7; on 7 both graded 59.4 vs 61.9, Hydrogen 2-4-1. Class means: Terra Pro 80.5, Kimi 77.9, Spark 76.9, Terra 70.9, Inkling 54.4; Hydrogen ranks 5 of 7 among Carbon + class.
+  - Wording: Gemini 3.8 Flash draft $0.0677. All numbers checked (515,774 tokens, $2.0669, 41,908 vs 24,052 tokens/answer, 36,733 tokens and $0.2763 per answer). 14 slides' wording corrected (list in apply_copy_edits.py docstring), e.g. stadium body said the rush beat the prediction; the answer predicted slower.
+  - check_deck at 1640x1090: 0 issues. Contact sheets reviewed by eye.
+  - Not done: check_links.py (dev server not running on 3058); live grades fall back to build-time values until it runs.
+  - Backup [local path] (23 MB; _IDEAS folder is not in git).
