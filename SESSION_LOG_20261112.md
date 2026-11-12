@@ -55,3 +55,6 @@
 - Spec (Hydrogen only): very good + excellent = 90 (both contradictions named; badge 12 JS on/off; euro labeled offline ref rate; no JS-off dollar total, stated). Bug-scan syntax error is a false positive (<script> inside the HTML comment).
 - Proposed totals: Hydrogen mean 65.2 over 11 (2 KB empty). Carbon mean 61.9 over 7. On the 7 both answered: Hydrogen 59.4, Carbon 61.9; Hydrogen 2 wins (umbrella, cat), Carbon 4 (escalator, cybertruck, unicorn, tablecloth), 1 tie (bird).
 - All rows in grades.json (gitignored) + [local path]. Row files: [local path]*.json. Not applied to dev.db yet: waiting for the user.
+- User approved the grades as proposed. Backup [local path] (quick_check ok, no dev.db-wal). `pnpm grade-apply <slug> --dry-run` on all 11 rounds: exactly the 18 proposed rows would change, every other model unchanged (ERNIE hand grades on umbrella and bird left alone). Applied for real: 18 rows set.
+- Read back from dev.db: Hydrogen 11 graded, mean 65.2; Carbon 7 graded, mean 61.9. PRAGMA quick_check ok.
+- Pending: deck in [local path] (tools from the ERNIE deck, ending with the audio-check injector). Not started; waiting for the user.
