@@ -1,0 +1,92 @@
+{
+  "name": "Gemini 4 Hydrogen joins the other 11 current coding rounds (batch API)",
+  "scope__comment": "The 12-round set Nex-N2.6 ran on 2026-11-10, minus umbrella (shakedown plan). Default-17 extras and older rounds left out. Slinky ran separately as the batch-API probe.",
+  "settings__comment": "Same as gemini-4-hydrogen-shakedown-2026-11-12.json (131,072 ceiling, temperature 0.3, provider-default reasoning) but on the batch API: google/gemini-4-hydrogen:batch appeared 2026-11-12 at $0.75/$3.75 per M, half the sync price. Carbon on the batch API (2026-11-10) stopped at exactly 32,768 on 3 of 10 rounds; the synchronous Hydrogen umbrella used 33,729.",
+  "maxSpendUsd": 5.4,
+  "batchApi": true,
+  "batchMinPricePerM": 0,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "CODING · escalator-reversal-disaster — Gemini 4 Hydrogen joins",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": [
+        "google/gemini-4-hydrogen"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · bird-breakdance-animation — Gemini 4 Hydrogen joins",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": [
+        "google/gemini-4-hydrogen"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · cybertruck-rally — Gemini 4 Hydrogen joins",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": [
+        "google/gemini-4-hydrogen"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · two-kilobyte-wonder — Gemini 4 Hydrogen joins",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+        "google/gemini-4-hydrogen"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · spinning-cat-meme — Gemini 4 Hydrogen joins",
+      "extendSession": "65931746-101d-4b45-af8b-51403ecf5935",
+      "add": [
+        "google/gemini-4-hydrogen"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · neon-unicorn-frappuccino — Gemini 4 Hydrogen joins",
+      "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
+      "add": [
+        "google/gemini-4-hydrogen"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · stadium-exit-gate-bottleneck — Gemini 4 Hydrogen joins",
+      "extendSession": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
+      "add": [
+        "google/gemini-4-hydrogen"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · tablecloth-yank-trick — Gemini 4 Hydrogen joins",
+      "extendSession": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
+      "add": [
+        "google/gemini-4-hydrogen"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · dropped-garden-hose-whip — Gemini 4 Hydrogen joins",
+      "extendSession": "37fcbe70-47a1-4ca4-8704-546ad4927817",
+      "add": [
+        "google/gemini-4-hydrogen"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · the-contradictory-spec — Gemini 4 Hydrogen joins",
+      "extendSession": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430",
+      "add": [
+        "google/gemini-4-hydrogen"
+      ],
+      "maxTokens": 131072
+    }
+  ]
+}

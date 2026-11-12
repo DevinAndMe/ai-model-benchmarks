@@ -1,0 +1,15 @@
+{
+  "name": "Gemini 4 Hydrogen shakedown: umbrella",
+  "settings__comment": "Same as Gemini 4 Carbon on 2026-11-10: 131,072 ceiling, temperature 0.3, provider-default reasoning (no effort field). Synchronous: Hydrogen has no :batch catalog row.",
+  "maxSpendUsd": 1.05,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "CODING · umbrella-in-high-wind — Gemini 4 Hydrogen joins",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": ["google/gemini-4-hydrogen"],
+      "maxTokens": 131072
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "Gemini 4 Hydrogen batch-API probe: slinky",
+  "scope__comment": "One round to test whether the batch path caps output at 32,768 (Carbon did on slinky 2026-11-10). User picked this probe before batching the other 10.",
+  "settings__comment": "Same as gemini-4-hydrogen-shakedown-2026-11-12.json (131,072 ceiling, temperature 0.3, provider-default reasoning) but on the batch API: google/gemini-4-hydrogen:batch appeared 2026-11-12 at $0.75/$3.75 per M, half the sync price. Carbon on the batch API (2026-11-10) stopped at exactly 32,768 on 3 of 10 rounds; the synchronous Hydrogen umbrella used 33,729.",
+  "maxSpendUsd": 0.55,
+  "batchApi": true,
+  "batchMinPricePerM": 0,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "CODING · drop-the-slinky — Gemini 4 Hydrogen joins",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": [
+        "google/gemini-4-hydrogen"
+      ],
+      "maxTokens": 131072
+    }
+  ]
+}

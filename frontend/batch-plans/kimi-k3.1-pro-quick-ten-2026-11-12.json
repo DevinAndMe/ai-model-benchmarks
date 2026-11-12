@@ -1,0 +1,26 @@
+{
+  "name": "Kimi K3.1 Pro on all four Quick Ten topics (synchronous)",
+  "comment": "Same sessions, temperature 0.7 and 32,000 per-answer limit as every other Quick Ten row. Host Moonshot AI (all 19 of its completed runs used it). No thinking field (host default). composite-run has no batch-API path, so this is synchronous at $8.79/M out. NOT STARTED: waiting on the user.",
+  "challenges": [
+    "python-quick-ten",
+    "tailwind-quick-ten",
+    "rust-quick-ten",
+    "aws-quick-ten"
+  ],
+  "sessions": {
+    "python-quick-ten": "a89fe7fb-6594-49f2-9e10-c5dddf48ed66",
+    "tailwind-quick-ten": "1f65e908-fc9d-41e3-82b5-5f81c9ae6013",
+    "rust-quick-ten": "61354456-d12b-480f-85d5-92f413697d0b",
+    "aws-quick-ten": "31db831f-6589-4664-a5ce-6dfe9b74c0d5"
+  },
+  "temperature": 0.7,
+  "maxSpendUsd": 40,
+  "maxUsdPerRun": 9.5,
+  "concurrency": 2,
+  "entrants": [
+    {
+      "model": "moonshotai/kimi-k3.1-pro",
+      "host": "moonshotai/mxfp4"
+    }
+  ]
+}
