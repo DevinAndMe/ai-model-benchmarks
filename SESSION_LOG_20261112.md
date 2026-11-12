@@ -72,3 +72,28 @@
   - check_deck at 1640x1090: 0 issues. Contact sheets reviewed by eye.
   - Not done: check_links.py (dev server not running on 3058); live grades fall back to build-time values until it runs.
   - Backup [local path] (23 MB; _IDEAS folder is not in git).
+
+## Product line, per-answer cost, Argon grading, Carbon repair quote (user: Hydrogen cheaper but better than Carbon? how to explain the line)
+- Answer given: averages cover different rounds (Hydrogen 11, Carbon 7); on the 7 shared Carbon 61.9 vs 59.4, 4-2-1; Hydrogen 41,908 vs 24,052 tokens/answer, recorded $1.70 vs $1.21 on the same 10 rounds.
+- User pasted Google's full OpenRouter descriptions (catalog and /api/v1/models both truncate): Hydrogen "... at lower cost and latency than Gemini 4 Carbon ... low, medium, high and xhigh reasoning effort"; Carbon "... low, medium and high reasoning effort"; both "long decode of up to 1M output tokens through continuation".
+- User: do (1) a cheaper-per-token / dearer-per-answer slide and (3) grade Argon's coding answers; asked the cost of re-running Carbon's broken rounds.
+- Plans written, NOT run: batch-plans/gemini-4-carbon-coding-repairs-2026-11-12.json (slinky, stadium, 2 KB; sync; dry run worst case ≤ $3.94) and gemini-4-carbon-hose-spec-2026-11-12.json (never-run rounds; ≤ $2.62). Carbon's 3 cut-off runs have empty responses, so extend treats them as repairs (no --force).
+- Argon grading started: grading folders backed up to data/grading/<slug>/_before-argon/ (8 rounds). Argon's Oct. 13 runs: 65,536 ceiling (catalog max then), effort default, no temperature set (Hydrogen/Carbon 131,072, temp 0.3). All 8 `stop`. Captures: one background loop (scratchpad argon_captures.sh / .log). Machine at start: CPU 37%, 38 GB free, GPU 13%; python procs were utilities.
+- User approved Carbon slinky + 2 KB only (worst ≤ $2.62, "hope it doesn't max out"); stadium held. Plan trimmed (maxSpendUsd 3.0), running synchronously in background (scratchpad carbon_repairs.log).
+- User asked to mark 10s that are one-mistake pages. Deck: FLAWS map in build_deck.py; "bug" = page fails on one small code mistake named in the notes (Hydrogen escalator + cybertruck, Carbon cat, Kimi cat, ERNIE escalator, GLM cybertruck + unicorn); "cut" = answer ran out of tokens (DeepSeek cybertruck, bird, unicorn). Inkling slinky (reversed spring force) not tagged: modeling error. Tags on heat cells (survive live.js, which rewrites only the <b>), gallery and vs captions; heat slides get a footnote. Grades unchanged.
+- New slides: `line` (Gemini 4 line, Google's descriptions) and `vsc-cost` (7 rounds both answered: 39,505 vs 20,317 tokens, $0.2971 vs $0.2043 per answer at list; Hydrogen reports 16,200 reasoning tokens/answer, Carbon and Argon report 0). Copy for them still to go through Gemini.
+
+### New image models since the last image round (evening)
+
+Request: Seedream 5.5 listed today; how many image models are new since the last image round.
+
+- Last image round: 2026-10-06, `visual-generation` benchmark, 13 prompt-only rounds × 5 models
+  (NB 2.1, NB 2, Seedream 5.0 Pro, FLUX.3 Image, FLUX.2 Klein 4B). Billed per image: Seedream 5.0 Pro
+  $0.090, NB 2 $0.067, NB 2.1 $0.038, FLUX.3 $0.024, Klein $0.014. Source: dev.db Run + SESSION_LOG_20261006.md.
+- Image-output models in OpenRouterModel created after that round (10): FLUX 3 Image Klein (10-15),
+  Krea K3 Edit (10-15, edit-only, needs reference images), Qwen Image 2.1 Pro + Turbo (10-16),
+  Riverflow V2.6 Pro (10-29), GPT Image 2.6 Flare + Sunburst (11-04, not in any lineup-change file),
+  MiniMax H3 Image (11-10), H3 Image Highspeed (11-11), Seedream 5.5 (11-12).
+- Listed earlier but never run: Hy Image 3.5 Preview (10-05), Seedream 5.0 Flash (10-01),
+  Recraft V4.1 Flash (09-23), MAI-Image-2.6 + Flash (09-04).
+- Nothing run yet. Pending: Johanna picks the lineup; then a smoke plan + extend-session plan over the 13 rounds.
