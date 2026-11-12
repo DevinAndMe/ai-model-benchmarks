@@ -103,3 +103,16 @@ Request: Seedream 5.5 listed today; how many image models are new since the last
   `batch-plans/image-models-2026-11-12.json` (other 12 rounds, 48 runs; maxSpend $10; dry run ≤ $9.75).
   Per-round ceiling ≈ GPT Image 2.6 Sunburst $0.49 + Qwen 2.1 Pro $0.18 + Seedream 5.5 $0.086 + MiniMax H3 $0.062 (image_output × 16,384; no billing history for these yet).
 - NOT run. Next: run smoke, check each column stored one image and the real bill, then the 12-round plan.
+- Argon proposed grades (rows in _IDEAS/Gemini-4-Hydrogen/grading-frames/rows-argon-*.json, grades.json + T: backup), NOT applied:
+  umbrella excellent+very good 90 (inverts at slider 44, recovers at 15 while held, live; unnamed recovery force below 18 mph);
+  cybertruck excellent+very good 90 (#demo to 00:00 'FINAL SCORE: 9500', photo mode motion 0, r128 only);
+  cat excellent+very good 90 (4 stages read from label, formant voice tied to spin);
+  slinky excellent+mediocre 73 (bottom 1 mm at 317 ms full / 306 ms at 0.04x vs pred 280-300; neighbor swaps ≤1.37 mm, sub-pixel; marker below the fold at viewer size);
+  bird very good+bad 58 (convergent pigeon/boombox; control panel covers the bird at viewer size);
+  2 KB very bad+very good 48 (2,072 bytes vs 1,898 reported, guide: over budget reported as under = bottom; bad would also give mediocre 58);
+  unicorn bad+mediocre 40 (jams after 1 customer: queue admits all in one frame; queueIdx++ fix -> 1,911 served, 16 events = 1/119 vs pred 40-48; fixed/argon-unicorn-fixed.html);
+  escalator very bad+very bad 10 (`consthipCollapsed =` undeclared in strict class code -> ReferenceError; `const` fix draws 18 riders that fall before reverse; fixed/argon-escalator-fixed.html).
+  Argon mean 62.4 over 8.
+- Carbon slinky repair: run cmwe4x9l10000w8un7inp5jvd stop, 44,508 out (31,665 reasoning reported on the direct path; batched Carbon runs reported 0), $0.4466, 533 s, 37,110-char page. 2 KB repair still running at 18:02.
+- User asked for a slide listing code errors vs Anthropic/OpenAI. tools/error_scan.py (node --check without HTML comments + console exceptions + NaN from evidence) -> data/errors.json. Older captures (Opus, GPT, Kimi, Spark, Inkling, DeepSeek, Wonder, 4 GLM) lack the NaN scan: tools/nan_load_scan.mjs running on 99 pages (6 s load each, one browser at a time) -> data/nan_scan.json.
+- Carbon repairs done: $1.10 total, 22 min. 2 KB run cmwe58tfq0003w8un9akno12m: `length` at exactly 65,536 (65,533 reasoning, no text), $0.6567, 779 s, direct path. With Hydrogen's batched 2 KB (65,536) and Argon's Oct. 13 catalog max (65,536), 65,536 looks like Google's per-request output cap for Gemini 4 despite the 943,718 catalog figure; a 2 KB rerun at a higher maxTokens would likely stop there again. Stadium not rerun.

@@ -1,0 +1,26 @@
+{
+  "name": "Gemini 4 Carbon repairs: slinky and 2 KB (synchronous)",
+  "scope__comment": "The 3 rounds where Carbon's batched answers (2026-11-10) stopped at exactly 32,768 completion tokens with no text. Synchronous on purpose: the batch path stopped all three at 32,768 although 131,072 was asked. Not run until the user approves the worst case. User approved slinky and 2 KB only on 2026-11-12 ('pretty important ... hope it doesn't max out the price'); stadium held for later.",
+  "settings__comment": "Same as Carbon's 2026-11-10 runs and Hydrogen's: 131,072 ceiling, temperature 0.3, provider-default reasoning (no effort field).",
+  "maxSpendUsd": 3.0,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "CODING · drop-the-slinky — Gemini 4 Carbon repair",
+      "extendSession": "576dc502-4d16-4cb0-882d-d689b05bab54",
+      "add": [
+        "google/gemini-4-carbon"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · two-kilobyte-wonder — Gemini 4 Carbon repair",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+        "google/gemini-4-carbon"
+      ],
+      "maxTokens": 131072
+    }
+  ]
+}

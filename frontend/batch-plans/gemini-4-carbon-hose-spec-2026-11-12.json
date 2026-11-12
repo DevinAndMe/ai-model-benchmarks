@@ -1,0 +1,12 @@
+{
+  "name": "Gemini 4 Carbon: hose and spec (never run), synchronous",
+  "scope__comment": "Carbon's 2026-11-10 plans covered 10 of the 12 rounds; hose and contradictory spec were never sent. Optional, quoted 2026-11-12, not run.",
+  "settings__comment": "131,072 ceiling, temperature 0.3, provider-default reasoning, as Hydrogen.",
+  "maxSpendUsd": 3.0,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {"label": "CODING · dropped-garden-hose-whip — Gemini 4 Carbon joins", "extendSession": "37fcbe70-47a1-4ca4-8704-546ad4927817", "add": ["google/gemini-4-carbon"], "maxTokens": 131072},
+    {"label": "CODING · the-contradictory-spec — Gemini 4 Carbon joins", "extendSession": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430", "add": ["google/gemini-4-carbon"], "maxTokens": 131072}
+  ]
+}
