@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { Plus } from "lucide-react";
 import { ChallengeList } from "./ChallengeList";
 import { AdminOnly } from "@/components/AdminOnly";
+import { challengeListWhere } from "@/lib/emptyChallenges";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,8 @@ export default async function ChallengesPage({
   if (!benchmark) return null;
 
   const challenges = await prisma.challenge.findMany({
-    where: { benchmarkId: benchmark.id },
+    // Empty challenges are listed only with "Show empty" on (lib/emptyChallenges.ts).
+    where: { benchmarkId: benchmark.id, ...(await challengeListWhere()) },
     include: {
       tags: { include: { tag: true } },
       _count: { select: { runs: true } },

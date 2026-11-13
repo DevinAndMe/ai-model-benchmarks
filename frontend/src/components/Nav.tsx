@@ -16,6 +16,7 @@ import {
   Gavel,
 } from "lucide-react";
 import { isAdminMode } from "@/lib/adminMode";
+import { ShowEmptyToggle } from "@/components/ShowEmptyToggle";
 
 type BenchmarkInfo = { title: string; slug: string; color: string | null };
 
@@ -194,6 +195,10 @@ export function Nav() {
                 </Link>
               );
             })}
+
+            {/* Admin only: list challenges with no completed run (hidden by default,
+                never shown on the public site). */}
+            {isAdminMode() && <ShowEmptyToggle />}
 
             {/* Live local time, tucked in the corner (see LocalClock). */}
             <LocalClock />

@@ -75,3 +75,14 @@ with links from model/arena/run pages back to the YouTube videos.
   /publish lock button + "no results" marker, create-challenges `keepPrivate` def field.
 - /publish P2029 fixed: runs loaded without nested turns; snippets via one
   `substr(response,1,400)` SQL query.
+- Empty challenges: `lib/emptyChallenges.ts` (HAS_RESULTS = has a completed run) applied on
+  home (counts + hides benchmarks with none), benchmark page, challenges list, compare
+  dropdown. Admin nav "Show empty" checkbox = cookie `jb-show-empty` (`components/ShowEmptyToggle.tsx`).
+  Verified: `concentration-game` listed only with the cookie.
+- Payload trim: run page selects explicit turn fields and gets usage via
+  `json_extract(rawResponse,'$.usage')`; compare page uses COMPARE_RUN_SELECT. Image run
+  page (turn rawResponse > 5 MB) now 88 KB.
+- Dev server (pnpm dev, port 3058, started by me for testing). Warm timings: / 0.28 s,
+  /benchmarks/coding 0.49 s, challenge page 0.73 s, compare(escalator) 0.91 s / 4.4 MB,
+  run pages 0.36-0.46 s, /models 1.16 s / 1.75 MB, scoreboard 1.77 s / 1.45 MB,
+  /publish 2.46 s / 5.7 MB (was 500).

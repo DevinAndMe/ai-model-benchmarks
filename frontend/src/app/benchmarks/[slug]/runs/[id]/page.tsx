@@ -38,8 +38,22 @@ export default async function RunDetailPage({
       challengeVersion: {
         select: { id: true, majorVersion: true, minorVersion: true, changeNote: true },
       },
+      // Explicit fields, no rawResponse or messages: the turns go to
+      // TurnsSection, a client component, and spreading whole rows sent up to
+      // 7.8 MB of base64 per image turn to the browser. Usage comes from the
+      // raw payload below, extracted in SQLite.
       turns: {
-        include: { artifacts: true },
+        select: {
+          id: true,
+          turnNumber: true,
+          userMessage: true,
+          response: true,
+          inputTokens: true,
+          outputTokens: true,
+          durationMs: true,
+          rawScore: true,
+          artifacts: true,
+        },
         orderBy: { turnNumber: "asc" },
       },
       artifacts: true,
@@ -49,11 +63,28 @@ export default async function RunDetailPage({
 
   if (!run) notFound();
 
+  // Only `usage` is read out of each turn's raw completion, so only `usage`
+  // leaves the database. json_valid guards rows whose payload is not JSON.
+  const usageRows = await prisma.$queryRaw<Array<{ id: string; usage: string | null }>>`
+    SELECT id,
+           CASE WHEN json_valid(rawResponse) THEN json_extract(rawResponse, '$.usage') END AS usage
+    FROM Turn WHERE runId = ${id}`;
+  const usageByTurn = new Map(usageRows.map((r) => [r.id, r.usage]));
+
   const isFailed = run.status === "failed";
 
   // Reasoning / cached token counts aren't stored as columns — derive them from
   // each turn's persisted raw completion so they show for historical runs too.
-  const turnUsages = run.turns.map((t) => usageFromRaw(t.rawResponse));
+  const turnUsages = run.turns.map((t) => {
+    const usage = usageByTurn.get(t.id);
+    let parsed: unknown = undefined;
+    try {
+      parsed = usage ? JSON.parse(usage) : undefined;
+    } catch {
+      parsed = undefined;
+    }
+    return usageFromRaw({ usage: parsed });
+  });
   const totalReasoningTokens = turnUsages.reduce((a, u) => a + u.reasoningTokens, 0);
   const totalCachedTokens = turnUsages.reduce((a, u) => a + u.cachedInputTokens, 0);
   const turnsWithUsage = run.turns.map((t, i) => ({ ...t, usage: turnUsages[i] }));

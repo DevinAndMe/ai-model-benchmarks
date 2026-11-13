@@ -7,6 +7,7 @@ import { isAdminMode } from "@/lib/adminMode";
 import { loadRecentArenaLineups, RECENT_LINEUP_HOURS, RECENT_LINEUPS } from "@/lib/recentArenaLineups";
 import { RecentArenaLineups } from "@/components/RecentArenaLineups";
 import { RatingsMatrix, type Cell, type MatrixRow } from "./RatingsMatrix";
+import { challengeListWhere } from "@/lib/emptyChallenges";
 
 export const dynamic = "force-dynamic";
 
@@ -17,10 +18,13 @@ export default async function BenchmarkPage({
 }) {
   const { slug } = await params;
   const t = track(`benchmark:${slug}`);
+  const challengeWhere = await challengeListWhere();
   const benchmark = await prisma.benchmark.findUnique({
     where: { slug },
     include: {
       challenges: {
+        // Empty challenges are not counted (lib/emptyChallenges.ts).
+        where: challengeWhere,
         include: {
           runs: {
             where: { status: "completed", finalScore: { not: null } },

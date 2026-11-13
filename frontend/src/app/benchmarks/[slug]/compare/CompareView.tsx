@@ -25,7 +25,6 @@ type CompareRun = {
     turnNumber: number;
     userMessage: string;
     response: string;
-    messages: string | null;
     durationMs: number | null;
     artifacts: Array<{
       id: string;

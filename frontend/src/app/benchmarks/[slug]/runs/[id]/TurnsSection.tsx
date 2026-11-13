@@ -30,7 +30,6 @@ type Turn = {
   turnNumber: number;
   userMessage: string;
   response: string;
-  messages: string | null;
   inputTokens: number;
   outputTokens: number;
   durationMs: number | null;

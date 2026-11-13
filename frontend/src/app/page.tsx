@@ -9,6 +9,7 @@ import { RecentArenaLineups } from "@/components/RecentArenaLineups";
 import { loadRecentRoundReviews } from "@/lib/recentRoundReviews";
 import { RecentRoundReviews } from "@/components/RecentRoundReviews";
 import { HomeBenchmarkGrid, type BenchmarkCard } from "./HomeBenchmarkGrid";
+import { challengeListWhere, showEmptyChallenges } from "@/lib/emptyChallenges";
 
 export const dynamic = "force-dynamic";
 
@@ -23,10 +24,15 @@ export default async function HomePage() {
     ? await loadRecentRoundReviews(undefined, { completedOnly: true })
     : [];
 
-  const benchmarks = await prisma.benchmark.findMany({
+  // Empty challenges (no completed run) are left out of the counts, and a
+  // benchmark with none left is left out entirely. See lib/emptyChallenges.ts.
+  const challengeWhere = await challengeListWhere();
+  const showEmpty = await showEmptyChallenges();
+  const allBenchmarks = await prisma.benchmark.findMany({
     include: {
-      _count: { select: { challenges: true } },
+      _count: { select: { challenges: { where: challengeWhere } } },
       challenges: {
+        where: challengeWhere,
         include: {
           runs: {
             where: { status: "completed", finalScore: { not: null } },
@@ -37,6 +43,9 @@ export default async function HomePage() {
     },
     orderBy: [{ sortOrder: "asc" }, { title: "asc" }],
   });
+  const benchmarks = showEmpty
+    ? allBenchmarks
+    : allBenchmarks.filter((b) => b._count.challenges > 0);
 
   // Compute stats per benchmark. The top model is still computed here and
   // always sent down — HomeBenchmarkGrid decides whether to show it, and the
