@@ -1,6 +1,8 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/db";
 import { SITE_URL } from "@/lib/siteUrl";
+import { VIDEOS } from "@/lib/videos";
+import { modelPath, roundPath, videoPath } from "@/lib/urls";
 
 // Rendered per request, not at build time: a build-time sitemap would query the
 // database during `next build`, and a local build reads dev.db, private rows
@@ -14,8 +16,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       where: { runs: { some: { status: "completed" } } },
       select: { slug: true, updatedAt: true, benchmark: { select: { slug: true } } },
     }),
-    prisma.$queryRaw<Array<{ session: string; challenge: string; benchmark: string; last: string }>>`
-      SELECT r.arenaSessionId AS session, c.slug AS challenge, b.slug AS benchmark, MAX(r.updatedAt) AS last
+    prisma.$queryRaw<
+      Array<{ session: string; challenge: string; benchmark: string; first: string | Date; last: string | Date }>
+    >`
+      SELECT r.arenaSessionId AS session, c.slug AS challenge, b.slug AS benchmark,
+             MIN(r.createdAt) AS first, MAX(r.updatedAt) AS last
       FROM Run r JOIN Challenge c ON c.id = r.challengeId JOIN Benchmark b ON b.id = c.benchmarkId
       WHERE r.arenaSessionId IS NOT NULL AND r.status = 'completed'
       GROUP BY r.arenaSessionId, c.slug, b.slug`,
@@ -32,6 +37,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: u("/"), changeFrequency: "weekly", priority: 1 },
     { url: u("/videos"), changeFrequency: "weekly", priority: 0.9 },
+    ...VIDEOS.map((v) => ({
+      url: u(videoPath(v)),
+      lastModified: new Date(`${v.publishedAt}T12:00:00Z`),
+      priority: 0.9,
+    })),
     { url: u("/models"), changeFrequency: "weekly", priority: 0.6 },
     ...benchmarks.map((b) => ({
       url: u(`/benchmarks/${b.slug}`),
@@ -44,12 +54,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     })),
     ...rounds.map((r) => ({
-      url: u(`/benchmarks/${r.benchmark}/challenges/${r.challenge}/rounds/${encodeURIComponent(r.session)}`),
+      url: u(roundPath({ ...r, startedAt: asDate(r.first) })),
       lastModified: asDate(r.last),
       priority: 0.8,
     })),
     ...modelRows.map((m) => ({
-      url: u(`/models/${encodeURIComponent(m.id)}`),
+      url: u(modelPath(m.id)),
       priority: 0.6,
     })),
   ];

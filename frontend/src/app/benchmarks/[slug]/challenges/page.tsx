@@ -1,11 +1,23 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
+import { pageMetadata } from "@/lib/seo";
 import { Plus } from "lucide-react";
 import { ChallengeList } from "./ChallengeList";
 import { AdminOnly } from "@/components/AdminOnly";
 import { challengeListWhere } from "@/lib/emptyChallenges";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const b = await prisma.benchmark.findUnique({ where: { slug }, select: { title: true } });
+  if (!b) return { title: "Benchmark not found" };
+  return pageMetadata({
+    title: `${b.title} challenges`,
+    description: `Every ${b.title} challenge and how many models answered it, with each model's full answer, score and cost.`,
+    path: `/benchmarks/${slug}/challenges`,
+  });
+}
 
 export default async function ChallengesPage({
   params,

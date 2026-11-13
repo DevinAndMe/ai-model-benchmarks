@@ -192,3 +192,45 @@ I would prefer links that look nice."
   sitemap.ts -> /models/openai%2Fgpt-6-astra. Round URLs end in the full arenaSessionId UUID.
   219 public rounds fall on 147 distinct (challenge, Eastern day) pairs, so a date alone
   can't name a round.
+- Decision (user: "I would prefer links that look nice"; nothing shared yet):
+  model pages /models/openai/gpt-6-astra (catch-all `models/[...id]`; the %2F form
+  redirects); rounds `rounds/<UTC day of first completed answer>-<6 hex of session>`
+  e.g. rounds/2026-11-12-51fe81, resolved by the hex prefix only (no 6-hex collision
+  within any challenge in dev.db), old full-UUID form redirects; videos
+  /videos/<slug from title> (youtubeId redirects). Helpers: src/lib/urls.ts, lib/rounds.ts.
+  Run pages keep their cuid URLs (not in the sitemap).
+- build-video-index.py: `slug` per video (whole title clauses up to 70 chars, version
+  dots kept, kept once assigned; `--reslug` regenerates, used once today), `startedAt`
+  per round. Rebuilt: 49 videos, 567 links.
+- SEO: lib/seo.ts pageMetadata() (canonical, og, twitter, noindex); title template
+  "%s | Johanna Benchmarks" in root layout (no canonical there: inherited by all pages);
+  WebSite + Person JSON-LD in root layout (Person @id https://www.johannahendrix.com/#person,
+  sameAs YouTube handle + channel id, LinkedIn, X; Upwork left out).
+  noindex: model pages with 0 answers (~700 catalog rows), /benchmarks/*/runs, /compare.
+  /models hides the "pnpm db:sync-models" line outside admin.
+- Video pages: src/app/videos/[slug]/page.tsx, real youtube-nocookie iframe (Google needs
+  an embed in the HTML for video indexing), VideoObject JSON-LD, og:image = YouTube
+  maxresdefault (not fetched to check: user rule against pulling channel info).
+  VideoCard now links to /videos/<slug> instead of YouTube.
+- Link-preview cards: lib/og.tsx + route handlers app/og/** (URL = "/og" + page path),
+  Geist 400/600/700 TTFs from geist@1.3.1 (jsDelivr) in src/assets/og-fonts,
+  outputFileTracingIncludes "/og/**". Cache-Control s-maxage=86400, swr 7 d.
+  Dataviz validator: benchmark accents all >= 3:1 vs #09090b (categorical checks n/a,
+  one accent per card).
+- Showcase (www.johannahendrix.com, apex 308s to www): robots.txt names /sitemap.xml,
+  which 404s. Title "Johanna Hendrix", description "Johanna's personal website", no og image.
+- User committed the in-progress files as an in-progress commit during a usage-limit
+  pause; the rest is committed on top.
+- Tests (dev 3058 on dev.db; then `pnpm build` + `next start -p 3059` and public-mode dev on a copy
+  of the public rehearsal DB, scratchpad/public-rehearsal.db, PUBLIC_SITE_URL=benchmarks.johannahendrix.com):
+  sitemap 536 URLs locally, none with %; 49 sampled sitemap/video round links and all 567 round
+  links on /videos (public DB) land without a redirect; legacy model/round URLs -> meta refresh
+  (loading.tsx streams first), /videos/<youtubeId> -> 308; head tags checked as bingbot;
+  canonical/og/JSON-LD on the real domain in prod mode; catalog-only model -> noindex.
+  OG cards rendered and inspected (bar rows needed flexShrink 0; price labels shortened;
+  subtitle clip at word boundary). Fonts present in the og routes' .nft.json traces.
+- Phone nav (pre-existing overflow, 488-827 px at 390): icon-only links below sm with aria-label,
+  benchmark crumb hidden below sm, Runs/Compare icons hidden below sm. All checked pages 390.
+- Two Playwright screenshots loaded the YouTube embed of cwiniX0odDw (it reports "This video is
+  private": published today, likely scheduled). Later checks block youtube/ytimg requests.
+- Build: `pnpm build` passes (only the pre-existing agentRuns "overly broad pattern" warnings).

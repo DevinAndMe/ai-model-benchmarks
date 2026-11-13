@@ -31,16 +31,34 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string; id: string }>;
 }) {
-  const { id } = await params;
+  const { slug, id } = await params;
   const run = await prisma.run.findUnique({
     where: { id },
-    select: { model: true, challenge: { select: { title: true } } },
+    select: {
+      model: true,
+      finalScore: true,
+      totalCostUsd: true,
+      challenge: { select: { title: true, benchmark: { select: { slug: true } } } },
+    },
   });
-  if (!run) return { title: "Not Found" };
-  return {
-    title: `${run.model} on ${run.challenge.title} | Johanna Benchmarks`,
-    description: `${run.model}'s full answer to "${run.challenge.title}", with score, tokens and cost.`,
-  };
+  if (!run || run.challenge.benchmark.slug !== slug) return { title: "Answer not found" };
+  const catalog = await prisma.openRouterModel.findUnique({
+    where: { id: run.model.replace(/:free$/, "") },
+    select: { name: true },
+  });
+  const name = modelDisplayName(catalog?.name, run.model);
+  const facts = [
+    run.finalScore !== null ? `Score ${Math.round(run.finalScore)}/100.` : "",
+    run.totalCostUsd > 0 ? `Cost $${run.totalCostUsd < 0.01 ? run.totalCostUsd.toFixed(4) : run.totalCostUsd.toFixed(2)}.` : "",
+  ].filter(Boolean).join(" ");
+  const path = `/benchmarks/${slug}/runs/${id}`;
+  return pageMetadata({
+    title: `${name} on "${run.challenge.title}"`,
+    description: `${name}'s full answer to the "${run.challenge.title}" challenge, with token counts. ${facts}`,
+    path,
+    image: { url: `/og${path}`, ...OG_SIZE, alt: `${name} on ${run.challenge.title}` },
+    ogType: "article",
+  });
 }
 
 export default async function RunDetailPage({

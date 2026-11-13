@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { SITE_NAME } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -13,8 +14,11 @@ export async function generateMetadata({
     where: { slug },
     select: { title: true },
   });
-  if (!benchmark) return { title: "Not Found" };
-  return { title: `${benchmark.title} | Johanna Benchmarks` };
+  if (!benchmark) return { title: "Benchmark not found" };
+  // Title only. Each page under here sets its own canonical and description
+  // (lib/seo.ts); a canonical set here would be inherited by all of them.
+  // A plain string title here would drop the root template for every page below.
+  return { title: { default: benchmark.title, template: `%s | ${SITE_NAME}` } };
 }
 
 export default async function BenchmarkLayout({

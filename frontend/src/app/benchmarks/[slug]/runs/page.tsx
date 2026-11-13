@@ -1,10 +1,23 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
+import { pageMetadata } from "@/lib/seo";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { ModelBadge } from "@/components/ModelBadge";
 import { StatusBadge } from "@/components/StatusBadge";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const b = await prisma.benchmark.findUnique({ where: { slug }, select: { title: true } });
+  if (!b) return { title: "Benchmark not found" };
+  return pageMetadata({
+    title: `All ${b.title} answers`,
+    description: `Every recorded ${b.title} answer, newest first.`,
+    path: `/benchmarks/${slug}/runs`,
+    noindex: true,
+  });
+}
 
 export default async function RunsPage({
   params,

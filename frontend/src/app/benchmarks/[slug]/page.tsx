@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
+import { OG_SIZE, pageMetadata } from "@/lib/seo";
 import { track, weigh } from "@/lib/perf";
 import { FlaskConical, Play, GitCompareArrows, Table2 } from "lucide-react";
 import { isAdminMode } from "@/lib/adminMode";
@@ -10,6 +11,30 @@ import { RatingsMatrix, type Cell, type MatrixRow } from "./RatingsMatrix";
 import { challengeListWhere } from "@/lib/emptyChallenges";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const b = await prisma.benchmark.findUnique({
+    where: { slug },
+    select: { id: true, title: true, description: true },
+  });
+  if (!b) return { title: "Benchmark not found" };
+  const [challenges, models] = await Promise.all([
+    prisma.challenge.count({ where: { benchmarkId: b.id, runs: { some: { status: "completed" } } } }),
+    prisma.run.findMany({
+      where: { challenge: { benchmarkId: b.id }, status: "completed" },
+      select: { model: true },
+      distinct: ["model"],
+    }),
+  ]);
+  const path = `/benchmarks/${slug}`;
+  return pageMetadata({
+    title: `${b.title} benchmark: ${challenges} challenges, ${models.length} AI models`,
+    description: `${b.description ?? ""} Every model's full answer, score, token count and cost.`,
+    path,
+    image: { url: `/og${path}`, ...OG_SIZE, alt: `${b.title} benchmark` },
+  });
+}
 
 export default async function BenchmarkPage({
   params,

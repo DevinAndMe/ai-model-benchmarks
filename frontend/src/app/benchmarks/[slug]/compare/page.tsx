@@ -1,9 +1,22 @@
 import { prisma } from "@/lib/db";
+import { pageMetadata } from "@/lib/seo";
 import { CompareView } from "./CompareView";
 import { HAS_RESULTS } from "@/lib/emptyChallenges";
 import type { Prisma } from "@/generated/prisma/client";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const b = await prisma.benchmark.findUnique({ where: { slug }, select: { title: true } });
+  if (!b) return { title: "Benchmark not found" };
+  return pageMetadata({
+    title: `Compare ${b.title} answers`,
+    description: `Selected ${b.title} answers side by side.`,
+    path: `/benchmarks/${slug}/compare`,
+    noindex: true,
+  });
+}
 
 // The summary of each run only. Answers load per card as it scrolls into view
 // (GET /api/runs/:id/answer): a coding challenge sent ~4.2 MB of HTML answers

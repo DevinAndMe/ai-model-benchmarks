@@ -13,8 +13,17 @@ import { challengeListWhere, showEmptyChallenges } from "@/lib/emptyChallenges";
 import Link from "next/link";
 import { CHANNEL_HANDLE, CHANNEL_URL, VIDEOS } from "@/lib/videos";
 import { VideoCard } from "@/components/VideoCard";
+import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = pageMetadata({
+  title: "Johanna Benchmarks: AI model answers, scores and costs from YouTube reviews",
+  absoluteTitle: true,
+  description:
+    "Results from Johanna Hendrix's AI model-review videos: coding, vision, writing and more. Every model's full answer, score, token count and cost.",
+  path: "/",
+});
 
 export default async function HomePage() {
   // The arena and its history 404 on the public deploy, so the section that

@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { prisma } from "@/lib/db";
 import { videosForModel } from "@/lib/videos";
+import { modelDisplayName } from "@/lib/seo";
 
 // What a model has on this site, in counts: for its page title and description,
 // its link-preview card, and whether the page is worth indexing at all.
@@ -32,3 +33,13 @@ export const getModelFootprint = cache(async (id: string): Promise<ModelFootprin
     videoCount: about.length + compared.length,
   };
 });
+
+/** Catalog display names ("GPT-6 Astra") for run model ids; :free maps to the paid twin. */
+export async function catalogNames(ids: string[]): Promise<Map<string, string>> {
+  const base = [...new Set(ids.map((m) => m.replace(/:free$/, "")))];
+  const rows = base.length
+    ? await prisma.openRouterModel.findMany({ where: { id: { in: base } }, select: { id: true, name: true } })
+    : [];
+  const byId = new Map(rows.map((r) => [r.id, r.name]));
+  return new Map(ids.map((m) => [m, modelDisplayName(byId.get(m.replace(/:free$/, "")), m)]));
+}

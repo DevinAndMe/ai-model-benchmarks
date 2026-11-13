@@ -7,7 +7,8 @@ import { challengeTypeLabel } from "@/lib/types";
 import { videosForSession } from "@/lib/videos";
 import { VideoCard } from "@/components/VideoCard";
 import { RoundEntrants, type RoundEntrant } from "./RoundEntrants";
-import { parseRoundSlug, roundPath, roundSlug } from "@/lib/urls";
+import { roundPath, roundSlug } from "@/lib/urls";
+import { pickSession, roundSessionFilter } from "@/lib/rounds";
 import { OG_SIZE, pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
@@ -25,8 +26,8 @@ type Params = { params: Promise<{ slug: string; cSlug: string; round: string }> 
 // The URL names a round by date and id prefix (lib/urls.ts roundSlug). One
 // query serves both generateMetadata and the page.
 const loadRound = cache(async (cSlug: string, raw: string) => {
-  const ref = parseRoundSlug(raw);
-  if (!ref) return null;
+  const sessionFilter = roundSessionFilter(raw);
+  if (!sessionFilter) return null;
   const challenge = await prisma.challenge.findUnique({
     where: { slug: cSlug },
     select: {
@@ -45,7 +46,7 @@ const loadRound = cache(async (cSlug: string, raw: string) => {
     where: {
       challengeId: challenge.id,
       status: "completed",
-      arenaSessionId: "session" in ref ? ref.session : { startsWith: ref.prefix },
+      arenaSessionId: sessionFilter,
     },
     select: {
       id: true,
@@ -69,15 +70,8 @@ const loadRound = cache(async (cSlug: string, raw: string) => {
       _count: { select: { turns: true } },
     },
   });
-  if (all.length === 0) return null;
-  // Six hex digits have never collided within a challenge; if they ever do,
-  // the round with the most answers wins.
-  const counts = new Map<string, number>();
-  for (const r of all) counts.set(r.arenaSessionId!, (counts.get(r.arenaSessionId!) ?? 0) + 1);
-  const session = [...counts].sort((a, b) => b[1] - a[1])[0][0];
-  const runs = all.filter((r) => r.arenaSessionId === session);
-  const startedAt = runs.reduce((d, r) => (r.createdAt < d ? r.createdAt : d), runs[0].createdAt);
-  return { challenge, session, runs, startedAt };
+  const picked = pickSession(all);
+  return picked ? { challenge, ...picked } : null;
 });
 
 export async function generateMetadata({ params }: Params) {

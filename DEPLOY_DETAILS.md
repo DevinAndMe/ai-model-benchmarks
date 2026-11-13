@@ -219,8 +219,7 @@ runs on its apex), and every link to the site carries the channel name.
 3. When the domain shows **Valid Configuration**, set `PUBLIC_SITE_URL` (table
    above) for Production, then deploy (`pnpm publish-deploy`). Setting it
    before the domain works would redirect visitors to a dead address.
-4. Optional: add the domain in Google Search Console and submit
-   `/sitemap.xml`.
+4. Search Console and Bing Webmaster Tools: see "Search engines" below.
 
 **Do NOT set in production:** `NEXT_PUBLIC_ADMIN_MODE`, `OPENROUTER_API_KEY`,
 `INGEST_API_KEY`, `AWS_*` / `S3_ASSETS_BUCKET`. The read-only site doesn't call
@@ -258,7 +257,10 @@ which feeds `/videos`, the homepage strip, the round pages and the video cards
 on run, challenge and model pages. Check the new video's line, fix it in the
 script's `OVERRIDES` if needed, commit, then `publish-deploy` (and
 `db:publish-snapshot` first if new runs went public). The script's header
-explains how rounds are assigned.
+explains how rounds are assigned. A new video gets a URL slug from its title
+(`/videos/<slug>`); a slug once written is kept, even if the YouTube title
+changes. `--reslug` regenerates every slug and breaks shared links: it was used
+once, on 2026-11-13, before any link went out.
 
 `publish-deploy` refuses to run (dry run included) when a shipped file imports
 a stripped or untracked one, because Vercel's `next build` would fail after the
@@ -268,6 +270,50 @@ push. The fix is to move the shared code into `src/lib`; that is how
 
 To change what ships, edit `PUBLISH_PATHS` / `EXCLUDE_PATTERNS` at the top of
 `scripts/publish-deploy.mjs`.
+
+---
+
+## Public URLs, link previews, structured data (2026-11-13)
+
+URL shapes live in `src/lib/urls.ts`; links, the sitemap and canonical tags all
+come from there.
+
+| Page | URL | Older form (still resolves, redirects) |
+| --- | --- | --- |
+| Model | `/models/openai/gpt-6-astra` | `/models/openai%2Fgpt-6-astra` |
+| Round | `/benchmarks/coding/challenges/<challenge>/rounds/2026-11-12-51fe81` | `/rounds/<full arenaSessionId>` |
+| Video | `/videos/<slug>` | `/videos/<youtubeId>` |
+
+A round slug is the UTC day of the round's first completed answer plus the
+first 6 hex digits of its session id. Only the hex part is used to find the
+round, so a slug whose date moved (the first answer was unpublished) still
+resolves. Model and round redirects go out as an instant meta refresh with a
+200, not a 308, because a `loading.tsx` above them starts streaming first;
+video redirects are real 308s.
+
+- **Metadata:** `pageMetadata()` in `src/lib/seo.ts` sets title, description,
+  canonical, Open Graph and Twitter tags per page. The root layout sets the
+  `%s | Johanna Benchmarks` template and no canonical (a layout's canonical
+  would be inherited by every page under it). `noindex, follow`: model pages
+  with no answers (~700 catalog rows), `/benchmarks/*/runs`, `/compare`.
+- **Link previews:** `src/lib/og.tsx` draws 1200x630 PNG cards; the route
+  handlers under `src/app/og/` serve them at `"/og" + the page's path`
+  (`/og/models/openai/gpt-6-astra`). Fonts: `src/assets/og-fonts` (Geist,
+  OFL), bundled through `outputFileTracingIncludes` in `next.config.ts`. CDN
+  cache 24 h; a deploy starts a fresh cache. Video pages use YouTube's own
+  `maxresdefault.jpg` thumbnail instead.
+- **Structured data:** WebSite + Person in the root layout (Person `@id`
+  `https://www.johannahendrix.com/#person`, the same node the showcase
+  carries), VideoObject on each video page. Check with
+  https://search.google.com/test/rich-results or https://validator.schema.org/.
+
+### Search engines
+
+One DNS TXT record verifies a Search Console **Domain** property for
+`johannahendrix.com`, which covers `www.` and `benchmarks.`. Submit
+`https://benchmarks.johannahendrix.com/sitemap.xml` and
+`https://www.johannahendrix.com/sitemap.xml` there, then import the property
+into Bing Webmaster Tools (Bing feeds Copilot and DuckDuckGo).
 
 ---
 

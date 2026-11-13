@@ -60,8 +60,10 @@ export function Nav() {
     ? [
         { href: `${base}`, label: "Overview", icon: BarChart3, exact: true },
         { href: `${base}/challenges`, label: "Challenges", icon: FlaskConical },
-        { href: `${base}/runs`, label: "Runs", icon: Play },
-        { href: `${base}/compare`, label: "Compare", icon: GitCompareArrows },
+        // Not on phones: the bar has room for four icons beside the brand, and
+        // these two are list/tool views (noindex) rather than reading pages.
+        { href: `${base}/runs`, label: "Runs", icon: Play, desktopOnly: true },
+        { href: `${base}/compare`, label: "Compare", icon: GitCompareArrows, desktopOnly: true },
       ]
     : [];
 
@@ -89,10 +91,11 @@ export function Nav() {
 
             {benchmark && (
               <>
-                <ChevronRight className="h-4 w-4 text-zinc-600" />
+                {/* Phones: the page's own header names the benchmark; the bar has no room. */}
+                <ChevronRight className="hidden h-4 w-4 text-zinc-600 sm:block" />
                 <Link
                   href={`/benchmarks/${benchmark.slug}`}
-                  className="flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold transition-colors hover:bg-zinc-800/50"
+                  className="hidden items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold transition-colors hover:bg-zinc-800/50 sm:flex"
                   style={{ color: benchmark.color ?? "rgb(228 228 231)" }}
                 >
                   {benchmark.title}
@@ -106,14 +109,15 @@ export function Nav() {
             {!benchmarkSlug && (
               <Link
                 href="/"
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                aria-label="Home"
+                className={`flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium sm:px-3 transition-colors ${
                   pathname === "/"
                     ? "bg-zinc-800 text-white"
                     : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"
                 }`}
               >
                 <Home className="h-4 w-4" />
-                Home
+                <span className="hidden sm:inline">Home</span>
               </Link>
             )}
 
@@ -122,14 +126,15 @@ export function Nav() {
             {isAdminMode() && (
               <Link
                 href="/publish"
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                aria-label="Publish"
+                className={`flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium sm:px-3 transition-colors ${
                   pathname === "/publish"
                     ? "bg-zinc-800 text-white"
                     : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"
                 }`}
               >
                 <Send className="h-4 w-4" />
-                Publish
+                <span className="hidden sm:inline">Publish</span>
               </Link>
             )}
 
@@ -138,14 +143,15 @@ export function Nav() {
             {isAdminMode() && !benchmarkSlug && (
               <Link
                 href="/agentic"
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                aria-label="Agent runs"
+                className={`flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium sm:px-3 transition-colors ${
                   pathname === "/agentic"
                     ? "bg-zinc-800 text-white"
                     : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"
                 }`}
               >
                 <Wrench className="h-4 w-4" />
-                Agent runs
+                <span className="hidden sm:inline">Agent runs</span>
               </Link>
             )}
 
@@ -153,44 +159,47 @@ export function Nav() {
             {isAdminMode() && !benchmarkSlug && (
               <Link
                 href="/reviews"
-                className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                aria-label="Reviews"
+                className={`flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium sm:px-3 transition-colors ${
                   pathname === "/reviews"
                     ? "bg-zinc-800 text-white"
                     : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"
                 }`}
               >
                 <Gavel className="h-4 w-4" />
-                Reviews
+                <span className="hidden sm:inline">Reviews</span>
               </Link>
             )}
 
             {/* Videos — always visible: the channel's videos and the rounds behind them */}
             <Link
               href="/videos"
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+              aria-label="Videos"
+              className={`flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium sm:px-3 transition-colors ${
                 pathname === "/videos"
                   ? "bg-zinc-800 text-white"
                   : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"
               }`}
             >
               <MonitorPlay className="h-4 w-4" />
-              Videos
+              <span className="hidden sm:inline">Videos</span>
             </Link>
 
             {/* Models — always visible, not benchmark-scoped */}
             <Link
               href="/models"
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+              aria-label="Models"
+              className={`flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium sm:px-3 transition-colors ${
                 pathname === "/models" || pathname.startsWith("/models/")
                   ? "bg-zinc-800 text-white"
                   : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"
               }`}
             >
               <Cpu className="h-4 w-4" />
-              Models
+              <span className="hidden sm:inline">Models</span>
             </Link>
 
-            {links.map(({ href, label, icon: Icon, exact }) => {
+            {links.map(({ href, label, icon: Icon, exact, desktopOnly }) => {
               const isActive = exact
                 ? pathname === href
                 : pathname === href || pathname.startsWith(href + "/");
@@ -198,14 +207,15 @@ export function Nav() {
                 <Link
                   key={href}
                   href={href}
-                  className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                  aria-label={label}
+                  className={`${desktopOnly ? "hidden sm:flex" : "flex"} items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium sm:px-3 transition-colors ${
                     isActive
                       ? "bg-zinc-800 text-white"
                       : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"
                   }`}
                 >
                   <Icon className="h-4 w-4" />
-                  {label}
+                  <span className="hidden sm:inline">{label}</span>
                 </Link>
               );
             })}

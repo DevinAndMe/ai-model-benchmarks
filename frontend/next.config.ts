@@ -17,6 +17,12 @@ const nextConfig: NextConfig = {
   // Don't advertise the framework/version.
   poweredByHeader: false,
 
+  // The link-preview cards (app/og/**, lib/og.tsx) read their fonts from disk
+  // at request time; a path built from process.cwd() is not traced on its own.
+  outputFileTracingIncludes: {
+    "/og/**": ["./src/assets/og-fonts/*.ttf"],
+  },
+
   experimental: {
     // Turbopack's on-disk dev cache (default ON since Next 16.1, persisted to
     // .next/dev/cache/turbopack) is the cause of the recurring "arena 404s"

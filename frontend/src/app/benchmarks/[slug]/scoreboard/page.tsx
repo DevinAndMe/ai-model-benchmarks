@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { pageMetadata } from "@/lib/seo";
 import { ModelBadge } from "@/components/ModelBadge";
 import {
   compositeSlot,
@@ -11,6 +12,17 @@ import {
 } from "@/lib/composite";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const b = await prisma.benchmark.findUnique({ where: { slug }, select: { title: true } });
+  if (!b) return { title: "Benchmark not found" };
+  return pageMetadata({
+    title: `${b.title} scoreboard: models ranked by score`,
+    description: `AI models ranked by their scores on the ${b.title} challenges, with the answer behind each score.`,
+    path: `/benchmarks/${slug}/scoreboard`,
+  });
+}
 
 // One page for a benchmark's composite challenges: every entrant against every
 // question, so a topic reads at a glance instead of through dozens of run pages.
