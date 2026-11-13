@@ -234,3 +234,6 @@ I would prefer links that look nice."
 - Two Playwright screenshots loaded the YouTube embed of cwiniX0odDw (it reports "This video is
   private": published today, likely scheduled). Later checks block youtube/ytimg requests.
 - Build: `pnpm build` passes (only the pre-existing agentRuns "overly broad pattern" warnings).
+- Showcase repo: commit 4e8f552 (card with the avatar, sitemap.xml, Person/WebSite JSON-LD,
+  description/title, Upwork variant no longer carries the full name in keywords/author).
+  Person node here gained the same jobTitle. Neither repo deployed.

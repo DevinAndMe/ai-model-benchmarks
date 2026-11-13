@@ -86,11 +86,14 @@ export function modelDisplayName(catalogName: string | null | undefined, id: str
 
 // ─── JSON-LD ───────────────────────────────────────────────────────────────
 
+// The showcase repo (johannahendrix-showcase, lib/structured-data.ts) carries the
+// same node; keep the two in step.
 export const PERSON_NODE = {
   "@type": "Person",
   "@id": PERSON_ID,
   name: "Johanna Hendrix",
   url: "https://www.johannahendrix.com",
+  jobTitle: "Full-stack software developer",
   sameAs: [
     ...(CHANNEL_URL ? [CHANNEL_URL] : []),
     "https://www.youtube.com/channel/UCj1UTplMRa2oIfI323wOAyg",
