@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Globe, Lock, ExternalLink, Loader2, Send, Film } from "lucide-react";
+import { Globe, Lock, LockKeyhole, ExternalLink, Loader2, Send, Film } from "lucide-react";
 import { ModelBadge } from "@/components/ModelBadge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { ScoreBadge } from "@/components/ScoreBadge";
@@ -25,6 +25,10 @@ type ChallengeGroup = {
   title: string;
   slug: string;
   visibility: string;
+  /** Challenge.keepPrivate: never published, and nothing here can change that but the lock button. */
+  keepPrivate: boolean;
+  /** Has at least one completed run. Without one the snapshot leaves it out. */
+  hasResults: boolean;
   promptSnippet: string;
   runs: RunRow[];
 };
@@ -54,6 +58,14 @@ export function PublishView({ benchmarks }: { benchmarks: BenchmarkGroup[] }) {
       new Map(
         benchmarks.flatMap((b) => b.challenges.map((c) => [c.id, c.visibility as Visibility] as const))
       )
+  );
+  const [locked, setLocked] = useState<Set<string>>(
+    () => new Set(benchmarks.flatMap((b) => b.challenges.filter((c) => c.keepPrivate).map((c) => c.id)))
+  );
+  // run id -> challenge id, so a bulk publish can leave out locked challenges' runs
+  const runChallenge = useMemo(
+    () => new Map(benchmarks.flatMap((b) => b.challenges.flatMap((c) => c.runs.map((r) => [r.id, c.id] as const)))),
+    [benchmarks]
   );
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
@@ -103,6 +115,61 @@ export function PublishView({ benchmarks }: { benchmarks: BenchmarkGroup[] }) {
     }
   }
 
+  async function setKeepPrivate(challengeId: string, keepPrivate: boolean, title: string) {
+    if (
+      !keepPrivate &&
+      !window.confirm(
+        `Turn off "Keep private permanently" for "${title}"?\n\nIts prompt and runs can then be made public. The challenge itself stays private until you publish it.`
+      )
+    ) {
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challengeIds: [challengeId], keepPrivate }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error ?? `HTTP ${res.status}`);
+      }
+      setLocked((prev) => {
+        const next = new Set(prev);
+        if (keepPrivate) next.add(challengeId);
+        else next.delete(challengeId);
+        return next;
+      });
+      // Locking also sets the challenge private (see /api/publish).
+      if (keepPrivate) setChallengeVis((prev) => new Map(prev).set(challengeId, "private"));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Update failed");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // Bulk publish leaves out runs under a locked challenge; the server would
+  // refuse the whole request otherwise.
+  function publishSelected() {
+    const ids = Array.from(selected);
+    const allowed = ids.filter((id) => !locked.has(runChallenge.get(id) ?? ""));
+    if (allowed.length === 0) {
+      setError("Every selected run belongs to a challenge that is kept private permanently.");
+      return;
+    }
+    void setVisibility({ runIds: allowed }, "public").then(() => {
+      const skipped = ids.length - allowed.length;
+      if (skipped > 0) {
+        setError(
+          `${skipped} selected run${skipped === 1 ? " was" : "s were"} left private: kept private permanently.`
+        );
+      }
+    });
+  }
+
   function toggleSelected(id: string) {
     setSelected((prev) => {
       const next = new Set(prev);
@@ -142,7 +209,7 @@ export function PublishView({ benchmarks }: { benchmarks: BenchmarkGroup[] }) {
           {selected.size} run{selected.size === 1 ? "" : "s"} selected
         </span>
         <button
-          onClick={() => setVisibility({ runIds: Array.from(selected) }, "public")}
+          onClick={publishSelected}
           disabled={saving || selected.size === 0}
           className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-40"
         >
@@ -176,6 +243,7 @@ export function PublishView({ benchmarks }: { benchmarks: BenchmarkGroup[] }) {
             <div className="space-y-4">
               {b.challenges.map((c) => {
                 const cVis = challengeVis.get(c.id) ?? "public";
+                const isLocked = locked.has(c.id);
                 const runIds = c.runs.map((r) => r.id);
                 const allChecked = runIds.length > 0 && runIds.every((id) => selected.has(id));
                 const pubCount = runIds.filter((id) => runVis.get(id) === "public").length;
@@ -183,7 +251,11 @@ export function PublishView({ benchmarks }: { benchmarks: BenchmarkGroup[] }) {
                   <div
                     key={c.id}
                     className={`rounded-lg border ${
-                      cVis === "private" ? "border-amber-500/30" : "border-zinc-800"
+                      isLocked
+                        ? "border-rose-500/30"
+                        : cVis === "private"
+                          ? "border-amber-500/30"
+                          : "border-zinc-800"
                     } bg-zinc-900/50`}
                   >
                     {/* Challenge header */}
@@ -211,17 +283,42 @@ export function PublishView({ benchmarks }: { benchmarks: BenchmarkGroup[] }) {
                       <span className="text-[11px] text-zinc-500">
                         {pubCount}/{runIds.length} public
                       </span>
+                      {!c.hasResults && (
+                        <span
+                          className="text-[11px] text-zinc-600"
+                          title="No completed runs. The public site leaves this challenge out until one exists."
+                        >
+                          no results, not published
+                        </span>
+                      )}
+                      <button
+                        onClick={() => setKeepPrivate(c.id, !isLocked, c.title)}
+                        disabled={saving}
+                        title={
+                          isLocked
+                            ? "Kept private permanently. Click to allow publishing again"
+                            : "Lock: never publish this challenge or any of its runs"
+                        }
+                        className={`ml-auto inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${
+                          isLocked
+                            ? "border-rose-500/40 bg-rose-500/10 text-rose-300"
+                            : "border-zinc-700 bg-zinc-800/60 text-zinc-500 hover:text-zinc-300"
+                        }`}
+                      >
+                        <LockKeyhole className="h-3 w-3" />
+                        {isLocked ? "kept private permanently" : "keep private permanently"}
+                      </button>
                       <button
                         onClick={() =>
                           setVisibility({ challengeIds: [c.id] }, cVis === "public" ? "private" : "public")
                         }
-                        disabled={saving}
+                        disabled={saving || isLocked}
                         title={
                           cVis === "public"
                             ? "Challenge is on the public site — click to withhold it entirely (incl. prompt & version history)"
                             : "Challenge is withheld from the public site — click to publish it"
                         }
-                        className={`ml-auto inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${
+                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] disabled:opacity-40 ${
                           cVis === "public"
                             ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
                             : "border-amber-500/40 bg-amber-500/10 text-amber-300"
@@ -240,7 +337,13 @@ export function PublishView({ benchmarks }: { benchmarks: BenchmarkGroup[] }) {
                       {c.promptSnippet && (
                         <p className="w-full text-xs text-zinc-500 italic">“{c.promptSnippet}”</p>
                       )}
-                      {cVis === "private" && (
+                      {isLocked && (
+                        <p className="w-full text-[11px] text-rose-300/90">
+                          Kept private permanently: no publish, bulk switch or --all puts this
+                          challenge or its runs on the public site.
+                        </p>
+                      )}
+                      {cVis === "private" && !isLocked && (
                         <p className="w-full text-[11px] text-amber-400/90">
                           Withheld entirely: prompt, versions and all runs below stay off the public
                           site regardless of their individual setting.
@@ -302,7 +405,7 @@ export function PublishView({ benchmarks }: { benchmarks: BenchmarkGroup[] }) {
                                     vis === "public" ? "private" : "public"
                                   )
                                 }
-                                disabled={saving}
+                                disabled={saving || (isLocked && vis === "private")}
                                 title={
                                   vis === "public"
                                     ? "On the public site — click to make private"

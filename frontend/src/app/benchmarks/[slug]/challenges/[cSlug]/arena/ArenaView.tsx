@@ -148,6 +148,7 @@ export function ArenaView({
   challengeType,
   scoringMethod,
   challengeVisibility,
+  challengeKeepPrivate = false,
   openingPrompt,
   versionLabel,
   autoReview,
@@ -167,6 +168,8 @@ export function ArenaView({
   scoringMethod: "numeric" | "subjective";
   /** Challenge.visibility at load — the arena can flip it (see publish controls). */
   challengeVisibility: Visibility;
+  /** Challenge.keepPrivate: never published. The publish panel shows it locked. */
+  challengeKeepPrivate?: boolean;
   openingPrompt: string;
   versionLabel: string;
   /** Challenge.autoReview at load — the round-review panel can flip it. */
@@ -2204,7 +2207,18 @@ export function ArenaView({
 
           {/* Publish curation for this fan-out. Only appears once something has
               finished — before that there's nothing to decide about. */}
-          {doneRunIds.length > 0 && (
+          {doneRunIds.length > 0 && challengeKeepPrivate && (
+            <section className="rounded-lg border border-amber-500/30 bg-zinc-900/50 p-4 space-y-1">
+              <h2 className="flex items-center gap-1.5 text-sm font-semibold text-amber-300">
+                <Lock className="h-3.5 w-3.5" /> Kept private permanently
+              </h2>
+              <p className="text-[11px] text-zinc-500">
+                Nothing in this challenge publishes, whatever a column is marked. The lock is on{" "}
+                <code className="font-mono">/publish</code>.
+              </p>
+            </section>
+          )}
+          {doneRunIds.length > 0 && !challengeKeepPrivate && (
             <section className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold">Publish</h2>

@@ -32,7 +32,9 @@
 //   pnpm db:publish-snapshot                 # publishable subset of ./dev.db → Turso
 //   pnpm db:publish-snapshot -- --source other.db
 //   pnpm db:publish-snapshot -- --dry-run    # report row counts, change nothing
-//   pnpm db:publish-snapshot -- --all        # skip visibility filtering (full mirror)
+//   pnpm db:publish-snapshot -- --all        # skip visibility checks (keepPrivate still applies)
+//   pnpm db:publish-snapshot -- --target-file ../scratch/public.db
+//                                            # rehearse into a local file instead of Turso
 
 import { createClient } from "@libsql/client";
 import path from "node:path";
@@ -45,11 +47,12 @@ const FRONTEND_DIR = path.join(__dirname, "..");
 const INSERT_CHUNK = 200; // statements per write batch
 
 function parseArgs(argv) {
-  const args = { source: "dev.db", dryRun: false, all: false };
+  const args = { source: "dev.db", dryRun: false, all: false, targetFile: null };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--dry-run") args.dryRun = true;
     else if (argv[i] === "--all") args.all = true;
     else if (argv[i] === "--source") args.source = argv[++i];
+    else if (argv[i] === "--target-file") args.targetFile = argv[++i];
   }
   return args;
 }
@@ -62,12 +65,28 @@ function parseArgs(argv) {
 // Keep this in sync with the schema: any new child table hanging off Run or
 // Challenge must be filtered here too, or private data leaks on next publish.
 // Exported for testing: this is the function standing between dev.db and the
-// public internet, and it is worth being able to assert on directly.
-export function filterSnapshot(snapshot) {
+// public internet, and it is worth being able to assert on directly
+// (scripts/publish-snapshot.test.mjs).
+//
+// `all` (the --all flag) skips the visibility checks and nothing else. Two
+// rules hold under it as well:
+//   - Challenge.keepPrivate: withheld with everything under it, always. The
+//     flag exists so that no bulk switch can publish those prompts, and --all
+//     is a bulk switch.
+//   - A challenge with no publishable *completed* run is withheld. It would be
+//     a prompt with nothing under it; the public site lists only challenges
+//     that have results. (Locally they stay listed behind "Show empty".)
+export function filterSnapshot(snapshot, { all = false } = {}) {
   const keptChallenges = new Set();
   const keptRuns = new Set();
   const keptTurns = new Set();
   const excluded = {};
+
+  // SQLite has no boolean type; libsql hands back 0/1. Absent (a source DB
+  // older than the column) reads as false.
+  const isTrue = (v) => v === true || v === 1 || v === 1n || v === "1" || v === "true";
+  const challengeShown = (c) => !isTrue(c.keepPrivate) && (all || c.visibility === "public");
+  const runShown = (r) => all || r.visibility === "public";
 
   // Pre-pass: which arena sessions are *wholly* public?
   //
@@ -81,10 +100,21 @@ export function filterSnapshot(snapshot) {
   // The rule would then see an empty keptRuns, withhold everything, and look
   // like it worked. Decide it up front, where order cannot matter.
   const rowsOf = (table) => snapshot.find((e) => e.table === table)?.rows ?? [];
-  const publicChallengeIds = new Set(
+  // Challenges that pass their own checks, before the has-results rule.
+  const shownChallengeIds = new Set(
     rowsOf("Challenge")
-      .filter((c) => c.visibility === "public")
+      .filter(challengeShown)
       .map((c) => c.id)
+  );
+  // ...and of those, the ones with at least one completed run that publishes.
+  // A failed run does not count: it shows an error message, not a result.
+  const challengesWithResults = new Set(
+    rowsOf("Run")
+      .filter((r) => r.status === "completed" && runShown(r) && shownChallengeIds.has(r.challengeId))
+      .map((r) => r.challengeId)
+  );
+  const publicChallengeIds = new Set(
+    [...shownChallengeIds].filter((id) => challengesWithResults.has(id))
   );
   const sessionsWithPublicRun = new Set();
   const sessionsWithWithheldRun = new Set();
@@ -96,8 +126,7 @@ export function filterSnapshot(snapshot) {
   // publish quotes from runs the operator deliberately held back.
   const publicRunIds = new Set();
   for (const run of rowsOf("Run")) {
-    const isPublic =
-      run.visibility === "public" && publicChallengeIds.has(run.challengeId);
+    const isPublic = runShown(run) && publicChallengeIds.has(run.challengeId);
     if (isPublic) publicRunIds.add(run.id);
     if (!run.arenaSessionId) continue;
     (isPublic ? sessionsWithPublicRun : sessionsWithWithheldRun).add(run.arenaSessionId);
@@ -122,16 +151,16 @@ export function filterSnapshot(snapshot) {
   // 2026-10-05 seven of twelve benchmarks were in that state.
   const benchmarksWithPublicChallenge = new Set(
     rowsOf("Challenge")
-      .filter((c) => c.visibility === "public")
+      .filter((c) => publicChallengeIds.has(c.id))
       .map((c) => c.benchmarkId)
   );
 
   const rules = {
     Benchmark: (row) => benchmarksWithPublicChallenge.has(row.id),
-    Challenge: (row) => row.visibility === "public" && keptChallenges.add(row.id),
+    Challenge: (row) => publicChallengeIds.has(row.id) && keptChallenges.add(row.id),
     ChallengeVersion: (row) => keptChallenges.has(row.challengeId),
     Run: (row) =>
-      row.visibility === "public" &&
+      runShown(row) &&
       keptChallenges.has(row.challengeId) &&
       keptRuns.add(row.id),
     Turn: (row) => keptRuns.has(row.runId) && keptTurns.add(row.id),
@@ -211,6 +240,107 @@ export function scrubSnapshot(snapshot) {
   return scrubbed;
 }
 
+// Turn columns cut down on every publish, `--all` included.
+//
+// Turn.rawResponse is the provider's whole completion payload, and on
+// 2026-11-13 it was 336 MB of a 435 MB dev.db: base64 images from the image
+// models (one row 7.8 MB), reasoning text, the reasoning again as
+// reasoning_details, and the answer again as message.content. The public site
+// reads `usage` out of it for the run page's token line, and nothing else (the
+// reasoning viewer is admin-only and stripped from the deploy). So the public
+// copy keeps a whitelist of small metadata fields: usage, finish reasons, a
+// refusal if there was one, ids. Measured: 336 MB down to a few MB.
+//
+// Turn.messages (28 MB, the chat history with every prompt again) is read by no
+// public page at all, so it publishes as null — the value legacy rows already
+// carry, which every reader handles.
+//
+// If a public page ever shows reasoning, keep `choices[0].message.reasoning`
+// here; the projection is the one place to change.
+const RAW_TOP_KEEP = ["id", "model", "provider", "object", "created", "system_fingerprint", "usage"];
+const RAW_CHOICE_KEEP = ["index", "finish_reason", "native_finish_reason"];
+
+export function slimRawResponse(raw) {
+  if (typeof raw !== "string") return raw ?? null;
+  let obj;
+  try {
+    obj = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
+  const out = {};
+  for (const k of RAW_TOP_KEEP) if (obj[k] !== undefined) out[k] = obj[k];
+  if (Array.isArray(obj.choices)) {
+    out.choices = obj.choices.map((c) => {
+      const o = {};
+      if (!c || typeof c !== "object") return o;
+      for (const k of RAW_CHOICE_KEEP) if (c[k] !== undefined) o[k] = c[k];
+      const refusal = c.message?.refusal;
+      if (refusal) o.message = { refusal };
+      return o;
+    });
+  }
+  return JSON.stringify(out);
+}
+
+// Slim Turn in place. Returns { "Turn.rawResponse": { rows, before, after },
+// "Turn.messages": { rows, before, after } } with sizes in characters.
+export function slimSnapshot(snapshot) {
+  const report = {};
+  const turn = snapshot.find((e) => e.table === "Turn");
+  if (!turn) return report;
+  if (turn.cols.includes("rawResponse")) {
+    const r = { rows: 0, before: 0, after: 0 };
+    for (const row of turn.rows) {
+      const raw = row.rawResponse;
+      if (typeof raw !== "string") continue;
+      const slim = slimRawResponse(raw);
+      r.before += raw.length;
+      r.after += slim?.length ?? 0;
+      row.rawResponse = slim;
+      r.rows++;
+    }
+    report["Turn.rawResponse"] = r;
+  }
+  if (turn.cols.includes("messages")) {
+    const r = { rows: 0, before: 0, after: 0 };
+    for (const row of turn.rows) {
+      if (typeof row.messages !== "string") continue;
+      r.before += row.messages.length;
+      row.messages = null;
+      r.rows++;
+    }
+    report["Turn.messages"] = r;
+  }
+  return report;
+}
+
+// Insert batches are capped by size as well as by row count. 200 rows of Turn
+// at up to 7.8 MB each would be one request of hundreds of megabytes.
+const BATCH_MAX_CHARS = 4_000_000;
+export function chunkRows(rows, cols, { maxRows = INSERT_CHUNK, maxChars = BATCH_MAX_CHARS } = {}) {
+  const chunks = [];
+  let current = [];
+  let chars = 0;
+  for (const row of rows) {
+    let size = 0;
+    for (const c of cols) {
+      const v = row[c];
+      size += typeof v === "string" ? v.length : 8;
+    }
+    if (current.length > 0 && (current.length >= maxRows || chars + size > maxChars)) {
+      chunks.push(current);
+      current = [];
+      chars = 0;
+    }
+    current.push(row);
+    chars += size;
+  }
+  if (current.length > 0) chunks.push(current);
+  return chunks;
+}
+
 // Tables holding application data (everything except Prisma bookkeeping).
 async function dataTables(db) {
   const res = await db.execute(
@@ -255,18 +385,37 @@ async function topoSort(db, tables) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const { url, authToken } = resolveTarget();
 
   const sourcePath = path.isAbsolute(args.source)
     ? args.source
     : path.join(FRONTEND_DIR, args.source);
   const sourceUrl = `file:${sourcePath}`;
 
+  // --target-file: publish into a local SQLite file instead of Turso, to
+  // rehearse exactly what the public site would hold (e.g. run a production
+  // build against it). Never the source file, never dev.db.
+  let url;
+  let authToken;
+  if (args.targetFile) {
+    const targetPath = path.resolve(FRONTEND_DIR, args.targetFile);
+    const forbidden = [path.resolve(sourcePath), path.resolve(FRONTEND_DIR, "dev.db")].map((p) =>
+      p.toLowerCase()
+    );
+    if (forbidden.includes(targetPath.toLowerCase())) {
+      console.error(`Refusing to publish into ${targetPath}: that is the source / authoring DB.`);
+      process.exit(1);
+    }
+    url = `file:${targetPath}`;
+  } else {
+    ({ url, authToken } = resolveTarget());
+  }
+
   console.log(`Source: ${sourceUrl}`);
   console.log(`Target: ${url}${args.dryRun ? "  (dry run)" : ""}`);
 
   const source = createClient({ url: sourceUrl });
-  const target = createClient({ url, authToken });
+  // Not opened on a dry run: opening a file: URL creates the file.
+  const target = args.dryRun ? null : createClient(authToken ? { url, authToken } : { url });
 
   // 1. Make sure the remote schema is current before copying data.
   if (!args.dryRun) {
@@ -290,19 +439,32 @@ async function main() {
     snapshot.push({ table: t, cols, rows });
   }
 
-  const excluded = args.all ? {} : filterSnapshot(snapshot);
-  // Always, including under --all. See scrubSnapshot.
+  // Under --all only the visibility checks are skipped; keepPrivate and empty
+  // challenges are still withheld. See filterSnapshot.
+  const excluded = filterSnapshot(snapshot, { all: args.all });
+  // Always, including under --all. See scrubSnapshot and slimSnapshot.
   const scrubbed = scrubSnapshot(snapshot);
+  const slimmed = slimSnapshot(snapshot);
 
-  console.log(`\nSnapshot to publish:${args.all ? "  (--all: visibility filtering skipped)" : ""}`);
+  console.log(
+    `\nSnapshot to publish:${
+      args.all ? "  (--all: visibility skipped; keepPrivate and empty challenges still withheld)" : ""
+    }`
+  );
   for (const { table, rows } of snapshot) {
     const ex = excluded[table]
-      ? `  (${excluded[table]} private row${excluded[table] === 1 ? "" : "s"} withheld)`
+      ? `  (${excluded[table]} row${excluded[table] === 1 ? "" : "s"} withheld)`
       : "";
     console.log(`  ${table.padEnd(20)} ${rows.length} rows${ex}`);
   }
   for (const [where, n] of Object.entries(scrubbed)) {
     console.log(`  ${"".padEnd(20)} ${where} blanked on ${n} row${n === 1 ? "" : "s"}`);
+  }
+  const mb = (chars) => (chars / 1048576).toFixed(1);
+  for (const [where, r] of Object.entries(slimmed)) {
+    console.log(
+      `  ${"".padEnd(20)} ${where}: slimmed on ${r.rows} rows, ${mb(r.before)} -> ${mb(r.after)} MB`
+    );
   }
 
   if (args.dryRun) {
@@ -324,8 +486,7 @@ async function main() {
     const colList = cols.map((c) => JSON.stringify(c)).join(", ");
     const placeholders = `(${cols.map(() => "?").join(", ")})`;
 
-    for (let i = 0; i < rows.length; i += INSERT_CHUNK) {
-      const chunk = rows.slice(i, i + INSERT_CHUNK);
+    for (const chunk of chunkRows(rows, cols)) {
       const stmts = chunk.map((row) => ({
         sql: `INSERT INTO ${JSON.stringify(table)} (${colList}) VALUES ${placeholders}`,
         args: cols.map((c) => (row[c] === undefined ? null : row[c])),

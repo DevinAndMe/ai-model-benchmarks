@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { adminGate } from "@/lib/adminGuard";
 import { isRecordNotFound, readJson, badRequest } from "@/lib/apiErrors";
+import { keptPrivateResponse, lockedChallengesTouched } from "@/lib/keepPrivate";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -46,6 +47,11 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       { error: 'visibility must be "public" or "private"' },
       { status: 400 }
     );
+  }
+
+  if (body.visibility === "public") {
+    const locked = await lockedChallengesTouched({ runIds: [id] });
+    if (locked.length > 0) return keptPrivateResponse(locked);
   }
 
   const touchesScore =

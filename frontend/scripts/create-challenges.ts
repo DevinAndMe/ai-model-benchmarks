@@ -86,6 +86,11 @@ type ChallengeDef = {
    */
   reviewReasoningEffort?: string | null;
   visibility?: string;
+  /**
+   * Challenge.keepPrivate: never published, whatever visibility says. A def
+   * that sets it cannot also set visibility "public".
+   */
+  keepPrivate?: boolean;
   tags?: string[];
   /** Required by --update when the prompt text has actually changed. */
   changeNote?: string;
@@ -136,6 +141,12 @@ function validate(def: ChallengeDef, index: number): void {
   }
   if (def.visibility && !VISIBILITIES.includes(def.visibility)) {
     fail(`${where}: visibility must be ${VISIBILITIES.join("|")}`);
+  }
+  if (def.keepPrivate !== undefined && typeof def.keepPrivate !== "boolean") {
+    fail(`${where}: keepPrivate must be true or false`);
+  }
+  if (def.keepPrivate && def.visibility === "public") {
+    fail(`${where}: keepPrivate challenges cannot be visibility "public"`);
   }
   if (def.versionBump && !["major", "minor"].includes(def.versionBump)) {
     fail(`${where}: versionBump must be major|minor`);
@@ -241,7 +252,8 @@ async function createOne(prisma: Prisma, def: ChallengeDef, benchmarkId: string)
       reviewMaxTokens: def.reviewMaxTokens ?? null,
       defaultReasoningEffort: def.defaultReasoningEffort ?? null,
       reviewReasoningEffort: def.reviewReasoningEffort ?? null,
-      visibility: def.visibility ?? "public",
+      visibility: def.keepPrivate ? "private" : (def.visibility ?? "public"),
+      keepPrivate: def.keepPrivate ?? false,
       versions: {
         create: {
           majorVersion: 1,
@@ -321,6 +333,8 @@ async function updateOne(prisma: Prisma, def: ChallengeDef, slug: string) {
           ? { reviewReasoningEffort: def.reviewReasoningEffort }
           : {}),
         ...(def.visibility !== undefined ? { visibility: def.visibility } : {}),
+        ...(def.keepPrivate !== undefined ? { keepPrivate: def.keepPrivate } : {}),
+        ...(def.keepPrivate ? { visibility: "private" } : {}),
         ...(promptChanged
           ? {
               openingPrompt: def.openingPrompt,

@@ -107,6 +107,20 @@ model Challenge {
   // Run.visibility; hiding a whole challenge is the exception.
   visibility String @default("public") // "public" | "private"
 
+  // Never published, whatever `visibility` or any run's visibility says.
+  //
+  // `visibility` is a curation setting and gets flipped in bulk: the /publish
+  // screen, the Arena's publish buttons, a one-off SQL pass. This flag is the
+  // one a bulk "make everything public" cannot override. Set it on challenges
+  // whose prompt itself must never be on the site, e.g. the summarize-* ones,
+  // which embed other creators' full transcripts and lyrics.
+  //
+  // Enforced in three places: db:publish-snapshot drops these challenges and
+  // everything under them on every publish, `--all` included; POST /api/publish
+  // and PATCH /api/runs/:id refuse to make the challenge or any of its runs
+  // public; and the /publish screen shows them locked.
+  keepPrivate Boolean @default(false)
+
   // Suppress this challenge's column in the benchmark page's ratings matrix.
   //
   // Deliberately NOT visibility: the challenge, its runs and its scores stay
@@ -335,6 +349,13 @@ model Run {
 
   @@index([arenaSessionId])
   @@index([batchId])
+
+  // Foreign-key indexes, added 2026-11-13. SQLite creates none on its own, so
+  // before these every run page and challenge page scanned the whole table:
+  // `EXPLAIN QUERY PLAN SELECT * FROM Turn WHERE runId = ?` was SCAN Turn, over
+  // 4,932 rows holding 336 MB of raw responses. Turso bills every scanned row
+  // against the plan's monthly read allowance, so this is cost as well as speed.
+  @@index([challengeId])
 }
 
 // ─── Turn: one conversation turn within a run (user message + model response) ─
@@ -377,6 +398,10 @@ model Turn {
   createdAt   DateTime @default(now())
 
   artifacts Artifact[]
+
+  // See the note on Run's indexes. (runId, turnNumber) also serves the
+  // "turn 1 of every run" lookups.
+  @@index([runId, turnNumber])
 }
 
 // ─── Artifact: attached media (images, videos, iframe URLs, audio) ─────────
@@ -402,6 +427,11 @@ model Artifact {
   metadata  String?
 
   createdAt DateTime @default(now())
+
+  // See the note on Run's indexes.
+  @@index([runId])
+  @@index([turnId])
+  @@index([challengeId])
 }
 
 // ─── Tags: flexible labeling system ────────────────────────────────────────

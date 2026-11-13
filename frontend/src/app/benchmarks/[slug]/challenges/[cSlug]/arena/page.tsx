@@ -60,6 +60,8 @@ export default async function ArenaPage({
       // Drives the arena's publish controls — a public run inside a private
       // challenge still never ships, so the arena has to be able to say so.
       visibility: true,
+      // A keepPrivate challenge never publishes; the arena shows it locked.
+      keepPrivate: true,
       openingPrompt: true,
       majorVersion: true,
       minorVersion: true,
@@ -440,6 +442,7 @@ export default async function ArenaPage({
       challengeType={challenge.type}
       scoringMethod={challenge.scoringMethod === "subjective" ? "subjective" : "numeric"}
       challengeVisibility={challenge.visibility === "private" ? "private" : "public"}
+      challengeKeepPrivate={challenge.keepPrivate}
       openingPrompt={challenge.openingPrompt ?? ""}
       versionLabel={`${challenge.majorVersion}.${challenge.minorVersion}`}
       autoReview={challenge.autoReview}

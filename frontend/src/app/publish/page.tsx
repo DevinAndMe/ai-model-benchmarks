@@ -12,6 +12,11 @@ export const dynamic = "force-dynamic";
 export default async function PublishPage() {
   if (!isAdminMode()) notFound();
 
+  // Runs are loaded without their turns. Nesting `turns: { take: 1 }` under
+  // every run made one query with an IN list of all ~1,750 run ids, past Prisma
+  // 7's 999-parameter cap for SQLite, and the page 500'd with P2029 from
+  // 2026-11-06 until 2026-11-13. The turn-1 snippets come from one SQL query
+  // below instead, cut to length in SQLite so full HTML answers never load.
   const benchmarks = await prisma.benchmark.findMany({
     orderBy: { title: "asc" },
     select: {
@@ -25,6 +30,7 @@ export default async function PublishPage() {
           title: true,
           slug: true,
           visibility: true,
+          keepPrivate: true,
           openingPrompt: true,
           runs: {
             orderBy: { createdAt: "desc" },
@@ -37,17 +43,19 @@ export default async function PublishPage() {
               finalScore: true,
               scoreLabel: true,
               arenaSessionId: true,
-              turns: {
-                where: { turnNumber: 1 },
-                take: 1,
-                select: { response: true },
-              },
             },
           },
         },
       },
     },
   });
+
+  const snippetRows = await prisma.$queryRaw<Array<{ runId: string; snippet: string | null }>>`
+    SELECT runId, substr(response, 1, 400) AS snippet FROM Turn WHERE turnNumber = 1`;
+  const firstResponse = new Map<string, string>();
+  for (const row of snippetRows) {
+    if (!firstResponse.has(row.runId)) firstResponse.set(row.runId, row.snippet ?? "");
+  }
 
   // Flatten to plain, snippet-sized props — full responses stay server-side.
   const snip = (s: string | null | undefined, n: number) => {
@@ -65,6 +73,9 @@ export default async function PublishPage() {
         title: c.title,
         slug: c.slug,
         visibility: c.visibility,
+        keepPrivate: c.keepPrivate,
+        // Same rule as db:publish-snapshot: no completed run, nothing to show.
+        hasResults: c.runs.some((r) => r.status === "completed"),
         promptSnippet: snip(c.openingPrompt, 160),
         runs: c.runs.map((r) => ({
           id: r.id,
@@ -75,7 +86,7 @@ export default async function PublishPage() {
           finalScore: r.finalScore,
           scoreLabel: r.scoreLabel,
           isArena: r.arenaSessionId !== null,
-          responseSnippet: snip(r.turns[0]?.response, 140),
+          responseSnippet: snip(firstResponse.get(r.id), 140),
         })),
       })),
     }))

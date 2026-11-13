@@ -53,3 +53,25 @@ with links from model/arena/run pages back to the YouTube videos.
 
 ### Pending
 - User to pick: order of fixes, which challenges stay private, domain before linking.
+
+## Part 2 — implementation (user approved the plan; no DB-type migration)
+
+- User decisions: stay on SQLite/Turso; add a "keep private permanently" flag
+  (summarize-* and "the photo ones"); empty challenges hidden on public, behind
+  "Show empty" locally; S3 offload allowed if useful.
+- Backup: `[local path]` (WAL checkpointed first).
+- Migration `20261113120000_keep_private_and_fk_indexes`: `Challenge.keepPrivate`
+  + indexes Run(challengeId), Turn(runId, turnNumber), Artifact(runId|turnId|challengeId).
+  Applied with `pnpm exec prisma migrate deploy`; `prisma migrate diff` = empty.
+  Turn lookup now `SEARCH ... USING INDEX`.
+- publish-snapshot.mjs: filterSnapshot(snapshot, {all}) always runs; keepPrivate and
+  no-completed-run challenges withheld even under --all; Turn.rawResponse projected to
+  usage/finish/refusal/ids (336.4 -> 3.2 MB on the full set), Turn.messages -> null
+  (28 MB -> 0); insert batches capped at 4M chars; `--target-file` rehearses into a
+  local file (refuses dev.db); dry run no longer opens the target.
+  Tests: `pnpm test:publish` (5 pass).
+- keepPrivate enforced: POST /api/publish (409; also lock/unlock op; updateMany in
+  500-id slices), PATCH /api/runs/:id (409), Arena publish panel shows lock,
+  /publish lock button + "no results" marker, create-challenges `keepPrivate` def field.
+- /publish P2029 fixed: runs loaded without nested turns; snippets via one
+  `substr(response,1,400)` SQL query.
