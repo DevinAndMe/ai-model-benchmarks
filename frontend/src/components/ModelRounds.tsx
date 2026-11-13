@@ -2,7 +2,8 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { ScoreBadge } from "@/components/ScoreBadge";
 import { VideoCard } from "@/components/VideoCard";
-import { roundHref, videosForModel, videosForSession } from "@/lib/videos";
+import { videosForModel, videosForSession } from "@/lib/videos";
+import { roundPath, videoPath } from "@/lib/urls";
 
 // A model's public footprint: the videos about it, and every round it answered
 // in, newest first, each linking to the round page. Server component.
@@ -21,6 +22,19 @@ export async function ModelRounds({ modelId }: { modelId: string }) {
     },
     orderBy: { createdAt: "desc" },
   });
+
+  // A round's URL carries the day of its first answer from any model, which is
+  // not this model's run. Chunked: the libsql adapter caps a query at 999 values.
+  const sessions = [...new Set(runs.map((r) => r.arenaSessionId).filter((s): s is string => !!s))];
+  const startedAt = new Map<string, Date>();
+  for (let i = 0; i < sessions.length; i += 500) {
+    const rows = await prisma.run.groupBy({
+      by: ["arenaSessionId"],
+      where: { arenaSessionId: { in: sessions.slice(i, i + 500) }, status: "completed" },
+      _min: { createdAt: true },
+    });
+    for (const g of rows) if (g.arenaSessionId && g._min.createdAt) startedAt.set(g.arenaSessionId, g._min.createdAt);
+  }
 
   const { about, compared } = videosForModel(modelId);
   if (runs.length === 0 && about.length === 0 && compared.length === 0) return null;
@@ -59,17 +73,22 @@ export async function ModelRounds({ modelId }: { modelId: string }) {
                   {r.finalScore !== null && <ScoreBadge score={r.finalScore} label={r.scoreLabel} size="sm" />}
                   <span className="ml-auto flex items-center gap-3 text-xs">
                     {video && (
-                      <a
-                        href={`/videos#${video.youtubeId}`}
+                      <Link
+                        href={videoPath(video)}
                         className="text-zinc-400 hover:text-zinc-200"
                         title={video.title}
                       >
                         in a video
-                      </a>
+                      </Link>
                     )}
                     {r.arenaSessionId && (
                       <Link
-                        href={roundHref({ benchmark: b.slug, challenge: r.challenge.slug, session: r.arenaSessionId })}
+                        href={roundPath({
+                          benchmark: b.slug,
+                          challenge: r.challenge.slug,
+                          session: r.arenaSessionId,
+                          startedAt: startedAt.get(r.arenaSessionId) ?? r.createdAt,
+                        })}
                         className="text-blue-400 hover:text-blue-300"
                       >
                         round

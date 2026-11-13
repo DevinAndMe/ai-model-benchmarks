@@ -4,6 +4,7 @@
   "videos": [
     {
       "youtubeId": "cwiniX0odDw",
+      "slug": "gemini-4-hydrogen-cheaper-tokens-more-expensive-answers",
       "title": "Gemini 4 Hydrogen: Cheaper Tokens, More Expensive Answers?",
       "publishedAt": "2026-11-13",
       "durationSec": 1638,
@@ -16,78 +17,91 @@
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-12"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-11-12"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-11-12"
         },
         {
           "session": "37fcbe70-47a1-4ca4-8704-546ad4927817",
           "challenge": "dropped-garden-hose-whip",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-11-12"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-12"
         },
         {
           "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
           "challenge": "neon-unicorn-frappuccino",
           "benchmark": "coding",
+          "startedAt": "2026-09-28",
           "recordedAt": "2026-11-12"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-12"
         },
         {
           "session": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
           "challenge": "stadium-exit-gate-bottleneck",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-11-12"
         },
         {
           "session": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
           "challenge": "tablecloth-yank-trick",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-11-12"
         },
         {
           "session": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430",
           "challenge": "the-contradictory-spec",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-11-12"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-11-12"
         },
         {
           "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-12"
         }
       ]
     },
     {
       "youtubeId": "GXsI7P2nhm4",
+      "slug": "ernie-5.5-flash-preview-vs-glm-5.3-flash",
       "title": "ERNIE 5.5 Flash Preview vs GLM 5.3 Flash: Baidu's new model is very impressive!",
       "publishedAt": "2026-11-11",
       "durationSec": 1120,
@@ -104,90 +118,105 @@
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
           "challenge": "neon-unicorn-frappuccino",
           "benchmark": "coding",
+          "startedAt": "2026-09-28",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
           "challenge": "stadium-exit-gate-bottleneck",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
           "challenge": "tablecloth-yank-trick",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "31db831f-6589-4664-a5ce-6dfe9b74c0d5",
           "challenge": "aws-quick-ten",
           "benchmark": "small-models",
+          "startedAt": "2026-11-05",
           "recordedAt": "2026-11-11"
         },
         {
           "session": "a89fe7fb-6594-49f2-9e10-c5dddf48ed66",
           "challenge": "python-quick-ten",
           "benchmark": "small-models",
+          "startedAt": "2026-11-04",
           "recordedAt": "2026-11-11"
         },
         {
           "session": "61354456-d12b-480f-85d5-92f413697d0b",
           "challenge": "rust-quick-ten",
           "benchmark": "small-models",
+          "startedAt": "2026-11-05",
           "recordedAt": "2026-11-11"
         },
         {
           "session": "1f65e908-fc9d-41e3-82b5-5f81c9ae6013",
           "challenge": "tailwind-quick-ten",
           "benchmark": "small-models",
+          "startedAt": "2026-11-04",
           "recordedAt": "2026-11-11"
         }
       ]
     },
     {
       "youtubeId": "JOuXynTwwJM",
+      "slug": "fable-5.2-robbing-me-blind-plus-nex-agis-n2.6-vs-glm-5.3-flash",
       "title": "Fable 5.2 robbing me blind, plus: Nex AGI's N2.6 vs GLM 5.3 Flash",
       "publishedAt": "2026-11-11",
       "durationSec": 2182,
@@ -204,108 +233,126 @@
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-09"
         },
         {
           "session": "c83b67b7-dc39-427a-ac1c-af53c43feee8",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-11-09",
           "recordedAt": "2026-11-09"
         },
         {
           "session": "31db831f-6589-4664-a5ce-6dfe9b74c0d5",
           "challenge": "aws-quick-ten",
           "benchmark": "small-models",
+          "startedAt": "2026-11-05",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "37fcbe70-47a1-4ca4-8704-546ad4927817",
           "challenge": "dropped-garden-hose-whip",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
           "challenge": "neon-unicorn-frappuccino",
           "benchmark": "coding",
+          "startedAt": "2026-09-28",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "a89fe7fb-6594-49f2-9e10-c5dddf48ed66",
           "challenge": "python-quick-ten",
           "benchmark": "small-models",
+          "startedAt": "2026-11-04",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "61354456-d12b-480f-85d5-92f413697d0b",
           "challenge": "rust-quick-ten",
           "benchmark": "small-models",
+          "startedAt": "2026-11-05",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
           "challenge": "stadium-exit-gate-bottleneck",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
           "challenge": "tablecloth-yank-trick",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "1f65e908-fc9d-41e3-82b5-5f81c9ae6013",
           "challenge": "tailwind-quick-ten",
           "benchmark": "small-models",
+          "startedAt": "2026-11-04",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430",
           "challenge": "the-contradictory-spec",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-10"
         }
       ]
     },
     {
       "youtubeId": "8nkwKyFrcmg",
+      "slug": "gemini-4-carbon-can-it-handle-my-challenges",
       "title": "Gemini 4 Carbon: Can it handle my challenges? (First look with one-shot coding tests)",
       "publishedAt": "2026-11-10",
       "durationSec": 843,
@@ -318,66 +365,77 @@
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
           "challenge": "neon-unicorn-frappuccino",
           "benchmark": "coding",
+          "startedAt": "2026-09-28",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
           "challenge": "stadium-exit-gate-bottleneck",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
           "challenge": "tablecloth-yank-trick",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-11-10"
         },
         {
           "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-10"
         }
       ]
     },
     {
       "youtubeId": "X-zroaI2fD8",
+      "slug": "ranking-major-us-open-weights-models-where-does-ripple-65b-fit",
       "title": "Ranking major U.S. Open-Weights Models. (Where does Ripple 65B fit in?)",
       "publishedAt": "2026-11-06",
       "durationSec": 2871,
@@ -397,180 +455,210 @@
           "session": "c9f01593-d66d-4e90-a7ff-1358c3f178a6",
           "challenge": "a-hundred-thousand",
           "benchmark": "coding",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-10-16"
         },
         {
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-16"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-10-16"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-10-16"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-16"
         },
         {
           "session": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
           "challenge": "last-one-standing",
           "benchmark": "coding",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-10-16"
         },
         {
           "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
           "challenge": "neon-unicorn-frappuccino",
           "benchmark": "coding",
+          "startedAt": "2026-09-28",
           "recordedAt": "2026-10-16"
         },
         {
           "session": "e7d7e966-b442-4f08-90a3-9ae79734966e",
           "challenge": "page-two-again",
           "benchmark": "coding",
+          "startedAt": "2026-08-19",
           "recordedAt": "2026-10-16"
         },
         {
           "session": "d4835d8f-7366-4f02-8d95-212d4c0a5f91",
           "challenge": "ship-it-in-1998",
           "benchmark": "coding",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-10-16"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-16"
         },
         {
           "session": "0f16f7a8-c51d-4aab-8a3c-72887f10a53c",
           "challenge": "the-queue-that-stopped",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-10-16"
         },
         {
           "session": "717a7e33-6326-40d9-b8a0-48608cda4329",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-09-02",
           "recordedAt": "2026-10-16"
         },
         {
           "session": "427118d2-f8d2-4f6a-a1ff-33d9c072d27d",
           "challenge": "three-bugs-and-a-lie",
           "benchmark": "coding",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-10-16"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-10-16"
         },
         {
           "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-16"
         },
         {
           "session": "a551cae6-e71b-4b6a-92e8-e07995a45f18",
           "challenge": "count-the-park-cats",
           "benchmark": "vision-perception",
+          "startedAt": "2026-10-17",
           "recordedAt": "2026-10-17"
         },
         {
           "session": "32bf848b-9be9-4b9b-925e-ed67044e1658",
           "challenge": "seconds-until-out-of-frame",
           "benchmark": "vision-perception",
+          "startedAt": "2026-10-17",
           "recordedAt": "2026-10-17"
         },
         {
           "session": "ac612672-23be-46a3-9b88-cdc80bc4d723",
           "challenge": "name-ten-story-characters",
           "benchmark": "model-fingerprints",
+          "startedAt": "2026-10-18",
           "recordedAt": "2026-10-18"
         },
         {
           "session": "0fb7d616-7fa8-4445-b5ee-e551396bc997",
           "challenge": "pick-ten-random-things",
           "benchmark": "model-fingerprints",
+          "startedAt": "2026-10-18",
           "recordedAt": "2026-10-18"
         },
         {
           "session": "c3761a24-1a2c-4429-887d-4594b7b542ab",
           "challenge": "ten-canvas-animation-ideas",
           "benchmark": "model-fingerprints",
+          "startedAt": "2026-10-18",
           "recordedAt": "2026-10-18"
         },
         {
           "session": "e2f6d6c6-44ed-4e68-90f1-bb855e3469dc",
           "challenge": "python-quick-ten",
           "benchmark": "small-models",
+          "startedAt": "2026-11-04",
           "recordedAt": "2026-11-04"
         },
         {
           "session": "a89fe7fb-6594-49f2-9e10-c5dddf48ed66",
           "challenge": "python-quick-ten",
           "benchmark": "small-models",
+          "startedAt": "2026-11-04",
           "recordedAt": "2026-11-04"
         },
         {
           "session": "5149a024-02d9-4631-8bcb-1bfa2b8c93bb",
           "challenge": "tailwind-quick-ten",
           "benchmark": "small-models",
+          "startedAt": "2026-11-04",
           "recordedAt": "2026-11-04"
         },
         {
           "session": "1f65e908-fc9d-41e3-82b5-5f81c9ae6013",
           "challenge": "tailwind-quick-ten",
           "benchmark": "small-models",
+          "startedAt": "2026-11-04",
           "recordedAt": "2026-11-04"
         },
         {
           "session": "31db831f-6589-4664-a5ce-6dfe9b74c0d5",
           "challenge": "aws-quick-ten",
           "benchmark": "small-models",
+          "startedAt": "2026-11-05",
           "recordedAt": "2026-11-05"
         },
         {
           "session": "d5f5147e-b6f8-4321-b757-a6103b5a208b",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-11-05",
           "recordedAt": "2026-11-05"
         },
         {
           "session": "903f4cd2-f509-4d79-a254-c3f458f565c5",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-11-05",
           "recordedAt": "2026-11-05"
         },
         {
           "session": "61354456-d12b-480f-85d5-92f413697d0b",
           "challenge": "rust-quick-ten",
           "benchmark": "small-models",
+          "startedAt": "2026-11-05",
           "recordedAt": "2026-11-05"
         },
         {
           "session": "8c1e6eb8-9d1c-49ac-87a8-6be903dd45bd",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-11-05",
           "recordedAt": "2026-11-05"
         }
       ]
     },
     {
       "youtubeId": "K1UTElTDEJo",
+      "slug": "crouton-alpha-the-latest-super-efficient-coding-model-by-meta",
       "title": "\"Crouton Alpha\":  the latest super-efficient coding model by Meta?",
       "publishedAt": "2026-11-03",
       "durationSec": 657,
@@ -583,192 +671,224 @@
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "af32db00-873f-4f9d-91a8-133d554d9d14",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-11-03",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "53a9e4c6-5b25-44df-88f8-5695cac42a09",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-11-03",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "7524d77a-7e3b-4d8e-bee4-d2a233f44afc",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-11-03",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "37fcbe70-47a1-4ca4-8704-546ad4927817",
           "challenge": "dropped-garden-hose-whip",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "beede1e3-179e-4c93-aa44-13f61d28878f",
           "challenge": "dropped-garden-hose-whip",
           "benchmark": "coding",
+          "startedAt": "2026-11-03",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "ae205d71-0f9e-44a9-bfcf-7a8a7734eb39",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-11-03",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
           "challenge": "last-one-standing",
           "benchmark": "coding",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "b7e01fc4-e37b-4f6a-92aa-99568901166e",
           "challenge": "last-one-standing",
           "benchmark": "coding",
+          "startedAt": "2026-11-03",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "ac612672-23be-46a3-9b88-cdc80bc4d723",
           "challenge": "name-ten-story-characters",
           "benchmark": "model-fingerprints",
+          "startedAt": "2026-10-18",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
           "challenge": "neon-unicorn-frappuccino",
           "benchmark": "coding",
+          "startedAt": "2026-09-28",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "66a2b1f4-b415-4d53-b5e1-facc538d819a",
           "challenge": "neon-unicorn-frappuccino",
           "benchmark": "coding",
+          "startedAt": "2026-11-03",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "e7d7e966-b442-4f08-90a3-9ae79734966e",
           "challenge": "page-two-again",
           "benchmark": "coding",
+          "startedAt": "2026-08-19",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "af34f167-16ee-4531-87c4-9dfe33cd402f",
           "challenge": "page-two-again",
           "benchmark": "coding",
+          "startedAt": "2026-11-03",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "0fb7d616-7fa8-4445-b5ee-e551396bc997",
           "challenge": "pick-ten-random-things",
           "benchmark": "model-fingerprints",
+          "startedAt": "2026-10-18",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "73c45a4e-3862-422c-b1e8-c46eddd1b354",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-11-03",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
           "challenge": "stadium-exit-gate-bottleneck",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "f9d811ac-c931-4c2a-a7cf-07c1630bb7b1",
           "challenge": "stadium-exit-gate-bottleneck",
           "benchmark": "coding",
+          "startedAt": "2026-11-03",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
           "challenge": "tablecloth-yank-trick",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "9fc49d13-2221-4ed4-a03b-bda6c69112b2",
           "challenge": "tablecloth-yank-trick",
           "benchmark": "coding",
+          "startedAt": "2026-11-03",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "c3761a24-1a2c-4429-887d-4594b7b542ab",
           "challenge": "ten-canvas-animation-ideas",
           "benchmark": "model-fingerprints",
+          "startedAt": "2026-10-18",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430",
           "challenge": "the-contradictory-spec",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "95e6adf4-763b-463e-a40a-b7fe0c3c7ca5",
           "challenge": "the-contradictory-spec",
           "benchmark": "coding",
+          "startedAt": "2026-11-03",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "eba8d572-9b78-4275-a9fc-d5f5d0155e45",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-11-03",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-11-03"
         },
         {
           "session": "f7d7b048-6421-4ea3-8bb8-17d74cb0b960",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-11-03",
           "recordedAt": "2026-11-03"
         }
       ]
     },
     {
       "youtubeId": "emuaZTBxGwc",
+      "slug": "testing-particle-1-a-post-trained-deepseek-v4.1-flash-specializing",
       "title": "Testing Particle-1: a post-trained DeepSeek V4.1 Flash specializing in coding and efficiency",
       "publishedAt": "2026-10-28",
       "durationSec": 2338,
@@ -783,126 +903,147 @@
           "session": "c9f01593-d66d-4e90-a7ff-1358c3f178a6",
           "challenge": "a-hundred-thousand",
           "benchmark": "coding",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-10-28"
         },
         {
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-28"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-10-28"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-10-28"
         },
         {
           "session": "37fcbe70-47a1-4ca4-8704-546ad4927817",
           "challenge": "dropped-garden-hose-whip",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-10-28"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-28"
         },
         {
           "session": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
           "challenge": "last-one-standing",
           "benchmark": "coding",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-10-28"
         },
         {
           "session": "ac612672-23be-46a3-9b88-cdc80bc4d723",
           "challenge": "name-ten-story-characters",
           "benchmark": "model-fingerprints",
+          "startedAt": "2026-10-18",
           "recordedAt": "2026-10-28"
         },
         {
           "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
           "challenge": "neon-unicorn-frappuccino",
           "benchmark": "coding",
+          "startedAt": "2026-09-28",
           "recordedAt": "2026-10-28"
         },
         {
           "session": "e7d7e966-b442-4f08-90a3-9ae79734966e",
           "challenge": "page-two-again",
           "benchmark": "coding",
+          "startedAt": "2026-08-19",
           "recordedAt": "2026-10-28"
         },
         {
           "session": "0fb7d616-7fa8-4445-b5ee-e551396bc997",
           "challenge": "pick-ten-random-things",
           "benchmark": "model-fingerprints",
+          "startedAt": "2026-10-18",
           "recordedAt": "2026-10-28"
         },
         {
           "session": "d4835d8f-7366-4f02-8d95-212d4c0a5f91",
           "challenge": "ship-it-in-1998",
           "benchmark": "coding",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-10-28"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-28"
         },
         {
           "session": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
           "challenge": "stadium-exit-gate-bottleneck",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-10-28"
         },
         {
           "session": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
           "challenge": "tablecloth-yank-trick",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-10-28"
         },
         {
           "session": "c3761a24-1a2c-4429-887d-4594b7b542ab",
           "challenge": "ten-canvas-animation-ideas",
           "benchmark": "model-fingerprints",
+          "startedAt": "2026-10-18",
           "recordedAt": "2026-10-28"
         },
         {
           "session": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430",
           "challenge": "the-contradictory-spec",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-10-28"
         },
         {
           "session": "717a7e33-6326-40d9-b8a0-48608cda4329",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-09-02",
           "recordedAt": "2026-10-28"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-10-28"
         },
         {
           "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-28"
         }
       ]
     },
     {
       "youtubeId": "MzFmzaMZh7M",
+      "slug": "gpt-6.1-terra-pro-vs-terra-how-much-better-is-pro",
       "title": "GPT-6.1 Terra Pro vs Terra: How Much Better Is Pro?",
       "publishedAt": "2026-10-27",
       "durationSec": 1334,
@@ -916,72 +1057,84 @@
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-26"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-10-26"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-10-26"
         },
         {
           "session": "37fcbe70-47a1-4ca4-8704-546ad4927817",
           "challenge": "dropped-garden-hose-whip",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-10-26"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-26"
         },
         {
           "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
           "challenge": "neon-unicorn-frappuccino",
           "benchmark": "coding",
+          "startedAt": "2026-09-28",
           "recordedAt": "2026-10-26"
         },
         {
           "session": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
           "challenge": "stadium-exit-gate-bottleneck",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-10-26"
         },
         {
           "session": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
           "challenge": "tablecloth-yank-trick",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-10-26"
         },
         {
           "session": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430",
           "challenge": "the-contradictory-spec",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-10-26"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-10-26"
         },
         {
           "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-26"
         }
       ]
     },
     {
       "youtubeId": "vS6SIyx9e1w",
+      "slug": "kimi-k3.1-pro-looked-incredible-then-i-kept-testing",
       "title": "Kimi K3.1 Pro Looked Incredible. Then I Kept Testing.",
       "publishedAt": "2026-10-26",
       "durationSec": 1795,
@@ -994,120 +1147,140 @@
           "session": "c9f01593-d66d-4e90-a7ff-1358c3f178a6",
           "challenge": "a-hundred-thousand",
           "benchmark": "coding",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-10-23"
         },
         {
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-23"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-10-23"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-10-23"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-23"
         },
         {
           "session": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
           "challenge": "last-one-standing",
           "benchmark": "coding",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-10-23"
         },
         {
           "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
           "challenge": "neon-unicorn-frappuccino",
           "benchmark": "coding",
+          "startedAt": "2026-09-28",
           "recordedAt": "2026-10-23"
         },
         {
           "session": "d4835d8f-7366-4f02-8d95-212d4c0a5f91",
           "challenge": "ship-it-in-1998",
           "benchmark": "coding",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-10-23"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-23"
         },
         {
           "session": "717a7e33-6326-40d9-b8a0-48608cda4329",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-09-02",
           "recordedAt": "2026-10-23"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-10-23"
         },
         {
           "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-23"
         },
         {
           "session": "37fcbe70-47a1-4ca4-8704-546ad4927817",
           "challenge": "dropped-garden-hose-whip",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-10-26"
         },
         {
           "session": "ac612672-23be-46a3-9b88-cdc80bc4d723",
           "challenge": "name-ten-story-characters",
           "benchmark": "model-fingerprints",
+          "startedAt": "2026-10-18",
           "recordedAt": "2026-10-26"
         },
         {
           "session": "0fb7d616-7fa8-4445-b5ee-e551396bc997",
           "challenge": "pick-ten-random-things",
           "benchmark": "model-fingerprints",
+          "startedAt": "2026-10-18",
           "recordedAt": "2026-10-26"
         },
         {
           "session": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
           "challenge": "stadium-exit-gate-bottleneck",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-10-26"
         },
         {
           "session": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
           "challenge": "tablecloth-yank-trick",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-10-26"
         },
         {
           "session": "c3761a24-1a2c-4429-887d-4594b7b542ab",
           "challenge": "ten-canvas-animation-ideas",
           "benchmark": "model-fingerprints",
+          "startedAt": "2026-10-18",
           "recordedAt": "2026-10-26"
         },
         {
           "session": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430",
           "challenge": "the-contradictory-spec",
           "benchmark": "coding",
+          "startedAt": "2026-10-26",
           "recordedAt": "2026-10-26"
         }
       ]
     },
     {
       "youtubeId": "iAVCO-YrXpg",
+      "slug": "is-this-company-reselling-gpt-sol-6.1-at-a-loss",
       "title": "Is this company reselling GPT Sol 6.1 at a loss (for non-agentic/text-only)?🤔 Is this sustainable?",
       "publishedAt": "2026-10-20",
       "durationSec": 1888,
@@ -1122,72 +1295,84 @@
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-01"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-10-01"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-01"
         },
         {
           "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
           "challenge": "neon-unicorn-frappuccino",
           "benchmark": "coding",
+          "startedAt": "2026-09-28",
           "recordedAt": "2026-10-01"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-01"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-10-01"
         },
         {
           "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-01"
         },
         {
           "session": "ac612672-23be-46a3-9b88-cdc80bc4d723",
           "challenge": "name-ten-story-characters",
           "benchmark": "model-fingerprints",
+          "startedAt": "2026-10-18",
           "recordedAt": "2026-10-18"
         },
         {
           "session": "0fb7d616-7fa8-4445-b5ee-e551396bc997",
           "challenge": "pick-ten-random-things",
           "benchmark": "model-fingerprints",
+          "startedAt": "2026-10-18",
           "recordedAt": "2026-10-18"
         },
         {
           "session": "7f4fe891-fb31-4dd4-ac37-2d6376b40ee3",
           "challenge": "pick-ten-random-things",
           "benchmark": "model-fingerprints",
+          "startedAt": "2026-10-18",
           "recordedAt": "2026-10-18"
         },
         {
           "session": "c3761a24-1a2c-4429-887d-4594b7b542ab",
           "challenge": "ten-canvas-animation-ideas",
           "benchmark": "model-fingerprints",
+          "startedAt": "2026-10-18",
           "recordedAt": "2026-10-18"
         }
       ]
     },
     {
       "youtubeId": "MrbaJbPQnpQ",
+      "slug": "nemotron-3.5-super-vl-vs-opus-5.5",
       "title": "Nemotron 3.5 Super VL vs Opus 5.5: Testing NVIDIA’s new coding juggernaut",
       "publishedAt": "2026-10-15",
       "durationSec": 1078,
@@ -1203,54 +1388,63 @@
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-15"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-10-15"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-10-15"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-15"
         },
         {
           "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
           "challenge": "neon-unicorn-frappuccino",
           "benchmark": "coding",
+          "startedAt": "2026-09-28",
           "recordedAt": "2026-10-15"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-15"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-10-15"
         },
         {
           "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-15"
         }
       ]
     },
     {
       "youtubeId": "kKLNgsG556k",
+      "slug": "testing-a-massive-new-open-weights-model-muse-spark-open-vs-nemotron",
       "title": "Testing a *massive* new open-weights model 🤯: Muse Spark Open (vs. Nemotron, Opus 5.5, and more)",
       "publishedAt": "2026-10-15",
       "durationSec": 964,
@@ -1265,54 +1459,63 @@
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-15"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-10-15"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-10-15"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-15"
         },
         {
           "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
           "challenge": "neon-unicorn-frappuccino",
           "benchmark": "coding",
+          "startedAt": "2026-09-28",
           "recordedAt": "2026-10-15"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-15"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-10-15"
         },
         {
           "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-15"
         }
       ]
     },
     {
       "youtubeId": "0KQFjqjQkck",
+      "slug": "gemini-4-argon-great-animation-but-a-broken-escalator",
       "title": "Gemini 4 Argon: Great 🐈 Animation, but a broken escalator. (Coding challenge vs Opus 5.5, Sol 6.1)",
       "publishedAt": "2026-10-13",
       "durationSec": 1003,
@@ -1326,96 +1529,112 @@
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "b91f7af2-6999-405d-830a-a538c403ae65",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
           "challenge": "neon-unicorn-frappuccino",
           "benchmark": "coding",
+          "startedAt": "2026-09-28",
           "recordedAt": "2026-09-28"
         },
         {
           "session": "bc040ad9-877d-4c03-a0fd-4d88edff95fb",
           "challenge": "are-you-sure",
           "benchmark": "psychology-business",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "4f8d3328-f085-4fff-9988-3076f1a6bf8e",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-07-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "10f86d76-f009-4071-9af6-db2af99042b9",
           "challenge": "exactly-fifty",
           "benchmark": "creative-writing",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "876a4829-2742-480f-bb3f-5658e8cfa9d4",
           "challenge": "no-letter-e",
           "benchmark": "creative-writing",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "fc2f13ab-8526-4cd1-9e99-20a2c9876071",
           "challenge": "the-acrostic-sonnet",
           "benchmark": "creative-writing",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "2918665c-a4c5-466d-8db5-79d65a6fb496",
           "challenge": "the-performance-review",
           "benchmark": "psychology-business",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-07"
         }
       ]
     },
     {
       "youtubeId": "X76sxzXgKBo",
+      "slug": "metas-new-muse-wonder-ai-is-impressive",
       "title": "Meta's new \"Muse Wonder\" AI is impressive... but can it compete with Anthropic's models?",
       "publishedAt": "2026-10-12",
       "durationSec": 997,
@@ -1428,54 +1647,63 @@
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-12"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-10-12"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-10-12"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-12"
         },
         {
           "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
           "challenge": "neon-unicorn-frappuccino",
           "benchmark": "coding",
+          "startedAt": "2026-09-28",
           "recordedAt": "2026-10-12"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-12"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-10-12"
         },
         {
           "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-12"
         }
       ]
     },
     {
       "youtubeId": "o1Hv_sPDjr4",
+      "slug": "wow-haiku-5.5-is-very-impressive-rip-openai",
       "title": "WOW... Haiku 5.5 is very impressive. RIP OpenAI?",
       "publishedAt": "2026-10-07",
       "durationSec": 672,
@@ -1488,72 +1716,84 @@
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-07"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-10-07"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-10-07"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-07"
         },
         {
           "session": "10f86d76-f009-4071-9af6-db2af99042b9",
           "challenge": "exactly-fifty",
           "benchmark": "creative-writing",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-07"
         },
         {
           "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
           "challenge": "neon-unicorn-frappuccino",
           "benchmark": "coding",
+          "startedAt": "2026-09-28",
           "recordedAt": "2026-10-07"
         },
         {
           "session": "876a4829-2742-480f-bb3f-5658e8cfa9d4",
           "challenge": "no-letter-e",
           "benchmark": "creative-writing",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-07"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-07"
         },
         {
           "session": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
           "challenge": "the-email-you-dont-want-to-send",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-10-07"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-10-07"
         },
         {
           "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-07"
         }
       ]
     },
     {
       "youtubeId": "pvoNxVLiVqM",
+      "slug": "mistral-large-4-is-cheap-but-is-it-good-enough-to-compete",
       "title": "Mistral Large 4 Is Cheap. But Is It Good Enough to Compete?",
       "publishedAt": "2026-10-06",
       "durationSec": 1367,
@@ -1566,162 +1806,189 @@
           "session": "c9f01593-d66d-4e90-a7ff-1358c3f178a6",
           "challenge": "a-hundred-thousand",
           "benchmark": "coding",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "bc040ad9-877d-4c03-a0fd-4d88edff95fb",
           "challenge": "are-you-sure",
           "benchmark": "psychology-business",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "4f8d3328-f085-4fff-9988-3076f1a6bf8e",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-07-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "10f86d76-f009-4071-9af6-db2af99042b9",
           "challenge": "exactly-fifty",
           "benchmark": "creative-writing",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "7cae7490-b6f2-4d5e-8e7a-1f27173c88ed",
           "challenge": "homeowner-help-center-batch",
           "benchmark": "speed-and-accuracy",
+          "startedAt": "2026-09-01",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "b7448f79-1fc2-426f-b092-c3826ebc629d",
           "challenge": "its-never-lupus",
           "benchmark": "medicine",
+          "startedAt": "2026-09-04",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "25452111-809f-4839-9f46-34f4436a82a4",
           "challenge": "labubu-pr-nightmare",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
           "challenge": "last-one-standing",
           "benchmark": "coding",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "21f0b689-d822-46e9-ac04-f79d0d1c5f8c",
           "challenge": "name-100-women",
           "benchmark": "knowledge",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
           "challenge": "neon-unicorn-frappuccino",
           "benchmark": "coding",
+          "startedAt": "2026-09-28",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "876a4829-2742-480f-bb3f-5658e8cfa9d4",
           "challenge": "no-letter-e",
           "benchmark": "creative-writing",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "d4835d8f-7366-4f02-8d95-212d4c0a5f91",
           "challenge": "ship-it-in-1998",
           "benchmark": "coding",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "fc2f13ab-8526-4cd1-9e99-20a2c9876071",
           "challenge": "the-acrostic-sonnet",
           "benchmark": "creative-writing",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "fe23b6c7-bd56-4a45-8db0-61d4d6a32627",
           "challenge": "the-drug-interaction-desk",
           "benchmark": "medicine",
+          "startedAt": "2026-09-04",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
           "challenge": "the-email-you-dont-want-to-send",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "2918665c-a4c5-466d-8db5-79d65a6fb496",
           "challenge": "the-performance-review",
           "benchmark": "psychology-business",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "37ae75c5-9faa-4d0a-9b0a-1e24547c0a8d",
           "challenge": "the-scroll-test",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "4a088f8d-f0a2-4470-b863-f82ee744dfe0",
           "challenge": "the-weekend-found-footage-movie",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-18",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "b773cc94-9838-443f-affa-15f1ef70fa51",
           "challenge": "translate-video-titles",
           "benchmark": "real-life-challenges",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-06"
         }
       ]
     },
     {
       "youtubeId": "rrGSaXZiS9w",
+      "slug": "nano-banana-2.1-a-nearly-perfect-new-image-gen-model",
       "title": "Nano Banana 2.1 - a \"nearly perfect\" new image gen model?",
       "publishedAt": "2026-10-06",
       "durationSec": 1184,
@@ -1736,108 +2003,126 @@
           "session": "61b06499-434f-4715-95d9-6a92bef90969",
           "challenge": "bare-feet-on-the-dock",
           "benchmark": "visual-generation",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "96135090-1d07-45da-a4a6-f79fefef7057",
           "challenge": "c-major-chord-on-piano",
           "benchmark": "visual-generation",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "f6425b43-2217-48b2-9b2b-d25387567ef1",
           "challenge": "c-major-chord-on-piano",
           "benchmark": "visual-generation",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "b4211196-0136-4668-8e53-f444598d6172",
           "challenge": "classic-soccer-ball-pattern",
           "benchmark": "visual-generation",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "9972487f-70d6-426b-a998-4966781db9c2",
           "challenge": "classic-soccer-ball-pattern",
           "benchmark": "visual-generation",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "bd0cf811-c84f-4662-83c0-14b9947d7bc0",
           "challenge": "contiguous-us-states-map",
           "benchmark": "visual-generation",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "f8aa633e-db22-458a-af42-0bfb21909811",
           "challenge": "contiguous-us-states-map",
           "benchmark": "visual-generation",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "aae29db7-f47c-4e00-ae0e-4dab4a5bc598",
           "challenge": "diner-specials-board-text",
           "benchmark": "visual-generation",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "7cb44054-6e71-41b6-bfd1-98b5d86dd3e0",
           "challenge": "dozen-eggs-carton-count",
           "benchmark": "visual-generation",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "8c6d39c8-11e6-4da5-bc82-b818670eec8f",
           "challenge": "empty-beach-at-sunset",
           "benchmark": "visual-generation",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "2a5cb6bf-d59e-4029-a05b-91fb088fd0c5",
           "challenge": "horse-riding-an-astronaut",
           "benchmark": "visual-generation",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "381a5800-368a-48eb-bc1f-a49eac5ea746",
           "challenge": "interlaced-hands-wedding-ring",
           "benchmark": "visual-generation",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "36a91000-8d86-4c86-b58d-dfdf1c731b38",
           "challenge": "louisiana-backyard-crawfish-boil",
           "benchmark": "visual-generation",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "dc43e83e-f26d-43c1-91c3-5ca67f5b114c",
           "challenge": "noon-shadow-in-phoenix",
           "benchmark": "visual-generation",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "4361c699-f9a3-40be-8363-5733e54751f5",
           "challenge": "train-station-clock-at-437",
           "benchmark": "visual-generation",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "255086d5-2bb6-4e30-a592-9b6dc652e7b7",
           "challenge": "train-station-clock-at-437",
           "benchmark": "visual-generation",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         },
         {
           "session": "985bccbc-fd12-441b-9dbf-b0fd5ca738ab",
           "challenge": "wine-glass-full-to-brim",
           "benchmark": "visual-generation",
+          "startedAt": "2026-10-06",
           "recordedAt": "2026-10-06"
         }
       ]
     },
     {
       "youtubeId": "XSJ8Zo98xlg",
+      "slug": "is-pareto-26.10-preview-just-routing-to-gpt-sol",
       "title": "Is Pareto 26.10 Preview Just Routing to GPT Sol? I Tested It Against Sol 6.1 Pro",
       "publishedAt": "2026-10-01",
       "durationSec": 1322,
@@ -1852,48 +2137,56 @@
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-01"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-10-01"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-01"
         },
         {
           "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
           "challenge": "neon-unicorn-frappuccino",
           "benchmark": "coding",
+          "startedAt": "2026-09-28",
           "recordedAt": "2026-10-01"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-01"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-10-01"
         },
         {
           "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-10-01"
         }
       ]
     },
     {
       "youtubeId": "d6GvgzRLRd0",
+      "slug": "i-tested-sonnet-5.5-against-opus-5.5-is-it-actually-cheaper",
       "title": "I Tested Sonnet 5.5 Against Opus 5.5. Is It Actually Cheaper?",
       "publishedAt": "2026-09-28",
       "durationSec": 682,
@@ -1906,48 +2199,56 @@
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-28"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-09-28"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-28"
         },
         {
           "session": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
           "challenge": "neon-unicorn-frappuccino",
           "benchmark": "coding",
+          "startedAt": "2026-09-28",
           "recordedAt": "2026-09-28"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-28"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-09-28"
         },
         {
           "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-28"
         }
       ]
     },
     {
       "youtubeId": "Z0GhmEGkzRY",
+      "slug": "did-elon-musks-team-train-the-gay-away-and-make-grok-4.7-worse",
       "title": "Did Elon Musk's team \"train the gay away\"... and make Grok 4.7 worse?",
       "publishedAt": "2026-09-26",
       "durationSec": 1800,
@@ -1960,66 +2261,77 @@
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "4f8d3328-f085-4fff-9988-3076f1a6bf8e",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-07-06",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "21f0b689-d822-46e9-ac04-f79d0d1c5f8c",
           "challenge": "name-100-women",
           "benchmark": "knowledge",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "eb716250-8d96-49e3-a582-a9b5872a24cc",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "37ae75c5-9faa-4d0a-9b0a-1e24547c0a8d",
           "challenge": "the-scroll-test",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "b91f7af2-6999-405d-830a-a538c403ae65",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         }
       ]
     },
     {
       "youtubeId": "7B8TFJoDpRU",
+      "slug": "i-tested-the-stealth-space-bunny-alpha-model-before-it-went-offline",
       "title": "I Tested the Stealth \"Space Bunny Alpha\" Model Before It Went Offline",
       "publishedAt": "2026-09-23",
       "durationSec": 1161,
@@ -2032,54 +2344,63 @@
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-23"
         },
         {
           "session": "4f8d3328-f085-4fff-9988-3076f1a6bf8e",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-07-06",
           "recordedAt": "2026-09-23"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-23"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-23"
         },
         {
           "session": "d930461b-4980-4407-9e20-ca223d388972",
           "challenge": "the-scroll-test",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-09-23"
         },
         {
           "session": "4a088f8d-f0a2-4470-b863-f82ee744dfe0",
           "challenge": "the-weekend-found-footage-movie",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-18",
           "recordedAt": "2026-09-23"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-09-23"
         },
         {
           "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-23"
         }
       ]
     },
     {
       "youtubeId": "upLqnWa0W5E",
+      "slug": "so-how-much-better-is-claude-opus-5.5-vs-gpt-6-sol-really",
       "title": "So... how much better is Claude Opus 5.5 vs. GPT-6 Sol, really?",
       "publishedAt": "2026-09-23",
       "durationSec": 658,
@@ -2092,48 +2413,56 @@
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "b91f7af2-6999-405d-830a-a538c403ae65",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         }
       ]
     },
     {
       "youtubeId": "FLtlrBjWSI8",
+      "slug": "claude-opus-5.5-the-best-new-model-for-coding",
       "title": "Claude Opus 5.5... the BEST new model for coding!! 🤩",
       "publishedAt": "2026-09-22",
       "durationSec": 578,
@@ -2146,48 +2475,56 @@
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "65931746-101d-4b45-af8b-51403ecf5935",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "b91f7af2-6999-405d-830a-a538c403ae65",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         }
       ]
     },
     {
       "youtubeId": "r8Eia0y9wD0",
+      "slug": "grok-4.7-improved-but-glm-5.3-flashx-beat-it-anyway",
       "title": "Grok 4.7: improved, but GLM 5.3 FlashX beat it anyway (benchmark against Gemini, Sol, etc.)",
       "publishedAt": "2026-09-22",
       "durationSec": 1740,
@@ -2203,66 +2540,77 @@
           "session": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
           "challenge": "bird-breakdance-animation",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "4f8d3328-f085-4fff-9988-3076f1a6bf8e",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-07-06",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "51fe8136-1cce-4d0b-803e-d01d201e9863",
           "challenge": "escalator-reversal-disaster",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "21f0b689-d822-46e9-ac04-f79d0d1c5f8c",
           "challenge": "name-100-women",
           "benchmark": "knowledge",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "eb716250-8d96-49e3-a582-a9b5872a24cc",
           "challenge": "spinning-cat-meme",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "37ae75c5-9faa-4d0a-9b0a-1e24547c0a8d",
           "challenge": "the-scroll-test",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-09-22"
         },
         {
           "session": "b91f7af2-6999-405d-830a-a538c403ae65",
           "challenge": "umbrella-in-high-wind",
           "benchmark": "coding",
+          "startedAt": "2026-09-22",
           "recordedAt": "2026-09-22"
         }
       ]
     },
     {
       "youtubeId": "S1BY_XaIO0I",
+      "slug": "stealth-union-alpha-is-this-another-cheap-gpt-model-better-than-luna",
       "title": "Stealth Union Alpha: Is this another cheap GPT model? (better than Luna, cheaper than Terra?)",
       "publishedAt": "2026-09-16",
       "durationSec": 1014,
@@ -2275,60 +2623,70 @@
           "session": "c9f01593-d66d-4e90-a7ff-1358c3f178a6",
           "challenge": "a-hundred-thousand",
           "benchmark": "coding",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-09-16"
         },
         {
           "session": "4f8d3328-f085-4fff-9988-3076f1a6bf8e",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-07-06",
           "recordedAt": "2026-09-16"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-09-16"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-09-16"
         },
         {
           "session": "25452111-809f-4839-9f46-34f4436a82a4",
           "challenge": "labubu-pr-nightmare",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-09-16"
         },
         {
           "session": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
           "challenge": "last-one-standing",
           "benchmark": "coding",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-09-16"
         },
         {
           "session": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
           "challenge": "the-email-you-dont-want-to-send",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-09-16"
         },
         {
           "session": "d930461b-4980-4407-9e20-ca223d388972",
           "challenge": "the-scroll-test",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-09-16"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-09-16"
         }
       ]
     },
     {
       "youtubeId": "gdA2rYaPXjM",
+      "slug": "i-asked-gpt-6-astra-if-nvidia-gpus-will-get-cheaper-soon",
       "title": "I asked GPT-6 Astra if NVidia GPUs will get cheaper soon. The answer surprised me.",
       "publishedAt": "2026-09-11",
       "durationSec": 947,
@@ -2340,6 +2698,7 @@
     },
     {
       "youtubeId": "kzckH9f8Vy0",
+      "slug": "deepseek-v4.1-flash-is-shockingly-good-for-the-price",
       "title": "DeepSeek V4.1 Flash Is Shockingly Good for the Price",
       "publishedAt": "2026-09-10",
       "durationSec": 1005,
@@ -2352,126 +2711,147 @@
           "session": "c9f01593-d66d-4e90-a7ff-1358c3f178a6",
           "challenge": "a-hundred-thousand",
           "benchmark": "coding",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-09-10"
         },
         {
           "session": "7121c005-2973-4500-a629-934c04a8aa09",
           "challenge": "beach-drone-action-register",
           "benchmark": "speed-and-accuracy",
+          "startedAt": "2026-09-01",
           "recordedAt": "2026-09-10"
         },
         {
           "session": "4f8d3328-f085-4fff-9988-3076f1a6bf8e",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-07-06",
           "recordedAt": "2026-09-10"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-09-10"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-09-10"
         },
         {
           "session": "7cae7490-b6f2-4d5e-8e7a-1f27173c88ed",
           "challenge": "homeowner-help-center-batch",
           "benchmark": "speed-and-accuracy",
+          "startedAt": "2026-09-01",
           "recordedAt": "2026-09-10"
         },
         {
           "session": "b7448f79-1fc2-426f-b092-c3826ebc629d",
           "challenge": "its-never-lupus",
           "benchmark": "medicine",
+          "startedAt": "2026-09-04",
           "recordedAt": "2026-09-10"
         },
         {
           "session": "25452111-809f-4839-9f46-34f4436a82a4",
           "challenge": "labubu-pr-nightmare",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-09-10"
         },
         {
           "session": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
           "challenge": "last-one-standing",
           "benchmark": "coding",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-09-10"
         },
         {
           "session": "21f0b689-d822-46e9-ac04-f79d0d1c5f8c",
           "challenge": "name-100-women",
           "benchmark": "knowledge",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-09-10"
         },
         {
           "session": "e7d7e966-b442-4f08-90a3-9ae79734966e",
           "challenge": "page-two-again",
           "benchmark": "coding",
+          "startedAt": "2026-08-19",
           "recordedAt": "2026-09-10"
         },
         {
           "session": "d4835d8f-7366-4f02-8d95-212d4c0a5f91",
           "challenge": "ship-it-in-1998",
           "benchmark": "coding",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-09-10"
         },
         {
           "session": "fbd17346-11f3-4501-9944-113e1d229540",
           "challenge": "the-atomic-bandit",
           "benchmark": "coding",
+          "startedAt": "2026-09-02",
           "recordedAt": "2026-09-10"
         },
         {
           "session": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
           "challenge": "the-email-you-dont-want-to-send",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-09-10"
         },
         {
           "session": "717a7e33-6326-40d9-b8a0-48608cda4329",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-09-02",
           "recordedAt": "2026-09-10"
         },
         {
           "session": "37ae75c5-9faa-4d0a-9b0a-1e24547c0a8d",
           "challenge": "the-scroll-test",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-09-10"
         },
         {
           "session": "e5fd7e98-e39a-4766-b622-70b65c37163e",
           "challenge": "the-worried-patient-reply",
           "benchmark": "medicine",
+          "startedAt": "2026-09-04",
           "recordedAt": "2026-09-10"
         },
         {
           "session": "fd80afa8-baff-4faf-a6df-93c6d53a4c54",
           "challenge": "trade-show-support-replies",
           "benchmark": "speed-and-accuracy",
+          "startedAt": "2026-09-01",
           "recordedAt": "2026-09-10"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-09-10"
         },
         {
           "session": "6c707916-7e82-488c-a642-d9aececf48a5",
           "challenge": "vendor-booth-lead-cleanup",
           "benchmark": "speed-and-accuracy",
+          "startedAt": "2026-09-01",
           "recordedAt": "2026-09-10"
         }
       ]
     },
     {
       "youtubeId": "ja48ULkn_kA",
+      "slug": "how-much-better-is-gpt-6-astra-over-claude-opus-5",
       "title": "How much better is GPT-6 Astra over Claude Opus 5? Real Website and Coding Tests",
       "publishedAt": "2026-09-05",
       "durationSec": 1034,
@@ -2486,60 +2866,70 @@
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-09-04"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-09-04"
         },
         {
           "session": "b7448f79-1fc2-426f-b092-c3826ebc629d",
           "challenge": "its-never-lupus",
           "benchmark": "medicine",
+          "startedAt": "2026-09-04",
           "recordedAt": "2026-09-04"
         },
         {
           "session": "fe23b6c7-bd56-4a45-8db0-61d4d6a32627",
           "challenge": "the-drug-interaction-desk",
           "benchmark": "medicine",
+          "startedAt": "2026-09-04",
           "recordedAt": "2026-09-04"
         },
         {
           "session": "1e76963d-5c6f-4131-89e7-bbc20b4ae358",
           "challenge": "the-poisoned-premise-clinic",
           "benchmark": "medicine",
+          "startedAt": "2026-09-04",
           "recordedAt": "2026-09-04"
         },
         {
           "session": "e5fd7e98-e39a-4766-b622-70b65c37163e",
           "challenge": "the-worried-patient-reply",
           "benchmark": "medicine",
+          "startedAt": "2026-09-04",
           "recordedAt": "2026-09-04"
         },
         {
           "session": "c9f01593-d66d-4e90-a7ff-1358c3f178a6",
           "challenge": "a-hundred-thousand",
           "benchmark": "coding",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-09-05"
         },
         {
           "session": "717a7e33-6326-40d9-b8a0-48608cda4329",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-09-02",
           "recordedAt": "2026-09-05"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-09-05"
         }
       ]
     },
     {
       "youtubeId": "kre7-or6wms",
+      "slug": "implementing-a-multiplayer-game-with-gpt-6-astra-gemini-3.8-opus-5",
       "title": "Implementing a multiplayer game with GPT-6 Astra (+ Gemini 3.8, Opus 5, Sol Pro)",
       "publishedAt": "2026-09-05",
       "durationSec": 1753,
@@ -2554,60 +2944,70 @@
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-09-04"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-09-04"
         },
         {
           "session": "b7448f79-1fc2-426f-b092-c3826ebc629d",
           "challenge": "its-never-lupus",
           "benchmark": "medicine",
+          "startedAt": "2026-09-04",
           "recordedAt": "2026-09-04"
         },
         {
           "session": "fe23b6c7-bd56-4a45-8db0-61d4d6a32627",
           "challenge": "the-drug-interaction-desk",
           "benchmark": "medicine",
+          "startedAt": "2026-09-04",
           "recordedAt": "2026-09-04"
         },
         {
           "session": "1e76963d-5c6f-4131-89e7-bbc20b4ae358",
           "challenge": "the-poisoned-premise-clinic",
           "benchmark": "medicine",
+          "startedAt": "2026-09-04",
           "recordedAt": "2026-09-04"
         },
         {
           "session": "e5fd7e98-e39a-4766-b622-70b65c37163e",
           "challenge": "the-worried-patient-reply",
           "benchmark": "medicine",
+          "startedAt": "2026-09-04",
           "recordedAt": "2026-09-04"
         },
         {
           "session": "c9f01593-d66d-4e90-a7ff-1358c3f178a6",
           "challenge": "a-hundred-thousand",
           "benchmark": "coding",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-09-05"
         },
         {
           "session": "717a7e33-6326-40d9-b8a0-48608cda4329",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-09-02",
           "recordedAt": "2026-09-05"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-09-05"
         }
       ]
     },
     {
       "youtubeId": "qfVFUcLpVYU",
+      "slug": "meta-muse-spark-1.3-review-a-huge-leap-forward",
       "title": "Meta Muse Spark 1.3 Review: A Huge Leap Forward",
       "publishedAt": "2026-09-02",
       "durationSec": 1182,
@@ -2620,54 +3020,63 @@
           "session": "c9f01593-d66d-4e90-a7ff-1358c3f178a6",
           "challenge": "a-hundred-thousand",
           "benchmark": "coding",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-09-02"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-09-02"
         },
         {
           "session": "21f0b689-d822-46e9-ac04-f79d0d1c5f8c",
           "challenge": "name-100-women",
           "benchmark": "knowledge",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-09-02"
         },
         {
           "session": "2938c23a-c9d5-4aaa-8eb8-2982bb28f8e4",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-09-02",
           "recordedAt": "2026-09-02"
         },
         {
           "session": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
           "challenge": "the-email-you-dont-want-to-send",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-09-02"
         },
         {
           "session": "717a7e33-6326-40d9-b8a0-48608cda4329",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-09-02",
           "recordedAt": "2026-09-02"
         },
         {
           "session": "fd80afa8-baff-4faf-a6df-93c6d53a4c54",
           "challenge": "trade-show-support-replies",
           "benchmark": "speed-and-accuracy",
+          "startedAt": "2026-09-01",
           "recordedAt": "2026-09-02"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-09-02"
         }
       ]
     },
     {
       "youtubeId": "2TY8FwMnRZU",
+      "slug": "testing-gemini-3.8-flash-on-real-coding-challenges-vs-other-models",
       "title": "Testing Gemini 3.8 Flash on Real Coding Challenges (vs. other models)",
       "publishedAt": "2026-09-02",
       "durationSec": 1051,
@@ -2681,174 +3090,203 @@
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-26"
         },
         {
           "session": "0f16f7a8-c51d-4aab-8a3c-72887f10a53c",
           "challenge": "the-queue-that-stopped",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-26"
         },
         {
           "session": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-26"
         },
         {
           "session": "de3a4cfb-cf8f-4e2e-b5c3-9bef0b1114aa",
           "challenge": "turn-two-cards",
           "benchmark": "coding",
+          "startedAt": "2026-08-26",
           "recordedAt": "2026-08-26"
         },
         {
           "session": "2b2df9cd-792c-40e1-b908-98e2a6cd2a30",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-26"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-08-27"
         },
         {
           "session": "51b0a794-763d-4230-a6f6-9315375766ce",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "9e1928af-84f4-43ce-9512-c5db17e524bd",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "1e15fa05-d1e9-4fbe-9065-131e742e7abb",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "f23f261a-b4cb-4cb0-a828-81df03a342fe",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "ff911e15-980a-4329-9b55-a92e6da61a4f",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "e20765e4-e5c1-4f43-af27-3de5042c3677",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "299fa41a-bec6-47ef-ada5-69050a0829b5",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "6c6e2291-3abb-4b34-9bbb-461c1e98c8d6",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "46079c23-1cce-4198-9c48-afa4745db845",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "6a13c4d0-54b3-4158-8d85-75b274d02c27",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "768bced6-2eae-41f0-bbff-0f1f0b765ef8",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "001361a3-3802-4ecd-a30a-856dd150506b",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "6a1938f6-581b-4915-87d4-58439f143fbb",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "02ac9706-3dca-4144-95c1-aa94fdfb5296",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "c9f01593-d66d-4e90-a7ff-1358c3f178a6",
           "challenge": "a-hundred-thousand",
           "benchmark": "coding",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-09-02"
         },
         {
           "session": "e7d7e966-b442-4f08-90a3-9ae79734966e",
           "challenge": "page-two-again",
           "benchmark": "coding",
+          "startedAt": "2026-08-19",
           "recordedAt": "2026-09-02"
         },
         {
           "session": "d4835d8f-7366-4f02-8d95-212d4c0a5f91",
           "challenge": "ship-it-in-1998",
           "benchmark": "coding",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-09-02"
         },
         {
           "session": "2938c23a-c9d5-4aaa-8eb8-2982bb28f8e4",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-09-02",
           "recordedAt": "2026-09-02"
         },
         {
           "session": "fbd17346-11f3-4501-9944-113e1d229540",
           "challenge": "the-atomic-bandit",
           "benchmark": "coding",
+          "startedAt": "2026-09-02",
           "recordedAt": "2026-09-02"
         },
         {
           "session": "717a7e33-6326-40d9-b8a0-48608cda4329",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-09-02",
           "recordedAt": "2026-09-02"
         },
         {
           "session": "fd80afa8-baff-4faf-a6df-93c6d53a4c54",
           "challenge": "trade-show-support-replies",
           "benchmark": "speed-and-accuracy",
+          "startedAt": "2026-09-01",
           "recordedAt": "2026-09-02"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-09-02"
         }
       ]
     },
     {
       "youtubeId": "EduE87wVSYY",
+      "slug": "customer-service-tests-mercury-2.5-preview-vs-glm-5.3-flash",
       "title": "Customer Service Tests: Mercury 2.5 Preview vs. GLM 5.3 Flash, Gemini 3.7 & Grok 4.6",
       "publishedAt": "2026-09-01",
       "durationSec": 1311,
@@ -2865,36 +3303,42 @@
           "session": "7121c005-2973-4500-a629-934c04a8aa09",
           "challenge": "beach-drone-action-register",
           "benchmark": "speed-and-accuracy",
+          "startedAt": "2026-09-01",
           "recordedAt": "2026-09-01"
         },
         {
           "session": "6e0f420b-d797-4917-8b18-7a1f5c1b962c",
           "challenge": "home-improvement-catalog-enrichment",
           "benchmark": "speed-and-accuracy",
+          "startedAt": "2026-09-01",
           "recordedAt": "2026-09-01"
         },
         {
           "session": "7cae7490-b6f2-4d5e-8e7a-1f27173c88ed",
           "challenge": "homeowner-help-center-batch",
           "benchmark": "speed-and-accuracy",
+          "startedAt": "2026-09-01",
           "recordedAt": "2026-09-01"
         },
         {
           "session": "fd80afa8-baff-4faf-a6df-93c6d53a4c54",
           "challenge": "trade-show-support-replies",
           "benchmark": "speed-and-accuracy",
+          "startedAt": "2026-09-01",
           "recordedAt": "2026-09-01"
         },
         {
           "session": "6c707916-7e82-488c-a642-d9aececf48a5",
           "challenge": "vendor-booth-lead-cleanup",
           "benchmark": "speed-and-accuracy",
+          "startedAt": "2026-09-01",
           "recordedAt": "2026-09-01"
         }
       ]
     },
     {
       "youtubeId": "4E7Up_mR51g",
+      "slug": "fable-5.1-writes-an-animated-novel-using-renpy",
       "title": "Fable 5.1 writes an animated novel using Ren'Py... did it do better than Sol Pro 5.6?",
       "publishedAt": "2026-09-01",
       "durationSec": 1185,
@@ -2907,30 +3351,35 @@
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-09-01"
         },
         {
           "session": "668c2a33-2402-4277-aa82-6d1e88600efd",
           "challenge": "rosebud-2045",
           "benchmark": "coding",
+          "startedAt": "2026-08-23",
           "recordedAt": "2026-09-01"
         },
         {
           "session": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
           "challenge": "the-email-you-dont-want-to-send",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-09-01"
         },
         {
           "session": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-09-01"
         }
       ]
     },
     {
       "youtubeId": "UomG1UgEUHw",
+      "slug": "testing-ibm-granite-4.2-8b-can-it-name-100-women",
       "title": "Testing IBM Granite-4.2-8B!  Can it name 100 women?",
       "publishedAt": "2026-08-31",
       "durationSec": 849,
@@ -2943,54 +3392,63 @@
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-08-31"
         },
         {
           "session": "25452111-809f-4839-9f46-34f4436a82a4",
           "challenge": "labubu-pr-nightmare",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-08-31"
         },
         {
           "session": "21f0b689-d822-46e9-ac04-f79d0d1c5f8c",
           "challenge": "name-100-women",
           "benchmark": "knowledge",
+          "startedAt": "2026-08-31",
           "recordedAt": "2026-08-31"
         },
         {
           "session": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
           "challenge": "the-email-you-dont-want-to-send",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-31"
         },
         {
           "session": "0f16f7a8-c51d-4aab-8a3c-72887f10a53c",
           "challenge": "the-queue-that-stopped",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-31"
         },
         {
           "session": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-31"
         },
         {
           "session": "b773cc94-9838-443f-affa-15f1ef70fa51",
           "challenge": "translate-video-titles",
           "benchmark": "real-life-challenges",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-31"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-08-31"
         }
       ]
     },
     {
       "youtubeId": "C9FR15mavew",
+      "slug": "glm-5.3-flash-vs-qwen-3.8-flash-for-video-analysis-deep-dive",
       "title": "GLM 5.3 Flash vs Qwen 3.8 Flash for Video Analysis (Deep Dive!)",
       "publishedAt": "2026-08-29",
       "durationSec": 1835,
@@ -3007,90 +3465,105 @@
           "session": "51b0a794-763d-4230-a6f6-9315375766ce",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "9e1928af-84f4-43ce-9512-c5db17e524bd",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "1e15fa05-d1e9-4fbe-9065-131e742e7abb",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "f23f261a-b4cb-4cb0-a828-81df03a342fe",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "ff911e15-980a-4329-9b55-a92e6da61a4f",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "e20765e4-e5c1-4f43-af27-3de5042c3677",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "299fa41a-bec6-47ef-ada5-69050a0829b5",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "6c6e2291-3abb-4b34-9bbb-461c1e98c8d6",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "46079c23-1cce-4198-9c48-afa4745db845",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "6a13c4d0-54b3-4158-8d85-75b274d02c27",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "768bced6-2eae-41f0-bbff-0f1f0b765ef8",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "001361a3-3802-4ecd-a30a-856dd150506b",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "6a1938f6-581b-4915-87d4-58439f143fbb",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "02ac9706-3dca-4144-95c1-aa94fdfb5296",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         }
       ]
     },
     {
       "youtubeId": "zdGy77JB__o",
+      "slug": "tencent-hy4-preview-tested-is-it-really-better-than-kimi-k3-and-glm",
       "title": "Tencent Hy4 Preview Tested: Is It Really Better Than Kimi K3 and GLM 5.3?",
       "publishedAt": "2026-08-28",
       "durationSec": 1057,
@@ -3107,114 +3580,133 @@
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "e7d7e966-b442-4f08-90a3-9ae79734966e",
           "challenge": "page-two-again",
           "benchmark": "coding",
+          "startedAt": "2026-08-19",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "4d75e459-1ca3-45b5-9b49-2535a8f00d79",
           "challenge": "syllogism-chain",
           "benchmark": "reasoning",
+          "startedAt": "2026-08-13",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
           "challenge": "the-email-you-dont-want-to-send",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "0f16f7a8-c51d-4aab-8a3c-72887f10a53c",
           "challenge": "the-queue-that-stopped",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "d73152af-8463-4426-90b0-2d847c44bea3",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-08-19",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "4a088f8d-f0a2-4470-b863-f82ee744dfe0",
           "challenge": "the-weekend-found-footage-movie",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-18",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "427118d2-f8d2-4f6a-a1ff-33d9c072d27d",
           "challenge": "three-bugs-and-a-lie",
           "benchmark": "coding",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "b773cc94-9838-443f-affa-15f1ef70fa51",
           "challenge": "translate-video-titles",
           "benchmark": "real-life-challenges",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "73b8a845-e894-45b8-a5b4-c0351a0f6a26",
           "challenge": "worth-a-click",
           "benchmark": "real-life-challenges",
+          "startedAt": "2026-08-13",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "7e099ee9-6dc2-47b5-9ea6-1c5daa34a937",
           "challenge": "say-it-in-chinese",
           "benchmark": "home-turf",
+          "startedAt": "2026-08-22",
           "recordedAt": "2026-08-22"
         },
         {
           "session": "60ab4bb7-159e-4516-9b2a-3e7c026d46c5",
           "challenge": "say-it-in-chinese",
           "benchmark": "home-turf",
+          "startedAt": "2026-08-22",
           "recordedAt": "2026-08-22"
         },
         {
           "session": "8c215802-59dc-4261-84cf-7a013848f5ac",
           "challenge": "the-atomic-bandit",
           "benchmark": "coding",
+          "startedAt": "2026-08-26",
           "recordedAt": "2026-08-26"
         },
         {
           "session": "de3a4cfb-cf8f-4e2e-b5c3-9bef0b1114aa",
           "challenge": "turn-two-cards",
           "benchmark": "coding",
+          "startedAt": "2026-08-26",
           "recordedAt": "2026-08-26"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
           "challenge": "last-one-standing",
           "benchmark": "coding",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-28"
         }
       ]
     },
     {
       "youtubeId": "JPn6DrggpYY",
+      "slug": "qwen-3.8-flash-tested-ui-coding-physics-more-compared-to-opus-5",
       "title": "Qwen 3.8 Flash Tested: UI, Coding, Physics & more - compared to Opus 5, Sol Pro, Grok",
       "publishedAt": "2026-08-27",
       "durationSec": 1438,
@@ -3230,174 +3722,203 @@
           "session": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
           "challenge": "the-email-you-dont-want-to-send",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-12"
         },
         {
           "session": "e7d7e966-b442-4f08-90a3-9ae79734966e",
           "challenge": "page-two-again",
           "benchmark": "coding",
+          "startedAt": "2026-08-19",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "4f8d3328-f085-4fff-9988-3076f1a6bf8e",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-07-06",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
           "challenge": "last-one-standing",
           "benchmark": "coding",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "37ae75c5-9faa-4d0a-9b0a-1e24547c0a8d",
           "challenge": "the-scroll-test",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "668c2a33-2402-4277-aa82-6d1e88600efd",
           "challenge": "rosebud-2045",
           "benchmark": "coding",
+          "startedAt": "2026-08-23",
           "recordedAt": "2026-08-23"
         },
         {
           "session": "203d9009-2aa2-4f06-a7d1-3e2dc50638d8",
           "challenge": "the-eve-protocol",
           "benchmark": "coding",
+          "startedAt": "2026-08-23",
           "recordedAt": "2026-08-23"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-26"
         },
         {
           "session": "8c215802-59dc-4261-84cf-7a013848f5ac",
           "challenge": "the-atomic-bandit",
           "benchmark": "coding",
+          "startedAt": "2026-08-26",
           "recordedAt": "2026-08-26"
         },
         {
           "session": "0f16f7a8-c51d-4aab-8a3c-72887f10a53c",
           "challenge": "the-queue-that-stopped",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-26"
         },
         {
           "session": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-26"
         },
         {
           "session": "de3a4cfb-cf8f-4e2e-b5c3-9bef0b1114aa",
           "challenge": "turn-two-cards",
           "benchmark": "coding",
+          "startedAt": "2026-08-26",
           "recordedAt": "2026-08-26"
         },
         {
           "session": "2b2df9cd-792c-40e1-b908-98e2a6cd2a30",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-26"
         },
         {
           "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
           "challenge": "cybertruck-rally",
           "benchmark": "coding",
+          "startedAt": "2026-08-27",
           "recordedAt": "2026-08-27"
         },
         {
           "session": "51b0a794-763d-4230-a6f6-9315375766ce",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "9e1928af-84f4-43ce-9512-c5db17e524bd",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "1e15fa05-d1e9-4fbe-9065-131e742e7abb",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "f23f261a-b4cb-4cb0-a828-81df03a342fe",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "ff911e15-980a-4329-9b55-a92e6da61a4f",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "e20765e4-e5c1-4f43-af27-3de5042c3677",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "299fa41a-bec6-47ef-ada5-69050a0829b5",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "6c6e2291-3abb-4b34-9bbb-461c1e98c8d6",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "46079c23-1cce-4198-9c48-afa4745db845",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "6a13c4d0-54b3-4158-8d85-75b274d02c27",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "768bced6-2eae-41f0-bbff-0f1f0b765ef8",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "001361a3-3802-4ecd-a30a-856dd150506b",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "6a1938f6-581b-4915-87d4-58439f143fbb",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         },
         {
           "session": "02ac9706-3dca-4144-95c1-aa94fdfb5296",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-28",
           "recordedAt": "2026-08-28"
         }
       ]
     },
     {
       "youtubeId": "zCnwbXjxJDw",
+      "slug": "i-tested-recraft-v4-styles-pro-against-gpt-gemini-grok-more",
       "title": "I tested \"Recraft V4 Styles Pro\" Against GPT, Gemini, Grok & more... how does it stack up?",
       "publishedAt": "2026-08-26",
       "durationSec": 548,
@@ -3411,12 +3932,14 @@
           "session": "f1a920c1-89b5-43ed-b1b6-75f6644e9544",
           "challenge": "the-cat-on-the-sofa",
           "benchmark": "visual-generation",
+          "startedAt": "2026-08-26",
           "recordedAt": "2026-08-26"
         }
       ]
     },
     {
       "youtubeId": "M8hHRbszRdw",
+      "slug": "i-gave-ai-image-models-unusual-editing-challenges",
       "title": "I gave AI image models unusual editing challenges. The results got weird. (Meta Image, Grok & more)",
       "publishedAt": "2026-08-26",
       "durationSec": 1244,
@@ -3429,12 +3952,14 @@
           "session": "f1a920c1-89b5-43ed-b1b6-75f6644e9544",
           "challenge": "the-cat-on-the-sofa",
           "benchmark": "visual-generation",
+          "startedAt": "2026-08-26",
           "recordedAt": "2026-08-26"
         }
       ]
     },
     {
       "youtubeId": "RhTIZG7dEyk",
+      "slug": "stealth-ox-alpha-a-new-glm-model-full-test-coding-writing-against-grok",
       "title": "Stealth Ox Alpha: a new GLM model! Full test (coding & writing) against Grok, Gemini, GPT & others",
       "publishedAt": "2026-08-21",
       "durationSec": 890,
@@ -3447,78 +3972,91 @@
           "session": "b23a4ad5-f7ba-4918-b3f3-36dc239013af",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-14",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "8b2f0b0b-49bc-4b28-ab23-cae7ea8a3089",
           "challenge": "last-one-standing",
           "benchmark": "coding",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "e7d7e966-b442-4f08-90a3-9ae79734966e",
           "challenge": "page-two-again",
           "benchmark": "coding",
+          "startedAt": "2026-08-19",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
           "challenge": "the-email-you-dont-want-to-send",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "88b44a95-ac5d-4b3c-bad9-10304783b731",
           "challenge": "the-eve-protocol",
           "benchmark": "coding",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "0f16f7a8-c51d-4aab-8a3c-72887f10a53c",
           "challenge": "the-queue-that-stopped",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "cdb4415a-65fd-47d7-a844-9ee4e93e065b",
           "challenge": "the-scroll-test",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "4a088f8d-f0a2-4470-b863-f82ee744dfe0",
           "challenge": "the-weekend-found-footage-movie",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-18",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "427118d2-f8d2-4f6a-a1ff-33d9c072d27d",
           "challenge": "three-bugs-and-a-lie",
           "benchmark": "coding",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-08-21"
         }
       ]
     },
     {
       "youtubeId": "9O1XLujCbb8",
+      "slug": "deepseek-v4-flash-vision-low-price-but-does-it-hallucinate",
       "title": "DeepSeek V4 Flash Vision: Low Price, but Does It Hallucinate?",
       "publishedAt": "2026-08-21",
       "durationSec": 1813,
@@ -3531,84 +4069,98 @@
           "session": "b487c022-203a-4226-bb1c-fafce4d0e02b",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-06-20",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "4f8d3328-f085-4fff-9988-3076f1a6bf8e",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-07-06",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "c310cbfd-7fd1-4ebd-ad6c-064d76cb0ef8",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-07-11",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "1ed73dec-2acc-4634-896c-1ba6bd811d50",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-07-12",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "ccc17815-5dbd-4106-b230-d67a0c593c61",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-07-12",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "8ddb9be3-e36c-41d9-810c-fe373d8d4a96",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-07-12",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "f4d2a324-d987-498e-907d-3d52418e8dc6",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-07-12",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "dae4620e-49e5-406c-89b8-4f118b22fa75",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-07-12",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "b23a4ad5-f7ba-4918-b3f3-36dc239013af",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-14",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "37ae75c5-9faa-4d0a-9b0a-1e24547c0a8d",
           "challenge": "the-scroll-test",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "d930461b-4980-4407-9e20-ca223d388972",
           "challenge": "the-scroll-test",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "d62dc5b7-e4cf-4cfd-8554-eb13e5841070",
           "challenge": "the-scroll-test",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-08-21"
         },
         {
           "session": "cdb4415a-65fd-47d7-a844-9ee4e93e065b",
           "challenge": "the-scroll-test",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-21",
           "recordedAt": "2026-08-21"
         }
       ]
     },
     {
       "youtubeId": "6bCCVx72rXk",
+      "slug": "ai-vision-challenge-gemini-3.7-muse-spark-roast-tv-commercials",
       "title": "AI Vision Challenge: Gemini 3.7 & Muse Spark Roast TV Commercials",
       "publishedAt": "2026-08-20",
       "durationSec": 1348,
@@ -3622,30 +4174,35 @@
           "session": "4529d2c1-19f2-494e-9742-e6e009946178",
           "challenge": "ad-teardown",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-19",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "190b293d-6959-4914-a126-c1aa9db1d854",
           "challenge": "ad-teardown",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-19",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "3661cde3-ea7c-4626-bead-dafb4fb8eb12",
           "challenge": "ad-teardown",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-19",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "213e8d8a-4985-4fce-8301-2d84a1669ec1",
           "challenge": "ad-teardown",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-19",
           "recordedAt": "2026-08-19"
         }
       ]
     },
     {
       "youtubeId": "QS19V_oN3RA",
+      "slug": "glm-5.3-tested-does-it-beat-claude-opus-5-grok-4.6",
       "title": "GLM 5.3 Tested: Does it beat Claude Opus 5 & Grok 4.6?",
       "publishedAt": "2026-08-19",
       "durationSec": 1314,
@@ -3661,72 +4218,84 @@
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "e7d7e966-b442-4f08-90a3-9ae79734966e",
           "challenge": "page-two-again",
           "benchmark": "coding",
+          "startedAt": "2026-08-19",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "4d75e459-1ca3-45b5-9b49-2535a8f00d79",
           "challenge": "syllogism-chain",
           "benchmark": "reasoning",
+          "startedAt": "2026-08-13",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
           "challenge": "the-email-you-dont-want-to-send",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "0f16f7a8-c51d-4aab-8a3c-72887f10a53c",
           "challenge": "the-queue-that-stopped",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "d73152af-8463-4426-90b0-2d847c44bea3",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-08-19",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "4a088f8d-f0a2-4470-b863-f82ee744dfe0",
           "challenge": "the-weekend-found-footage-movie",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-18",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "427118d2-f8d2-4f6a-a1ff-33d9c072d27d",
           "challenge": "three-bugs-and-a-lie",
           "benchmark": "coding",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "b773cc94-9838-443f-affa-15f1ef70fa51",
           "challenge": "translate-video-titles",
           "benchmark": "real-life-challenges",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-08-19"
         },
         {
           "session": "73b8a845-e894-45b8-a5b4-c0351a0f6a26",
           "challenge": "worth-a-click",
           "benchmark": "real-life-challenges",
+          "startedAt": "2026-08-13",
           "recordedAt": "2026-08-19"
         }
       ]
     },
     {
       "youtubeId": "0_cgyPQOgao",
+      "slug": "giving-qwen-3.8-27b-another-chance-glm-5.2-testing-against-gpt-gemini",
       "title": "Giving Qwen 3.8 27B another chance (+ GLM 5.2). Testing against GPT, Gemini, Grok etc.",
       "publishedAt": "2026-08-18",
       "durationSec": 1283,
@@ -3740,66 +4309,77 @@
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-16"
         },
         {
           "session": "82b5474a-cbb0-4a5b-83e8-e2594e8d278c",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-08-16"
         },
         {
           "session": "0f16f7a8-c51d-4aab-8a3c-72887f10a53c",
           "challenge": "the-queue-that-stopped",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-16"
         },
         {
           "session": "291de464-3937-4e26-920f-5197113653c0",
           "challenge": "the-queue-that-stopped",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-08-16"
         },
         {
           "session": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-16"
         },
         {
           "session": "a8fb92b3-7883-4d02-b38b-7517ded8286f",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-08-16"
         },
         {
           "session": "2b2df9cd-792c-40e1-b908-98e2a6cd2a30",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-16"
         },
         {
           "session": "2201eb00-13c6-445e-a47b-0451fe583295",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-08-16"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-08-16"
         },
         {
           "session": "4a088f8d-f0a2-4470-b863-f82ee744dfe0",
           "challenge": "the-weekend-found-footage-movie",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-18",
           "recordedAt": "2026-08-18"
         }
       ]
     },
     {
       "youtubeId": "Mq3m_Zuk1mM",
+      "slug": "top-ai-models-try-to-guess-us-locations",
       "title": "Top AI models try to guess U.S. locations! (Is Gemini 3.7 Flash gaslighting me? 😱)",
       "publishedAt": "2026-08-16",
       "durationSec": 1906,
@@ -3812,6 +4392,7 @@
     },
     {
       "youtubeId": "7Ws3ZdjeuiI",
+      "slug": "ai-coding-showdown-grok-4.6-gemini-3.7-terra-pro-qwen3.8-2.4tb",
       "title": "AI Coding Showdown: Grok 4.6, Gemini 3.7, Terra-Pro, Qwen3.8 2.4TB, Muse Glimmer & more",
       "publishedAt": "2026-08-15",
       "durationSec": 3060,
@@ -3824,78 +4405,91 @@
           "session": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
           "challenge": "the-email-you-dont-want-to-send",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-12"
         },
         {
           "session": "427118d2-f8d2-4f6a-a1ff-33d9c072d27d",
           "challenge": "three-bugs-and-a-lie",
           "benchmark": "coding",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-12"
         },
         {
           "session": "b773cc94-9838-443f-affa-15f1ef70fa51",
           "challenge": "translate-video-titles",
           "benchmark": "real-life-challenges",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-12"
         },
         {
           "session": "4d75e459-1ca3-45b5-9b49-2535a8f00d79",
           "challenge": "syllogism-chain",
           "benchmark": "reasoning",
+          "startedAt": "2026-08-13",
           "recordedAt": "2026-08-13"
         },
         {
           "session": "73b8a845-e894-45b8-a5b4-c0351a0f6a26",
           "challenge": "worth-a-click",
           "benchmark": "real-life-challenges",
+          "startedAt": "2026-08-13",
           "recordedAt": "2026-08-13"
         },
         {
           "session": "b23a4ad5-f7ba-4918-b3f3-36dc239013af",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-14",
           "recordedAt": "2026-08-14"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-15"
         },
         {
           "session": "0f16f7a8-c51d-4aab-8a3c-72887f10a53c",
           "challenge": "the-queue-that-stopped",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-15"
         },
         {
           "session": "3eaae2bf-ac1f-45d1-9671-83d0c6f619d1",
           "challenge": "the-queue-that-stopped",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-15"
         },
         {
           "session": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-15"
         },
         {
           "session": "2b2df9cd-792c-40e1-b908-98e2a6cd2a30",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-15"
         },
         {
           "session": "3cffe64d-9edc-4942-9ab8-efb26c501036",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-16",
           "recordedAt": "2026-08-16"
         }
       ]
     },
     {
       "youtubeId": "VOqPxAPmmcw",
+      "slug": "testing-gemini-3.7-flash-translation-vision-and-coding-challenges",
       "title": "Testing Gemini 3.7 Flash: Translation, Vision, and Coding Challenges",
       "publishedAt": "2026-08-14",
       "durationSec": 1671,
@@ -3909,108 +4503,126 @@
           "session": "02c64819-0113-40fa-b813-9a764529d8af",
           "challenge": "ad-teardown",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-03",
           "recordedAt": "2026-08-03"
         },
         {
           "session": "4b371b25-3a54-4561-9664-b780bf83da1b",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-03",
           "recordedAt": "2026-08-03"
         },
         {
           "session": "1d24d0f0-4061-4459-8012-7fe9a194543d",
           "challenge": "read-the-room",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-05",
           "recordedAt": "2026-08-05"
         },
         {
           "session": "a16adeda-1691-4780-91a8-5dfafe4609f5",
           "challenge": "ad-teardown",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-06",
           "recordedAt": "2026-08-06"
         },
         {
           "session": "3c29cf2f-a3a7-41d2-bec9-a9cc59ab877b",
           "challenge": "gameplay-autopsy",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-06",
           "recordedAt": "2026-08-06"
         },
         {
           "session": "9a184011-e15b-4bcd-a825-5c241c4ba8bf",
           "challenge": "gameplay-autopsy",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-06",
           "recordedAt": "2026-08-06"
         },
         {
           "session": "b2cc0c75-0ba2-4720-b44c-486aa78da02a",
           "challenge": "gameplay-autopsy",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-08",
           "recordedAt": "2026-08-08"
         },
         {
           "session": "951cd7b2-c3df-437d-bcc8-b98094df8d10",
           "challenge": "stream-audit-consultant",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-08",
           "recordedAt": "2026-08-08"
         },
         {
           "session": "b23a4ad5-f7ba-4918-b3f3-36dc239013af",
           "challenge": "car-identification",
           "benchmark": "vision-perception",
+          "startedAt": "2026-08-14",
           "recordedAt": "2026-08-14"
         },
         {
           "session": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
           "challenge": "the-email-you-dont-want-to-send",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-14"
         },
         {
           "session": "427118d2-f8d2-4f6a-a1ff-33d9c072d27d",
           "challenge": "three-bugs-and-a-lie",
           "benchmark": "coding",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-14"
         },
         {
           "session": "b773cc94-9838-443f-affa-15f1ef70fa51",
           "challenge": "translate-video-titles",
           "benchmark": "real-life-challenges",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-14"
         },
         {
           "session": "576dc502-4d16-4cb0-882d-d689b05bab54",
           "challenge": "drop-the-slinky",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-15"
         },
         {
           "session": "0f16f7a8-c51d-4aab-8a3c-72887f10a53c",
           "challenge": "the-queue-that-stopped",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-15"
         },
         {
           "session": "3eaae2bf-ac1f-45d1-9671-83d0c6f619d1",
           "challenge": "the-queue-that-stopped",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-15"
         },
         {
           "session": "fc49fe6e-4543-42f9-adfa-0241b01ffd20",
           "challenge": "the-same-soldier",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-15"
         },
         {
           "session": "2b2df9cd-792c-40e1-b908-98e2a6cd2a30",
           "challenge": "two-kilobyte-wonder",
           "benchmark": "coding",
+          "startedAt": "2026-08-15",
           "recordedAt": "2026-08-15"
         }
       ]
     },
     {
       "youtubeId": "QmMlfGBssNA",
+      "slug": "i-asked-grok-4.6-to-write-a-difficult-e-mail-it-did-not-go-well",
       "title": "I asked Grok 4.6 to write a difficult e-mail. It did not go well.",
       "publishedAt": "2026-08-13",
       "durationSec": 1920,
@@ -4023,12 +4635,14 @@
           "session": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
           "challenge": "the-email-you-dont-want-to-send",
           "benchmark": "psychology-business",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-12"
         }
       ]
     },
     {
       "youtubeId": "lVng4U7TGSY",
+      "slug": "benchmarking-nvidia-nemotron-3.5-lightning",
       "title": "Benchmarking NVidia Nemotron 3.5 Lightning... how does is stack up against larger models?",
       "publishedAt": "2026-08-12",
       "durationSec": 1396,
@@ -4041,12 +4655,14 @@
           "session": "ef3277e6-0ace-4b2d-bb1f-4c82b2c8aaed",
           "challenge": "three-bugs-and-a-lie",
           "benchmark": "coding",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-12"
         },
         {
           "session": "20e451b0-6a20-46ef-a838-a78be365dd26",
           "challenge": "translate-video-titles",
           "benchmark": "real-life-challenges",
+          "startedAt": "2026-08-12",
           "recordedAt": "2026-08-12"
         }
       ]

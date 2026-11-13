@@ -1,11 +1,14 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
+import { cache } from "react";
 import { prisma } from "@/lib/db";
 import { Markdown } from "@/components/Markdown";
 import { challengeTypeLabel } from "@/lib/types";
 import { videosForSession } from "@/lib/videos";
 import { VideoCard } from "@/components/VideoCard";
 import { RoundEntrants, type RoundEntrant } from "./RoundEntrants";
+import { parseRoundSlug, roundPath, roundSlug } from "@/lib/urls";
+import { OG_SIZE, pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -17,37 +20,13 @@ export const dynamic = "force-dynamic";
 // when a visitor opens one (GET /api/runs/:id/answer): a coding round is two
 // dozen HTML pages of ~100 KB each.
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string; cSlug: string; sessionId: string }>;
-}) {
-  const { cSlug, sessionId } = await params;
-  const challenge = await prisma.challenge.findUnique({
-    where: { slug: cSlug },
-    select: { title: true },
-  });
-  if (!challenge) return { title: "Not Found" };
-  const video = videosForSession(decodeURIComponent(sessionId))[0];
-  return {
-    title: `${challenge.title} round | Johanna Benchmarks`,
-    description: video
-      ? `Every answer from the "${challenge.title}" round in the video "${video.title}".`
-      : `Every answer from one "${challenge.title}" round.`,
-  };
-}
+type Params = { params: Promise<{ slug: string; cSlug: string; round: string }> };
 
-export default async function RoundPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ slug: string; cSlug: string; sessionId: string }>;
-  searchParams: Promise<{ v?: string }>;
-}) {
-  const { slug, cSlug, sessionId: rawSession } = await params;
-  const { v: fromVideo } = await searchParams;
-  const sessionId = decodeURIComponent(rawSession);
-
+// The URL names a round by date and id prefix (lib/urls.ts roundSlug). One
+// query serves both generateMetadata and the page.
+const loadRound = cache(async (cSlug: string, raw: string) => {
+  const ref = parseRoundSlug(raw);
+  if (!ref) return null;
   const challenge = await prisma.challenge.findUnique({
     where: { slug: cSlug },
     select: {
@@ -61,12 +40,16 @@ export default async function RoundPage({
       benchmark: { select: { slug: true, title: true, color: true } },
     },
   });
-  if (!challenge || challenge.benchmark.slug !== slug) notFound();
-
-  const runs = await prisma.run.findMany({
-    where: { challengeId: challenge.id, arenaSessionId: sessionId, status: "completed" },
+  if (!challenge) return null;
+  const all = await prisma.run.findMany({
+    where: {
+      challengeId: challenge.id,
+      status: "completed",
+      arenaSessionId: "session" in ref ? ref.session : { startsWith: ref.prefix },
+    },
     select: {
       id: true,
+      arenaSessionId: true,
       model: true,
       finalScore: true,
       scoreLabel: true,
@@ -86,7 +69,51 @@ export default async function RoundPage({
       _count: { select: { turns: true } },
     },
   });
-  if (runs.length === 0) notFound();
+  if (all.length === 0) return null;
+  // Six hex digits have never collided within a challenge; if they ever do,
+  // the round with the most answers wins.
+  const counts = new Map<string, number>();
+  for (const r of all) counts.set(r.arenaSessionId!, (counts.get(r.arenaSessionId!) ?? 0) + 1);
+  const session = [...counts].sort((a, b) => b[1] - a[1])[0][0];
+  const runs = all.filter((r) => r.arenaSessionId === session);
+  const startedAt = runs.reduce((d, r) => (r.createdAt < d ? r.createdAt : d), runs[0].createdAt);
+  return { challenge, session, runs, startedAt };
+});
+
+export async function generateMetadata({ params }: Params) {
+  const { slug, cSlug, round } = await params;
+  const data = await loadRound(cSlug, round);
+  if (!data || data.challenge.benchmark.slug !== slug) return { title: "Round not found" };
+  const { challenge, session, runs, startedAt } = data;
+  const day = startedAt.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+  const video = videosForSession(session)[0];
+  const path = roundPath({ benchmark: slug, challenge: cSlug, session, startedAt });
+  const n = new Set(runs.map((r) => r.model)).size;
+  return pageMetadata({
+    title: `${challenge.title}: ${n} AI models compared (${day})`,
+    description: video
+      ? `${n} models answered "${challenge.title}" in the round from the video "${video.title}". Every full answer, score, token count and cost.`
+      : `${n} models answered "${challenge.title}" in one round on ${day}. Every full answer, score, token count and cost.`,
+    path,
+    image: { url: `/og${path}`, ...OG_SIZE, alt: `${challenge.title}: ${n} models compared` },
+  });
+}
+
+export default async function RoundPage({
+  params,
+  searchParams,
+}: Params & { searchParams: Promise<{ v?: string }> }) {
+  const { slug, cSlug, round } = await params;
+  const { v: fromVideo } = await searchParams;
+
+  const data = await loadRound(cSlug, round);
+  if (!data || data.challenge.benchmark.slug !== slug) notFound();
+  const { challenge, session: sessionId, runs, startedAt } = data;
+
+  // A full session id, a bare prefix, or a slug whose date moved: send it to
+  // the current form, keeping ?v=.
+  const canonical = roundPath({ benchmark: slug, challenge: cSlug, session: sessionId, startedAt }, fromVideo);
+  if (decodeURIComponent(round).toLowerCase() !== roundSlug(sessionId, startedAt)) permanentRedirect(canonical);
 
   const entrants: RoundEntrant[] = runs
     .map((r) => ({
@@ -108,7 +135,7 @@ export default async function RoundPage({
         (b.finalScore ?? -1) - (a.finalScore ?? -1) || a.costUsd - b.costUsd
     );
 
-  const first = runs.reduce((d, r) => (r.createdAt < d ? r.createdAt : d), runs[0].createdAt);
+  const first = startedAt;
   // Arriving from a video (?v=): that video first, and its models ringed.
   const allVideos = videosForSession(sessionId);
   const current = allVideos.find((v) => v.youtubeId === fromVideo) ?? null;
@@ -135,7 +162,7 @@ export default async function RoundPage({
           </span>
           <span>
             Recorded{" "}
-            {first.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
+            {first.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })}
           </span>
           <span>
             {entrants.length} model{entrants.length === 1 ? "" : "s"}

@@ -12,7 +12,9 @@ import { ContinueChainButtons } from "./ContinueChainButtons";
 import { ChainBadge } from "@/components/ChainBadge";
 import { AdminOnly } from "@/components/AdminOnly";
 import { isAdminMode } from "@/lib/adminMode";
-import { roundHref, videosForSession } from "@/lib/videos";
+import { videosForSession } from "@/lib/videos";
+import { roundPath } from "@/lib/urls";
+import { OG_SIZE, modelDisplayName, pageMetadata } from "@/lib/seo";
 import { VideoCard } from "@/components/VideoCard";
 import { Zoomable } from "@/components/Zoomable";
 import { storedRunError, usageFromRaw } from "@/lib/openrouter";
@@ -132,6 +134,15 @@ export default async function RunDetailPage({
   const runLevelArtifacts = run.artifacts.filter((a) => a.turnId === null);
   const agent = agentRunMeta(run.externalMeta);
   const roundVideos = videosForSession(run.arenaSessionId);
+  // The round link carries the day of the round's first answer.
+  const roundStart = run.arenaSessionId
+    ? (
+        await prisma.run.aggregate({
+          where: { arenaSessionId: run.arenaSessionId, challengeId: run.challengeId, status: "completed" },
+          _min: { createdAt: true },
+        })
+      )._min.createdAt
+    : null;
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
@@ -165,10 +176,11 @@ export default async function RunDetailPage({
         </div>
         {run.arenaSessionId && !isFailed && (
           <Link
-            href={roundHref({
+            href={roundPath({
               benchmark: benchmarkSlug,
               challenge: run.challenge.slug,
               session: run.arenaSessionId,
+              startedAt: roundStart ?? run.createdAt,
             })}
             className="mt-2 inline-block text-sm text-blue-400 hover:text-blue-300"
           >

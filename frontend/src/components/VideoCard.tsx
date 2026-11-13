@@ -1,6 +1,9 @@
-import { formatDuration, youtubeThumb, youtubeUrl, type Video } from "@/lib/videos";
+import Link from "next/link";
+import { formatDuration, youtubeThumb, type Video } from "@/lib/videos";
+import { videoPath } from "@/lib/urls";
 
-// A YouTube video as a card: thumbnail, title, date. Links out to YouTube.
+// A YouTube video as a card: thumbnail, title, date. Links to the video's page
+// here (/videos/<slug>), which embeds it and lists its rounds.
 // The thumbnail is YouTube's own, loaded by the visitor's browser.
 export function VideoCard({ video, compact = false }: { video: Video; compact?: boolean }) {
   const date = new Date(video.publishedAt + "T12:00:00").toLocaleDateString("en-US", {
@@ -9,10 +12,8 @@ export function VideoCard({ video, compact = false }: { video: Video; compact?: 
     day: "numeric",
   });
   return (
-    <a
-      href={youtubeUrl(video.youtubeId)}
-      target="_blank"
-      rel="noopener noreferrer"
+    <Link
+      href={videoPath(video)}
       className="group block overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900/60 hover:border-zinc-600"
     >
       <div className="relative aspect-video bg-zinc-800">
@@ -37,8 +38,8 @@ export function VideoCard({ video, compact = false }: { video: Video; compact?: 
         >
           {video.title}
         </p>
-        <p className="mt-1 text-xs text-zinc-500">{date} · YouTube</p>
+        <p className="mt-1 text-xs text-zinc-500">{date}</p>
       </div>
-    </a>
+    </Link>
   );
 }

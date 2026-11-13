@@ -176,3 +176,19 @@ with links from model/arena/run pages back to the YouTube videos.
   the generic site title. Model URLs carry %2F (models/openai%2Fgpt-6-astra).
 - Showcase (johannahendrix.com) got the benchmarks notice + nav link, commit fa36d04 in
   that repo; not deployed.
+
+## Part 6 — SEO: nicer URLs, link previews, canonicals, titles, video pages, JSON-LD
+
+User request (13:40 ET): do items 2 (link previews), 3 (canonicals + titles), 4 (video pages),
+5 (Person/WebSite JSON-LD on both sites); walk through Bing Webmaster Tools / Search Console.
+Mid-task: "I haven't shared any links yet, so you could still change how urls are shown.
+I would prefer links that look nice."
+
+- Next 16.2.3 docs read: 01-getting-started/14-metadata-and-og-images.md, 02-guides/json-ld.md,
+  03-file-conventions/01-metadata/opengraph-image.md, 04-functions/generate-metadata.md
+  (title.template applies to child segments only; openGraph is replaced wholesale when a
+  page sets it; params is a Promise).
+- URL facts: model links built with encodeURIComponent in ModelsList.tsx, videos/page.tsx,
+  sitemap.ts -> /models/openai%2Fgpt-6-astra. Round URLs end in the full arenaSessionId UUID.
+  219 public rounds fall on 147 distinct (challenge, Eastern day) pairs, so a date alone
+  can't name a round.

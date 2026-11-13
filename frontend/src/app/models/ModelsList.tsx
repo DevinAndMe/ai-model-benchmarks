@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Search } from "lucide-react";
 import type { SerializedModel } from "@/lib/models";
 import { formatPricePerMillion } from "@/lib/models";
+import { modelPath } from "@/lib/urls";
 
 const ALL = "all";
 
@@ -141,7 +142,7 @@ function ModelRow({ model: m }: { model: SerializedModel }) {
     <tr className="border-b border-zinc-800/50 hover:bg-zinc-900/40 transition-colors">
       <td className="py-3 pr-4">
         <Link
-          href={`/models/${encodeURIComponent(m.id)}`}
+          href={modelPath(m.id)}
           className="block group"
         >
           <div className="flex items-center gap-2">

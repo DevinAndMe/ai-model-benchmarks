@@ -10,12 +10,16 @@ export type VideoRound = {
   session: string;
   challenge: string;
   benchmark: string;
+  /** UTC day of the round's first public completed answer; part of its URL. */
+  startedAt: string;
   /** The subject model's first run in this round inside the video's window. */
   recordedAt: string;
 };
 
 export type Video = {
   youtubeId: string;
+  /** /videos/<slug>; kept by the build script once assigned. */
+  slug: string;
   title: string;
   publishedAt: string;
   durationSec: number;
@@ -40,6 +44,21 @@ export const CHANNEL_HANDLE = "@johannahendrix";
 export const youtubeUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 /** 320x180, served by YouTube to the visitor's browser. */
 export const youtubeThumb = (id: string) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+/** 1280x720. Exists for HD uploads, which every video here is. */
+export const youtubeThumbLarge = (id: string) => `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
+
+/** A video by its slug, or by its YouTube id (the page then redirects to the slug). */
+export function findVideo(key: string): Video | undefined {
+  return VIDEOS.find((v) => v.slug === key) ?? VIDEOS.find((v) => v.youtubeId === key);
+}
+
+/** ISO 8601 duration for structured data: 1638 -> PT27M18S. */
+export function isoDuration(sec: number): string {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  return `PT${h ? `${h}H` : ""}${m ? `${m}M` : ""}${s || (!h && !m) ? `${s}S` : ""}`;
+}
 
 export function formatDuration(sec: number): string {
   const h = Math.floor(sec / 3600);
@@ -81,13 +100,4 @@ export function videosForModel(modelId: string): { about: Video[]; compared: Vid
     (v) => !about.includes(v) && v.comparedModels.some((m) => baseModel(m) === id)
   );
   return { about, compared };
-}
-
-/** `fromVideo` makes the round page lead with that video and ring its models. */
-export function roundHref(
-  r: { benchmark: string; challenge: string; session: string },
-  fromVideo?: string
-): string {
-  const base = `/benchmarks/${r.benchmark}/challenges/${r.challenge}/rounds/${encodeURIComponent(r.session)}`;
-  return fromVideo ? `${base}?v=${encodeURIComponent(fromVideo)}` : base;
 }

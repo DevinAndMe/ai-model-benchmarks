@@ -1,5 +1,6 @@
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
+import { cache } from "react";
 import { ChevronLeft, ExternalLink, Volume2, VolumeX } from "lucide-react";
 import { prisma } from "@/lib/db";
 import {
@@ -15,31 +16,51 @@ import { Markdown } from "@/components/Markdown";
 import { AdminOnly } from "@/components/AdminOnly";
 import { CuratorNotesEditor } from "./CuratorNotesEditor";
 import { ModelRounds } from "@/components/ModelRounds";
+import { modelIdFromParams, modelPath } from "@/lib/urls";
+import { OG_SIZE, modelDisplayName, pageMetadata } from "@/lib/seo";
+import { getModelFootprint } from "@/lib/modelFootprint";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const row = await prisma.openRouterModel.findUnique({
-    where: { id: decodeURIComponent(id) },
-    select: { name: true },
-  });
-  if (!row) return { title: "Not Found" };
-  return {
-    title: `${row.name} | Johanna Benchmarks`,
-    description: `${row.name}: every benchmark answer, score, token count and cost recorded for it, and the videos it appeared in.`,
-  };
+type Params = { params: Promise<{ id: string[] }> };
+
+// The catalog id is "<vendor>/<model>", so the page lives at /models/<vendor>/<model>.
+// Links from before 2026-11-13 encoded the slash (/models/openai%2Fgpt-6-astra);
+// that arrives as one segment and redirects to the two-segment form.
+async function resolveId(params: Params["params"]) {
+  const parts = (await params).id;
+  const id = modelIdFromParams(parts);
+  return { id, legacy: parts.length === 1 && id.includes("/") };
 }
 
-export default async function ModelDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const decodedId = decodeURIComponent(id);
+const getModelRow = cache((id: string) => prisma.openRouterModel.findUnique({ where: { id } }));
 
-  const row = await prisma.openRouterModel.findUnique({ where: { id: decodedId } });
+export async function generateMetadata({ params }: Params) {
+  const { id } = await resolveId(params);
+  const row = await getModelRow(id);
+  if (!row) return { title: "Model not found" };
+  const f = await getModelFootprint(id);
+  const name = modelDisplayName(row.name, id);
+  const vendor = row.name.includes(":") ? row.name.split(":")[0].trim() : id.split("/")[0];
+  const benchmarks = f.benchmarks.slice(0, 4).join(", ");
+  const videos = f.videoCount ? ` Featured in ${f.videoCount} video${f.videoCount === 1 ? "" : "s"}.` : "";
+  return pageMetadata({
+    title: `${name} benchmark results: answers, scores, cost`,
+    description: f.answers
+      ? `${name} (${vendor}) answered ${f.challenges} benchmark challenge${f.challenges === 1 ? "" : "s"}${benchmarks ? ` in ${benchmarks}` : ""}. Every full answer, score, token count and cost.${videos}`
+      : `${name} (${vendor}): catalog details and prices. No benchmark answers recorded yet.`,
+    path: modelPath(id),
+    image: { url: `/og${modelPath(id)}`, ...OG_SIZE, alt: `${name} benchmark results` },
+    // ~700 catalog models have no answers; their pages are a price table.
+    noindex: f.answers === 0,
+  });
+}
+
+export default async function ModelDetailPage({ params }: Params) {
+  const { id: decodedId, legacy } = await resolveId(params);
+  if (legacy) permanentRedirect(modelPath(decodedId));
+
+  const row = await getModelRow(decodedId);
   if (!row) notFound();
 
   const m = serializeModel(row);

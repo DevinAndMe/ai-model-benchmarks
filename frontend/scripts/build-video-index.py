@@ -2,6 +2,7 @@
 
     python -I scripts/build-video-index.py            # from frontend/
     python -I scripts/build-video-index.py --print    # also list every video
+    python -I scripts/build-video-index.py --reslug   # new slugs for every video (breaks links)
 
 Inputs, all local (nothing is fetched from YouTube):
   - YouTube Studio "Content" exports, as downloaded:
@@ -22,6 +23,11 @@ How a video gets its rounds:
      videos add models to rounds recorded weeks earlier.
   OVERRIDES below fixes titles the matcher cannot read and over-wide subject lists.
 
+Each video gets a URL slug from its title (/videos/<slug>). A slug, once written, is
+kept on later runs even when the YouTube title changes, so a shared link keeps working.
+Each round carries startedAt, the UTC day of its first public completed answer, which
+is part of the round's URL (lib/urls.ts).
+
 View counts are deliberately not written: the file ships with the public site.
 Only public, completed runs under public, unlocked challenges count, because the
 public site has nothing else; rerun after changing visibility.
@@ -35,6 +41,7 @@ import os
 import re
 import sqlite3
 import sys
+import unicodedata
 import zipfile
 from datetime import date, datetime, timedelta
 
@@ -124,8 +131,57 @@ def norm(s):
     return " " + re.sub(r"\s+", " ", s).strip() + " "
 
 
+# Trailing words a slug should not end on after truncation.
+SLUG_TAIL_STOP = {"a", "an", "and", "at", "but", "by", "for", "from", "in", "is", "it", "my",
+                  "of", "on", "or", "plus", "the", "to", "vs", "with", "your"}
+
+
+def slug_words(text):
+    s = re.sub(r"['’]", "", text)  # Baidu's -> baidus
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    s = re.sub(r"\b([a-z])\.([a-z])\b\.?", r"\1\2", s)  # U.S. -> us
+    # Version numbers keep their dots: 6.1, n2.6, v4.1, qwen3.8, 2.4tb
+    return re.findall(r"[a-z0-9]*\d(?:\.\d+)+[a-z0-9]*|[a-z0-9]+", s)
+
+
+def slugify(title, max_len=70):
+    """Whole clauses of the title while they fit, so a slug never stops mid-phrase."""
+    t = re.sub(r"\bvs\.", "vs", title, flags=re.I)
+    clauses = [c for c in (slug_words(c) for c in re.split(r"[:?!()…,—]|\.{2,}|(?<!\b[A-Za-z])\.\s", t)) if c]
+    out, rest = [], []
+    for i, c in enumerate(clauses):
+        if out and len("-".join(out + c)) > max_len:
+            rest = c
+            break
+        out += c
+    if len("-".join(out)) < 30 and rest:  # "testing-particle-1": borrow from the next clause
+        out += rest
+    if len("-".join(out)) > max_len:  # cut at a word
+        cut = []
+        for w in out:
+            if cut and len("-".join(cut + [w])) > max_len:
+                break
+            cut.append(w)
+        out = cut
+    while len(out) > 3 and out[-1] in SLUG_TAIL_STOP:
+        out.pop()
+    return "-".join(out)
+
+
+def previous_slugs():
+    # --reslug drops every kept slug. Only for before any video link was shared.
+    if "--reslug" in sys.argv:
+        return {}
+    try:
+        with open(OUT, encoding="utf-8") as f:
+            return {v["youtubeId"]: v["slug"] for v in json.load(f)["videos"] if v.get("slug")}
+    except (OSError, KeyError, ValueError):
+        return {}
+
+
 def main():
     vids = load_videos()
+    kept_slugs = previous_slugs()
     folders = load_meta_folders()
     con = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
 
@@ -178,12 +234,13 @@ def main():
             days = [d for m in subjects for d in ro["runs"].get(m, []) if lo <= d <= hi]
             if days:
                 hits.append({"session": sid, "challenge": ro["challenge"], "benchmark": ro["benchmark"],
-                             "recordedAt": min(days).isoformat()})
+                             "startedAt": ro["first"][:10], "recordedAt": min(days).isoformat()})
         if not hits and vid not in OVERRIDES:
             continue
         hits.sort(key=lambda h: (h["recordedAt"], h["challenge"]))
         out.append({
             "youtubeId": vid,
+            "slug": kept_slugs.get(vid),
             "title": v["title"],
             "publishedAt": v["publishedAt"],
             "durationSec": v["durationSec"],
@@ -191,6 +248,19 @@ def main():
             "comparedModels": [m for m in matched if m not in subjects],
             "rounds": hits,
         })
+
+    # New videos get a slug; one already taken gets -2, -3. Oldest first, so an
+    # older video keeps the plain form.
+    taken = {v["slug"] for v in out if v["slug"]}
+    for v in sorted(out, key=lambda v: v["publishedAt"]):
+        if v["slug"]:
+            continue
+        base = slugify(v["title"]) or v["youtubeId"].lower()
+        slug, n = base, 2
+        while slug in taken:
+            slug, n = f"{base}-{n}", n + 1
+        v["slug"] = slug
+        taken.add(slug)
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:

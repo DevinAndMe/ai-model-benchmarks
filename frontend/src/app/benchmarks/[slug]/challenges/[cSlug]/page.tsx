@@ -15,7 +15,9 @@ import { VersionHistoryButton } from "@/components/VersionHistoryModal";
 import { challengeTypeLabel, challengeTypeHint } from "@/lib/types";
 import Link from "next/link";
 import { Upload, Pencil, Film, History, Swords, Layers } from "lucide-react";
-import { roundHref, videosForSession } from "@/lib/videos";
+import { videosForSession } from "@/lib/videos";
+import { roundPath, videoPath } from "@/lib/urls";
+import { OG_SIZE, pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
@@ -24,13 +26,25 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string; cSlug: string }>;
 }) {
-  const { cSlug } = await params;
+  const { slug, cSlug } = await params;
   const c = await prisma.challenge.findUnique({
     where: { slug: cSlug },
-    select: { title: true, description: true },
+    select: { id: true, title: true, description: true, benchmark: { select: { slug: true, title: true } } },
   });
-  if (!c) return { title: "Not Found" };
-  return { title: `${c.title} | Johanna Benchmarks`, description: c.description };
+  if (!c || c.benchmark.slug !== slug) return { title: "Challenge not found" };
+  const models = await prisma.run.findMany({
+    where: { challengeId: c.id, status: "completed" },
+    select: { model: true },
+    distinct: ["model"],
+  });
+  const n = models.length;
+  const path = `/benchmarks/${slug}/challenges/${cSlug}`;
+  return pageMetadata({
+    title: n ? `${c.title}: ${n} AI models compared` : c.title,
+    description: `${c.benchmark.title} challenge. ${c.description ?? ""} ${n} model${n === 1 ? "" : "s"}' full answers, scores, token counts and costs.`,
+    path,
+    image: { url: `/og${path}`, ...OG_SIZE, alt: `${c.title}: ${n} models compared` },
+  });
 }
 
 export default async function ChallengeDetailPage({
@@ -265,22 +279,22 @@ export default async function ChallengeDetailPage({
               return (
                 <li key={ro.session} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
                   <Link
-                    href={roundHref({ benchmark: benchmarkSlug, challenge: challenge.slug, session: ro.session })}
+                    href={roundPath({ benchmark: benchmarkSlug, challenge: challenge.slug, session: ro.session, startedAt: ro.first })}
                     className="text-blue-400 hover:text-blue-300"
                   >
-                    {ro.first.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
+                    {ro.first.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })}
                   </Link>
                   <span className="text-xs text-zinc-500">
                     {ro.models.size} model{ro.models.size === 1 ? "" : "s"}
                   </span>
                   {video && (
-                    <a
-                      href={`/videos#${video.youtubeId}`}
+                    <Link
+                      href={videoPath(video)}
                       className="ml-auto truncate text-xs text-zinc-400 hover:text-zinc-200"
                       title="Recorded for this video"
                     >
                       Video: {video.title}
-                    </a>
+                    </Link>
                   )}
                 </li>
               );

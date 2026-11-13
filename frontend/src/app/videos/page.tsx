@@ -2,15 +2,18 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { ModelBadge } from "@/components/ModelBadge";
 import { VideoCard } from "@/components/VideoCard";
-import { CHANNEL_HANDLE, CHANNEL_URL, VIDEOS, roundHref, type Video, type VideoRound } from "@/lib/videos";
+import { CHANNEL_HANDLE, CHANNEL_URL, VIDEOS, type Video, type VideoRound } from "@/lib/videos";
+import { modelPath, roundPath } from "@/lib/urls";
+import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Videos | Johanna Benchmarks",
+export const metadata = pageMetadata({
+  title: "AI model-review videos and their benchmark rounds",
   description:
-    "Every model-review video on the channel, with links to the rounds recorded for it: each model's full answer, score, tokens and cost.",
-};
+    "Every model-review video on the YouTube channel, with the rounds recorded for it: each model's full answer, score, token count and cost.",
+  path: "/videos",
+});
 
 // The video list, each with the rounds recorded for it. Rounds are shown only
 // when they exist in this database: on the public site that means the round
@@ -87,13 +90,13 @@ function VideoRounds({
     <div className="min-w-0">
       <div className="mb-3 flex flex-wrap items-center gap-1.5">
         {video.models.map((m) => (
-          <Link key={m} href={`/models/${encodeURIComponent(m.replace(/:free$/, ""))}`}>
+          <Link key={m} href={modelPath(m.replace(/:free$/, ""))}>
             <ModelBadge model={m} highlighted />
           </Link>
         ))}
         {video.comparedModels.length > 0 && <span className="text-xs text-zinc-600">vs.</span>}
         {video.comparedModels.map((m) => (
-          <Link key={m} href={`/models/${encodeURIComponent(m.replace(/:free$/, ""))}`}>
+          <Link key={m} href={modelPath(m.replace(/:free$/, ""))}>
             <ModelBadge model={m} />
           </Link>
         ))}
@@ -111,7 +114,7 @@ function VideoRounds({
                 {rs.map((r) => (
                   <Link
                     key={r.session}
-                    href={roundHref(r, video.youtubeId)}
+                    href={roundPath(r, video.youtubeId)}
                     className="rounded-md border border-zinc-700 bg-zinc-800/60 px-2 py-1 text-xs text-zinc-200 hover:border-blue-500/60 hover:text-white"
                   >
                     {challengeTitle.get(r.challenge)}
