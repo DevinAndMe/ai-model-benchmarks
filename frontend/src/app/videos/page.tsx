@@ -2,7 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { ModelBadge } from "@/components/ModelBadge";
 import { VideoCard } from "@/components/VideoCard";
-import { CHANNEL_URL, VIDEOS, roundHref, type Video, type VideoRound } from "@/lib/videos";
+import { CHANNEL_HANDLE, CHANNEL_URL, VIDEOS, roundHref, type Video, type VideoRound } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
 
@@ -45,10 +45,10 @@ export default async function VideosPage() {
           <a
             href={CHANNEL_URL}
             target="_blank"
-            rel="noopener noreferrer"
+            rel="noopener"
             className="mt-2 inline-block text-sm text-blue-400 hover:text-blue-300"
           >
-            The YouTube channel
+            The channel on YouTube: {CHANNEL_HANDLE}
           </a>
         )}
       </header>

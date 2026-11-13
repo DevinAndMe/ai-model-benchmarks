@@ -11,7 +11,7 @@ import { RecentRoundReviews } from "@/components/RecentRoundReviews";
 import { HomeBenchmarkGrid, type BenchmarkCard } from "./HomeBenchmarkGrid";
 import { challengeListWhere, showEmptyChallenges } from "@/lib/emptyChallenges";
 import Link from "next/link";
-import { VIDEOS } from "@/lib/videos";
+import { CHANNEL_HANDLE, CHANNEL_URL, VIDEOS } from "@/lib/videos";
 import { VideoCard } from "@/components/VideoCard";
 
 export const dynamic = "force-dynamic";
@@ -104,9 +104,21 @@ export default async function HomePage() {
         <section className="mb-10">
           <div className="mb-3 flex items-baseline justify-between gap-3">
             <h2 className="text-lg font-semibold">Latest videos</h2>
-            <Link href="/videos" className="text-sm text-blue-400 hover:text-blue-300">
-              All {VIDEOS.length} videos and their rounds
-            </Link>
+            <div className="flex items-baseline gap-4 text-sm">
+              {CHANNEL_URL && (
+                <a
+                  href={CHANNEL_URL}
+                  target="_blank"
+                  rel="noopener"
+                  className="text-zinc-400 hover:text-zinc-200"
+                >
+                  YouTube {CHANNEL_HANDLE}
+                </a>
+              )}
+              <Link href="/videos" className="text-blue-400 hover:text-blue-300">
+                All {VIDEOS.length} videos and their rounds
+              </Link>
+            </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {VIDEOS.slice(0, 4).map((v) => (

@@ -204,6 +204,23 @@ green build: from 2026-08-13 to 08-24 the homepage was down that way.
 | `NEXT_PUBLIC_SITE_URL` | optional | Used as OpenRouter referer header (only matters in admin mode). |
 | `NEXT_PUBLIC_SITE_NAME` | optional | Same. |
 | `NEXT_PUBLIC_ASSETS_BASE_URL` | ✅ if media | Public base URL for S3-hosted artifact media so `<img>`/`<video>` resolve. |
+| `PUBLIC_SITE_URL` | once the domain works | `https://benchmarks.johannahendrix.com`. Canonical URL for the sitemap, robots.txt and metadata (`src/lib/siteUrl.ts`), and turns on the 301 from `johanna-benchmarks.vercel.app` (`next.config.ts`). Takes effect on the next deploy. |
+
+### Custom domain: benchmarks.johannahendrix.com
+
+Chosen 2026-11-13: free (johannahendrix.com is already owned; the showcase
+runs on its apex), and every link to the site carries the channel name.
+
+1. Vercel → project `johanna-benchmarks` → Settings → Domains → add
+   `benchmarks.johannahendrix.com`. Vercel shows the DNS record to create,
+   normally a `CNAME` named `benchmarks`.
+2. Add that record in the DNS zone for johannahendrix.com (wherever the apex
+   record for the showcase lives). Vercel issues the certificate once it resolves.
+3. When the domain shows **Valid Configuration**, set `PUBLIC_SITE_URL` (table
+   above) for Production, then deploy (`pnpm publish-deploy`). Setting it
+   before the domain works would redirect visitors to a dead address.
+4. Optional: add the domain in Google Search Console and submit
+   `/sitemap.xml`.
 
 **Do NOT set in production:** `NEXT_PUBLIC_ADMIN_MODE`, `OPENROUTER_API_KEY`,
 `INGEST_API_KEY`, `AWS_*` / `S3_ASSETS_BUCKET`. The read-only site doesn't call

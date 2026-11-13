@@ -58,6 +58,25 @@ const nextConfig: NextConfig = {
   // do NOT block the production build. They're still worth fixing — run
   // `pnpm lint`.
 
+  // Once the site has its own domain (PUBLIC_SITE_URL, set in the Vercel project
+  // after the domain shows as valid there), the vercel.app address 301s to it so
+  // links and search results gather on one URL. Unset, nothing redirects: a
+  // deploy that goes out before DNS works cannot send visitors to a dead domain.
+  // Preview deployments have their own hosts and are not affected.
+  async redirects() {
+    const target = process.env.PUBLIC_SITE_URL;
+    if (!target) return [];
+    const origin = new URL(target).origin;
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "johanna-benchmarks.vercel.app" }],
+        destination: `${origin}/:path*`,
+        permanent: true,
+      },
+    ];
+  },
+
   async headers() {
     return [
       {

@@ -5,6 +5,7 @@ import { Nav } from "@/components/Nav";
 import { NavProgress } from "@/components/NavProgress";
 import "./globals.css";
 import { SITE_URL } from "@/lib/siteUrl";
+import { SiteFooter } from "@/components/SiteFooter";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -41,6 +42,7 @@ export default function RootLayout({
         </Suspense>
         <Nav />
         <main className="flex-1">{children}</main>
+        <SiteFooter />
       </body>
     </html>
   );

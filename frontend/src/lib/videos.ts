@@ -30,10 +30,12 @@ export type Video = {
 export const VIDEOS: Video[] = (videoIndex as { videos: Video[] }).videos;
 
 /**
- * The channel's own URL, for the "more videos" links. Not in any local file the
- * index is built from, so it is set by hand; null hides those links.
+ * The channel, linked from the footer, the homepage strip and /videos. The
+ * handle URL reads better in a link; if the handle ever changes, the permanent
+ * form is https://www.youtube.com/channel/UCj1UTplMRa2oIfI323wOAyg.
  */
-export const CHANNEL_URL: string | null = null;
+export const CHANNEL_URL: string | null = "https://www.youtube.com/@johannahendrix";
+export const CHANNEL_HANDLE = "@johannahendrix";
 
 export const youtubeUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 /** 320x180, served by YouTube to the visitor's browser. */

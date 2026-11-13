@@ -142,3 +142,19 @@ with links from model/arena/run pages back to the YouTube videos.
 
 ### Pending
 - User: channel URL; whether to deploy this; a Turso publish so agentic-smoke-test leaves.
+
+## Part 4 — channel link and domain
+
+- Channel: `CHANNEL_URL = https://www.youtube.com/@johannahendrix` (user's handle; the
+  permanent form is /channel/UCj1UTplMRa2oIfI323wOAyg, noted in `src/lib/videos.ts`).
+  Linked from a new public-only footer (`components/SiteFooter.tsx`, hidden in admin
+  mode so it never shows in recordings), the homepage videos strip and /videos.
+- Domain decision (user): `benchmarks.johannahendrix.com` (free; johannahendrix.com
+  already owned, showcase on its apex). Nothing deployed by me.
+- `next.config.ts` redirects johanna-benchmarks.vercel.app -> PUBLIC_SITE_URL with a 301,
+  only when PUBLIC_SITE_URL is set (empty list otherwise; verified both ways).
+- DEPLOY_DETAILS.md: domain steps + PUBLIC_SITE_URL row.
+
+### Pending (user)
+- Add the domain in Vercel + CNAME at the DNS host; once valid, set PUBLIC_SITE_URL;
+  `pnpm db:publish-snapshot` (agentic hide) then `pnpm publish-deploy`.
