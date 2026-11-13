@@ -15,8 +15,23 @@ import { VersionHistoryButton } from "@/components/VersionHistoryModal";
 import { challengeTypeLabel, challengeTypeHint } from "@/lib/types";
 import Link from "next/link";
 import { Upload, Pencil, Film, History, Swords, Layers } from "lucide-react";
+import { roundHref, videosForSession } from "@/lib/videos";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string; cSlug: string }>;
+}) {
+  const { cSlug } = await params;
+  const c = await prisma.challenge.findUnique({
+    where: { slug: cSlug },
+    select: { title: true, description: true },
+  });
+  if (!c) return { title: "Not Found" };
+  return { title: `${c.title} | Johanna Benchmarks`, description: c.description };
+}
 
 export default async function ChallengeDetailPage({
   params,
@@ -58,6 +73,18 @@ export default async function ChallengeDetailPage({
   const scoredRuns = challenge.runs
     .filter((r) => r.status === "completed" && r.finalScore !== null)
     .sort((a, b) => (b.finalScore ?? 0) - (a.finalScore ?? 0));
+
+  // Rounds (arena fan-outs) of this challenge, newest first, with the video each
+  // was recorded for. Each links to the public round page.
+  const roundMap = new Map<string, { session: string; first: Date; models: Set<string> }>();
+  for (const r of challenge.runs) {
+    if (!r.arenaSessionId || r.status !== "completed") continue;
+    const ro = roundMap.get(r.arenaSessionId) ?? { session: r.arenaSessionId, first: r.createdAt, models: new Set<string>() };
+    ro.models.add(r.model);
+    if (r.createdAt < ro.first) ro.first = r.createdAt;
+    roundMap.set(r.arenaSessionId, ro);
+  }
+  const rounds = [...roundMap.values()].sort((a, b) => b.first.getTime() - a.first.getTime());
 
   // Run count is the number that moves here: this page renders every run of the
   // challenge, so it grows with the lineup rather than with the suite.
@@ -228,6 +255,39 @@ export default async function ChallengeDetailPage({
           </div>
         </AdminOnly>
       </div>
+
+      {rounds.length > 0 && (
+        <section className="mb-8">
+          <h2 className="text-lg font-semibold mb-2">Rounds</h2>
+          <ul className="divide-y divide-zinc-800 rounded-lg border border-zinc-800 bg-zinc-900/40 text-sm">
+            {rounds.map((ro) => {
+              const video = videosForSession(ro.session)[0];
+              return (
+                <li key={ro.session} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
+                  <Link
+                    href={roundHref({ benchmark: benchmarkSlug, challenge: challenge.slug, session: ro.session })}
+                    className="text-blue-400 hover:text-blue-300"
+                  >
+                    {ro.first.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
+                  </Link>
+                  <span className="text-xs text-zinc-500">
+                    {ro.models.size} model{ro.models.size === 1 ? "" : "s"}
+                  </span>
+                  {video && (
+                    <a
+                      href={`/videos#${video.youtubeId}`}
+                      className="ml-auto truncate text-xs text-zinc-400 hover:text-zinc-200"
+                      title="Recorded for this video"
+                    >
+                      Video: {video.title}
+                    </a>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       {/* Details */}
       {challenge.details && (

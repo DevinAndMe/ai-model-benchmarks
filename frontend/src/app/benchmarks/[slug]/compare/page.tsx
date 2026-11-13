@@ -5,20 +5,10 @@ import type { Prisma } from "@/generated/prisma/client";
 
 export const dynamic = "force-dynamic";
 
-// Exactly the fields CompareView renders. Every run here goes to the browser as
-// a client component prop, and `include` used to send whole rows: a turn's
-// rawResponse (up to 7.8 MB of base64 on an image run) and messages (the full
-// chat history again), for every run in the challenge.
-const ARTIFACT_SELECT = {
-  id: true,
-  type: true,
-  label: true,
-  url: true,
-  content: true,
-  mimeType: true,
-  metadata: true,
-} satisfies Prisma.ArtifactSelect;
-
+// The summary of each run only. Answers load per card as it scrolls into view
+// (GET /api/runs/:id/answer): a coding challenge sent ~4.2 MB of HTML answers
+// in one page before this, most of them below the fold. Before that, `include`
+// sent whole rows, rawResponse and messages included.
 const COMPARE_RUN_SELECT = {
   id: true,
   model: true,
@@ -31,18 +21,6 @@ const COMPARE_RUN_SELECT = {
   totalCostUsd: true,
   challenge: { select: { title: true, slug: true } },
   challengeVersion: { select: { majorVersion: true, minorVersion: true } },
-  turns: {
-    select: {
-      id: true,
-      turnNumber: true,
-      userMessage: true,
-      response: true,
-      durationMs: true,
-      artifacts: { select: ARTIFACT_SELECT },
-    },
-    orderBy: { turnNumber: "asc" },
-  },
-  artifacts: { select: ARTIFACT_SELECT },
 } satisfies Prisma.RunSelect;
 
 export default async function ComparePage({
@@ -82,31 +60,6 @@ export default async function ComparePage({
     totalOutputTokens: number;
     totalCostUsd: number;
     challengeVersion: { majorVersion: number; minorVersion: number } | null;
-    turns: Array<{
-      id: string;
-      turnNumber: number;
-      userMessage: string;
-      response: string;
-      durationMs: number | null;
-      artifacts: Array<{
-        id: string;
-        type: string;
-        label: string | null;
-        url: string | null;
-        content: string | null;
-        mimeType: string | null;
-        metadata: string | null;
-      }>;
-    }>;
-    artifacts: Array<{
-      id: string;
-      type: string;
-      label: string | null;
-      url: string | null;
-      content: string | null;
-      mimeType: string | null;
-      metadata: string | null;
-    }>;
   }> = [];
 
   if (sp.challenge) {

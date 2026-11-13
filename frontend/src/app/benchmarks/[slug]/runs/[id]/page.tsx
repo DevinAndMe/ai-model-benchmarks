@@ -11,6 +11,9 @@ import { TurnsSection } from "./TurnsSection";
 import { ContinueChainButtons } from "./ContinueChainButtons";
 import { ChainBadge } from "@/components/ChainBadge";
 import { AdminOnly } from "@/components/AdminOnly";
+import { isAdminMode } from "@/lib/adminMode";
+import { roundHref, videosForSession } from "@/lib/videos";
+import { VideoCard } from "@/components/VideoCard";
 import { Zoomable } from "@/components/Zoomable";
 import { storedRunError, usageFromRaw } from "@/lib/openrouter";
 import {
@@ -20,6 +23,23 @@ import {
 } from "@/lib/reasoningEffort";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string; id: string }>;
+}) {
+  const { id } = await params;
+  const run = await prisma.run.findUnique({
+    where: { id },
+    select: { model: true, challenge: { select: { title: true } } },
+  });
+  if (!run) return { title: "Not Found" };
+  return {
+    title: `${run.model} on ${run.challenge.title} | Johanna Benchmarks`,
+    description: `${run.model}'s full answer to "${run.challenge.title}", with score, tokens and cost.`,
+  };
+}
 
 export default async function RunDetailPage({
   params,
@@ -111,6 +131,7 @@ export default async function RunDetailPage({
   const showGallery = galleryImages.length >= 2;
   const runLevelArtifacts = run.artifacts.filter((a) => a.turnId === null);
   const agent = agentRunMeta(run.externalMeta);
+  const roundVideos = videosForSession(run.arenaSessionId);
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
@@ -142,7 +163,32 @@ export default async function RunDetailPage({
             <ScoreBadge score={run.finalScore} label={run.scoreLabel} size="lg" />
           )}
         </div>
+        {run.arenaSessionId && !isFailed && (
+          <Link
+            href={roundHref({
+              benchmark: benchmarkSlug,
+              challenge: run.challenge.slug,
+              session: run.arenaSessionId,
+            })}
+            className="mt-2 inline-block text-sm text-blue-400 hover:text-blue-300"
+          >
+            Every model&apos;s answer from this round
+          </Link>
+        )}
       </div>
+
+      {roundVideos.length > 0 && (
+        <section className="mb-6">
+          <h2 className="mb-2 text-sm font-semibold text-zinc-400">
+            Recorded for {roundVideos.length === 1 ? "this video" : "these videos"}
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {roundVideos.map((v) => (
+              <VideoCard key={v.youtubeId} video={v} compact />
+            ))}
+          </div>
+        </section>
+      )}
 
       {isFailed && (
         <div className="mb-6 rounded-lg border border-red-500/30 bg-red-500/5 p-4">
@@ -282,7 +328,8 @@ export default async function RunDetailPage({
           </div>
           <SampleGallery
             images={galleryImages}
-            showFlags={run.challenge.chainMode === "sampler"}
+            // Flagging writes PATCH /api/turns, which the public deploy strips.
+            showFlags={run.challenge.chainMode === "sampler" && isAdminMode()}
           />
         </section>
       )}

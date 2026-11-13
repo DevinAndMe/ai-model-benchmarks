@@ -233,6 +233,16 @@ The script hard-resets the deploy repo to `origin/main`, wipes everything but
 `.git/`, copies in only allowlisted + non-excluded git-tracked files, commits
 with the source SHA, and pushes.
 
+**After a new video goes up:** download a fresh YouTube Studio "Content" export
+into `[local path]`, then from `frontend/` run
+`python -I scripts/build-video-index.py --print`. It rewrites
+`src/data/videos.json` (which video covered which rounds, no view counts),
+which feeds `/videos`, the homepage strip, the round pages and the video cards
+on run, challenge and model pages. Check the new video's line, fix it in the
+script's `OVERRIDES` if needed, commit, then `publish-deploy` (and
+`db:publish-snapshot` first if new runs went public). The script's header
+explains how rounds are assigned.
+
 `publish-deploy` refuses to run (dry run included) when a shipped file imports
 a stripped or untracked one, because Vercel's `next build` would fail after the
 push. The fix is to move the shared code into `src/lib`; that is how

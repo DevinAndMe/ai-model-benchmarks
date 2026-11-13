@@ -10,6 +10,9 @@ import { loadRecentRoundReviews } from "@/lib/recentRoundReviews";
 import { RecentRoundReviews } from "@/components/RecentRoundReviews";
 import { HomeBenchmarkGrid, type BenchmarkCard } from "./HomeBenchmarkGrid";
 import { challengeListWhere, showEmptyChallenges } from "@/lib/emptyChallenges";
+import Link from "next/link";
+import { VIDEOS } from "@/lib/videos";
+import { VideoCard } from "@/components/VideoCard";
 
 export const dynamic = "force-dynamic";
 
@@ -96,6 +99,23 @@ export default async function HomePage() {
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
       <RecentArenaLineups lineups={lineups} tilesForHours={RECENT_LINEUP_HOURS} />
       <RecentRoundReviews reviews={reviews} allHref="/reviews" />
+
+      {VIDEOS.length > 0 && (
+        <section className="mb-10">
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-semibold">Latest videos</h2>
+            <Link href="/videos" className="text-sm text-blue-400 hover:text-blue-300">
+              All {VIDEOS.length} videos and their rounds
+            </Link>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {VIDEOS.slice(0, 4).map((v) => (
+              <VideoCard key={v.youtubeId} video={v} compact />
+            ))}
+          </div>
+        </section>
+      )}
+
       <HomeBenchmarkGrid cards={cards} />
     </div>
   );

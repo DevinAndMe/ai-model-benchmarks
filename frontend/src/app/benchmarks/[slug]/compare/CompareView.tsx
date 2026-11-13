@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ModelBadge } from "@/components/ModelBadge";
 import { ScoreBadge } from "@/components/ScoreBadge";
@@ -20,32 +21,105 @@ type CompareRun = {
   totalOutputTokens: number;
   totalCostUsd: number;
   challengeVersion: { majorVersion: number; minorVersion: number } | null;
+};
+
+type AnswerArtifact = {
+  id: string;
+  type: string;
+  label: string | null;
+  url: string | null;
+  content: string | null;
+  mimeType: string | null;
+  metadata: string | null;
+};
+
+/** GET /api/runs/:id/answer */
+type RunAnswer = {
   turns: Array<{
     id: string;
     turnNumber: number;
     userMessage: string;
     response: string;
     durationMs: number | null;
-    artifacts: Array<{
-      id: string;
-      type: string;
-      label: string | null;
-      url: string | null;
-      content: string | null;
-      mimeType: string | null;
-      metadata: string | null;
-    }>;
+    artifacts: AnswerArtifact[];
   }>;
-  artifacts: Array<{
-    id: string;
-    type: string;
-    label: string | null;
-    url: string | null;
-    content: string | null;
-    mimeType: string | null;
-    metadata: string | null;
-  }>;
+  artifacts: AnswerArtifact[];
 };
+
+// One fetch per run per visit, shared by every view that shows it.
+const answerCache = new Map<string, Promise<RunAnswer>>();
+function fetchAnswer(id: string): Promise<RunAnswer> {
+  let p = answerCache.get(id);
+  if (!p) {
+    p = fetch(`/api/runs/${id}/answer`).then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json() as Promise<RunAnswer>;
+    });
+    p.catch(() => answerCache.delete(id));
+    answerCache.set(id, p);
+  }
+  return p;
+}
+
+/**
+ * A run's answer, fetched once its card is near the viewport (or at once when
+ * `eager`). The page ships summaries only; see compare/page.tsx.
+ */
+function LazyRunBody({
+  runId,
+  eager = false,
+  children,
+}: {
+  runId: string;
+  eager?: boolean;
+  children: (answer: RunAnswer) => React.ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [answer, setAnswer] = useState<RunAnswer | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [wanted, setWanted] = useState(eager);
+
+  useEffect(() => {
+    if (wanted || !ref.current) return;
+    const el = ref.current;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setWanted(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "600px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [wanted]);
+
+  useEffect(() => {
+    if (!wanted) return;
+    let cancelled = false;
+    fetchAnswer(runId)
+      .then((a) => !cancelled && setAnswer(a))
+      .catch(() => !cancelled && setFailed(true));
+    return () => {
+      cancelled = true;
+    };
+  }, [wanted, runId]);
+
+  return (
+    <div ref={ref} className="flex-1 flex flex-col">
+      {answer ? (
+        children(answer)
+      ) : failed ? (
+        <p className="p-3 text-sm text-red-400">Could not load this answer.</p>
+      ) : (
+        <p className="flex items-center gap-2 p-3 text-xs text-zinc-500">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading the answer…
+        </p>
+      )}
+    </div>
+  );
+}
 
 type Challenge = {
   id: string;
@@ -241,32 +315,38 @@ function SideBySideView({ runs, chainMode }: { runs: CompareRun[]; chainMode: st
             </div>
           </div>
 
-          {run.artifacts.length > 0 && (
-            <div className="p-3 border-b border-zinc-800">
-              {run.artifacts.map((a) => (
-                <ArtifactViewer key={a.id} artifact={a as ArtifactDetail} />
-              ))}
-            </div>
-          )}
+          <LazyRunBody runId={run.id}>
+            {(answer) => (
+              <>
+                {answer.artifacts.length > 0 && (
+                  <div className="p-3 border-b border-zinc-800">
+                    {answer.artifacts.map((a) => (
+                      <ArtifactViewer key={a.id} artifact={a as ArtifactDetail} />
+                    ))}
+                  </div>
+                )}
 
-          {run.turns.map((turn) =>
-            turn.artifacts.length > 0 ? (
-              <div key={turn.id} className="p-3 border-b border-zinc-800">
-                <span className="text-xs text-zinc-500 mb-1 block">
-                  Turn #{turn.turnNumber}
-                </span>
-                {turn.artifacts.map((a) => (
-                  <ArtifactViewer key={a.id} artifact={a as ArtifactDetail} />
-                ))}
-              </div>
-            ) : null
-          )}
+                {answer.turns.map((turn) =>
+                  turn.artifacts.length > 0 ? (
+                    <div key={turn.id} className="p-3 border-b border-zinc-800">
+                      <span className="text-xs text-zinc-500 mb-1 block">
+                        Turn #{turn.turnNumber}
+                      </span>
+                      {turn.artifacts.map((a) => (
+                        <ArtifactViewer key={a.id} artifact={a as ArtifactDetail} />
+                      ))}
+                    </div>
+                  ) : null
+                )}
 
-          {run.turns.length > 0 && (
-            <div className="p-3 flex-1">
-              <TranscriptBlock turns={run.turns} chainMode={chainMode} />
-            </div>
-          )}
+                {answer.turns.length > 0 && (
+                  <div className="p-3 flex-1">
+                    <TranscriptBlock turns={answer.turns} chainMode={chainMode} />
+                  </div>
+                )}
+              </>
+            )}
+          </LazyRunBody>
         </div>
         </Zoomable>
       ))}
@@ -278,7 +358,7 @@ function TranscriptBlock({
   turns,
   chainMode,
 }: {
-  turns: CompareRun["turns"];
+  turns: RunAnswer["turns"];
   chainMode: string;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -371,13 +451,21 @@ function OverlayView({ runs, chainMode }: { runs: CompareRun[]; chainMode: strin
             </span>
           </div>
 
-          {[...run.artifacts, ...run.turns.flatMap((t) => t.artifacts)].map((a) => (
-            <div key={a.id} className="mb-4">
-              <ArtifactViewer artifact={a as ArtifactDetail} />
-            </div>
-          ))}
+          <LazyRunBody key={run.id} runId={run.id} eager>
+            {(answer) => (
+              <>
+                {[...answer.artifacts, ...answer.turns.flatMap((t) => t.artifacts)].map((a) => (
+                  <div key={a.id} className="mb-4">
+                    <ArtifactViewer artifact={a as ArtifactDetail} />
+                  </div>
+                ))}
 
-          {run.turns.length > 0 && <TranscriptBlock turns={run.turns} chainMode={chainMode} />}
+                {answer.turns.length > 0 && (
+                  <TranscriptBlock turns={answer.turns} chainMode={chainMode} />
+                )}
+              </>
+            )}
+          </LazyRunBody>
         </div>
         </Zoomable>
       )}

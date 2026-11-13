@@ -112,3 +112,33 @@ with links from model/arena/run pages back to the YouTube videos.
   keep_private_and_fk_indexes), THEN `pnpm publish-deploy`.
 - After: sitemap/robots/per-page metadata, YouTube video links, decide agentic-coding
   smoke test, compare page 4.2 MB (HTML answers), /models 1.7 MB (841 models).
+
+## Part 3 — video links, round pages, lazy loading (after the user published + deployed)
+
+- User ran `db:publish-snapshot` + `publish-deploy` (deploy @ e2cc700). Live site verified:
+  pages 200 in 0.1-0.6 s warm, locked challenges absent, /publish + POST /api/runs 404.
+- `agentic-smoke-test` set visibility private ("omit for now", not locked).
+- Video index: `frontend/scripts/build-video-index.py` -> `frontend/src/data/videos.json`
+  (49 videos, 567 video-round links, 151 distinct rounds; 150 public). Inputs: Studio
+  export zips + meta files (folders name the models). Subject = model new in the 21-day
+  window; round = a subject's run in that session inside the window (rounds are
+  long-lived; later videos add models). OVERRIDES for 10 videos. No view counts shipped.
+  Wan 3.0 and Seedance 2.5 videos have no runs in the DB.
+- New public pages: `/videos`; round page `/benchmarks/[b]/challenges/[c]/rounds/[session]`
+  (`?v=<youtubeId>` leads with that video and rings its models; answers load per row via
+  new public `GET /api/runs/:id/answer`, CDN-cached 1 h). Homepage "Latest videos",
+  nav "Videos", video cards + "every model's answer from this round" on run pages,
+  "Rounds" list on challenge pages, "Videos" + "Rounds" on model pages.
+- Compare page: summary only; each card fetches its answer when within 600 px of the
+  viewport. Escalator compare 4.2 MB -> 167 KB.
+- SampleFlagControl hidden outside admin (it PATCHes a stripped route).
+- sitemap.xml (force-dynamic; 466 URLs public), robots.txt (disallow /api/),
+  metadataBase from `lib/siteUrl.ts` (PUBLIC_SITE_URL env, default vercel.app),
+  titles on challenge/model/run/round/videos pages.
+- Rehearsal on the public DB: /videos 0.26 s, round 0.28 s, compare 0.08 s.
+- CHANNEL_URL in `src/lib/videos.ts` is null: the channel URL is not in any local file.
+- Pre-existing, not touched: 9 Turbopack "overly broad pattern" warnings from
+  `src/lib/agentRuns.ts` during `next build`.
+
+### Pending
+- User: channel URL; whether to deploy this; a Turso publish so agentic-smoke-test leaves.

@@ -14,6 +14,7 @@ import {
   Send,
   Wrench,
   Gavel,
+  MonitorPlay,
 } from "lucide-react";
 import { isAdminMode } from "@/lib/adminMode";
 import { ShowEmptyToggle } from "@/components/ShowEmptyToggle";
@@ -162,6 +163,19 @@ export function Nav() {
                 Reviews
               </Link>
             )}
+
+            {/* Videos — always visible: the channel's videos and the rounds behind them */}
+            <Link
+              href="/videos"
+              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                pathname === "/videos"
+                  ? "bg-zinc-800 text-white"
+                  : "text-zinc-400 hover:bg-zinc-800/50 hover:text-zinc-200"
+              }`}
+            >
+              <MonitorPlay className="h-4 w-4" />
+              Videos
+            </Link>
 
             {/* Models — always visible, not benchmark-scoped */}
             <Link

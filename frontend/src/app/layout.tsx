@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
 import { NavProgress } from "@/components/NavProgress";
 import "./globals.css";
+import { SITE_URL } from "@/lib/siteUrl";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -16,8 +17,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Johanna Benchmarks",
-  description: "LLM model benchmarking and comparison platform",
+  description:
+    "LLM benchmark results from the model-review videos: every model's answer, score, token count and cost.",
 };
 
 export default function RootLayout({

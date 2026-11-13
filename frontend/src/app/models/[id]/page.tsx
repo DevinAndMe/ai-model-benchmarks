@@ -14,8 +14,22 @@ import { RecentArenaLineups } from "@/components/RecentArenaLineups";
 import { Markdown } from "@/components/Markdown";
 import { AdminOnly } from "@/components/AdminOnly";
 import { CuratorNotesEditor } from "./CuratorNotesEditor";
+import { ModelRounds } from "@/components/ModelRounds";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const row = await prisma.openRouterModel.findUnique({
+    where: { id: decodeURIComponent(id) },
+    select: { name: true },
+  });
+  if (!row) return { title: "Not Found" };
+  return {
+    title: `${row.name} | Johanna Benchmarks`,
+    description: `${row.name}: every benchmark answer, score, token count and cost recorded for it, and the videos it appeared in.`,
+  };
+}
 
 export default async function ModelDetailPage({
   params,
@@ -84,6 +98,9 @@ export default async function ModelDetailPage({
           Its own badge leads each row, so the column that is this page is
           obvious among the models it was up against. */}
       <RecentArenaLineups lineups={lineups} highlightModel={m.id} />
+
+      {/* Public: the videos about this model and every round it answered in. */}
+      <ModelRounds modelId={m.id} />
 
       {/* Ours before OpenRouter's: their blurb is truncated mid-sentence for
           most of the catalog, so this is usually the substantive part. */}

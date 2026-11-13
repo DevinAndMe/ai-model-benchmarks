@@ -5,6 +5,7 @@ import { SampleFlagControl } from "@/components/SampleFlagControl";
 import { Markdown } from "@/components/Markdown";
 import { CopyButton } from "@/components/CopyButton";
 import { Zoomable } from "@/components/Zoomable";
+import { isAdminMode } from "@/lib/adminMode";
 import type { ArtifactDetail } from "@/lib/types";
 
 type TurnArtifact = {
@@ -100,7 +101,8 @@ function TurnCard({
           {!isSampler && turn.rawScore !== null && (
             <span className="text-xs text-zinc-400">Raw score: {turn.rawScore}</span>
           )}
-          {isSampler && <SampleFlagControl turnId={turn.id} rawScore={turn.rawScore} />}
+          {/* Writes PATCH /api/turns, which the public deploy strips. */}
+          {isSampler && isAdminMode() && <SampleFlagControl turnId={turn.id} rawScore={turn.rawScore} />}
         </div>
         <div className="flex items-center gap-3 text-xs text-zinc-500">
           {turn.inputTokens > 0 && <span>{turn.inputTokens.toLocaleString()} in</span>}
