@@ -1,0 +1,18 @@
+{
+  "name": "Gemini 4 Carbon: hose (second try)",
+  "scope__comment": "First try (run cmwe6z2lv00037wuns3z3p85q) ended after 700 s with a Google 502 'Network connection lost'; OpenRouter generation shows total_cost 0. Within the user's approval for Carbon's missing three (2026-11-12).",
+  "settings__comment": "As gemini-4-carbon-stadium-hose-spec-2026-11-12.json: 65,536, temp 0.3, default effort.",
+  "maxSpendUsd": 0.8,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "CODING \u00b7 dropped-garden-hose-whip \u2014 Gemini 4 Carbon (second try)",
+      "extendSession": "37fcbe70-47a1-4ca4-8704-546ad4927817",
+      "add": [
+        "google/gemini-4-carbon"
+      ],
+      "maxTokens": 65536
+    }
+  ]
+}

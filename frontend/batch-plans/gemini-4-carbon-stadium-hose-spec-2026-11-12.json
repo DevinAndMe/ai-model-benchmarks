@@ -1,0 +1,13 @@
+{
+  "name": "Gemini 4 Carbon: stadium (repair), hose and spec (never run), synchronous",
+  "scope__comment": "User approved 2026-11-12 ('if you think it might cost more like $3, then run'). Stadium: the 11-10 batched answer stopped at 32,768 with no text. Hose and spec were never sent.",
+  "settings__comment": "maxTokens 65,536: OpenRouter's Gemini 4 page gives 65,536 as the per-request output limit (longer answers return a continuation token this app does not resume), so a higher ceiling cannot buy more output. Temperature 0.3, default effort (medium per OpenRouter's model data), as Carbon's other runs.",
+  "maxSpendUsd": 2.5,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {"label": "CODING · stadium-exit-gate-bottleneck — Gemini 4 Carbon repair", "extendSession": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931", "add": ["google/gemini-4-carbon"], "maxTokens": 65536},
+    {"label": "CODING · dropped-garden-hose-whip — Gemini 4 Carbon joins", "extendSession": "37fcbe70-47a1-4ca4-8704-546ad4927817", "add": ["google/gemini-4-carbon"], "maxTokens": 65536},
+    {"label": "CODING · the-contradictory-spec — Gemini 4 Carbon joins", "extendSession": "5ea9ccee-d6bf-4fba-9d1b-d63afc19a430", "add": ["google/gemini-4-carbon"], "maxTokens": 65536}
+  ]
+}
