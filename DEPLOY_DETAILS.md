@@ -101,11 +101,28 @@ snapshot copies:
 - **`Challenge.visibility`** (`"public"` default): a `"private"` challenge is
   withheld *entirely* — its prompt/version snapshots, runs, artifacts and tags —
   for material being prepped for a future video/livestream.
+- **`Challenge.keepPrivate`** (added 2026-11-13): never published, whatever
+  either visibility says, and `--all` does not override it. `POST /api/publish`
+  and `PATCH /api/runs/:id` refuse with 409 to make the challenge or any of its
+  runs public. Set on the five `summarize-*` challenges (other creators' full
+  transcripts and lyrics) and on `where-was-this`,
+  `the-stand-in-the-parking-lot` and `the-sign-on-the-door` (the user's own
+  photos). Toggle it with the lock button on `/publish`, or `keepPrivate` in a
+  challenge def.
+- **Empty challenges** (no completed run) are withheld from every snapshot,
+  and a benchmark left with none is withheld too. The public pages apply the
+  same rule; locally the nav's **Show empty** checkbox lists them.
 
 Curate in the admin UI at **`/publish`** (Nav → Publish): per-run toggles, bulk
-publish/unpublish via checkboxes, per-challenge toggles, snippets + links to
-the full run view. Backed by `POST /api/publish` (admin-gated, stripped from
-the deploy).
+publish/unpublish via checkboxes, per-challenge toggles, the keep-private lock,
+snippets + links to the full run view. Backed by `POST /api/publish`
+(admin-gated, stripped from the deploy).
+
+**Columns cut on every publish** (`scrubSnapshot` / `slimSnapshot`, `--all`
+included): `Challenge.judgeNotes` is blanked; `Turn.rawResponse` keeps only
+usage, finish reasons, a refusal and ids (336 MB → 3 MB on 2026-11-13; the
+images in it are already on S3, and the public site reads only `usage`);
+`Turn.messages` publishes as null. `pnpm test:publish` covers these rules.
 
 Because filtering happens inside `publish-snapshot.mjs` **before rows leave
 your machine**, private data physically never reaches Turso — no public page or
@@ -126,8 +143,26 @@ pnpm db:publish-snapshot          # publishable subset of ./dev.db → Turso
 (see above), table by table in foreign-key order. It's idempotent (a re-publish
 replaces, never duplicates) and leaves `_prisma_migrations` untouched. Use
 `-- --dry-run` to preview row counts (with per-table "private rows withheld"
-counts) without changing anything; `-- --all` skips visibility filtering for a
-full mirror (rarely what you want).
+counts) without changing anything; `-- --all` skips the visibility checks
+(keepPrivate and the empty-challenge rule still apply).
+
+**Rehearse before a real publish.** `-- --target-file <path>` writes the
+snapshot into a local SQLite file instead of Turso (it refuses `dev.db`). Then
+`pnpm build` and serve that file the way Vercel would:
+
+```sh
+pnpm db:publish-snapshot -- --target-file ../../public-rehearsal.db
+pnpm build
+DATABASE_URL="file:<absolute path to public-rehearsal.db>" pnpm exec next start -p 3059
+```
+
+Measured 2026-11-13: 92 challenges, 1,462 runs, a 47.8 MB file, 6 s to write;
+public pages answered in 0.02–0.32 s.
+
+**Order on a real publish:** `db:publish-snapshot` first (it migrates Turso),
+then `publish-deploy`. The live code tolerates extra columns. New code against
+an old schema 500s every page that reads the changed table while Vercel shows a
+green build: from 2026-08-13 to 08-24 the homepage was down that way.
 
 > **Schema-only migrate.** `pnpm db:publish-snapshot` already migrates before
 > copying, so you rarely need this separately — but `pnpm db:deploy-turso`
@@ -197,6 +232,12 @@ pnpm publish-deploy -- --deploy-repo PATH   # override deploy repo location
 The script hard-resets the deploy repo to `origin/main`, wipes everything but
 `.git/`, copies in only allowlisted + non-excluded git-tracked files, commits
 with the source SHA, and pushes.
+
+`publish-deploy` refuses to run (dry run included) when a shipped file imports
+a stripped or untracked one, because Vercel's `next build` would fail after the
+push. The fix is to move the shared code into `src/lib`; that is how
+`shortModel` (`lib/modelNames.ts`) and `ImageRunHistory`
+(`lib/imageRunHistory.ts`) got there on 2026-11-13.
 
 To change what ships, edit `PUBLISH_PATHS` / `EXCLUDE_PATTERNS` at the top of
 `scripts/publish-deploy.mjs`.

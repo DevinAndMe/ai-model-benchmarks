@@ -31,9 +31,10 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   rmSync,
 } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, posix, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 // Source repo root for the app == the frontend/ dir (this script lives in
@@ -222,6 +223,43 @@ console.log(
   `Publishing ${filesToPublish.length} files across ${PUBLISH_PATHS.length} allowlisted paths ` +
     `(${excluded.length} stripped by EXCLUDE_PATTERNS — admin routes/pages).`
 );
+
+// --- Dangling imports ----------------------------------------------------
+// A shipped file that imports a stripped (or untracked) one builds locally and
+// fails `next build` on Vercel, type-checking included, after the push. This
+// has happened twice: sync-openrouter-models -> lineup-changelog, and on
+// 2026-11-13 lib/recentRoundReviews -> review/[id]/deckTheme and
+// lib/imageRunHistory -> arena/arenaShared. Checked here, before anything is
+// copied, and on --dry-run too. src/generated/ is exempt: `pnpm build` runs
+// prisma generate first.
+{
+  const shipped = new Set(filesToPublish);
+  const exts = ["", ".ts", ".tsx", ".js", ".mjs", "/index.ts", "/index.tsx"];
+  const importRe =
+    /(?:import|export)[^"']*?from\s*["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g;
+  const dangling = [];
+  for (const f of filesToPublish) {
+    if (!/\.(tsx?|mjs|js)$/.test(f) || f.startsWith("src/generated/")) continue;
+    const text = readFileSync(join(SOURCE_ROOT, f), "utf8");
+    for (const m of text.matchAll(importRe)) {
+      const spec = m[1] ?? m[2];
+      let base;
+      if (spec.startsWith("@/")) base = "src/" + spec.slice(2);
+      else if (spec.startsWith(".")) base = posix.join(posix.dirname(f), spec);
+      else continue;
+      if (base.startsWith("src/generated/")) continue;
+      const hit = exts.map((e) => base + e).find((p) => existsSync(join(SOURCE_ROOT, p)));
+      if (hit && !shipped.has(hit)) dangling.push(`  ${f} -> ${hit}`);
+    }
+  }
+  if (dangling.length) {
+    fail(
+      "Shipped files import files the deploy does not contain (stripped or untracked).\n" +
+        "Vercel's build would fail. Move the shared code into src/lib, or strip the importer too:\n" +
+        dangling.join("\n")
+    );
+  }
+}
 
 if (values["dry-run"]) {
   console.log("\n--dry-run, not modifying anything.\n");

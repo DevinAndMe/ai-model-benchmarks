@@ -1,5 +1,17 @@
 import { prisma } from "@/lib/db";
-import type { ImageRunHistory } from "@/app/benchmarks/[slug]/challenges/[cSlug]/arena/arenaShared";
+
+/**
+ * What one model's completed image-generation runs here have actually cost.
+ *
+ * Defined here, not in the Arena's arenaShared.ts (which re-exports it): the
+ * Arena is stripped from the public deploy, and this file ships.
+ */
+export type ImageRunHistory = {
+  runs: number;
+  maxCostUsd: number;
+  /** Largest `completion_tokens_details.image_tokens` reported; null if never reported. */
+  maxImageTokens: number | null;
+};
 
 /**
  * What each model's completed image-generation runs have actually been billed,

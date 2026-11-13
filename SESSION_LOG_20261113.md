@@ -86,3 +86,29 @@ with links from model/arena/run pages back to the YouTube videos.
   /benchmarks/coding 0.49 s, challenge page 0.73 s, compare(escalator) 0.91 s / 4.4 MB,
   run pages 0.36-0.46 s, /models 1.16 s / 1.75 MB, scoreboard 1.77 s / 1.45 MB,
   /publish 2.46 s / 5.7 MB (was 500).
+- Locks set via POST /api/publish {keepPrivate:true}: 5 summarize-* + (user picked
+  "your own photos") where-was-this, the-stand-in-the-parking-lot, the-sign-on-the-door.
+  Verified 409 on publishing a locked challenge and on PATCH of a locked run.
+- Visibility pass (sqlite3, local only): 1,456 completed runs -> public, 109 challenges ->
+  public; 4 previously-public failed runs -> private. Result: completed 1,496 public /
+  33 private (locked), failed 221 private; challenges 122 public + 8 locked.
+- Dangling-import bug found: lib/recentRoundReviews -> review/[id]/deckTheme and
+  lib/imageRunHistory -> arena/arenaShared (both stripped => Vercel build would fail).
+  Moved shortModel -> lib/modelNames.ts, ImageRunHistory type -> lib/imageRunHistory.ts.
+  publish-deploy now refuses (dry run too) on any shipped->stripped/untracked import.
+- Rehearsal: `--target-file <scratchpad>/public-rehearsal.db` -> 8,322 rows, 47.8 MB,
+  6 s. Verified absent: locked challenges, private/failed runs, empty challenges,
+  judgeNotes, messages; max rawResponse 936 chars. `pnpm build` OK (36 s).
+  `next start -p 3059` on that file: public pages 0.02-0.32 s; /publish, /reviews,
+  /agentic, POST /api/runs|challenges|publish, PATCH /api/runs -> 404. Locked/empty
+  challenge pages and the arena render Next's 404 UI with HTTP 200 (loading.tsx
+  streaming); arena is physically stripped in the deploy anyway.
+- Dev server 3058 and prod 3059 stopped (TaskStop left both node processes alive;
+  stopped by PID after checking the command line).
+- DEPLOY_DETAILS.md updated (keepPrivate, empty rule, slimming, rehearsal, order, import check).
+
+### Pending (needs user OK: leaves the machine)
+- `pnpm db:publish-snapshot` to Turso (applies 2 migrations: review_batch_api,
+  keep_private_and_fk_indexes), THEN `pnpm publish-deploy`.
+- After: sitemap/robots/per-page metadata, YouTube video links, decide agentic-coding
+  smoke test, compare page 4.2 MB (HTML answers), /models 1.7 MB (841 models).

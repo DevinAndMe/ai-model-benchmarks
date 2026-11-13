@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { safeParseJson, unblindProse } from "@/lib/roundReview";
-import { shortModel } from "@/app/review/[id]/deckTheme";
+import { shortModel } from "@/lib/modelNames";
 
 // "Recent Round Reviews": the newest judge decks, for the home page section and
 // the /reviews page. Admin-only like the decks themselves (/review/<id> 404s on

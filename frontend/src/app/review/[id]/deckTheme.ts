@@ -131,10 +131,7 @@ export function chartGeom(rows: number): {
 }
 
 /** Short display name for a model id — the vendor prefix is noise on a slide. */
-export function shortModel(id: string): string {
-  const slash = id.indexOf("/");
-  return slash === -1 ? id : id.slice(slash + 1);
-}
+export { shortModel } from "@/lib/modelNames";
 
 /**
  * One entrant as introduced on the line-up slide.

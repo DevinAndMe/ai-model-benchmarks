@@ -4,6 +4,7 @@
 import { normalizeChallengeType } from "@/lib/types";
 import type { AudioVerdict } from "@/lib/models";
 import { VIDEO_LINEUP, type VideoModelSpec } from "@/lib/videoGeneration";
+import type { ImageRunHistory } from "@/lib/imageRunHistory";
 
 // Fallback preset lineup (see 20260619_CAR_ID_VISION_MODELS.md): three Western
 // frontier labs + two Chinese challengers. Only used until a preset has been
@@ -358,12 +359,7 @@ export const IMAGE_TOKENS_ESTIMATE = 1100;
 // the next call. Without history it falls back to a deliberately high guess.
 
 /** What one model's completed image-generation runs here have actually cost. */
-export type ImageRunHistory = {
-  runs: number;
-  maxCostUsd: number;
-  /** Largest `completion_tokens_details.image_tokens` reported; null if never reported. */
-  maxImageTokens: number | null;
-};
+export type { ImageRunHistory };
 
 /** No history, chat-path model (image + text out): Gemini's 4K image is ~2,000 tokens. */
 export const ASSUMED_IMAGE_TOKENS_CHAT = 2000;
