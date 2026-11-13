@@ -158,3 +158,21 @@ with links from model/arena/run pages back to the YouTube videos.
 ### Pending (user)
 - Add the domain in Vercel + CNAME at the DNS host; once valid, set PUBLIC_SITE_URL;
   `pnpm db:publish-snapshot` (agentic hide) then `pnpm publish-deploy`.
+
+## Part 5 — live check of benchmarks.johannahendrix.com (18:30 UTC)
+
+- DNS: Porkbun nameservers; public resolvers (1.1.1.1, 8.8.8.8) return Vercel IPs
+  (216.198.79.1/.65, 64.29.17.1/.65). The local Fios router (192.168.1.1) still answers
+  NXDOMAIN; zone negative TTL is 1800 s. Test from this PC with
+  `curl --resolve benchmarks.johannahendrix.com:443:216.198.79.1 ...`.
+- TLS: Let's Encrypt cert CN=benchmarks.johannahendrix.com on all four IPs, issued
+  2026-11-13 17:21 UTC, expires 2027-02-11. http -> https 308.
+- PUBLIC_SITE_URL is live: johanna-benchmarks.vercel.app/* 308s to the subdomain with
+  path and query kept; robots.txt and sitemap.xml (463 URLs: 1 home, /videos, /models,
+  14 benchmark pages, 142 model pages, 91 challenge pages, 213 round pages) use the subdomain.
+- 200 on /, /videos, /robots.txt, /sitemap.xml, /favicon.ico. Pages render per request
+  (Cache-Control private, no-store); TTFB 0.25-0.5 s, sitemap 2.2 s; /videos HTML 600 KB.
+- SEO gaps seen: no <link rel=canonical>, no og:/twitter: tags, no JSON-LD; /models has
+  the generic site title. Model URLs carry %2F (models/openai%2Fgpt-6-astra).
+- Showcase (johannahendrix.com) got the benchmarks notice + nav link, commit fa36d04 in
+  that repo; not deployed.
