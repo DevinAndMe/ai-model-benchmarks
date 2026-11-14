@@ -39,3 +39,13 @@ Pending:
 - Not deployed. Code only (no DB change): publish-deploy as usual.
 - Rows show the round's newest video only (videosForSession()[0]); creative-writing rounds
   all name the Gemini 4 Argon video because it is the newest one the index assigned them to.
+
+## Home page notice: fewer model reviews
+
+User: planning to make fewer model reviews (low views); wants a home page notice inviting
+people to follow on X (@johannacodes, https://x.com/johannacodes) or buy a coffee
+(https://buymeacoffee.com/johannahendrix).
+- components/ReviewPaceNotice.tsx, top of the home page, public site only (hidden in admin
+  mode, like the footer, because the home page is recorded). Links in lib/videos.ts
+  (X_URL, X_HANDLE, COFFEE_URL); the X URL matches the Person sameAs in lib/seo.ts.
+- Checked in public-mode dev at 1400 and 390 wide. Not deployed.

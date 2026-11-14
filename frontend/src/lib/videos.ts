@@ -41,6 +41,11 @@ export const VIDEOS: Video[] = (videoIndex as { videos: Video[] }).videos;
 export const CHANNEL_URL: string | null = "https://www.youtube.com/@johannahendrix";
 export const CHANNEL_HANDLE = "@johannahendrix";
 
+/** Linked from the home page notice about the review pace. */
+export const X_URL = "https://x.com/johannacodes";
+export const X_HANDLE = "@johannacodes";
+export const COFFEE_URL = "https://buymeacoffee.com/johannahendrix";
+
 export const youtubeUrl = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 /** 320x180, served by YouTube to the visitor's browser. */
 export const youtubeThumb = (id: string) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
