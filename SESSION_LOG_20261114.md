@@ -49,3 +49,5 @@ people to follow on X (@johannacodes, https://x.com/johannacodes) or buy a coffe
   mode, like the footer, because the home page is recorded). Links in lib/videos.ts
   (X_URL, X_HANDLE, COFFEE_URL); the X URL matches the Person sameAs in lib/seo.ts.
 - Checked in public-mode dev at 1400 and 390 wide. Not deployed.
+- Footer (components/SiteFooter.tsx): "@johannacodes on X" and "Buy me a coffee" in the
+  footer's gray text, right-aligned on desktop, own line on phones. Checked at 1400 and 390.
