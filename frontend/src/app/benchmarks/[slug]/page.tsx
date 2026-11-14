@@ -9,6 +9,10 @@ import { loadRecentArenaLineups, RECENT_LINEUP_HOURS, RECENT_LINEUPS } from "@/l
 import { RecentArenaLineups } from "@/components/RecentArenaLineups";
 import { RatingsMatrix, type Cell, type MatrixRow } from "./RatingsMatrix";
 import { challengeListWhere } from "@/lib/emptyChallenges";
+import { loadBenchmarkRounds } from "@/lib/benchmarkRounds";
+import { BenchmarkRounds } from "@/components/BenchmarkRounds";
+import { VIDEOS } from "@/lib/videos";
+import { VideoCard } from "@/components/VideoCard";
 
 export const dynamic = "force-dynamic";
 
@@ -51,13 +55,13 @@ export default async function BenchmarkPage({
         // Empty challenges are not counted (lib/emptyChallenges.ts).
         where: challengeWhere,
         include: {
+          // Every completed answer, scored or not: the counts in the header
+          // cover all of them, the matrix only the scored ones. `id` is what
+          // makes a matrix cell clickable.
           runs: {
-            where: { status: "completed", finalScore: { not: null } },
-            // `id` is what makes a cell clickable — every score in the matrix
-            // links back to the run it came from.
+            where: { status: "completed" },
             select: { id: true, model: true, finalScore: true, scoreLabel: true },
           },
-          _count: { select: { runs: true } },
         },
         // Newest first: the grid leads with the challenges most recently added,
         // because those are the ones a round was just recorded for.
@@ -79,14 +83,22 @@ export default async function BenchmarkPage({
     : [];
   t.mark("lineups");
 
-  // Build the model ratings matrix
-  // Collect all models and their scores per challenge
+  // Public, and needs no score: most rounds were recorded without one.
+  const rounds = await loadBenchmarkRounds(benchmark.id);
+  t.mark("rounds");
+  const videos = VIDEOS.filter((v) => v.rounds.some((r) => r.benchmark === slug));
+
+  // Every model with a completed answer, and the score matrix over the scored
+  // runs only.
   const allModels = new Set<string>();
   const scoreMatrix: Record<string, Record<string, Cell>> = {};
+  let totalAnswers = 0;
 
   for (const challenge of benchmark.challenges) {
     for (const run of challenge.runs) {
       allModels.add(run.model);
+      totalAnswers++;
+      if (run.finalScore === null) continue;
       if (!scoreMatrix[run.model]) scoreMatrix[run.model] = {};
       // Keep the best score per model per challenge — the cell links to that
       // run, and counts the rest so the tooltip can say "best of N".
@@ -104,23 +116,21 @@ export default async function BenchmarkPage({
     }
   }
 
-  // Which challenges earn a column. `runs` is already filtered to completed +
-  // scored, so a non-empty list means there is something to show; an unrun or
-  // unscored challenge would only contribute a column of dashes.
+  // Which challenges earn a column: those with a scored run. An unscored
+  // challenge would only contribute a column of dashes.
   const matrixChallenges = benchmark.challenges
-    .filter((c) => !c.hideFromRatings && c.runs.length > 0)
+    .filter((c) => !c.hideFromRatings && c.runs.some((r) => r.finalScore !== null))
     .map((c) => ({ id: c.id, slug: c.slug, title: c.title }));
 
-  const matrixRows: MatrixRow[] = Array.from(allModels).map((model) => ({
+  const matrixRows: MatrixRow[] = Object.keys(scoreMatrix).map((model) => ({
     model,
-    cells: scoreMatrix[model] ?? {},
+    cells: scoreMatrix[model],
   }));
-
-  const totalRuns = benchmark.challenges.reduce((sum, c) => sum + c._count.runs, 0);
 
   t.done({
     challenges: benchmark.challenges.length,
-    runs: totalRuns,
+    runs: totalAnswers,
+    rounds: rounds.length,
     models: allModels.size,
     cells: matrixRows.length * matrixChallenges.length,
   });
@@ -153,11 +163,11 @@ export default async function BenchmarkPage({
             className="flex items-center gap-1.5 text-sm text-zinc-400 hover:text-zinc-200 transition-colors"
           >
             <Play className="h-4 w-4" />
-            {totalRuns} run{totalRuns !== 1 ? "s" : ""}
+            {totalAnswers} answer{totalAnswers !== 1 ? "s" : ""}
           </Link>
           <span className="flex items-center gap-1.5 text-sm text-zinc-400">
             <GitCompareArrows className="h-4 w-4" />
-            {allModels.size} model{allModels.size !== 1 ? "s" : ""} tested
+            {allModels.size} model{allModels.size !== 1 ? "s" : ""}
           </span>
           {benchmark.challenges.some((c) => c.chainMode === "composite") && (
             <Link
@@ -171,15 +181,40 @@ export default async function BenchmarkPage({
         </div>
       </div>
 
-      {/* Above the matrix: the matrix is the standings, these are the rounds
-          still being filled in. */}
+      {/* Admin only: the rounds still being filled in, linking into the arena. */}
       <RecentArenaLineups lineups={lineups} showBenchmark={false} tilesForHours={RECENT_LINEUP_HOURS} />
 
-      <RatingsMatrix
-        benchmarkSlug={slug}
-        challenges={matrixChallenges}
-        rows={matrixRows}
-      />
+      {videos.length > 0 && (
+        <section className="mb-10">
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 className="text-lg font-semibold">Videos</h2>
+            {videos.length > 4 && (
+              <Link href="/videos" className="text-sm text-blue-400 hover:text-blue-300">
+                All videos
+              </Link>
+            )}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {videos.slice(0, 4).map((v) => (
+              <VideoCard key={v.youtubeId} video={v} compact />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <BenchmarkRounds rounds={rounds} />
+
+      {/* Scores exist for a minority of rounds (scoring is done by hand or by
+          the grader, and most rounds were recorded without either), so the
+          matrix comes last and only when there is something in it. */}
+      {matrixChallenges.length > 0 && (
+        <RatingsMatrix
+          benchmarkSlug={slug}
+          challenges={matrixChallenges}
+          rows={matrixRows}
+          totalChallenges={benchmark.challenges.length}
+        />
+      )}
     </div>
   );
 }

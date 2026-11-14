@@ -20,6 +20,9 @@
 // localStorage would mean a box ticked during one session is still ticked at
 // the top of the next recording, which is the failure this exists to prevent.
 // One click brings it back when the numbers are worth looking at.
+//
+// The switch exists in admin mode only. Most rounds are unscored, so on the
+// public site the cards state counts and nothing else.
 
 import { useState } from "react";
 import Link from "next/link";
@@ -39,7 +42,13 @@ export type BenchmarkCard = {
   topModel: { model: string; avgScore: number; runCount: number } | null;
 };
 
-export function HomeBenchmarkGrid({ cards }: { cards: BenchmarkCard[] }) {
+export function HomeBenchmarkGrid({
+  cards,
+  canShowTop,
+}: {
+  cards: BenchmarkCard[];
+  canShowTop: boolean;
+}) {
   const [showTop, setShowTop] = useState(false);
 
   return (
@@ -48,10 +57,11 @@ export function HomeBenchmarkGrid({ cards }: { cards: BenchmarkCard[] }) {
         <div>
           <h1 className="text-3xl font-bold">Benchmarks</h1>
           <p className="text-zinc-400 mt-1">
-            Compare LLM models across themed challenge bundles
+            Every model&apos;s answer to the same prompts, grouped by theme
           </p>
         </div>
 
+        {canShowTop && (
         <label
           className="flex items-center gap-2 text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer select-none mt-1.5 flex-shrink-0"
           title="Averages every scored run in the benchmark and names the highest. Scoring is usually partial, so a model scored once can outrank one scored twenty times — off by default so the home page never states a ranking the numbers don't support."
@@ -64,6 +74,7 @@ export function HomeBenchmarkGrid({ cards }: { cards: BenchmarkCard[] }) {
           />
           Show top model
         </label>
+        )}
       </div>
 
       {cards.length === 0 ? (
@@ -105,7 +116,7 @@ export function HomeBenchmarkGrid({ cards }: { cards: BenchmarkCard[] }) {
                   {b.challengeCount} challenge{b.challengeCount !== 1 ? "s" : ""}
                 </span>
                 <span>
-                  {b.totalRuns} run{b.totalRuns !== 1 ? "s" : ""}
+                  {b.totalRuns} answer{b.totalRuns !== 1 ? "s" : ""}
                 </span>
                 {b.modelsCount > 0 && (
                   <span>

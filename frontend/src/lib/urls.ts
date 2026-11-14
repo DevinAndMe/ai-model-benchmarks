@@ -4,7 +4,7 @@
 //
 //   model  /models/openai/gpt-6-astra        (the OpenRouter id, slash kept)
 //   round  /benchmarks/coding/challenges/escalator-reversal-disaster/rounds/2026-11-12-51fe81
-//   video  /videos/gemini-4-hydrogen-cheaper-tokens-more-expensive-answers
+//   video  /videos/gemini-4-carbon-can-it-handle-my-challenges
 //
 // Older forms still resolve and redirect: /models/openai%2Fgpt-6-astra, a round
 // by its full arenaSessionId, a video by its YouTube id.

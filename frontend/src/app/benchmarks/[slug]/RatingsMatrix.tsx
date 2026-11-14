@@ -50,11 +50,14 @@ export function RatingsMatrix({
   benchmarkSlug,
   challenges,
   rows,
+  totalChallenges,
 }: {
   benchmarkSlug: string;
   /** Newest challenge first. Already filtered to scored + not hidden. */
   challenges: MatrixChallenge[];
   rows: MatrixRow[];
+  /** Every listed challenge in the benchmark, scored or not. */
+  totalChallenges: number;
 }) {
   const [showAll, setShowAll] = useState(false);
 
@@ -80,13 +83,19 @@ export function RatingsMatrix({
   return (
     <section>
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-        <div className="flex items-baseline gap-3">
-          <h2 className="text-xl font-semibold">Latest Model Ratings</h2>
-          {hasMore && !showAll && (
-            <span className="text-sm text-zinc-500">
-              newest {visible.length} of {challenges.length}
-            </span>
-          )}
+        <div>
+          <div className="flex items-baseline gap-3">
+            <h2 className="text-lg font-semibold">Scores</h2>
+            {hasMore && !showAll && (
+              <span className="text-sm text-zinc-500">
+                newest {visible.length} of {challenges.length}
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-zinc-500">
+            {challenges.length} of {totalChallenges} challenge{totalChallenges === 1 ? "" : "s"}{" "}
+            {challenges.length === 1 ? "has" : "have"} scored answers. Unscored answers are in the rounds above.
+          </p>
         </div>
         {hasMore && (
           <button

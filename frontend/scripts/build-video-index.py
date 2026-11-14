@@ -81,6 +81,12 @@ OVERRIDES = {
     ]},
 }
 
+# Videos taken off YouTube. The Studio export still lists them, so they are
+# skipped here; their rounds stay on the site, without the video link.
+REMOVED = {
+    "cwiniX0odDw",  # Gemini 4 Hydrogen: Cheaper Tokens, More Expensive Answers? (taken down 2026-11-14)
+}
+
 
 def load_videos():
     vids = {}
@@ -94,7 +100,7 @@ def load_videos():
                 continue
             text = zf.read(name).decode("utf-8-sig")
         for r in csv.DictReader(io.StringIO(text)):
-            if r["Content"] == "Total" or not r["Video publish time"]:
+            if r["Content"] == "Total" or not r["Video publish time"] or r["Content"] in REMOVED:
                 continue
             vids[r["Content"]] = {
                 "title": r["Video title"].strip(),

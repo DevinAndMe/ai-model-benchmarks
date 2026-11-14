@@ -46,8 +46,10 @@ export default async function HomePage() {
       challenges: {
         where: challengeWhere,
         include: {
+          // All completed answers: the card counts every one, and only the
+          // optional "top model" line looks at scores.
           runs: {
-            where: { status: "completed", finalScore: { not: null } },
+            where: { status: "completed" },
             select: { model: true, finalScore: true },
           },
         },
@@ -64,11 +66,13 @@ export default async function HomePage() {
   // header comment there explains why the default is "no".
   const cards: BenchmarkCard[] = benchmarks.map((b) => {
     const modelScores: Record<string, number[]> = {};
+    const models = new Set<string>();
     let totalRuns = 0;
 
     for (const challenge of b.challenges) {
       for (const run of challenge.runs) {
         totalRuns++;
+        models.add(run.model);
         if (run.finalScore !== null) {
           if (!modelScores[run.model]) modelScores[run.model] = [];
           modelScores[run.model].push(run.finalScore);
@@ -99,7 +103,7 @@ export default async function HomePage() {
       color: b.color,
       challengeCount: b._count.challenges,
       totalRuns,
-      modelsCount: Object.keys(modelScores).length,
+      modelsCount: models.size,
       topModel,
     };
   });
@@ -137,7 +141,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      <HomeBenchmarkGrid cards={cards} />
+      <HomeBenchmarkGrid cards={cards} canShowTop={isAdminMode()} />
     </div>
   );
 }
