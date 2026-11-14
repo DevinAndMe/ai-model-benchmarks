@@ -51,3 +51,19 @@ people to follow on X (@johannacodes, https://x.com/johannacodes) or buy a coffe
 - Checked in public-mode dev at 1400 and 390 wide. Not deployed.
 - Footer (components/SiteFooter.tsx): "@johannacodes on X" and "Buy me a coffee" in the
   footer's gray text, right-aligned on desktop, own line on phones. Checked at 1400 and 390.
+
+## Hide old image-gen challenges + the Controversial benchmark from the public site
+
+- Backup: [local path]
+- dev.db (sqlite3): keepPrivate=1, visibility='private' on 5 challenges:
+  hair-conditioner-bottle-design-dollar-stores-chicago, thomas-jefferson-middle-school,
+  martin-luther-king-jr-middle-school, blame-the-voters, eight-percent. 13 locked total.
+- Decision: the user wants Controversial hidden "ever", so a per-challenge lock is not enough
+  (a new challenge defaults public). Added WITHHELD_BENCHMARK_SLUGS = {"controversial"} to
+  frontend/scripts/publish-snapshot.mjs filterSnapshot(): the benchmark and everything under
+  it are dropped, --all included. Slug list rather than a schema column: no migration, no Turso change.
+- challenge-defs/controversial.json defaults: "visibility": "private" -> "keepPrivate": true.
+- Test added in publish-snapshot.test.mjs; node --test: 6/6 pass.
+- Rehearsal publish to a scratchpad file: 88 challenges, none of the five, no controversial benchmark.
+- DEPLOY_DETAILS.md updated.
+- Pending: the user runs `pnpm db:publish-snapshot` to Turso. The live site keeps showing these until then.

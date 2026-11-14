@@ -108,7 +108,15 @@ snapshot copies:
   transcripts and lyrics) and on `where-was-this`,
   `the-stand-in-the-parking-lot` and `the-sign-on-the-door` (the user's own
   photos). Toggle it with the lock button on `/publish`, or `keepPrivate` in a
-  challenge def.
+  challenge def. Added 2026-11-14: the three old image-gen challenges
+  `hair-conditioner-bottle-design-dollar-stores-chicago`,
+  `thomas-jefferson-middle-school`, `martin-luther-king-jr-middle-school`.
+- **Withheld benchmarks** (added 2026-11-14): `WITHHELD_BENCHMARK_SLUGS` in
+  `scripts/publish-snapshot.mjs` drops a whole benchmark (card, nav link,
+  every challenge, run and review under it) from every snapshot, `--all`
+  included, and covers challenges added to it later without a lock. Holds
+  `controversial`. Its two current challenges are also keepPrivate, and
+  `challenge-defs/controversial.json` sets `keepPrivate` in its defaults.
 - **Empty challenges** (no completed run) are withheld from every snapshot,
   and a benchmark left with none is withheld too. The public pages apply the
   same rule; locally the nav's **Show empty** checkbox lists them.

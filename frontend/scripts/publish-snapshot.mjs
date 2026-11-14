@@ -76,6 +76,14 @@ function parseArgs(argv) {
 //   - A challenge with no publishable *completed* run is withheld. It would be
 //     a prompt with nothing under it; the public site lists only challenges
 //     that have results. (Locally they stay listed behind "Show empty".)
+// Benchmarks that never publish, with every challenge, run and review under
+// them, whatever any row's visibility or keepPrivate says and under --all.
+// Keyed by slug rather than a column so that a challenge added to one of
+// these later is withheld without anyone having to remember to lock it.
+// "controversial": the user's call on 2026-11-14, no link and no challenge on
+// the public site, ever.
+export const WITHHELD_BENCHMARK_SLUGS = new Set(["controversial"]);
+
 export function filterSnapshot(snapshot, { all = false } = {}) {
   const keptChallenges = new Set();
   const keptRuns = new Set();
@@ -85,7 +93,6 @@ export function filterSnapshot(snapshot, { all = false } = {}) {
   // SQLite has no boolean type; libsql hands back 0/1. Absent (a source DB
   // older than the column) reads as false.
   const isTrue = (v) => v === true || v === 1 || v === 1n || v === "1" || v === "true";
-  const challengeShown = (c) => !isTrue(c.keepPrivate) && (all || c.visibility === "public");
   const runShown = (r) => all || r.visibility === "public";
 
   // Pre-pass: which arena sessions are *wholly* public?
@@ -100,6 +107,15 @@ export function filterSnapshot(snapshot, { all = false } = {}) {
   // The rule would then see an empty keptRuns, withhold everything, and look
   // like it worked. Decide it up front, where order cannot matter.
   const rowsOf = (table) => snapshot.find((e) => e.table === table)?.rows ?? [];
+  const withheldBenchmarkIds = new Set(
+    rowsOf("Benchmark")
+      .filter((b) => WITHHELD_BENCHMARK_SLUGS.has(b.slug))
+      .map((b) => b.id)
+  );
+  const challengeShown = (c) =>
+    !isTrue(c.keepPrivate) &&
+    !withheldBenchmarkIds.has(c.benchmarkId) &&
+    (all || c.visibility === "public");
   // Challenges that pass their own checks, before the has-results rule.
   const shownChallengeIds = new Set(
     rowsOf("Challenge")

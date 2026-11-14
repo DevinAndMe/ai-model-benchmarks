@@ -124,3 +124,26 @@ test("chunkRows caps batches by size as well as count", () => {
   const big = chunkRows([{ body: "y".repeat(5000) }, { body: "z" }], ["body"], { maxChars: 3000 });
   assert.equal(big.length, 2);
 });
+
+test("a withheld benchmark publishes nothing, even under --all", () => {
+  const snap = snapshotOf({
+    Benchmark: [{ id: "bc", slug: "controversial" }, { id: "bo", slug: "coding" }],
+    Challenge: [
+      { id: "c-contro", benchmarkId: "bc", visibility: "public", keepPrivate: 0 },
+      { id: "c-code", benchmarkId: "bo", visibility: "public", keepPrivate: 0 },
+    ],
+    ChallengeVersion: [{ id: "v-contro", challengeId: "c-contro" }],
+    Run: [
+      { id: "rc", challengeId: "c-contro", visibility: "public", status: "completed", arenaSessionId: null },
+      { id: "ro", challengeId: "c-code", visibility: "public", status: "completed", arenaSessionId: null },
+    ],
+    Turn: [{ id: "tc", runId: "rc" }],
+    Artifact: [],
+  });
+  filterSnapshot(snap, { all: true });
+  assert.deepEqual(ids(snap, "Benchmark"), ["bo"]);
+  assert.deepEqual(ids(snap, "Challenge"), ["c-code"]);
+  assert.deepEqual(ids(snap, "ChallengeVersion"), []);
+  assert.deepEqual(ids(snap, "Run"), ["ro"]);
+  assert.deepEqual(ids(snap, "Turn"), []);
+});
