@@ -4,6 +4,8 @@
 //   pnpm send-followups are-you-sure --session <id>   # a specific round
 //   pnpm send-followups are-you-sure --dry-run        # say what would be sent
 //   pnpm send-followups are-you-sure --temperature 0.7
+//   pnpm send-followups are-you-sure --models google/gemini-3.8-flash,mistralai/mistral-large-4-0
+//                                                     # only these columns of the round
 //
 // Some chat-mode challenges are a conversation with fixed turns: the opening
 // prompt, then follow-ups written in advance (are-you-sure pushes back on the
@@ -58,7 +60,7 @@ async function main() {
   const argv = process.argv.slice(2).filter((a) => a !== "--");
   const slug = argv[0];
   if (!slug || slug.startsWith("--")) {
-    fail("usage: pnpm send-followups <challenge-slug> [--session <id>] [--dry-run] [--temperature n]");
+    fail("usage: pnpm send-followups <challenge-slug> [--session <id>] [--dry-run] [--temperature n] [--models a,b]");
   }
   const arg = (name: string) => {
     const i = argv.indexOf(name);
@@ -91,12 +93,23 @@ async function main() {
     session = latest.arenaSessionId;
   }
 
+  const modelsArg = arg("--models");
+  const onlyModels = modelsArg ? modelsArg.split(",").map((m) => m.trim()).filter(Boolean) : null;
+
   const runs = await prisma.run.findMany({
-    where: { challengeId: challenge.id, arenaSessionId: session },
+    where: {
+      challengeId: challenge.id,
+      arenaSessionId: session,
+      ...(onlyModels ? { model: { in: onlyModels } } : {}),
+    },
     include: { turns: { orderBy: { turnNumber: "asc" }, select: { turnNumber: true, userMessage: true, response: true } } },
     orderBy: { createdAt: "asc" },
   });
-  if (runs.length === 0) fail(`round ${session} has no runs of ${slug}`);
+  if (runs.length === 0) fail(`round ${session} has no runs of ${slug}${onlyModels ? ` for ${onlyModels.join(", ")}` : ""}`);
+  if (onlyModels) {
+    const missing = onlyModels.filter((m) => !runs.some((r) => r.model === m));
+    if (missing.length) fail(`not in round ${session}: ${missing.join(", ")}`);
+  }
 
   console.log(
     `${slug} · round ${session} · ${runs.length} column(s) · follow-ups for turns ${[...followUps.keys()].join(", ")}` +
