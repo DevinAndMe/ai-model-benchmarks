@@ -39,3 +39,40 @@ Scratch files (fetched pages, crawler): `[local path]\` (`site\`, `tools\`). Dis
 - Implementation of the handoff doc (planned for Opus 5.5).
 - Johanna's decision on section C (public `/api/challenges` and `/api/runs` return `judgeNotes` and other internal fields).
 - Not checked: interactive behavior, real phones, Safari/Firefox, Lighthouse.
+
+## Implementing the audit handoff (Opus 5.5, second session)
+
+User additions to the handoff:
+- Arena/round dates: the first-run date stays prominent after models are added later; label it "First run:" or similar.
+- `/models` lists only reviewed models (models with public runs); refresh at site publish time.
+- No model-only pages for models without runs (404, not just noindex).
+- Caching: content only changes on a full site publish (user always does a site publish after new runs), so treat
+  the public site as static content.
+
+Findings before coding:
+- Next 16.2.3, no `cacheComponents`. Segment config must be static, so `force-dynamic` cannot be conditional on
+  admin mode. `next dev` renders every page on demand whatever the config, and the admin instance only ever runs in
+  dev, so dropping `force-dynamic` from public pages changes nothing locally.
+- Only public client fetches: `/api/runs/:id/answer` (round + compare pages) and `/api/benchmarks/:slug` (Nav title).
+  `/api/runs`, `/api/challenges`, `/api/challenges/:slug`, `/api/runs/:id`, `/api/benchmarks`, `/api/reviews` GETs have
+  no public caller.
+- `cookies()` (Show empty toggle) is only read when `isAdminMode()`, so it does not force public pages dynamic.
+- Home Turf `sortOrder = 1` is deliberate data, not a sort bug. Small Models has `color = NULL`.
+
+Decisions:
+- Caching: ISR. Public pages drop `force-dynamic`, export `revalidate = 86400`, dynamic segments get
+  `generateStaticParams() { return [] }` so each page renders on first visit and is cached. A deploy starts a fresh
+  cache, so `publish-deploy` after `db:publish-snapshot` is the refresh; the one-day revalidate is a safety net for a
+  snapshot published without a deploy. Pages that read searchParams (`compare`, `scoreboard`) stay dynamic; the round
+  page's `?v=` moves to the client.
+- `/models` and model pages: only models with a completed public run (or :free twin). Others 404.
+- Section C: strip the unused GET routes from the deploy (no public page reads them).
+
+## Qwen4 Max (qwen/qwen4-max) coding runs
+- Synced catalog (user ran db:sync-models); added new-model and newly-expiring listings to scripts/sync-openrouter-models.ts console output (not yet run).
+- Price $1.50/$4.50 per M, 1M context, 131,072 max completion, reasoning on by default.
+- Plans: frontend/batch-plans/qwen4-max-shakedown-2026-11-16.json (umbrella) and qwen4-max-coding-rest-2026-11-16.json (9 rounds, skipped the-contradictory-spec by request; maxSpendUsd 2).
+- Settings: extendSession, 131,072 ceiling, temp 0.3, default reasoning, sync.
+- Results: 7 of 7 finish_reason stop, 23k to 64k output tokens (ceiling 131,072), $0.10 to $0.29 each, 6.5 to 19 min each. No cut-offs, no empty answers.
+- Total spent $1.67 ($0.22 shakedown + $1.45 batch). Runner stopped before stadium-exit-gate-bottleneck (spent + $0.59 worst case > $2).
+- Pending: stadium-exit-gate-bottleneck, tablecloth-yank-trick, dropped-garden-hose-whip (`pnpm batch-run <plan> --resume` with a higher cap, about $0.75 expected). Grading not done.

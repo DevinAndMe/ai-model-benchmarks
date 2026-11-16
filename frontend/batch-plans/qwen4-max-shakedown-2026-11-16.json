@@ -1,0 +1,15 @@
+{
+  "name": "Qwen4 Max shakedown: umbrella",
+  "settings__comment": "Same settings as the Gemini 4 Hydrogen shakedown: 131,072 ceiling (the model's max completion), temperature 0.3, provider-default reasoning. Reasoning is on by default, so check response length before running the rest. $4.50/M output puts the worst case at $0.59 per item.",
+  "maxSpendUsd": 0.75,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "CODING · umbrella-in-high-wind — Qwen4 Max joins",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": ["qwen/qwen4-max"],
+      "maxTokens": 131072
+    }
+  ]
+}

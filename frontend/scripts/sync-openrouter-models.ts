@@ -231,6 +231,15 @@ async function main() {
     if (retired.length > 25) console.log(`    …and ${retired.length - 25} more.`);
   }
 
+  if (addedModels.length > 0) {
+    console.log(`\n+ ${addedModels.length} new model(s):`);
+    for (const m of addedModels) console.log(`    ${m.id}  (${m.name})`);
+  }
+  if (newlyExpiring.length > 0) {
+    console.log(`\n⏳ ${newlyExpiring.length} model(s) newly given an expiration date:`);
+    for (const e of newlyExpiring) console.log(`    ${e.m.id}  expires ${e.m.expiration_date}`);
+  }
+
   const totalAvailable = await prisma.openRouterModel.count({
     where: { availableOnOpenRouter: true },
   });

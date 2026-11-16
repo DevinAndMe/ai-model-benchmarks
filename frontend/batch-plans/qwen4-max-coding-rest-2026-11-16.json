@@ -1,0 +1,82 @@
+{
+  "name": "Qwen4 Max joins 9 current coding rounds",
+  "scope__comment": "The 12-round set minus umbrella (shakedown, done), the-contradictory-spec (cinema ticket page, skipped by request). the-same-soldier and last-one-standing are not in the set.",
+  "settings__comment": "Same as qwen4-max-shakedown-2026-11-16.json: 131,072 ceiling, temperature 0.3, provider-default reasoning, synchronous. The shakedown used 49,771 tokens ($0.2246, 16m19s). The runner stops before an item when spent + that item's worst case ($0.59) exceeds the ceiling, so this plan will stop partway; --resume finishes it.",
+  "maxSpendUsd": 2,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "CODING · escalator-reversal-disaster — Qwen4 Max joins",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": [
+        "qwen/qwen4-max"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · bird-breakdance-animation — Qwen4 Max joins",
+      "extendSession": "483e2d94-d59e-4050-8fa1-d9500d88cdcb",
+      "add": [
+        "qwen/qwen4-max"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · cybertruck-rally — Qwen4 Max joins",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": [
+        "qwen/qwen4-max"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · two-kilobyte-wonder — Qwen4 Max joins",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": [
+        "qwen/qwen4-max"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · spinning-cat-meme — Qwen4 Max joins",
+      "extendSession": "65931746-101d-4b45-af8b-51403ecf5935",
+      "add": [
+        "qwen/qwen4-max"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · neon-unicorn-frappuccino — Qwen4 Max joins",
+      "extendSession": "a50eb01a-1d8b-4cf8-96f3-5a05d7b3ebf0",
+      "add": [
+        "qwen/qwen4-max"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · stadium-exit-gate-bottleneck — Qwen4 Max joins",
+      "extendSession": "99ffe527-2b5d-4043-a9ae-3aaa2a50c931",
+      "add": [
+        "qwen/qwen4-max"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · tablecloth-yank-trick — Qwen4 Max joins",
+      "extendSession": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
+      "add": [
+        "qwen/qwen4-max"
+      ],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · dropped-garden-hose-whip — Qwen4 Max joins",
+      "extendSession": "37fcbe70-47a1-4ca4-8704-546ad4927817",
+      "add": [
+        "qwen/qwen4-max"
+      ],
+      "maxTokens": 131072
+    }
+  ]
+}
