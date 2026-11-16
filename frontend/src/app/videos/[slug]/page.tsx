@@ -16,7 +16,13 @@ import {
 import { modelPath, roundPath, videoPath } from "@/lib/urls";
 import { PERSON_ID, absoluteUrl, jsonLd, modelDisplayName, pageMetadata } from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
+// Cached (ISR): see DEPLOY_DETAILS.md, "Caching". `next dev` ignores this and renders
+// every request, so the admin instance always reads dev.db fresh.
+export const revalidate = 86400;
+// No paths at build time: each page renders on its first visit, then is cached.
+export async function generateStaticParams() {
+  return [];
+}
 
 // One video: the embed, the models it is about, and every public round it was
 // recorded from. The rounds come from src/data/videos.json; only those present
@@ -35,7 +41,8 @@ async function modelNames(ids: string[]): Promise<Map<string, string>> {
 }
 
 function describe(video: Video, names: Map<string, string>, roundCount: number): string {
-  const about = video.models.map((m) => names.get(baseModel(m)) ?? modelDisplayName(null, m));
+  // A model and its :free twin share a display name: list it once.
+  const about = [...new Set(video.models.map((m) => names.get(baseModel(m)) ?? modelDisplayName(null, baseModel(m))))];
   const subject = about.length ? about.slice(0, 3).join(", ") : "AI models";
   return roundCount
     ? `${subject} tested in ${roundCount} benchmark round${roundCount === 1 ? "" : "s"}. The video, plus every model's full answer, score, token count and cost from each round.`
@@ -110,11 +117,11 @@ export default async function VideoPage({ params }: Params) {
     inLanguage: "en-US",
     author: { "@id": PERSON_ID },
     publisher: { "@id": PERSON_ID },
-    about: video.models.map((m) => ({
+    about: [...new Set(video.models.map(baseModel))].map((m) => ({
       "@type": "SoftwareApplication",
-      name: names.get(baseModel(m)) ?? modelDisplayName(null, m),
+      name: names.get(m) ?? modelDisplayName(null, m),
       applicationCategory: "Large language model",
-      url: absoluteUrl(modelPath(baseModel(m))),
+      url: absoluteUrl(modelPath(m)),
     })),
   };
 

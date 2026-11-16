@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Suspense } from "react";
 import { Nav } from "@/components/Nav";
+import { prisma } from "@/lib/db";
 import { NavProgress } from "@/components/NavProgress";
 import "./globals.css";
 import { SITE_URL } from "@/lib/siteUrl";
@@ -45,11 +46,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // The header's benchmark name and color (Nav.tsx).
+  const benchmarks = await prisma.benchmark.findMany({ select: { slug: true, title: true, color: true } });
   return (
     <html
       lang="en"
@@ -64,7 +67,7 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <NavProgress />
         </Suspense>
-        <Nav />
+        <Nav benchmarks={benchmarks} />
         <main className="flex-1">{children}</main>
         <SiteFooter />
       </body>

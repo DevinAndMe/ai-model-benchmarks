@@ -72,9 +72,9 @@ const PUBLISH_PATHS = [
 // Applied to source-relative paths AFTER the allowlist. These strip the admin /
 // write surface so it is physically absent from the public deploy. Note: route
 // handlers and page segments are never imported by other modules, so removing
-// these files cannot break the build. (Shared API files that keep a public GET
-// alongside an admin POST/PATCH/DELETE — e.g. api/runs/route.ts — are NOT
-// listed here; their admin methods are protected at runtime by adminGate().)
+// these files cannot break the build. (A shared API file that keeps a GET a
+// public page needs alongside an admin POST/PATCH/DELETE is NOT listed here;
+// its admin methods are protected at runtime by adminGate().)
 const EXCLUDE_PATTERNS = [
   // Standalone admin/back-office API routes (no public GET in these files).
   /^src\/app\/api\/admin\//,
@@ -93,6 +93,16 @@ const EXCLUDE_PATTERNS = [
   // Review history. No public page calls either.
   /^src\/app\/api\/runs\/\[id\]\/reasoning\//,
   /^src\/app\/api\/reviews\/history\//,
+  // JSON APIs no public page reads (audit 2026-11-16, section C). Their GETs
+  // answered anyone with whole tables (2.4 MB for /api/runs); their writes are
+  // admin-gated. The public site's only API calls are /api/runs/:id/answer
+  // (round and compare pages); the Nav's benchmark title now comes from the
+  // root layout instead of /api/benchmarks/:slug.
+  /^src\/app\/api\/runs\/route\.ts$/,
+  /^src\/app\/api\/runs\/\[id\]\/route\.ts$/,
+  /^src\/app\/api\/challenges\//,
+  /^src\/app\/api\/benchmarks\//,
+  /^src\/app\/api\/reviews\//,
   // Admin-only authoring pages.
   /^src\/app\/benchmarks\/\[slug\]\/challenges\/new\//,
   /^src\/app\/benchmarks\/\[slug\]\/challenges\/\[cSlug\]\/edit\//,

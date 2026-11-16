@@ -21,8 +21,16 @@ function RoundRow({ round: ro }: { round: BenchmarkRound }) {
   const extra = ro.models.length - BADGES;
   return (
     <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5">
-      <span className="w-28 shrink-0 text-xs text-zinc-500 tabular-nums" title={started !== last ? `Started ${started}, last answer ${last}` : undefined}>
-        {last}
+      {/* Sorted by the latest answer; a round that grew later says so. */}
+      <span className="w-36 shrink-0 text-xs text-zinc-500 tabular-nums">
+        {started === last ? (
+          <>First run {started}</>
+        ) : (
+          <>
+            Updated {last}
+            <span className="block text-zinc-600">First run {started}</span>
+          </>
+        )}
       </span>
       <Link href={ro.href} className="font-medium text-blue-400 hover:text-blue-300">
         {ro.challengeTitle}

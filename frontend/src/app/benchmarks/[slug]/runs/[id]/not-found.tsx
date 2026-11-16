@@ -27,8 +27,8 @@ export default function RunNotFound() {
         </h1>
         <p className="text-sm text-zinc-400 mt-2 leading-relaxed">
           {admin
-            ? "Nothing in this database has that run ID — it may have been deleted, or the link came from a different database."
-            : "Results are published one at a time, and this one is still held back — or the link points at a run that isn't part of the current snapshot. Its score still counts towards the ratings."}
+            ? "Nothing in this database has that run ID. It may have been deleted, or the link came from a different database."
+            : "This answer is not among the published results. Answers are published one round at a time, so it may still be held back, or the link may be mistyped."}
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-3 mt-6">

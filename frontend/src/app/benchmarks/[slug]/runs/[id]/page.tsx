@@ -15,7 +15,7 @@ import { isAdminMode } from "@/lib/adminMode";
 import { videosForSession } from "@/lib/videos";
 import { roundPath } from "@/lib/urls";
 import { OG_SIZE, modelDisplayName, pageMetadata } from "@/lib/seo";
-import { VideoCard } from "@/components/VideoCard";
+import { VideoStrip } from "@/components/VideoStrip";
 import { Zoomable } from "@/components/Zoomable";
 import { storedRunError, usageFromRaw } from "@/lib/openrouter";
 import {
@@ -24,7 +24,13 @@ import {
   isReasoningEffort,
 } from "@/lib/reasoningEffort";
 
-export const dynamic = "force-dynamic";
+// Cached (ISR): see DEPLOY_DETAILS.md, "Caching". `next dev` ignores this and renders
+// every request, so the admin instance always reads dev.db fresh.
+export const revalidate = 86400;
+// No paths at build time: each page renders on its first visit, then is cached.
+export async function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({
   params,
@@ -101,7 +107,11 @@ export default async function RunDetailPage({
     },
   });
 
-  if (!run) notFound();
+  if (!run || run.challenge.benchmark.slug !== benchmarkSlug) notFound();
+  const modelName = modelDisplayName(
+    (await prisma.openRouterModel.findUnique({ where: { id: run.model.replace(/:free$/, "") }, select: { name: true } }))?.name,
+    run.model
+  );
 
   // Only `usage` is read out of each turn's raw completion, so only `usage`
   // leaves the database. json_valid guards rows whose payload is not JSON.
@@ -178,15 +188,19 @@ export default async function RunDetailPage({
             {run.challenge.title}
           </Link>
           <span>/</span>
-          <span className="text-zinc-500">Run</span>
+          <span className="text-zinc-500">Answer</span>
         </div>
 
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold">Run Detail</h1>
-            <StatusBadge status={run.status as "completed"} />
-            <ModelBadge model={run.model} />
-            <ChainBadge chainMode={run.challenge.chainMode} count={run.turns.length} />
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold">
+              {modelName} on {run.challenge.title}
+            </h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <ModelBadge model={run.model} />
+              <ChainBadge chainMode={run.challenge.chainMode} count={run.turns.length} />
+              {run.status !== "completed" && <StatusBadge status={run.status as "completed"} />}
+            </div>
           </div>
           {!isFailed && (
             <ScoreBadge score={run.finalScore} label={run.scoreLabel} size="lg" />
@@ -212,11 +226,7 @@ export default async function RunDetailPage({
           <h2 className="mb-2 text-sm font-semibold text-zinc-400">
             Recorded for {roundVideos.length === 1 ? "this video" : "these videos"}
           </h2>
-          <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">
-            {roundVideos.map((v) => (
-              <VideoCard key={v.youtubeId} video={v} compact />
-            ))}
-          </div>
+          <VideoStrip videos={roundVideos} />
         </section>
       )}
 
@@ -298,7 +308,11 @@ export default async function RunDetailPage({
         <MetaCard label="Est. Cost" value={`$${run.totalCostUsd.toFixed(4)}`} />
         <MetaCard
           label="Started"
-          value={run.startedAt ? new Date(run.startedAt).toLocaleString() : "\u2014"}
+          value={
+            run.startedAt
+              ? `${new Date(run.startedAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} UTC`
+              : "\u2014"
+          }
         />
         {run.providerName && <MetaCard label="OR Provider" value={run.providerName} />}
         {run.resolvedModel && run.resolvedModel !== run.model && (

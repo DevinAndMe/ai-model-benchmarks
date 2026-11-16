@@ -6,7 +6,13 @@ import { ChallengeList } from "./ChallengeList";
 import { AdminOnly } from "@/components/AdminOnly";
 import { challengeListWhere } from "@/lib/emptyChallenges";
 
-export const dynamic = "force-dynamic";
+// Cached (ISR): see DEPLOY_DETAILS.md, "Caching". `next dev` ignores this and renders
+// every request, so the admin instance always reads dev.db fresh.
+export const revalidate = 86400;
+// No paths at build time: each page renders on its first visit, then is cached.
+export async function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;

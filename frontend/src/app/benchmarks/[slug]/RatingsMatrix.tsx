@@ -78,7 +78,13 @@ export function RatingsMatrix({
       return { model: row.model, scores, avg, scoredCount: scored.length };
     })
     .filter((row) => row.scoredCount > 0)
-    .sort((a, b) => b.avg - a.avg);
+    .sort((a, b) => b.avg - a.avg || b.scoredCount - a.scoredCount);
+
+  // A rank needs scores on at least half the columns shown. Without the rule a
+  // model scored on one easy challenge outranks one scored on all seven.
+  const minScored = Math.ceil(visible.length / 2);
+  const ranked = visibleRows.filter((r) => r.scoredCount >= minScored);
+  const unranked = visibleRows.filter((r) => r.scoredCount < minScored);
 
   return (
     <section>
@@ -95,6 +101,9 @@ export function RatingsMatrix({
           <p className="text-xs text-zinc-500">
             {challenges.length} of {totalChallenges} challenge{totalChallenges === 1 ? "" : "s"}{" "}
             {challenges.length === 1 ? "has" : "have"} scored answers. Unscored answers are in the rounds above.
+          </p>
+          <p className="text-xs text-zinc-500">
+            {`Average: the mean of a model's best score on each column shown, with the number of columns it covers. Ranked: scored on at least ${minScored} of the ${visible.length} columns shown.`}
           </p>
         </div>
         {hasMore && (
@@ -148,15 +157,20 @@ export function RatingsMatrix({
               </tr>
             </thead>
             <tbody>
-              {visibleRows.map((row, i) => (
+              {[...ranked, ...unranked].map((row, i) => (
                 <tr
                   key={row.model}
-                  className="border-b border-zinc-800/50 hover:bg-zinc-900/50 transition-colors"
+                  className={`border-b border-zinc-800/50 hover:bg-zinc-900/50 transition-colors ${
+                    i === ranked.length && ranked.length > 0 ? "border-t-2 border-t-zinc-700" : ""
+                  }`}
                 >
                   <td className="py-3 pr-4 sticky left-0 bg-zinc-950 z-10">
                     <div className="flex items-center gap-2">
-                      <span className="text-zinc-600 font-bold w-5 text-right text-xs">
-                        {i + 1}
+                      <span
+                        className="text-zinc-600 font-bold w-5 text-right text-xs"
+                        title={i < ranked.length ? undefined : `Not ranked: fewer than ${minScored} scores in the columns shown`}
+                      >
+                        {i < ranked.length ? i + 1 : "–"}
                       </span>
                       <ModelBadge model={row.model} />
                     </div>
@@ -179,8 +193,9 @@ export function RatingsMatrix({
                       )}
                     </td>
                   ))}
-                  <td className="py-3 pl-3 text-center border-l border-zinc-700">
+                  <td className="py-3 pl-3 text-center border-l border-zinc-700 whitespace-nowrap">
                     <ScoreBadge score={Math.round(row.avg * 10) / 10} size="sm" />
+                    <span className="ml-1.5 text-xs text-zinc-500">over {row.scoredCount}</span>
                   </td>
                 </tr>
               ))}

@@ -6,12 +6,20 @@ import { Markdown } from "@/components/Markdown";
 import { challengeTypeLabel } from "@/lib/types";
 import { videosForSession } from "@/lib/videos";
 import { VideoCard } from "@/components/VideoCard";
-import { RoundEntrants, type RoundEntrant } from "./RoundEntrants";
+import type { RoundEntrant } from "./RoundEntrants";
+import { RoundEntrantsFromVideo, RoundVideos } from "./FromVideo";
+import { formatDay } from "@/lib/models";
 import { roundPath, roundSlug } from "@/lib/urls";
 import { pickSession, roundSessionFilter } from "@/lib/rounds";
 import { OG_SIZE, pageMetadata } from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
+// Cached (ISR): see DEPLOY_DETAILS.md, "Caching". `next dev` ignores this and renders
+// every request, so the admin instance always reads dev.db fresh.
+export const revalidate = 86400;
+// No paths at build time: each page renders on its first visit, then is cached.
+export async function generateStaticParams() {
+  return [];
+}
 
 // One arena round, read-only: every model that answered this challenge in the
 // same fan-out, side by side, with the video it was recorded for. The public
@@ -93,20 +101,17 @@ export async function generateMetadata({ params }: Params) {
   });
 }
 
-export default async function RoundPage({
-  params,
-  searchParams,
-}: Params & { searchParams: Promise<{ v?: string }> }) {
+export default async function RoundPage({ params }: Params) {
   const { slug, cSlug, round } = await params;
-  const { v: fromVideo } = await searchParams;
 
   const data = await loadRound(cSlug, round);
   if (!data || data.challenge.benchmark.slug !== slug) notFound();
   const { challenge, session: sessionId, runs, startedAt } = data;
 
   // A full session id, a bare prefix, or a slug whose date moved: send it to
-  // the current form, keeping ?v=.
-  const canonical = roundPath({ benchmark: slug, challenge: cSlug, session: sessionId, startedAt }, fromVideo);
+  // the current form. (The page is cached for every visitor, so it cannot see
+  // ?v=; a redirected visitor loses only the video highlight.)
+  const canonical = roundPath({ benchmark: slug, challenge: cSlug, session: sessionId, startedAt });
   if (decodeURIComponent(round).toLowerCase() !== roundSlug(sessionId, startedAt)) permanentRedirect(canonical);
 
   const entrants: RoundEntrant[] = runs
@@ -129,12 +134,14 @@ export default async function RoundPage({
         (b.finalScore ?? -1) - (a.finalScore ?? -1) || a.costUsd - b.costUsd
     );
 
-  const first = startedAt;
-  // Arriving from a video (?v=): that video first, and its models ringed.
-  const allVideos = videosForSession(sessionId);
-  const current = allVideos.find((v) => v.youtubeId === fromVideo) ?? null;
-  const videos = current ? [current, ...allVideos.filter((v) => v !== current)] : allVideos;
-  const highlight = (current?.models ?? []).map((m) => m.replace(/:free$/, ""));
+  // Rounds stay open: later videos add models to them, so the first and the
+  // latest answer can be months apart, and both dates are shown.
+  const latest = runs.reduce((d, r) => (r.createdAt > d ? r.createdAt : d), startedAt);
+  const firstDay = formatDay(startedAt, "long");
+  const latestDay = formatDay(latest, "long");
+  // Arriving from a video (?v=) reorders and rings in the browser (FromVideo.tsx).
+  const videos = videosForSession(sessionId);
+  const videoModels = Object.fromEntries(videos.map((v) => [v.youtubeId, v.models]));
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
@@ -154,10 +161,8 @@ export default async function RoundPage({
           <span className="rounded bg-zinc-800 px-2 py-0.5 font-medium text-zinc-300">
             {challengeTypeLabel(challenge.type)}
           </span>
-          <span>
-            Recorded{" "}
-            {first.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })}
-          </span>
+          <span>First run {firstDay}</span>
+          {latestDay !== firstDay && <span>Latest answer added {latestDay}</span>}
           <span>
             {entrants.length} model{entrants.length === 1 ? "" : "s"}
           </span>
@@ -171,29 +176,9 @@ export default async function RoundPage({
           <h2 className="mb-1 text-lg font-semibold">
             {videos.length === 1 ? "The video" : `${videos.length} videos`} featuring this round
           </h2>
-          {videos.length > 1 && (
-            <p className="mb-3 text-xs text-zinc-500">
-              Rounds stay open: later videos added their new models to this one.
-              {current && " The video you came from is first, and its models are ringed below."}
-            </p>
-          )}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {videos.slice(0, 6).map((v) => (
-              <VideoCard key={v.youtubeId} video={v} compact />
-            ))}
-          </div>
-          {videos.length > 6 && (
-            <details className="mt-3">
-              <summary className="cursor-pointer select-none text-sm text-blue-400 hover:text-blue-300">
-                {videos.length - 6} more video{videos.length - 6 === 1 ? "" : "s"}
-              </summary>
-              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-                {videos.slice(6).map((v) => (
-                  <VideoCard key={v.youtubeId} video={v} compact />
-                ))}
-              </div>
-            </details>
-          )}
+          <RoundVideos
+            items={videos.map((v) => ({ youtubeId: v.youtubeId, card: <VideoCard video={v} compact /> }))}
+          />
         </section>
       )}
 
@@ -208,9 +193,9 @@ export default async function RoundPage({
         </details>
       )}
 
-      <RoundEntrants
+      <RoundEntrantsFromVideo
         entrants={entrants}
-        highlightModels={highlight}
+        videoModels={videoModels}
         benchmarkSlug={slug}
         chainMode={challenge.chainMode === "sampler" || challenge.chainMode === "chat" ? challenge.chainMode : "single"}
       />

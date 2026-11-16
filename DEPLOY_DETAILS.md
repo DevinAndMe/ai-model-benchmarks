@@ -281,6 +281,35 @@ To change what ships, edit `PUBLISH_PATHS` / `EXCLUDE_PATTERNS` at the top of
 
 ---
 
+## Caching (2026-11-16)
+
+The public site is static content that changes only on a publish, so its pages
+are cached with ISR instead of rendering per request:
+
+- Public pages export `revalidate = 86400`; dynamic segments also export
+  `generateStaticParams()` returning `[]`. `/`, `/models`, `/videos` and
+  `/sitemap.xml` render during `next build` (Vercel's build reads Turso, so run
+  `db:publish-snapshot` first, as before). Every other page renders on its first
+  visit and is then served from the cache (`x-nextjs-cache: HIT`,
+  `Cache-Control: s-maxage=86400`). Measured locally: ~5 ms per cached page.
+- **A deploy is the refresh.** Each Vercel deployment starts with an empty
+  cache, so `publish-deploy` after `db:publish-snapshot` shows the new data.
+  The one-day revalidate is only a safety net for a snapshot published without
+  a deploy.
+- Still dynamic: `/benchmarks/*/compare` and `/benchmarks/*/scoreboard`
+  (they read the query string), the OG image routes (own CDN headers), and
+  `/api/runs/:id/answer` (`s-maxage=3600`).
+- The round page's `?v=<youtubeId>` (video first, its models ringed) is read
+  in the browser (`rounds/[round]/FromVideo.tsx`), so one cached page serves
+  every visitor.
+- `next dev` ignores all of this and renders every request, so the admin
+  instance always reads dev.db fresh.
+- No `loading.tsx` on public segments: a loading boundary streams a 200 before
+  `notFound()` runs, which turned every missing page into a soft 404. Missing
+  pages now return 404 with `src/app/not-found.tsx`.
+- `/models` lists only models with answers, and a model page without answers is
+  a 404 on the public site (locally both still show the whole catalog).
+
 ## Public URLs, link previews, structured data (2026-11-13)
 
 URL shapes live in `src/lib/urls.ts`; links, the sitemap and canonical tags all
@@ -302,8 +331,10 @@ video redirects are real 308s.
 - **Metadata:** `pageMetadata()` in `src/lib/seo.ts` sets title, description,
   canonical, Open Graph and Twitter tags per page. The root layout sets the
   `%s | Johanna Benchmarks` template and no canonical (a layout's canonical
-  would be inherited by every page under it). `noindex, follow`: model pages
-  with no answers (~700 catalog rows), `/benchmarks/*/runs`, `/compare`.
+  would be inherited by every page under it). `noindex, follow`:
+  `/benchmarks/*/runs`, `/compare`. Model pages with no answers are 404s on the
+  public site (2026-11-16). Titles longer than 44 characters drop the
+  " | Johanna Benchmarks" suffix so the page's own name fits a search result.
 - **Link previews:** `src/lib/og.tsx` draws 1200x630 PNG cards; the route
   handlers under `src/app/og/` serve them at `"/og" + the page's path`
   (`/og/models/openai/gpt-6-astra`). Fonts: `src/assets/og-fonts` (Geist,

@@ -14,12 +14,19 @@ import { HideFromRatingsToggle } from "./HideFromRatingsToggle";
 import { VersionHistoryButton } from "@/components/VersionHistoryModal";
 import { challengeTypeLabel, challengeTypeHint } from "@/lib/types";
 import Link from "next/link";
+import { formatDay } from "@/lib/models";
 import { Upload, Pencil, Film, History, Swords, Layers } from "lucide-react";
 import { videosForSession } from "@/lib/videos";
 import { roundPath, videoPath } from "@/lib/urls";
 import { OG_SIZE, pageMetadata } from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
+// Cached (ISR): see DEPLOY_DETAILS.md, "Caching". `next dev` ignores this and renders
+// every request, so the admin instance always reads dev.db fresh.
+export const revalidate = 86400;
+// No paths at build time: each page renders on its first visit, then is cached.
+export async function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({
   params,
@@ -90,12 +97,13 @@ export default async function ChallengeDetailPage({
 
   // Rounds (arena fan-outs) of this challenge, newest first, with the video each
   // was recorded for. Each links to the public round page.
-  const roundMap = new Map<string, { session: string; first: Date; models: Set<string> }>();
+  const roundMap = new Map<string, { session: string; first: Date; last: Date; models: Set<string> }>();
   for (const r of challenge.runs) {
     if (!r.arenaSessionId || r.status !== "completed") continue;
-    const ro = roundMap.get(r.arenaSessionId) ?? { session: r.arenaSessionId, first: r.createdAt, models: new Set<string>() };
+    const ro = roundMap.get(r.arenaSessionId) ?? { session: r.arenaSessionId, first: r.createdAt, last: r.createdAt, models: new Set<string>() };
     ro.models.add(r.model);
     if (r.createdAt < ro.first) ro.first = r.createdAt;
+    if (r.createdAt > ro.last) ro.last = r.createdAt;
     roundMap.set(r.arenaSessionId, ro);
   }
   const rounds = [...roundMap.values()].sort((a, b) => b.first.getTime() - a.first.getTime());
@@ -282,8 +290,11 @@ export default async function ChallengeDetailPage({
                     href={roundPath({ benchmark: benchmarkSlug, challenge: challenge.slug, session: ro.session, startedAt: ro.first })}
                     className="text-blue-400 hover:text-blue-300"
                   >
-                    {ro.first.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })}
+                    First run {formatDay(ro.first)}
                   </Link>
+                  {formatDay(ro.last) !== formatDay(ro.first) && (
+                    <span className="text-xs text-zinc-500">latest answer {formatDay(ro.last)}</span>
+                  )}
                   <span className="text-xs text-zinc-500">
                     {ro.models.size} model{ro.models.size === 1 ? "" : "s"}
                   </span>

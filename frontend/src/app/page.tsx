@@ -12,11 +12,13 @@ import { HomeBenchmarkGrid, type BenchmarkCard } from "./HomeBenchmarkGrid";
 import { challengeListWhere, showEmptyChallenges } from "@/lib/emptyChallenges";
 import Link from "next/link";
 import { CHANNEL_HANDLE, CHANNEL_URL, VIDEOS } from "@/lib/videos";
-import { VideoCard } from "@/components/VideoCard";
+import { VideoStrip } from "@/components/VideoStrip";
 import { ReviewPaceNotice } from "@/components/ReviewPaceNotice";
 import { pageMetadata } from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
+// Cached (ISR): see DEPLOY_DETAILS.md, "Caching". `next dev` ignores this and renders
+// every request, so the admin instance always reads dev.db fresh.
+export const revalidate = 86400;
 
 export const metadata = pageMetadata({
   title: "Johanna Benchmarks: AI model answers, scores and costs from YouTube reviews",
@@ -135,11 +137,7 @@ export default async function HomePage() {
               </Link>
             </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {VIDEOS.slice(0, 4).map((v) => (
-              <VideoCard key={v.youtubeId} video={v} compact />
-            ))}
-          </div>
+          <VideoStrip videos={VIDEOS.slice(0, 4)} />
         </section>
       )}
 

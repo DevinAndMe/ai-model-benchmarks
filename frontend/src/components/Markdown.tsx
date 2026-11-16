@@ -13,14 +13,17 @@ export function Markdown({ children, className }: Props) {
         remarkPlugins={[remarkGfm]}
         components={{
           p: ({ children }) => <p className="mb-3 last:mb-0 leading-relaxed">{children}</p>,
+          // Headings are demoted one level in the markup (same look): the
+          // page's own title is its only <h1>, and a prompt or answer that
+          // starts with "# Title" would otherwise add a second one.
           h1: ({ children }) => (
-            <h1 className="text-xl font-bold mt-4 mb-2 first:mt-0">{children}</h1>
+            <h2 className="text-xl font-bold mt-4 mb-2 first:mt-0">{children}</h2>
           ),
           h2: ({ children }) => (
-            <h2 className="text-lg font-semibold mt-4 mb-2 first:mt-0">{children}</h2>
+            <h3 className="text-lg font-semibold mt-4 mb-2 first:mt-0">{children}</h3>
           ),
           h3: ({ children }) => (
-            <h3 className="text-base font-semibold mt-3 mb-1.5 first:mt-0">{children}</h3>
+            <h4 className="text-base font-semibold mt-3 mb-1.5 first:mt-0">{children}</h4>
           ),
           ul: ({ children }) => <ul className="list-disc pl-5 mb-3 space-y-1">{children}</ul>,
           ol: ({ children }) => <ol className="list-decimal pl-5 mb-3 space-y-1">{children}</ol>,

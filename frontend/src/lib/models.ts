@@ -268,14 +268,43 @@ export function rankCatalog<T extends RankableModel>(rows: T[]): T[] {
 }
 
 // Format an OpenRouter pricing entry as $/M tokens. OpenRouter returns string
-// dollar-amounts-per-token (e.g. "0.0000025"). Returns null if unparseable.
+// dollar-amounts-per-token (e.g. "0.0000025"). Returns null if unparseable or
+// zero. OpenRouter prices its routers ("Auto Router") at -1, meaning the price
+// is whatever the routed-to model costs: that reads "varies".
 export function formatPricePerMillion(raw: unknown): string | null {
-  if (raw === null || raw === undefined) return null;
-  const n = typeof raw === "string" ? parseFloat(raw) : typeof raw === "number" ? raw : NaN;
-  if (!Number.isFinite(n) || n === 0) return null;
+  const n = parsePrice(raw);
+  if (n === null || n === 0) return null;
+  if (n < 0) return "varies";
   const perMil = n * 1_000_000;
   if (perMil >= 100) return `$${perMil.toFixed(0)}`;
   if (perMil >= 10) return `$${perMil.toFixed(1)}`;
   if (perMil >= 1) return `$${perMil.toFixed(2)}`;
   return `$${perMil.toFixed(3)}`;
+}
+
+/** A pricing entry as a number, or null when it is missing or not numeric (e.g. `overrides`). */
+export function parsePrice(raw: unknown): number | null {
+  if (typeof raw !== "string" && typeof raw !== "number") return null;
+  const n = typeof raw === "string" ? parseFloat(raw) : raw;
+  return Number.isFinite(n) ? n : null;
+}
+
+/** "$0.003" style, for prices charged per request or per search rather than per token. */
+export function formatPricePerRequest(raw: unknown): string | null {
+  const n = parsePrice(raw);
+  if (n === null || n === 0) return null;
+  if (n < 0) return "varies";
+  return `$${n < 0.01 ? n.toFixed(4) : n.toFixed(2)}`;
+}
+
+/**
+ * Pricing fields OpenRouter charges per request (or per search), not per token.
+ * Everything else in `pricing` is a per-token price, apart from `overrides`
+ * (a list of tiered prices) and `discount` (a fraction).
+ */
+export const PER_REQUEST_PRICE_FIELDS = new Set(["request", "web_search"]);
+
+/** The site-wide date style, "Nov 12, 2026", in UTC so server and browser agree. */
+export function formatDay(d: Date | string, month: "short" | "long" = "short"): string {
+  return new Date(d).toLocaleDateString("en-US", { year: "numeric", month, day: "numeric", timeZone: "UTC" });
 }

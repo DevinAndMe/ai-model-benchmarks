@@ -2,11 +2,13 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { ModelBadge } from "@/components/ModelBadge";
 import { VideoCard } from "@/components/VideoCard";
-import { CHANNEL_HANDLE, CHANNEL_URL, VIDEOS, type Video, type VideoRound } from "@/lib/videos";
-import { modelPath, roundPath } from "@/lib/urls";
+import { CHANNEL_HANDLE, CHANNEL_URL, VIDEOS } from "@/lib/videos";
+import { modelPath, videoPath } from "@/lib/urls";
 import { pageMetadata } from "@/lib/seo";
 
-export const dynamic = "force-dynamic";
+// Cached (ISR): see DEPLOY_DETAILS.md, "Caching". `next dev` ignores this and renders
+// every request, so the admin instance always reads dev.db fresh.
+export const revalidate = 86400;
 
 export const metadata = pageMetadata({
   title: "AI model-review videos and their benchmark rounds",
@@ -19,16 +21,14 @@ export const metadata = pageMetadata({
 // when they exist in this database: on the public site that means the round
 // was published, so a video never links to a page that 404s.
 export default async function VideosPage() {
-  const [sessions, challenges, benchmarks] = await Promise.all([
+  const [sessions, challenges] = await Promise.all([
     prisma.$queryRaw<Array<{ s: string }>>`
       SELECT DISTINCT arenaSessionId AS s FROM Run
       WHERE arenaSessionId IS NOT NULL AND status = 'completed'`,
     prisma.challenge.findMany({ select: { slug: true, title: true } }),
-    prisma.benchmark.findMany({ select: { slug: true, title: true } }),
   ]);
   const live = new Set(sessions.map((r) => r.s));
   const challengeTitle = new Map(challenges.map((c) => [c.slug, c.title]));
-  const benchmarkTitle = new Map(benchmarks.map((b) => [b.slug, b.title]));
 
   const rows = VIDEOS.map((v) => ({
     video: v,
@@ -56,75 +56,25 @@ export default async function VideosPage() {
         )}
       </header>
 
-      <ul className="space-y-6">
+      {/* Cards only: each video's rounds are listed on its own page, which
+          kept this page from being 33,000 px tall on a phone. */}
+      <ul className="grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {rows.map(({ video, rounds }) => (
-          <li
-            key={video.youtubeId}
-            id={video.youtubeId}
-            className="grid gap-4 rounded-lg border border-zinc-800 bg-zinc-900/30 p-4 md:grid-cols-[320px_1fr]"
-          >
+          <li key={video.youtubeId} id={video.youtubeId} className="flex flex-col gap-2">
             <VideoCard video={video} />
-            <VideoRounds video={video} rounds={rounds} challengeTitle={challengeTitle} benchmarkTitle={benchmarkTitle} />
+            <div className="flex flex-wrap items-center gap-1.5 px-1">
+              {[...new Set(video.models.map((m) => m.replace(/:free$/, "")))].map((m) => (
+                <Link key={m} href={modelPath(m)}>
+                  <ModelBadge model={m} highlighted />
+                </Link>
+              ))}
+              <Link href={videoPath(video)} className="ml-auto text-xs text-blue-400 hover:text-blue-300">
+                {rounds.length ? `${rounds.length} round${rounds.length === 1 ? "" : "s"}` : "no public rounds"}
+              </Link>
+            </div>
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-function VideoRounds({
-  video,
-  rounds,
-  challengeTitle,
-  benchmarkTitle,
-}: {
-  video: Video;
-  rounds: VideoRound[];
-  challengeTitle: Map<string, string>;
-  benchmarkTitle: Map<string, string>;
-}) {
-  const byBenchmark = new Map<string, VideoRound[]>();
-  for (const r of rounds) byBenchmark.set(r.benchmark, [...(byBenchmark.get(r.benchmark) ?? []), r]);
-
-  return (
-    <div className="min-w-0">
-      <div className="mb-3 flex flex-wrap items-center gap-1.5">
-        {video.models.map((m) => (
-          <Link key={m} href={modelPath(m.replace(/:free$/, ""))}>
-            <ModelBadge model={m} highlighted />
-          </Link>
-        ))}
-        {video.comparedModels.length > 0 && <span className="text-xs text-zinc-600">vs.</span>}
-        {video.comparedModels.map((m) => (
-          <Link key={m} href={modelPath(m.replace(/:free$/, ""))}>
-            <ModelBadge model={m} />
-          </Link>
-        ))}
-      </div>
-      {rounds.length === 0 ? (
-        <p className="text-sm text-zinc-500">No public rounds for this video.</p>
-      ) : (
-        <div className="space-y-2">
-          {[...byBenchmark].map(([b, rs]) => (
-            <div key={b}>
-              <p className="mb-1 text-xs font-medium uppercase tracking-wide text-zinc-500">
-                {benchmarkTitle.get(b) ?? b}
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {rs.map((r) => (
-                  <Link
-                    key={r.session}
-                    href={roundPath(r, video.youtubeId)}
-                    className="rounded-md border border-zinc-700 bg-zinc-800/60 px-2 py-1 text-xs text-zinc-200 hover:border-blue-500/60 hover:text-white"
-                  >
-                    {challengeTitle.get(r.challenge)}
-                  </Link>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

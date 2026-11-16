@@ -6,6 +6,10 @@ import { prisma } from "@/lib/db";
 import {
   serializeModel,
   formatPricePerMillion,
+  formatPricePerRequest,
+  formatDay,
+  parsePrice,
+  PER_REQUEST_PRICE_FIELDS,
   audioClaim,
   type SerializedModel,
 } from "@/lib/models";
@@ -20,7 +24,12 @@ import { modelIdFromParams, modelPath } from "@/lib/urls";
 import { OG_SIZE, modelDisplayName, pageMetadata } from "@/lib/seo";
 import { getModelFootprint } from "@/lib/modelFootprint";
 
-export const dynamic = "force-dynamic";
+// Public pages are cached (ISR): rendered on first visit, kept until the next
+// deploy, re-rendered at most once a day after that. See lib/publicCache.ts.
+export const revalidate = 86400;
+export async function generateStaticParams() {
+  return [];
+}
 
 type Params = { params: Promise<{ id: string[] }> };
 
@@ -40,6 +49,7 @@ export async function generateMetadata({ params }: Params) {
   const row = await getModelRow(id);
   if (!row) return { title: "Model not found" };
   const f = await getModelFootprint(id);
+  if (f.answers === 0 && !isAdminMode()) return { title: "Model not found" };
   const name = modelDisplayName(row.name, id);
   const vendor = row.name.includes(":") ? row.name.split(":")[0].trim() : id.split("/")[0];
   const benchmarks = f.benchmarks.slice(0, 4).join(", ");
@@ -51,7 +61,7 @@ export async function generateMetadata({ params }: Params) {
       : `${name} (${vendor}): catalog details and prices. No benchmark answers recorded yet.`,
     path: modelPath(id),
     image: { url: `/og${modelPath(id)}`, ...OG_SIZE, alt: `${name} benchmark results` },
-    // ~700 catalog models have no answers; their pages are a price table.
+    // Public: never reached (no answers is a 404). Admin: a price table.
     noindex: f.answers === 0,
   });
 }
@@ -62,6 +72,9 @@ export default async function ModelDetailPage({ params }: Params) {
 
   const row = await getModelRow(decodedId);
   if (!row) notFound();
+  // The public site has a page only for models it has answers from; the rest
+  // of the OpenRouter catalog is a price table OpenRouter already publishes.
+  if (!isAdminMode() && (await getModelFootprint(decodedId)).answers === 0) notFound();
 
   const m = serializeModel(row);
 
@@ -103,11 +116,13 @@ export default async function ModelDetailPage({ params }: Params) {
         </div>
         <h1 className="text-3xl font-bold">{m.name}</h1>
         <div className="mt-1 font-mono text-sm text-zinc-500">{m.id}</div>
-        {m.canonicalSlug && m.canonicalSlug !== m.id && (
-          <div className="mt-0.5 font-mono text-xs text-zinc-600">
-            canonical: {m.canonicalSlug}
-          </div>
-        )}
+        <AdminOnly>
+          {m.canonicalSlug && m.canonicalSlug !== m.id && (
+            <div className="mt-0.5 font-mono text-xs text-zinc-600">
+              canonical: {m.canonicalSlug}
+            </div>
+          )}
+        </AdminOnly>
       </div>
 
       {/* Audio-in-video capability, for models that take video at all. The one
@@ -183,8 +198,8 @@ export default async function ModelDetailPage({ params }: Params) {
         />
         <Stat label="Knowledge cutoff" value={m.knowledgeCutoff ?? "—"} />
         <Stat label="Expires" value={m.expirationDate ?? "—"} />
-        <Stat label="Added to OpenRouter" value={new Date(m.openrouterCreatedAt).toLocaleDateString()} />
-        <Stat label="Cache last refreshed" value={new Date(m.fetchedAt).toLocaleDateString()} />
+        <Stat label="Added to OpenRouter" value={formatDay(m.openrouterCreatedAt)} />
+        <Stat label="Catalog data as of" value={formatDay(m.fetchedAt)} />
         <Stat label="Primary modality" value={m.primaryModality ?? "—"} />
         <Stat label="Source" value={m.isManual ? "Manual entry" : "OpenRouter"} />
       </div>
@@ -338,36 +353,69 @@ function ModalityBlock({ title, items }: { title: string; items: string[] }) {
   );
 }
 
+// OpenRouter's pricing object: scalar per-token prices, a couple of per-request
+// prices (PER_REQUEST_PRICE_FIELDS), and `overrides`, a list of tiers that
+// replace some prices above a prompt length. Each kind gets its own unit.
+type PriceTier = Record<string, unknown> & { min_prompt_tokens?: number };
+
+function priceCell(field: string, v: unknown): { raw: string; shown: string } {
+  if (PER_REQUEST_PRICE_FIELDS.has(field)) {
+    return { raw: String(v), shown: `${formatPricePerRequest(v) ?? "free"} per ${field === "web_search" ? "search" : "request"}` };
+  }
+  if (field === "discount") return { raw: String(v), shown: `${Math.round((parsePrice(v) ?? 0) * 100)}% off` };
+  const n = parsePrice(v);
+  return { raw: String(v), shown: n === 0 ? "free" : `${formatPricePerMillion(v) ?? "—"} per million tokens` };
+}
+
 function PricingTable({ pricing }: { pricing: Record<string, unknown> }) {
-  const entries = Object.entries(pricing).filter(
-    ([, v]) => v !== null && v !== undefined && v !== ""
+  const scalar = Object.entries(pricing).filter(
+    ([, v]) => (typeof v === "string" && v !== "") || typeof v === "number"
   );
-  if (entries.length === 0) {
+  const tiers = Array.isArray(pricing.overrides) ? (pricing.overrides as PriceTier[]) : [];
+  if (scalar.length === 0) {
     return <div className="text-sm text-zinc-500 italic">No pricing data.</div>;
   }
   return (
-    <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 overflow-hidden">
+    <div className="rounded-lg border border-zinc-800 bg-zinc-900/40 overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-zinc-800 text-left text-zinc-500 text-xs uppercase">
             <th className="px-4 py-2 font-medium">Field</th>
-            <th className="px-4 py-2 font-medium">Per token (USD)</th>
-            <th className="px-4 py-2 font-medium">Per million</th>
+            <th className="px-4 py-2 font-medium">Price</th>
+            <th className="px-4 py-2 font-medium">As listed (USD)</th>
           </tr>
         </thead>
         <tbody>
-          {entries.map(([k, v]) => {
-            const perMil = formatPricePerMillion(v);
+          {scalar.map(([k, v]) => {
+            const { raw, shown } = priceCell(k, v);
             return (
               <tr key={k} className="border-b border-zinc-800/50 last:border-b-0">
                 <td className="px-4 py-2 font-mono text-zinc-300">{k}</td>
-                <td className="px-4 py-2 text-zinc-400 font-mono text-xs">{String(v)}</td>
-                <td className="px-4 py-2 text-zinc-300">{perMil ?? "—"}</td>
+                <td className="px-4 py-2 text-zinc-300">{shown}</td>
+                <td className="px-4 py-2 text-zinc-500 font-mono text-xs">{raw}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
+      {tiers.length > 0 && (
+        <div className="border-t border-zinc-800 px-4 py-3 text-sm text-zinc-400">
+          <div className="mb-1 text-xs uppercase text-zinc-500">Long-prompt pricing</div>
+          <ul className="space-y-1">
+            {tiers.map((t, i) => {
+              const prices = Object.entries(t).filter(([k]) => k !== "min_prompt_tokens");
+              return (
+                <li key={i}>
+                  {typeof t.min_prompt_tokens === "number"
+                    ? `Prompts over ${t.min_prompt_tokens.toLocaleString("en-US")} tokens: `
+                    : "Tier: "}
+                  {prices.map(([k, v]) => `${k} ${priceCell(k, v).shown}`).join(", ")}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { pageMetadata } from "@/lib/seo";
 import { CompareView } from "./CompareView";
@@ -51,7 +52,7 @@ export default async function ComparePage({
     select: { id: true },
   });
 
-  if (!benchmark) return null;
+  if (!benchmark) notFound();
 
   // Fetch challenges for this benchmark only
   const challenges = await prisma.challenge.findMany({
@@ -75,9 +76,21 @@ export default async function ComparePage({
     challengeVersion: { majorVersion: number; minorVersion: number } | null;
   }> = [];
 
-  if (sp.challenge) {
+  // No selection: open on the challenge with the newest answer rather than on
+  // an empty page asking for one.
+  let selected = sp.challenge ?? null;
+  if (!selected && !sp.runs) {
+    const newest = await prisma.run.findFirst({
+      where: { status: "completed", challenge: { benchmarkId: benchmark.id } },
+      orderBy: { createdAt: "desc" },
+      select: { challenge: { select: { slug: true } } },
+    });
+    selected = newest?.challenge.slug ?? null;
+  }
+
+  if (selected) {
     const challenge = await prisma.challenge.findUnique({
-      where: { slug: sp.challenge },
+      where: { slug: selected },
     });
     if (challenge) {
       runs = await prisma.run.findMany({
@@ -102,12 +115,12 @@ export default async function ComparePage({
   }
 
   return (
-    <div className="mx-auto max-w-[100rem] px-4 sm:px-6 lg:px-8 py-8">
-      <h1 className="text-3xl font-bold mb-8">Compare Models</h1>
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+      <h1 className="text-3xl font-bold mb-8">Compare answers</h1>
       <CompareView
         challenges={challenges}
         initialRuns={runs}
-        initialChallenge={sp.challenge ?? null}
+        initialChallenge={selected}
         benchmarkSlug={slug}
       />
     </div>

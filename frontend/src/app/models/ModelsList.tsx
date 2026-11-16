@@ -4,20 +4,31 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
 import type { SerializedModel } from "@/lib/models";
-import { formatPricePerMillion } from "@/lib/models";
+import { formatDay, formatPricePerMillion, parsePrice } from "@/lib/models";
 import { modelPath } from "@/lib/urls";
+
+// Only what a row shows or filters on: the full catalog record is ~2.5 KB per
+// model, most of it description and parameter lists.
+export type ListedModel = Pick<
+  SerializedModel,
+  "id" | "name" | "group" | "outputModalities" | "contextLength" | "openrouterCreatedAt" | "isManual" | "availableOnOpenRouter"
+> & { pricing: { prompt?: unknown; completion?: unknown }; answers: number };
 
 const ALL = "all";
 
 const MODALITIES = ["text", "image", "audio", "video", "file"] as const;
 type Modality = (typeof MODALITIES)[number];
 
-export function ModelsList({ models }: { models: SerializedModel[] }) {
+// `catalogFilter`: locally the list holds the whole OpenRouter catalog, and a
+// filter narrows it to the tested models. The public page only receives those.
+export function ModelsList({ models, catalogFilter = false }: { models: ListedModel[]; catalogFilter?: boolean }) {
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<string>(ALL);
   const [outputModality, setOutputModality] = useState<Modality | "all">(ALL);
   const [sourceFilter, setSourceFilter] = useState<"all" | "openrouter" | "manual">(ALL);
-  const [statusFilter, setStatusFilter] = useState<"available" | "retired" | "all">("available");
+  // Retired models keep their answers here, so the default shows them too.
+  const [statusFilter, setStatusFilter] = useState<"available" | "retired" | "all">(ALL);
+  const [testedOnly, setTestedOnly] = useState(true);
 
   const groups = useMemo(() => {
     const s = new Set<string>();
@@ -28,6 +39,7 @@ export function ModelsList({ models }: { models: SerializedModel[] }) {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return models.filter((m) => {
+      if (testedOnly && m.answers === 0) return false;
       if (group !== ALL && m.group !== group) return false;
       if (outputModality !== ALL && !m.outputModalities.includes(outputModality)) return false;
       if (sourceFilter === "manual" && !m.isManual) return false;
@@ -35,13 +47,9 @@ export function ModelsList({ models }: { models: SerializedModel[] }) {
       if (statusFilter === "available" && !m.availableOnOpenRouter) return false;
       if (statusFilter === "retired" && m.availableOnOpenRouter) return false;
       if (!q) return true;
-      return (
-        m.id.toLowerCase().includes(q) ||
-        m.name.toLowerCase().includes(q) ||
-        m.description.toLowerCase().includes(q)
-      );
+      return m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q);
     });
-  }, [models, query, group, outputModality, sourceFilter, statusFilter]);
+  }, [models, query, group, outputModality, sourceFilter, statusFilter, testedOnly]);
 
   return (
     <>
@@ -54,7 +62,7 @@ export function ModelsList({ models }: { models: SerializedModel[] }) {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by name, id, or description…"
+              placeholder="Search by name or id…"
               className="w-full rounded-md border border-zinc-700 bg-zinc-900 pl-8 pr-3 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-blue-500 focus:outline-none"
             />
           </div>
@@ -77,16 +85,29 @@ export function ModelsList({ models }: { models: SerializedModel[] }) {
           options={[{ value: ALL, label: "All" }, ...groups.map((g) => ({ value: g, label: g }))]}
         />
 
-        <FilterSelect
-          label="Source"
-          value={sourceFilter}
-          onChange={(v) => setSourceFilter(v as "all" | "openrouter" | "manual")}
-          options={[
-            { value: ALL, label: "All" },
-            { value: "openrouter", label: "OpenRouter" },
-            { value: "manual", label: "Manual" },
-          ]}
-        />
+        {catalogFilter && (
+          <>
+            <FilterSelect
+              label="Answers"
+              value={testedOnly ? "tested" : ALL}
+              onChange={(v) => setTestedOnly(v === "tested")}
+              options={[
+                { value: "tested", label: "With answers" },
+                { value: ALL, label: "Whole catalog" },
+              ]}
+            />
+            <FilterSelect
+              label="Source"
+              value={sourceFilter}
+              onChange={(v) => setSourceFilter(v as "all" | "openrouter" | "manual")}
+              options={[
+                { value: ALL, label: "All" },
+                { value: "openrouter", label: "OpenRouter" },
+                { value: "manual", label: "Manual" },
+              ]}
+            />
+          </>
+        )}
 
         <FilterSelect
           label="Status"
@@ -101,7 +122,7 @@ export function ModelsList({ models }: { models: SerializedModel[] }) {
       </div>
 
       <div className="text-xs text-zinc-500 mb-3">
-        Showing {filtered.length.toLocaleString()} of {models.length.toLocaleString()}
+        Showing {filtered.length.toLocaleString("en-US")} of {models.length.toLocaleString("en-US")}
       </div>
 
       {filtered.length === 0 ? (
@@ -116,6 +137,7 @@ export function ModelsList({ models }: { models: SerializedModel[] }) {
                 <th className="pb-3 pr-4 font-medium">Name</th>
                 <th className="pb-3 pr-4 font-medium">Group</th>
                 <th className="pb-3 pr-4 font-medium">Output</th>
+                <th className="pb-3 pr-4 font-medium text-right">Answers</th>
                 <th className="pb-3 pr-4 font-medium">Context</th>
                 <th className="pb-3 pr-4 font-medium">In $/M</th>
                 <th className="pb-3 pr-4 font-medium">Out $/M</th>
@@ -134,9 +156,9 @@ export function ModelsList({ models }: { models: SerializedModel[] }) {
   );
 }
 
-function ModelRow({ model: m }: { model: SerializedModel }) {
-  const inPrice = formatPricePerMillion(m.pricing.prompt);
-  const outPrice = formatPricePerMillion(m.pricing.completion);
+function ModelRow({ model: m }: { model: ListedModel }) {
+  const inPrice = price(m.pricing.prompt);
+  const outPrice = price(m.pricing.completion);
 
   return (
     <tr className="border-b border-zinc-800/50 hover:bg-zinc-900/40 transition-colors">
@@ -182,16 +204,21 @@ function ModelRow({ model: m }: { model: SerializedModel }) {
           ))}
         </div>
       </td>
+      <td className="py-3 pr-4 text-right tabular-nums text-zinc-300">{m.answers || "—"}</td>
       <td className="py-3 pr-4 text-zinc-400">
         {m.contextLength ? `${(m.contextLength / 1000).toFixed(0)}k` : "—"}
       </td>
-      <td className="py-3 pr-4 text-zinc-400">{inPrice ?? "—"}</td>
-      <td className="py-3 pr-4 text-zinc-400">{outPrice ?? "—"}</td>
-      <td className="py-3 text-zinc-500 text-xs">
-        {new Date(m.openrouterCreatedAt).toLocaleDateString()}
-      </td>
+      <td className="py-3 pr-4 text-zinc-400">{inPrice}</td>
+      <td className="py-3 pr-4 text-zinc-400">{outPrice}</td>
+      <td className="py-3 text-zinc-500 text-xs whitespace-nowrap">{formatDay(m.openrouterCreatedAt)}</td>
     </tr>
   );
+}
+
+// "free" for a zero price, "—" when OpenRouter lists none.
+function price(raw: unknown): string {
+  if (parsePrice(raw) === 0) return "free";
+  return formatPricePerMillion(raw) ?? "—";
 }
 
 function FilterSelect({

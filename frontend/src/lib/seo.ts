@@ -14,6 +14,8 @@ import { CHANNEL_URL } from "@/lib/videos";
 // full set.
 
 export const SITE_NAME = "Johanna Benchmarks";
+const TITLE_SUFFIX = ` | ${SITE_NAME}`;
+const MAX_TITLE = 65;
 
 /** The person behind the site. The same @id is used on johannahendrix.com,
  * which is the node's home; both sites carry the full node. */
@@ -53,8 +55,12 @@ export function pageMetadata(o: {
 }): Metadata {
   const image = o.image ?? DEFAULT_OG_IMAGE;
   const description = clip(o.description);
+  // Search results show about 65 characters of a title. When the page's own
+  // title already fills that, the " | Johanna Benchmarks" suffix is dropped
+  // rather than cutting off the part that names the page.
+  const absolute = o.absoluteTitle || o.title.length + TITLE_SUFFIX.length > MAX_TITLE;
   return {
-    title: o.absoluteTitle ? { absolute: o.title } : o.title,
+    title: absolute ? { absolute: o.title } : o.title,
     description,
     alternates: { canonical: o.path },
     openGraph: {

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import {
   BarChart3,
   FlaskConical,
@@ -19,37 +19,17 @@ import {
 import { isAdminMode } from "@/lib/adminMode";
 import { ShowEmptyToggle } from "@/components/ShowEmptyToggle";
 
-type BenchmarkInfo = { title: string; slug: string; color: string | null };
+export type BenchmarkInfo = { title: string; slug: string; color: string | null };
 
-export function Nav() {
+// `benchmarks` comes from the root layout (one small query, cached with the
+// page), so the header names the benchmark without a fetch from the browser.
+export function Nav({ benchmarks }: { benchmarks: BenchmarkInfo[] }) {
   const pathname = usePathname();
-  // Last successfully fetched benchmark info. Rendering derives from a slug
-  // match instead of resetting state in the effect, so no synchronous
-  // setState-in-effect and no stale header while navigating between benchmarks.
-  const [fetched, setFetched] = useState<BenchmarkInfo | null>(null);
 
   // Extract benchmark slug from URL: /benchmarks/[slug]/...
   const benchmarkMatch = pathname.match(/^\/benchmarks\/([^/]+)/);
   const benchmarkSlug = benchmarkMatch?.[1] ?? null;
-
-  useEffect(() => {
-    if (!benchmarkSlug) return;
-    let cancelled = false;
-    // Fetch benchmark info for the nav header
-    fetch(`/api/benchmarks/${benchmarkSlug}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!cancelled && data) {
-          setFetched({ title: data.title, slug: data.slug, color: data.color });
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [benchmarkSlug]);
-
-  const benchmark = fetched && fetched.slug === benchmarkSlug ? fetched : null;
+  const benchmark = benchmarks.find((b) => b.slug === benchmarkSlug) ?? null;
 
   // The OBS overlay is captured as a browser source — no chrome at all.
   if (/\/arena\/overlay(\/|$)/.test(pathname)) return null;
@@ -70,7 +50,9 @@ export function Nav() {
   return (
     <nav className="border-b border-zinc-800 bg-zinc-950">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-14 items-center justify-between">
+        {/* Phones: brand on the first row, labeled links on a second row that
+            scrolls sideways if it ever overflows. 640 px up: one 56 px row. */}
+        <div className="flex flex-col gap-1 py-2 sm:h-14 sm:flex-row sm:items-center sm:justify-between sm:gap-0 sm:py-0">
           {/* Left: branding + benchmark context */}
           <div className="flex items-center gap-2">
             <Link href="/" className="flex items-center gap-2">
@@ -105,7 +87,7 @@ export function Nav() {
           </div>
 
           {/* Right: nav links */}
-          <div className="flex items-center gap-1">
+          <div className="-mx-2 flex items-center gap-1 overflow-x-auto sm:mx-0 sm:overflow-visible">
             {!benchmarkSlug && (
               <Link
                 href="/"
@@ -117,7 +99,7 @@ export function Nav() {
                 }`}
               >
                 <Home className="h-4 w-4" />
-                <span className="hidden sm:inline">Home</span>
+                <span className="whitespace-nowrap">Home</span>
               </Link>
             )}
 
@@ -134,7 +116,7 @@ export function Nav() {
                 }`}
               >
                 <Send className="h-4 w-4" />
-                <span className="hidden sm:inline">Publish</span>
+                <span className="whitespace-nowrap">Publish</span>
               </Link>
             )}
 
@@ -151,7 +133,7 @@ export function Nav() {
                 }`}
               >
                 <Wrench className="h-4 w-4" />
-                <span className="hidden sm:inline">Agent runs</span>
+                <span className="whitespace-nowrap">Agent runs</span>
               </Link>
             )}
 
@@ -167,7 +149,7 @@ export function Nav() {
                 }`}
               >
                 <Gavel className="h-4 w-4" />
-                <span className="hidden sm:inline">Reviews</span>
+                <span className="whitespace-nowrap">Reviews</span>
               </Link>
             )}
 
@@ -182,7 +164,7 @@ export function Nav() {
               }`}
             >
               <MonitorPlay className="h-4 w-4" />
-              <span className="hidden sm:inline">Videos</span>
+              <span className="whitespace-nowrap">Videos</span>
             </Link>
 
             {/* Models — always visible, not benchmark-scoped */}
@@ -196,7 +178,7 @@ export function Nav() {
               }`}
             >
               <Cpu className="h-4 w-4" />
-              <span className="hidden sm:inline">Models</span>
+              <span className="whitespace-nowrap">Models</span>
             </Link>
 
             {links.map(({ href, label, icon: Icon, exact, desktopOnly }) => {
@@ -215,7 +197,7 @@ export function Nav() {
                   }`}
                 >
                   <Icon className="h-4 w-4" />
-                  <span className="hidden sm:inline">{label}</span>
+                  <span className="whitespace-nowrap">{label}</span>
                 </Link>
               );
             })}
@@ -224,8 +206,9 @@ export function Nav() {
                 never shown on the public site). */}
             {isAdminMode() && <ShowEmptyToggle />}
 
-            {/* Live local time, tucked in the corner (see LocalClock). */}
-            <LocalClock />
+            {/* Live local time, tucked in the corner (see LocalClock). A
+                recording aid, so admin only. */}
+            {isAdminMode() && <LocalClock />}
           </div>
         </div>
       </div>

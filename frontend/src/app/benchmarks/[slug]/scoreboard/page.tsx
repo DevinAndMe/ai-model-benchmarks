@@ -116,7 +116,9 @@ export default async function ScoreboardPage({
       },
     },
   });
-  if (!benchmark) notFound();
+  // Only composite challenges have a scoreboard; elsewhere the page is a 404
+  // rather than a title over "No graded runs yet".
+  if (!benchmark || benchmark.challenges.every((c) => c.runs.length === 0)) notFound();
 
   let hiddenMixed = 0;
   const topics = benchmark.challenges.map((challenge) => {
