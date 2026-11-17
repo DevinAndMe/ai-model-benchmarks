@@ -1,0 +1,16 @@
+{
+  "name": "GPT-6.2 Astra joins escalator-reversal-disaster (sync), a cost probe before the other rounds",
+  "settings__comment": "128,000 is GPT-6.2 Astra's catalog output ceiling (reasoning + answer). Provider-default effort, same as every other OpenAI column on this round. No :batch variant listed on release day, so it runs synchronously at $8/$40 per M.",
+  "budget__comment": "Worst case $5.12 (128,000 out at $40/M). Guess from GPT-6 Astra's nine earlier coding answers (6,326-20,442 out): roughly $0.25-$0.85.",
+  "maxSpendUsd": 5.75,
+  "retries": 0,
+  "items": [
+    {
+      "label": "CODING · escalator-reversal-disaster — GPT-6.2 Astra joins",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": ["openai/gpt-6.2-astra"],
+      "maxTokens": 128000
+    }
+  ],
+  "retries__comment": "Never retry: a run that errors after its tokens were billed would be paid for twice, outside the per-item spend check."
+}
