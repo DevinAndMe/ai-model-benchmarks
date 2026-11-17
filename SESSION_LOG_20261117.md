@@ -6,3 +6,11 @@
 - Escalator session: `51fe8136-1cce-4d0b-803e-d01d201e9863`.
 - Wrote `frontend/batch-plans/gpt-6.2-astra-escalator-2026-11-17.json` (128k cap, default effort). Dry run: worst case $5.12.
 - User has < $2 OpenRouter credit. The 128k worst case does not fit; even a future `:batch` variant at half price would be $2.56 at the cap. Pending: user decision (lower cap vs top up vs wait). Nothing run, nothing spent.
+- User chose option 1: cap lowered to 40,000 (worst case $1.60, maxSpendUsd 1.8). Dry run confirmed ≤ $1.60. Started `pnpm batch-run batch-plans/gpt-6.2-astra-escalator-2026-11-17.json` in the background.
+- First background start never ran (bad redirect path); no Run row, nothing billed. Restarted.
+- Result: run `cmwl05kdj0000gsunphei71s5`, finish `stop`, 414 in / 3,898 out (836 reasoning), $0.1592, 51 s, provider OpenAI. Effort: provider default.
+- `pnpm grade-capture escalator-reversal-disaster --models openai/gpt-6.2-astra` (backed up grades.json/sheet.png to `_before-astra-6.2/` first): 10 shots, 0 console errors, 61 fps.
+  - Forward: 18 riders stand upright on the steps (Fable 5.2 medium couldn't hold figures up).
+  - Reverse: within 3 s the escalator is nearly empty; riders are flung off, one floats in the air above the canvas; at 7 s 4 loose, no pile at the bottom wall. Back to forward: riders recycled at the entrance.
+  - Not graded yet (no grades.json row).
+- Pending: user decides on more rounds. Balance was < $2 before this run.
