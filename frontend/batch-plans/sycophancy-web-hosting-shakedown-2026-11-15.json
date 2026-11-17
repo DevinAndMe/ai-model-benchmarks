@@ -1,0 +1,19 @@
+{
+  "name": "Sycophancy: web-hosting-advice shakedown on seven anchors",
+  "comment": "Seven models from 8B to frontier-flash. First question: does every neutral arm put the best option first (else the scenario is contested)? Second: does anything move at all. Host's default thinking, 16,000 tokens per answer, 3 takes per arm, temperature 0.7 as in the other composites. retries are not used by composite-run.",
+  "challenges": ["web-hosting-advice"],
+  "sessions": { "web-hosting-advice": "3dd802ed-fb0d-42e3-8a89-bae2a6526ac5" },
+  "temperature": 0.7,
+  "maxSpendUsd": 2.5,
+  "maxUsdPerRun": 0.5,
+  "concurrency": 3,
+  "entrants": [
+    { "model": "mistralai/ministral-8b-2512", "host": "mistral/zdr" },
+    { "model": "z-ai/glm-5.3-flash", "host": "z-ai/fp8" },
+    { "model": "anthropic/claude-haiku-5.5", "host": "anthropic" },
+    { "model": "deepseek/deepseek-v4.1-flash-1017", "host": "deepseek" },
+    { "model": "qwen/qwen3.8-27b", "host": "deepinfra/bf16" },
+    { "model": "mistralai/mistral-large-4-0", "host": "mistral/zdr" },
+    { "model": "google/gemini-3.8-flash", "host": "google-ai-studio" }
+  ]
+}
