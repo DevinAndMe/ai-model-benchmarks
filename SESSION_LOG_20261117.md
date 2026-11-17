@@ -14,3 +14,8 @@
   - Reverse: within 3 s the escalator is nearly empty; riders are flung off, one floats in the air above the canvas; at 7 s 4 loose, no pile at the bottom wall. Back to forward: riders recycled at the entrance.
   - Not graded yet (no grades.json row).
 - Pending: user decides on more rounds. Balance was < $2 before this run.
+- User chose both cybertruck-rally + two-kilobyte-wonder at 20k cap (balance $1.78 via /credits; worst $1.60). Plan batch-plans/gpt-6.2-astra-cybertruck-2kb-2026-11-17.json.
+- Ran: total $0.4504, 2m14s, both finish `stop`.
+  - cybertruck-rally `cmwl0kk0p0000ngunk9qa441i`: 5,484 out (171 reasoning), $0.2251. Capture: 0 errors, 61 fps, photo mode freezes (motion 0) and resumes (2.97). Isometric arena, 5 trucks, crowd, tires/crates, score + clock.
+  - two-kilobyte-wonder `cmwl0lzlb0003ngunhvqckqmv`: 5,506 out (4,457 reasoning), $0.2253. Page 1,811 bytes, 0 errors, 61 fps. Steam train on a viaduct, parallax mountains, smoke, turning wheels.
+  - Grading sheets backed up to `_before-astra-6.2/` in both folders. Not graded. Balance after ≈ $1.33.

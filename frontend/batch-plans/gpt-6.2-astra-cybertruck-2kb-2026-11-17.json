@@ -1,0 +1,22 @@
+{
+  "name": "GPT-6.2 Astra joins cybertruck-rally and two-kilobyte-wonder (sync)",
+  "settings__comment": "20,000 cap per item (catalog ceiling 128,000) so both worst cases fit the $1.78 OpenRouter balance. Provider-default effort, as on escalator. No :batch variant yet.",
+  "budget__comment": "Worst case $0.80 per item, $1.60 total. Escalator used 3,898 out ($0.16); GPT-6 Astra used 12,811 / 12,326 on these two rounds.",
+  "maxSpendUsd": 1.7,
+  "retries": 0,
+  "items": [
+    {
+      "label": "CODING · cybertruck-rally — GPT-6.2 Astra joins",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": ["openai/gpt-6.2-astra"],
+      "maxTokens": 20000
+    },
+    {
+      "label": "CODING · two-kilobyte-wonder — GPT-6.2 Astra joins",
+      "extendSession": "3cffe64d-9edc-4942-9ab8-efb26c501036",
+      "add": ["openai/gpt-6.2-astra"],
+      "maxTokens": 20000
+    }
+  ],
+  "retries__comment": "Never retry: a run that errors after its tokens were billed would be paid for twice, outside the per-item spend check."
+}
