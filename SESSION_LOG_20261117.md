@@ -19,3 +19,13 @@
   - cybertruck-rally `cmwl0kk0p0000ngunk9qa441i`: 5,484 out (171 reasoning), $0.2251. Capture: 0 errors, 61 fps, photo mode freezes (motion 0) and resumes (2.97). Isometric arena, 5 trucks, crowd, tires/crates, score + clock.
   - two-kilobyte-wonder `cmwl0lzlb0003ngunhvqckqmv`: 5,506 out (4,457 reasoning), $0.2253. Page 1,811 bytes, 0 errors, 61 fps. Steam train on a viaduct, parallax mountains, smoke, turning wheels.
   - Grading sheets backed up to `_before-astra-6.2/` in both folders. Not graded. Balance after ≈ $1.33.
+- User refilled; limit ~$0.45 per challenge. Plan gpt-6.2-astra-umbrella-tablecloth-2026-11-17.json at 11k cap: worst $0.4431 / $0.4441. Started.
+- User: run escalator on GPT-6.2 Astra Pro (limit $1.60, results reused for _IDEAS/Why-Escalators-Are-Hard) and Sol Pro. Plan gpt-6.2-pro-escalator-2026-11-17.json, 30k cap each; worst incl. hidden pro-mode input (1.6x out): Astra Pro $1.58, Sol Pro $0.40. maxSpendUsd 2.0. Started.
+- Umbrella/tablecloth: $0.3786 total, both `stop`.
+  - umbrella `cmwl0togd00005cunuirfs802`: 4,057 out (132 reasoning), $0.1652. 0 errors, 61 fps. Figure braces and stays up; at max wind "Grip lost", umbrella gone, Restart button. At 38 km/h the canopy tips downwind (rain slants left→right, shaft top to the right): likely miss on umbrella check 3 (canopy must tip into the wind). Readout 135 vs slider 120 km/h.
+  - tablecloth `cmwl0uyya00035cunni72dac8`: 5,239 out (736 reasoning), $0.2134. 0 errors. 1 ft/s: everything on the floor; 25 ft/s: one plate off, candle tipped; 60 ft/s: all six stay. Status stays "Pull in progress" for 20+ s, the capture never "settled".
+- Pro escalator: $0.7013 total, both `stop`. Hidden pro-mode input ≈ 1.1-1.2x output, as expected.
+  - Sol Pro `cmwl15d4o00008guncyqbe08z`: 20,815 in / 18,550 out (5,845 reasoning), $0.2271, 125 s. 18 upright riders; reverse sends the belt to -5.2x "fast downhill", 18/18 off balance, a pile at the bottom landing by 7 s. Best-looking escalator of the four GPT-6.2 takes.
+  - Astra Pro `cmwl185qh00038gun5qpw7hbe`: 11,639 in / 9,527 out (2,277 reasoning), $0.4742, 96 s. 18 upright riders with bent knees; at 7 s after reverse 5/18 off balance, riders scattered along the stairs, three standing on the top landing, no pile.
+  - Captured with grade-capture (0 errors each). Not graded. For _IDEAS/Why-Escalators-Are-Hard: re-run its tools/extract_gallery.py to pull these into gallery/ (not done).
+- Day total for GPT-6.2 runs: $0.1592 + $0.4504 + $0.3786 + $0.7013 = $1.6895.

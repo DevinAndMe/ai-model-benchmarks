@@ -1,0 +1,22 @@
+{
+  "name": "GPT-6.2 Astra Pro and Sol Pro join escalator-reversal-disaster (sync)",
+  "settings__comment": "30,000 output cap per model. Pro mode also bills hidden input tokens for its internal drafts (earlier pro runs: input up to ~1.6x output), which the cap does not limit and the estimate below leaves out. Provider-default effort. Results also feed _IDEAS/Why-Escalators-Are-Hard.",
+  "budget__comment": "User limit: Astra Pro up to $1.60. Worst case with hidden input at 1.6x output: Astra Pro 30,000 x $40/M + 48,000 x $8/M = $1.58; Sol Pro 30,000 x $10/M + 48,000 x $2/M = $0.40. The printed dry-run figure covers output + prompt only.",
+  "maxSpendUsd": 2.0,
+  "retries": 0,
+  "items": [
+    {
+      "label": "CODING · escalator-reversal-disaster — GPT-6.2 Sol Pro joins",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": ["openai/gpt-6.2-sol-pro"],
+      "maxTokens": 30000
+    },
+    {
+      "label": "CODING · escalator-reversal-disaster — GPT-6.2 Astra Pro joins",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": ["openai/gpt-6.2-astra-pro"],
+      "maxTokens": 30000
+    }
+  ],
+  "retries__comment": "Never retry: a run that errors after its tokens were billed would be paid for twice, outside the per-item spend check."
+}

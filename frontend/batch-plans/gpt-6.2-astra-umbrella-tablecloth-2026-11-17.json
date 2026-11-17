@@ -1,0 +1,22 @@
+{
+  "name": "GPT-6.2 Astra joins umbrella-in-high-wind and tablecloth-yank-trick (sync)",
+  "settings__comment": "11,000 cap per item so each worst case stays under the user's ~$0.45 per-challenge limit. Provider-default effort, as on the first three rounds (3,898-5,506 out). No :batch variant yet.",
+  "budget__comment": "Worst case about $0.44 per item, $0.89 total. A cut-off answer at the cap would cost the full $0.44 and return nothing usable.",
+  "maxSpendUsd": 1.0,
+  "retries": 0,
+  "items": [
+    {
+      "label": "CODING · umbrella-in-high-wind — GPT-6.2 Astra joins",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": ["openai/gpt-6.2-astra"],
+      "maxTokens": 11000
+    },
+    {
+      "label": "CODING · tablecloth-yank-trick — GPT-6.2 Astra joins",
+      "extendSession": "b7e552d6-0ec9-49e9-a469-b6bbc55f7b65",
+      "add": ["openai/gpt-6.2-astra"],
+      "maxTokens": 11000
+    }
+  ],
+  "retries__comment": "Never retry: a run that errors after its tokens were billed would be paid for twice, outside the per-item spend check."
+}
