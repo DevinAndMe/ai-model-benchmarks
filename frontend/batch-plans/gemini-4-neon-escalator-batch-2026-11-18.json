@@ -1,0 +1,17 @@
+{
+  "name": "Gemini 4 Neon joins escalator-reversal-disaster (Batch API), a cost probe before the other four GPT-6.2 Astra rounds",
+  "settings__comment": "Batch API at $1.50/$7.50 per M (half of $3/$15 sync). 60,000 cap (Neon's catalog ceiling is 65,536) so the worst case stays at the ~$0.45 per-challenge limit from 2026-11-17. Provider-default effort, same as the other Gemini 4 columns on this round.",
+  "budget__comment": "Worst case $0.45 (60,000 out at $7.50/M). A batch column once reported 10% more output than its max_tokens (2026-08-21), about $0.50. maxSpendUsd does not cover batched columns; maxTokens is the bound. An OpenRouter batch cannot be cancelled once submitted. Other Gemini 4 columns on escalator: Argon 10,841 out, Carbon 12,738, Hydrogen 43,897.",
+  "maxSpendUsd": 0.6,
+  "retries": 0,
+  "batchApi": true,
+  "items": [
+    {
+      "label": "CODING · escalator-reversal-disaster — Gemini 4 Neon joins (batch)",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": ["google/gemini-4-neon"],
+      "maxTokens": 60000
+    }
+  ],
+  "retries__comment": "Never retry: a run that errors after its tokens were billed would be paid for twice, outside the per-item spend check."
+}
