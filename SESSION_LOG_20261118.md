@@ -7,3 +7,9 @@
 - Plan `frontend/batch-plans/gemini-4-neon-escalator-batch-2026-11-18.json`: batchApi, 60,000 cap, default effort. Dry run: worst case $0.4507 (sync would be $0.9013).
 - Submitted 16:37:01: batch `batch-1795037820-tngtAM1L11UTxsVuCAua`, run queued in session 51fe8136. Collecting with `pnpm batch-poll --watch=120` in the background (log in scratchpad `neon-poll.log`).
 - Pending: collect, check finish reason / output length / cost, capture; then user decides on the other four rounds.
+- Collected 16:59 (22 min after submit): run `cmwmn66dd0000jsuncbwwh02z`, finish `stop`, 453 in / 50,371 out, $0.3785 (batch total as billed).
+- Backed up escalator grades.json/sheet.png to `_before-neon/`, then `pnpm grade-capture escalator-reversal-disaster --models google/gemini-4-neon`: 10 shots, 0 console errors, 61 fps, page 57,729 bytes.
+  - Forward: 18 articulated riders upright on the steps, two waiting on the upper landing.
+  - Reverse (-4.21 m/s): at 7 s 14 down, a pile at the bottom landing; 4 upright at the top.
+  - Back to forward: the fallen stay down (15 down after 5 s); new riders walk in from the left. Not graded.
+- Pending: user decides on cybertruck-rally, two-kilobyte-wonder, umbrella, tablecloth.
