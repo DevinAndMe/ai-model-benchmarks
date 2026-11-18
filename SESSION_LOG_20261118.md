@@ -13,3 +13,4 @@
   - Reverse (-4.21 m/s): at 7 s 14 down, a pile at the bottom landing; 4 upright at the top.
   - Back to forward: the fallen stay down (15 down after 5 s); new riders walk in from the left. Not graded.
 - Pending: user decides on cybertruck-rally, two-kilobyte-wonder, umbrella, tablecloth.
+- User decision: no further Neon rounds ("that result was expensive and sucked"). The other four rounds are not run. Escalator column stays as recorded, ungraded.
