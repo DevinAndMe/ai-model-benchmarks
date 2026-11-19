@@ -30,3 +30,4 @@
 - OpenRouter balance 09:3x: $16.81 (349 credits, 332.19 used).
 - Part 2 expanded to 4 items by ceiling (160,000 / 131,072 / 128,000 / 65,536). Dry run: $9.80 worst case ($6.04 batch, 5 columns); plus about $0.8 hidden input on Astra Pro the dry run misses, so about $10.61.
 - Part 1 so far: Muse Spark 1.3 done in 2m11s, $0.0649. Haiku and GLM still answering.
+- User: don't risk the provider-ceiling worst case. Part 2 rewritten: one item per model, maxTokens = original escalator output x 1.25 rounded up to 1,000 (Carbon 16k, Muse Wonder 20k, Kimi 63k, Qwen4 Max 73k, Sol 16k, Astra Pro 12k, Neon 63k). Dry run $2.04 ($1.32 batch) + ~$0.08 Astra Pro hidden input = ~$2.12. Not started; waiting on user go-ahead and on part 1 finishing.
