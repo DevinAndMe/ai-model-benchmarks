@@ -1,3 +1,5 @@
+You write simulations where the interesting behavior is supposed to emerge rather than be animated by hand.
+
 Build a single HTML page showing a side-view escalator carrying 15 to 20 people that suddenly reverses at high speed. The chaos should come naturally from the physics simulation, not from hand-coded animations.
 
 ## The scene

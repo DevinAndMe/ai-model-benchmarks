@@ -9,3 +9,14 @@
 - The new prompt drops the original's opening line ("You write simulations where the interesting behavior is supposed to emerge rather than be animated by hand."); kept as the handoff wrote it.
 - `pnpm create-challenges challenge-defs/code-probes.json`: created v1.0 (private). Drift check after: 32 prompts, no drift.
 - Pending: batch plan for the lineup (haiku-5.5, muse-spark-1.3, qwen4-max, glm-5.3-flash, maybe gpt-5.6-sol), not written or run; needs a cost quote first.
+
+## Opening line restored, challenge re-created at v1.0
+- User asked for the original's opening line back. Prepended it to the prompt file.
+- Backed up `frontend/dev.db` to `[local path]`. Row had 0 runs, so deleted it (temp tsx script, removed after) and re-ran `create-challenges`: created v1.0 (private). Drift check: 32 prompts, no drift.
+
+## Batch plan `frontend/batch-plans/escalator-detailed-prompt-rematch-2026-11-19.json` (not run)
+- Catalog: Haiku 5.5 $0.10/$0.50, Muse Spark 1.3 $1.25/$4.25 (no :batch), Qwen4 Max $1.425/$4.275 (no :batch, max completion 131,072), GLM-5.3 Flash $0.15/$0.50, GPT-5.6 Sol $4/$20 sync, :batch $2/$10, max completion 128,000.
+- Item 1: four models, sync, 160,000 cap. Item 2: GPT-5.6 Sol on Batch API at 128,000.
+- Qwen4 Max's catalog max completion is 131,072, below the 160,000 cap.
+- Dry run: worst case $2.81 = $1.53 sync + $1.28 batch. Item 2 creates its own round; to have Sol in the same round, run item 1 first and extend its session.
+- Pending: user approval to run.
