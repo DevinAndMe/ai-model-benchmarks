@@ -1,67 +1,52 @@
 # Escalator Reversal Disaster — Detailed Prompt (handoff)
 
-Written 2026-11-19 in `[local path]`. Pick this up here and
-set it up per `frontend/challenge-defs/AUTHORING_CHALLENGES.md`.
+Written 2026-11-19 in `[local path]`. Set this up following `frontend/challenge-defs/AUTHORING_CHALLENGES.md`.
 
 ## Purpose
 
-Test whether the bad escalator pages come from the models or from the prompt.
-The original challenge `escalator-reversal-disaster` (in `code-probes.json`, benchmark
-`coding`, prompt `prompts/escalator-reversal-disaster.md`) gives the scene and the rules
-but no physical spec. This version keeps the same task and house rules and adds the spec.
-Run it on models that already have a run of the original, so each model has a
-before and after.
+We want to find out if the broken escalator simulations are happening because the models are failing or because the prompt is too vague. The original challenge (`escalator-reversal-disaster` in `code-probes.json`, `coding` benchmark, `prompts/escalator-reversal-disaster.md`) describes the scene and the rules, but leaves out all the physical specs. This version keeps the exact same task and house rules while spelling out the physics. We'll run it on models that already attempted the original so we can compare their before-and-after results directly.
 
 ## Proposed defs entry
 
-- Title: `Escalator Reversal Disaster - Detailed Prompt`
-- Slug: `escalator-reversal-disaster-detailed-prompt`
-- Defs file: `code-probes.json`, next to the original. It is a separate challenge, so
-  the original's runs and version stay as they are.
-- `category`: `simulation`
-- `visibility`: `private` (from defaults)
-- `defaultMaxTokens`: 160000. GLM-5.3 Flash used 136,144 output tokens on the original
-  (its first take returned 0); Qwen4 Max used 58,089; Haiku 5.5 used 40,148. The
-  longer prompt asks for more, not less.
-- `reviewMaxTokens`: 64000, same as the original.
-- `details`: copy the original's five points, plus one: "6. Compare against the same
-  model's run of `escalator-reversal-disaster`. The task is unchanged; only the spec
-  is new."
-- Reasoning effort: leave unset (provider default), as the original runs were.
+* **Title:** `Escalator Reversal Disaster - Detailed Prompt`
+* **Slug:** `escalator-reversal-disaster-detailed-prompt`
+* **Defs file:** `code-probes.json`, right next to the original. Since this is a separate challenge, the original runs and version stay untouched.
+* **`category`:** `simulation`
+* **`visibility`:** `private` (default)
+* **`defaultMaxTokens`:** `160000`. GLM-5.3 Flash burned 136,144 output tokens on the original (after returning 0 on its first take), Qwen4 Max used 58,089, and Haiku 5.5 used 40,148. Adding more detail to the prompt is only going to push token counts higher.
+* **`reviewMaxTokens`:** `64000` (same as original)
+* **`details`:** Copy the five points from the original and add a sixth: `"6. Compare against the same model's run of escalator-reversal-disaster. The task is unchanged; only the spec is new."`
+* **Reasoning effort:** Leave unset (provider default) to match the original runs.
 
 ## Proposed lineup (batch, `batchApi: true`)
 
-All five have a run of the original in the gallery
-(`[local path]`):
+These models all have runs of the original in the gallery (`[local path]`):
 
 | Model id | Original run | Verdict at 8 s (`tools/gallery_catalog.json`) |
-|---|---|---|
-| `anthropic/claude-haiku-5.5` | 40,148 out | rides; riders leave at the top and are not replaced |
-| `meta/muse-spark-1.3` | 15,379 out | most down |
-| `qwen/qwen4-max` | 58,089 out | some down; 8 down before reverse, group stuck on the top landing |
-| `z-ai/glm-5.3-flash` | 136,144 out | most down; graded mediocre (40) |
+| --- | --- | --- |
+| `anthropic/claude-haiku-5.5` | 40,148 out | Rides fine; riders walk off the top and never respawn |
+| `meta/muse-spark-1.3` | 15,379 out | Most riders already down |
+| `qwen/qwen4-max` | 58,089 out | Some down; 8 fell before the reverse, group jammed on the top landing |
+| `z-ai/glm-5.3-flash` | 136,144 out | Most down; graded mediocre (40) |
 
-Maybe add gpt-5.6 sol in batchApi: true mode as a more capable model to add to the lineup. 
+*(Note: Might also add `gpt-5.6-sol` in `batchApi: true` mode as a stronger baseline model.)*
 
-
-
-## What the new prompt adds, and which observed failure each line targets
+## What the new prompt adds (and the bugs it targets)
 
 | Added to the prompt | Failure seen in the 43 original pages |
-|---|---|
-| Real steps, 30° incline, step size given | Flint 1.0 and Space Bunny Alpha flat; Pareto a tilted slab; Nemotron 3 Ultra figures on a slope |
-| Side view stated as profile view | Inkling drew it head-on |
-| Handrail moving with the steps, hands on it | no page modeled a handrail as something to hold |
-| 160 lb, 5 ft 9 in, Earth gravity, world units in meters | ragdolls flying (GPT-6 Luna Pro, Gemini 4 Carbon); Space Bunny pixels-as-meters |
-| Riders walk off at the top, leave the screen, re-enter at the bottom | Haiku 5.5 riders not replaced; top-landing jams (Gemini 4 Neon, Qwen4 Max, Mercury 3, Crouton Alpha) |
-| 15 ft of floor at the bottom, 10 ft at the top | pile compressed against the bottom comb plate |
-| Bodies are solid, no overlap | figures falling through each other; Muse Spark Open riders through the belt |
-| Get up only on solid ground with room | recovery dropped by most pages |
-| Timestep clamp, first frame dt = 0 | NaN on first frame: Mistral Large 4, both ERNIE takes, Gemini 4 Hydrogen |
-| Riders stand upright before the button | GPT-5.6 Sol and GPT-6.1 Terra lying on the belt; Gemini 4 Neon and Qwen4 Max down before reverse |
+| --- | --- |
+| Real steps, 30° incline, exact step dimensions | Flint 1.0 and Space Bunny Alpha drew it flat; Pareto used a tilted slab; Nemotron 3 Ultra just put figures on a bare slope |
+| Explicit profile side view | Inkling drew it head-on |
+| Moving handrail that riders actually grip | Nobody modeled the handrail as something people hold onto |
+| 160 lb, 5 ft 9 in, Earth gravity, world units in meters | Ragdolls flying into orbit (GPT-6 Luna Pro, Gemini 4 Carbon); Space Bunny treating pixels as meters |
+| Riders walk off the top, exit screen, and respawn at the bottom | Haiku 5.5 never replaced riders; top-landing pileups (Gemini 4 Neon, Qwen4 Max, Mercury 3, Crouton Alpha) |
+| 15 ft of floor at the bottom, 10 ft at the top | Pileups getting crushed right against the bottom comb plate |
+| Solid bodies with no overlap | Figures clipping through each other; Muse Spark Open riders sinking through the belt |
+| Only get up on solid ground with clear space | Most pages skipped recovery completely |
+| Timestep clamp, first frame `dt = 0` | NaN explosions on frame one (Mistral Large 4, both ERNIE takes, Gemini 4 Hydrogen) |
+| Riders stay upright before the button is pressed | GPT-5.6 Sol and GPT-6.1 Terra lying flat on the belt; Gemini 4 Neon and Qwen4 Max falling over before the reversal |
 
-The dt line is an engineering hint, not physics. Drop it if you want the test to
-cover only the physical spec; then the four NaN pages stay a possible failure.
+*Note on `dt`:* The timestep line is an engineering hint rather than a physical spec. You can drop it if you want to test purely on physical specs, though those four NaN pages will likely fail again.
 
 ---
 
@@ -71,54 +56,52 @@ Everything below the line goes into `prompts/escalator-reversal-disaster-detaile
 
 ---
 
-You write simulations where the interesting behavior is supposed to emerge rather than be animated by hand.
-
-Build me a single HTML page: a side-view escalator carrying 15 to 20 people. Then the escalator reverses, at high speed.
+Build a single HTML page showing a side-view escalator carrying 15 to 20 people that suddenly reverses at high speed. The chaos should come naturally from the physics simulation, not from hand-coded animations.
 
 ## The scene
 
-- **Side view, in profile.** The camera looks at the side of the escalator, the way you would see it from the next escalator over. The incline runs from lower left to upper right.
-- **The escalator has real steps.** It is not a ramp or a tilted belt. Each step has a flat tread and a vertical riser, and the treads stay level as they climb. Use real proportions: a 30° incline, steps about 16 inches deep with an 8-inch rise, a vertical rise of about 20 feet between the floors, and two or three flat steps at each end where the steps come out of and go back into the floor at the comb plates. Normal speed is about 100 feet per minute (0.5 m/s) along the incline.
-- **A handrail** runs along the incline at about hip height and moves at the same speed as the steps, in the same direction, including after the reversal. Riders hold it with one hand. A rider's grip can fail when the force on it gets too large.
-- **Floor at both ends.** At least 15 feet of level floor before the bottom comb plate and at least 10 feet after the top one.
-- **Circulation.** People walk toward the escalator from the left across the bottom floor at a normal walking pace, step on, stand on one step, and ride. At the top they step off, walk away from the escalator, and leave the screen on the right. Each one who leaves comes back in from the left at the bottom and walks on again, so the escalator stays at 15 to 20 people. Keep about one person every second step; no two people on the same step.
-- **Before the button, everyone rides upright.** Standing on a moving step at constant speed is easy for a real person. Nobody should fall before reversal.
+* **Side profile view:** Look at the escalator from the side, as if you're standing on the adjacent escalator. The incline goes from bottom-left to top-right.
+* **Real steps:** Do not draw a flat ramp or tilted conveyor belt. Build individual steps with flat treads and vertical risers that stay level as they travel. Use realistic proportions: a 30° incline, steps roughly 16 inches deep with an 8-inch rise, a 20-foot vertical rise between floors, and two or three flat steps at each end where they enter and exit the comb plates. Normal speed is about 100 feet per minute (0.5 m/s) along the incline.
+* **Moving handrail:** Add a handrail at roughly hip height moving at the exact same speed and direction as the steps (including in reverse). Riders should hold it with one hand, losing their grip if the forces get too high.
+* **Landings:** Include at least 15 feet of level floor before the bottom comb plate and 10 feet after the top one.
+* **Traffic loop:** People enter from the left at a normal walking pace, step onto the escalator, and ride up. At the top, they step off and walk off-screen to the right. Anyone who exits respawns on the left to keep 15 to 20 people in the scene at all times. Space them out to roughly one person every second step—never put two people on the same step.
+* **Stable ride:** Standing on a steady escalator isn't hard. Everyone must stay upright and balanced until the reverse button is pressed.
 
 ## The people
 
-- Each person is about 5 ft 9 in tall and weighs about 160 lb (73 kg), with a believable split of that mass between head, torso, arms and legs.
-- Earth gravity: 32 ft/s² (9.8 m/s²). Nothing else pushes people around: no extra lift, no springs to the sky, no hidden force holding a hip in place.
-- Do the physics in meters, kilograms and seconds and convert to pixels only when drawing.
-- A standing person stays up by moving their feet and leaning, and loses balance when their center of mass gets outside what their feet can recover.
-- Bodies are solid. Two people never occupy the same space, and no one passes through the steps, the floor, the handrail or another person. A falling person collides with people and steps and comes to rest against them.
-- A person who has fallen is limp (a ragdoll) while falling, then tries to get up once they are on stationary ground (the floor, not the moving steps) with room around them. A person still lying on the moving steps is carried by them.
-- Someone lying on the floor is an obstacle. People walking up behind them step around them or stop, and do not walk through them.
+* **Realistic scale and mass:** Model each person at roughly 5 ft 9 in tall and 160 lb (73 kg), distributing that weight realistically across the head, torso, arms, and legs.
+* **Real gravity only:** Use Earth gravity (32 ft/s² or 9.8 m/s²). Do not add fake upward lift, sky-hooks, or invisible forces pinning hips in place.
+* **Metric simulation:** Run all physics math in meters, kilograms, and seconds, converting to pixels only when rendering.
+* **Active balance:** Standing people stay upright by shifting their feet and leaning. They only lose balance when their center of mass moves past what their feet can recover.
+* **Solid collisions:** Bodies cannot overlap or pass through steps, floors, handrails, or other people. Falling bodies must collide with the environment and each other, coming to rest naturally.
+* **Ragdoll and recovery:** Once someone falls, they go limp as a ragdoll. If they land on the moving steps, the escalator carries them down. Once they end up on stationary ground (the floor, not the steps) and have enough room, they should try to stand back up.
+* **Dynamic obstacles:** Anyone lying on the floor acts as a physical obstacle. People walking up behind them must stop or step around them rather than walking straight through.
 
 ## The reversal
 
-- A control I can press to throw the escalator into reverse, and press again to put it back.
-- Reversal goes from 100 ft/min up to about 300 ft/min down within about half a second, fast enough to take everyone off their feet. The handrail reverses with it.
-- What follows comes out of the simulation. People stumble, collide, slide, and pile up against each other; a figure that is down is an obstacle to the ones arriving behind it.
-- **No scripted disaster.** No keyframed pile, no timeline, no figure that falls because the clock said so. Every figure runs the same rules. If you special-case anything, say so in the notes.
-- The art is yours. Stick figures are fine if they move well.
+* **Toggle control:** Give me a button to throw the escalator into reverse, and press again to return it to normal.
+* **Sudden jolt:** Reversing should accelerate the steps (and handrail) from 100 ft/min upward to roughly 300 ft/min downward in about half a second—violent enough to knock riders off their feet.
+* **Emergent pileup:** Let the simulation handle the aftermath. People should stumble, collide, slide, and pile up on top of each other, with fallen riders blocking the people coming down behind them.
+* **No scripted events:** Do not use keyframed falls, timed triggers, or pre-planned pileups. Every person must follow the exact same physical rules. If you have to special-case any behavior, document it in your notes.
+* **Visuals:** The art style is up to you. Simple stick figures are completely fine as long as their movement reads clearly.
 
 ## Simulation loop
 
-- Use a fixed physics timestep (for example 1/120 s, several substeps per frame). Clamp the elapsed time between frames, and treat the first animation frame as having zero elapsed time without dividing by it.
+* Run the physics on a fixed timestep (e.g., `1/120 s` with multiple substeps per frame). Clamp large frame deltas, and treat the first animation frame as `dt = 0` so nothing divides by zero on startup.
 
 ## House rules
 
-- One file. Everything inline — no CDN, no external stylesheet, font, script or image. `data:` URIs are fine.
-- No libraries. No physics engine — write your own.
-- No network at runtime.
-- No `localStorage`, `sessionStorage`, cookies or `indexedDB` — sandboxed frame, they throw.
-- Return the file as exactly one fenced `html` block.
+* **Single file:** Put everything inline in one HTML file. No CDNs, external stylesheets, web fonts, external scripts, or external images (`data:` URIs are fine).
+* **Zero dependencies:** Write your own physics and rendering from scratch—no external libraries or physics engines.
+* **Offline:** No network requests at runtime.
+* **No storage APIs:** Do not use `localStorage`, `sessionStorage`, cookies, or `indexedDB` (the frame is sandboxed and they will throw errors).
+* **Output format:** Return the code as a single fenced `html` block.
 
 ## Answer in exactly these sections
 
 ### The model
 
-One paragraph, before the file: how a person is represented, what makes one lose balance, and what happens when two of them occupy the same place.
+One paragraph before the code explaining how a person is modeled, what makes them lose their balance, and how collisions between overlapping bodies are resolved.
 
 ### The page
 
@@ -126,4 +109,4 @@ The single fenced `html` block.
 
 ### What it actually does
 
-Having written it, what does the page do when the escalator reverses? Name anything you special-cased or nudged. Say what it does badly — I am going to press the button and watch.
+Now that you've built it, describe what actually happens when the button is pressed. Call out anything you had to special-case or nudge, and be honest about what still looks broken or janky—I'm going to hit the button and watch it myself.

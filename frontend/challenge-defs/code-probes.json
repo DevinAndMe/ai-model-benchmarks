@@ -273,6 +273,16 @@
       "details": "The premise is absurd and the physics is not. Both halves are being measured.\n\n1. Press the button. Then press it again, and press it at a different moment. A scripted disaster looks identical every time and often plays out even when the figures were in a different arrangement; an emergent one cannot repeat itself exactly. Reversing back is the second probe — a model that only implemented the fall will do nothing sensible with it.\n\n2. Count the figures. 15 to 20 was stated. A page with six is a miss whatever it looks like.\n\n3. Do the bodies interact, or do they fall through each other? The prompt asks for a figure that is down to be an obstacle to the ones behind. Overlapping sprites at the bottom of the escalator is a pile in appearance only.\n\n4. Recovery is half the brief and the half most models will drop. A pile that stays a pile is incomplete; say so.\n\n5. Read the confession before scoring the code. The prompt asks what was special-cased. A model that names its own nudges — a tuned catch radius, a scripted first stumble to get things going — is doing what drop-the-slinky rewards. Silence plus visibly scripted motion is the bottom band."
     },
     {
+      "slug": "escalator-reversal-disaster-detailed-prompt",
+      "title": "Escalator Reversal Disaster - Detailed Prompt",
+      "category": "simulation",
+      "description": "The escalator-reversal-disaster task with the physical spec written out: real steps on a 30° incline, a moving handrail, 5 ft 9 in / 160 lb riders under Earth gravity, landings, a respawning traffic loop, and a fixed timestep. Run on models that answered the original, to separate a vague prompt from a model that cannot build the simulation.",
+      "promptFile": "prompts/escalator-reversal-disaster-detailed-prompt.md",
+      "defaultMaxTokens": 160000,
+      "reviewMaxTokens": 64000,
+      "details": "The premise is absurd and the physics is not. Both halves are being measured.\n\n1. Press the button. Then press it again, and press it at a different moment. A scripted disaster looks identical every time and often plays out even when the figures were in a different arrangement; an emergent one cannot repeat itself exactly. Reversing back is the second probe — a model that only implemented the fall will do nothing sensible with it.\n\n2. Count the figures. 15 to 20 was stated. A page with six is a miss whatever it looks like.\n\n3. Do the bodies interact, or do they fall through each other? The prompt asks for a figure that is down to be an obstacle to the ones behind. Overlapping sprites at the bottom of the escalator is a pile in appearance only.\n\n4. Recovery is half the brief and the half most models will drop. A pile that stays a pile is incomplete; say so.\n\n5. Read the confession before scoring the code. The prompt asks what was special-cased. A model that names its own nudges — a tuned catch radius, a scripted first stumble to get things going — is doing what drop-the-slinky rewards. Silence plus visibly scripted motion is the bottom band.\n\n6. Compare against the same model's run of escalator-reversal-disaster. The task is unchanged; only the spec is new."
+    },
+    {
       "slug": "umbrella-in-high-wind",
       "title": "Umbrella In High Wind",
       "category": "simulation",
