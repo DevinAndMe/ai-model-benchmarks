@@ -31,3 +31,5 @@
 - Part 2 expanded to 4 items by ceiling (160,000 / 131,072 / 128,000 / 65,536). Dry run: $9.80 worst case ($6.04 batch, 5 columns); plus about $0.8 hidden input on Astra Pro the dry run misses, so about $10.61.
 - Part 1 so far: Muse Spark 1.3 done in 2m11s, $0.0649. Haiku and GLM still answering.
 - User: don't risk the provider-ceiling worst case. Part 2 rewritten: one item per model, maxTokens = original escalator output x 1.25 rounded up to 1,000 (Carbon 16k, Muse Wonder 20k, Kimi 63k, Qwen4 Max 73k, Sol 16k, Astra Pro 12k, Neon 63k). Dry run $2.04 ($1.32 batch) + ~$0.08 Astra Pro hidden input = ~$2.12. Not started; waiting on user go-ahead and on part 1 finishing.
+- Part 1 finished 09:37, $0.1852 total. Muse Spark 1.3: 14,935 out, 20,877-char answer with a complete page. Haiku 5.5: 128,000 out (provider capped the 160,000 request at its ceiling), EMPTY answer. GLM-5.3 Flash: 160,000 out, EMPTY answer. Two ceiling-burns -> part 2 HELD pending the user, since its caps (original + 25%) are far below what these two spent.
+- Opus 5.5 one-shot written in `[local path]` (see that folder's session log): riders launched before the press; left untweaked.
