@@ -1,0 +1,34 @@
+{
+  "name": "Escalator Reversal Disaster - Detailed Prompt (part 2 of 2): seven more original entrants join the part-1 round at their provider ceilings",
+  "settings__comment": "Every item joins session 58c2e911 (part 1). Items are grouped by catalog max completion: 160,000 (the challenge cap) for Gemini 4 Carbon, Muse Wonder, Kimi K3.1 Pro; 131,072 for Qwen4 Max; 128,000 for GPT-5.6 Sol and GPT-6.2 Astra Pro; 65,536 for Gemini 4 Neon. batchApi: Carbon, Kimi, Sol, Astra Pro and Neon have :batch variants at >= $3/M out; Muse Wonder and Qwen4 Max have none and run synchronously. Provider-default effort.",
+  "budget__comment": "Worst case at the ceilings, batch prices where they apply: Carbon $0.80, Muse Wonder $3.21 (sync), Kimi $0.89, Qwen4 Max $0.56 (sync), Sol $1.28, Astra Pro $3.38 (includes hidden input ~1.6x output, which the dry run does not count), Neon $0.49. Total about $10.61. Original escalator output: Carbon 12,738, Muse Wonder 15,660, Kimi 50,112, Qwen4 Max 58,089, Sol 12,517, Astra Pro 9,527, Neon 50,371. maxSpendUsd covers only the sync columns; maxTokens bounds the batch ones. An OpenRouter batch cannot be cancelled once submitted. OpenRouter balance before submit: $16.81.",
+  "maxSpendUsd": 4.0,
+  "retries": 0,
+  "batchApi": true,
+  "items": [
+    {
+      "label": "CODING · escalator-reversal-disaster-detailed-prompt — Gemini 4 Carbon, Muse Wonder, Kimi K3.1 Pro join (160,000)",
+      "extendSession": "58c2e911-8877-46ad-9ce1-66e4e70d6f00",
+      "add": ["google/gemini-4-carbon", "meta/muse-wonder", "moonshotai/kimi-k3.1-pro"]
+    },
+    {
+      "label": "CODING · escalator-reversal-disaster-detailed-prompt — Qwen4 Max joins (131,072)",
+      "extendSession": "58c2e911-8877-46ad-9ce1-66e4e70d6f00",
+      "add": ["qwen/qwen4-max"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · escalator-reversal-disaster-detailed-prompt — GPT-5.6 Sol, GPT-6.2 Astra Pro join (128,000)",
+      "extendSession": "58c2e911-8877-46ad-9ce1-66e4e70d6f00",
+      "add": ["openai/gpt-5.6-sol", "openai/gpt-6.2-astra-pro"],
+      "maxTokens": 128000
+    },
+    {
+      "label": "CODING · escalator-reversal-disaster-detailed-prompt — Gemini 4 Neon joins (65,536)",
+      "extendSession": "58c2e911-8877-46ad-9ce1-66e4e70d6f00",
+      "add": ["google/gemini-4-neon"],
+      "maxTokens": 65536
+    }
+  ],
+  "retries__comment": "Never retry: a run that errors after its tokens were billed would be paid for twice, outside the per-item spend check."
+}

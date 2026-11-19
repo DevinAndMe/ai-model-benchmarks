@@ -20,3 +20,13 @@
 - Qwen4 Max's catalog max completion is 131,072, below the 160,000 cap.
 - Dry run: worst case $2.81 = $1.53 sync + $1.28 batch. Item 2 creates its own round; to have Sol in the same round, run item 1 first and extend its session.
 - Pending: user approval to run.
+
+## Rematch run, split into two plans so each model gets its provider ceiling in one round
+- Part 1 `frontend/batch-plans/escalator-detailed-prompt-rematch-2026-11-19.json`: Haiku 5.5, Muse Spark 1.3, GLM-5.3 Flash at 160,000, worst case $0.84. Started 09:20:45, session `58c2e911-8877-46ad-9ce1-66e4e70d6f00`, log in scratchpad `part1.log`.
+- Miss: Haiku 5.5's catalog max completion is 128,000; it went out at 160,000. If refused, add it to part 2 at 128,000.
+- Part 2 `frontend/batch-plans/escalator-detailed-prompt-rematch-part2-2026-11-19.json`: extendSession 58c2e911 with Qwen4 Max (131,072, sync, $0.56) and GPT-5.6 Sol (128,000, batch, $1.28). Not started; runs after part 1 finishes (one batch-run at a time).
+- Estimates for other original entrants computed from their recorded escalator output tokens at today's catalog prices (batch price where a :batch variant exists and standard out >= $3/M).
+- User added Gemini 4 Carbon, Muse Wonder, Kimi K3.1 Pro, GPT-6.2 Astra Pro, Gemini 4 Neon (batchApi). Neon memory note corrected: treat it like any other model.
+- OpenRouter balance 09:3x: $16.81 (349 credits, 332.19 used).
+- Part 2 expanded to 4 items by ceiling (160,000 / 131,072 / 128,000 / 65,536). Dry run: $9.80 worst case ($6.04 batch, 5 columns); plus about $0.8 hidden input on Astra Pro the dry run misses, so about $10.61.
+- Part 1 so far: Muse Spark 1.3 done in 2m11s, $0.0649. Haiku and GLM still answering.
