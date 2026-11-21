@@ -41,11 +41,15 @@ export function SessionPager({
   session,
   arenaHref,
   onPage,
+  allowShowAll = true,
 }: {
   session: RestoredSession;
   arenaHref: string;
   /** Models whose columns are on this page. */
   onPage: Set<string>;
+  /** Off on the public site, which loads at most one page of columns per
+      request (page.tsx, PUBLIC_MAX_COLUMNS). */
+  allowShowAll?: boolean;
 }) {
   const w = session.window;
   const lowpri = w.showLowPriority ? "&lowpri=1" : "";
@@ -149,7 +153,7 @@ export function SessionPager({
               Back to pages
             </Link>
           )}
-          {w.limit !== null && !w.picked && (
+          {allowShowAll && w.limit !== null && !w.picked && (
             <Link href={`${base}&show=all`} className={btn}>
               All {w.totalModels}
             </Link>

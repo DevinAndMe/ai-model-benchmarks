@@ -79,14 +79,15 @@ export default async function BenchmarkPage({
   if (!benchmark) notFound();
   t.mark("challenges+runs");
 
-  // Same section as the home page, narrowed to this benchmark. Admin-gated at
-  // the call site: the arena 404s on the public deploy, so the query that feeds
-  // links into it does not run there.
-  // Same window and layout as the home page: every round from the last
-  // RECENT_LINEUP_HOURS, three full rows, the rest as tiles.
-  const lineups = isAdminMode()
+  // Same section as the home page, narrowed to this benchmark, and the same
+  // split: locally every round from the last RECENT_LINEUP_HOURS (three full
+  // rows, the rest as tiles); publicly the newest RECENT_LINEUPS, dated by day,
+  // because this page is cached for a day. The rows open the arena, which is
+  // read-only on the public site.
+  const lineupsAdmin = isAdminMode();
+  const lineups = lineupsAdmin
     ? await loadRecentArenaLineups(RECENT_LINEUPS, { benchmarkSlug: slug, withinHours: RECENT_LINEUP_HOURS })
-    : [];
+    : await loadRecentArenaLineups(RECENT_LINEUPS, { benchmarkSlug: slug, datesOnly: true });
   t.mark("lineups");
 
   // Public, and needs no score: most rounds were recorded without one.
@@ -187,8 +188,12 @@ export default async function BenchmarkPage({
         </div>
       </div>
 
-      {/* Admin only: the rounds still being filled in, linking into the arena. */}
-      <RecentArenaLineups lineups={lineups} showBenchmark={false} tilesForHours={RECENT_LINEUP_HOURS} />
+      {/* The rounds most recently added to, linking into the arena. */}
+      <RecentArenaLineups
+        lineups={lineups}
+        showBenchmark={false}
+        tilesForHours={lineupsAdmin ? RECENT_LINEUP_HOURS : undefined}
+      />
 
       {videos.length > 0 && (
         <section className="mb-10">

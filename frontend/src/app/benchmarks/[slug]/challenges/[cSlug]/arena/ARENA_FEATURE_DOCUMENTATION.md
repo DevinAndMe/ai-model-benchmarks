@@ -50,9 +50,10 @@ Live URL (dev):
 `/benchmarks/<benchmarkSlug>/challenges/<challengeSlug>/arena`
 e.g. `…/benchmarks/vision-perception/challenges/car-identification/arena`
 
-**Admin-only.** It spends OpenRouter credits and writes `Run` rows, so it is
-gated and **404s on the public/prod deploy** (see §6). The public site is
-view-only; running benchmarks is a dev-mode/admin activity.
+**Admin-only as a tool; public as a viewer.** Running it spends OpenRouter
+credits and writes `Run` rows, so every control is admin-only. Since 2026-11-21
+the public deploy serves `…/arena?session=<id>` as a **read-only** view of one
+published round (§6, §8aa); without `?session=` it 404s there.
 
 ---
 
@@ -561,11 +562,19 @@ upstream 400.
 
 ## 6. Admin gating / prod behavior
 
-- `page.tsx` calls `isAdminMode()` (`@/lib/adminMode`); non-admin → `notFound()` (404).
-- `POST /api/runs` is guarded by `adminGate()` / `adminGuard`.
-- Net effect: on the public deploy the Arena route and the run endpoint don't
-  exist. The public site only *views* previously recorded results. Keep any new
-  "run/spend/write" surface behind the same gates.
+- `page.tsx` passes `readOnly={!isAdminMode()}` to `ArenaView`. Non-admin
+  without `?session=`, with a session that has no published runs, or with a
+  benchmark slug that is not the challenge's → `notFound()` (404).
+- `POST /api/runs` is guarded by `adminGate()` / `adminGuard`, and every
+  endpoint the arena's controls call (`/api/runs*`, `/api/admin/*`,
+  `/api/publish`, `/api/reviews*`, `/api/runs/:id/reasoning`) is stripped from
+  the deploy by `scripts/publish-deploy.mjs`.
+- `history/`, `loading.tsx` and this doc are stripped from the deploy too
+  (history reads 500 full responses per visit; a loading boundary turns a 404
+  into a soft 200).
+- Keep any new "run/spend/write" surface behind the same gates **and** behind
+  `readOnly`: a control that renders publicly calls an endpoint that does not
+  exist there, which is a dead button on the public site.
 
 ---
 
@@ -2598,3 +2607,54 @@ of the same prompt. The Arena used to ignore that and record one take per model.
 - **Not done:** the Round Review judge is not sent the clips; video-to-video
   editors (FLUX Video Edit, Runway Aleph) and HeyGen Avatar IV have no path.
 
+## 8aa. Recent changes (2026-11-21) — the public read-only arena
+
+The public site opens rounds in the arena instead of only listing them. Before
+this, the arena was admin-only because it started as a tool for running models
+ad hoc; reading a finished round side by side is useful to visitors too.
+
+### What `readOnly` turns off (`ArenaView`)
+- The five admin fetches on mount: `/api/admin/models` (entrant and judge
+  catalogs), `/api/admin/arena-preset`, `/api/admin/latest-clip`.
+- The whole left rail: input, model picker, Run, Retry failed, effort and
+  max-tokens controls, Round Review panel, Publish panel. Without the rail the
+  columns get the page width, so a third column appears at `@7xl` (~420 px each).
+- Per column: publish toggle, rerun, regrade (`GradePill` without
+  `onRegrade` is view-only), the OpenRouter activity "verify" link, the takes
+  link. "saved ✓" reads "run page".
+- Large view: rating bar, rating sidebar, the 1–6 and R keys (`canScore` is
+  false), publish toggle. The model badge links to `/models/<id>` instead of
+  opening the info card, which reads the admin catalog.
+- `ModelBrowserModal` is not rendered; the restored-session notice is hidden;
+  History becomes "All rounds" (the challenge page's Rounds list).
+- `emptyAnswerNote` and the "cut off" tooltip drop the operator's next step
+  ("raise Max tokens and run this column again", "worth a retry").
+- `SessionPager` hides "All N" (`allowShowAll`).
+
+`CopyButton` and `PagePreview`'s Open/Save/Copy strip already hide themselves
+outside admin mode. Reasoning panels stay hidden publicly because the snapshot
+slims `rawResponse` and keeps no reasoning text, so `reasoningChars` is 0.
+
+### Load (`page.tsx`)
+The page reads the query string, so it cannot be ISR. Public requests read
+through `unstable_cache` in three layers: the challenge, the round index
+(models, dates, statuses; no payloads), and the columns keyed by the sorted
+list of models shown. Any query string therefore maps onto one of a bounded
+set of real pages. A public request loads at most 12 columns (`?show=all` pages
+instead, a `?models=` pick is cut to 12), which bounds the response (~210 KB for
+a coding page) and every cache entry (Vercel does not cache over 2 MB). The keys
+include `VERCEL_DEPLOYMENT_ID`, so each deploy starts fresh like the ISR pages.
+Admin mode bypasses the cache and reads dev.db on every request, as before. The
+loaders return plain JSON (ISO strings, not Dates) because `unstable_cache`
+serializes its result.
+
+Measured on a local rehearsal (`db:publish-snapshot --target-file`, production
+build, admin off): 60–80 ms warm per arena request, no `/api/*` requests from
+the page, missing rounds a real 404 once `loading.tsx` is out.
+
+### Entry points
+Recent Arena Lineups on the home, benchmark and model pages (public now; dates
+only, newest 12, see `lib/recentArenaLineups.ts` `datesOnly`), a "side by side"
+link on each row of the challenge page's Rounds list, and "View side by side" on
+the round page. `arenaSessionPath()` in `lib/urls.ts` builds the URL. The page
+is `noindex` with the round page as its canonical.

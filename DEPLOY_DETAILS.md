@@ -299,6 +299,20 @@ are cached with ISR instead of rendering per request:
 - Still dynamic: `/benchmarks/*/compare` and `/benchmarks/*/scoreboard`
   (they read the query string), the OG image routes (own CDN headers), and
   `/api/runs/:id/answer` (`s-maxage=3600`).
+- The public **arena** (`…/arena?session=<id>`, read-only since 2026-11-21)
+  reads the query string, so it cannot be ISR. Its queries go through
+  `unstable_cache` instead (`arena/page.tsx`): the challenge, the round's model
+  index, and the columns keyed by the exact models shown, revalidated daily and
+  keyed by `VERCEL_DEPLOYMENT_ID` so a deploy is still the refresh. One public
+  request loads at most 12 columns (`?show=all` pages instead), which keeps a
+  coding round near 210 KB of HTML and every cache entry under Vercel's 2 MB
+  limit. Measured on the 2026-11-21 rehearsal: 60–80 ms warm per request,
+  against ~6 ms for a cached round page. The page is `noindex` with the round
+  page as its canonical.
+- The **Recent Arena Lineups** sections (home, benchmark, model pages) are
+  public since 2026-11-21. They render inside those ISR pages, so they cost
+  nothing per visit; publicly they show the newest 12 rounds dated by UTC day
+  (locally: every round from the last 12 hours, with times).
 - The round page's `?v=<youtubeId>` (video first, its models ringed) is read
   in the browser (`rounds/[round]/FromVideo.tsx`), so one cached page serves
   every visitor.
@@ -363,7 +377,11 @@ into Bing Webmaster Tools (Bing feeds Copilot and DuckDuckGo).
       `curl -i -X POST https://<domain>/api/runs -H 'content-type: application/json' -d '{}'`
 - [ ] `POST /api/challenges`, `PATCH /api/runs/<id>`, `/api/ingest`,
       `/api/uploads/start`, `POST /api/publish` all return 404.
-- [ ] `/publish` and `/benchmarks/<b>/challenges/<c>/arena` return 404.
+- [ ] `/publish`, `/benchmarks/<b>/challenges/<c>/arena` (no `?session=`) and
+      `…/arena/history` return 404. `…/arena?session=<id>` of a published round
+      returns 200 and shows no Run / Publish / Rate / rerun controls.
+- [ ] A made-up `…/arena?session=…` returns a real 404, not a 200 (it means
+      `arena/loading.tsx` reached the deploy).
 - [ ] No private run is visible (spot-check a run you kept private).
 - [ ] No "Run Challenge" / "Score" / "Continue chat" controls visible anywhere.
 - [ ] No `X-Powered-By` header; `X-Content-Type-Options: nosniff` present.

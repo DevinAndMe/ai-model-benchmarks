@@ -17,7 +17,7 @@ import Link from "next/link";
 import { formatDay } from "@/lib/models";
 import { Upload, Pencil, Film, History, Swords, Layers } from "lucide-react";
 import { videosForSession } from "@/lib/videos";
-import { roundPath, videoPath } from "@/lib/urls";
+import { arenaSessionPath, roundPath, videoPath } from "@/lib/urls";
 import { OG_SIZE, pageMetadata } from "@/lib/seo";
 
 // Cached (ISR): see DEPLOY_DETAILS.md, "Caching". `next dev` ignores this and renders
@@ -298,6 +298,13 @@ export default async function ChallengeDetailPage({
                   <span className="text-xs text-zinc-500">
                     {ro.models.size} model{ro.models.size === 1 ? "" : "s"}
                   </span>
+                  <Link
+                    href={arenaSessionPath(benchmarkSlug, challenge.slug, ro.session)}
+                    className="text-xs text-purple-300 hover:text-purple-200"
+                    title="Every answer in this round in columns, side by side"
+                  >
+                    side by side
+                  </Link>
                   {video && (
                     <Link
                       href={videoPath(video)}

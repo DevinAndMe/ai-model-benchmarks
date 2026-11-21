@@ -79,11 +79,12 @@ export default async function ModelDetailPage({ params }: Params) {
   const m = serializeModel(row);
 
   // Same section as the home and benchmark pages, narrowed to the rounds this
-  // model was a column in. Admin-gated at the call site for the same reason as
-  // there: every row links into the arena, which 404s on the public deploy.
-  const lineups = isAdminMode()
-    ? await loadRecentArenaLineups(RECENT_LINEUPS, { model: m.id })
-    : [];
+  // model was a column in. Every row opens the arena (read-only publicly);
+  // dated by day there, since this page is cached for a day.
+  const lineups = await loadRecentArenaLineups(RECENT_LINEUPS, {
+    model: m.id,
+    datesOnly: !isAdminMode(),
+  });
 
   return (
     <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8">

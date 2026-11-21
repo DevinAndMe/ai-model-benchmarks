@@ -209,7 +209,10 @@ independent ways (details in `DEPLOY_DETAILS.md`):
    `isAdminMode()` (`src/lib/adminMode.ts`): `NEXT_PUBLIC_ADMIN_MODE` override,
    else on in dev / off in production builds.
 2. **UI**: admin controls render inside `<AdminOnly>` (null when off);
-   admin pages (`/publish`, arena) call `isAdminMode()` → `notFound()`.
+   admin pages (`/publish`, arena history) call `isAdminMode()` → `notFound()`.
+   The arena itself is public since 2026-11-21 as a **read-only** view of one
+   published round (`ArenaView` `readOnly`: no rail, no run/rerun, no rating,
+   no publish, no Round Review, none of the admin fetches).
 3. **Build**: `scripts/publish-deploy.mjs` physically strips admin route files
    and authoring pages from the deploy repo (`EXCLUDE_PATTERNS`).
 
@@ -228,7 +231,7 @@ private data — it simply isn't there.
 | `/benchmarks/[slug]/challenges/[cSlug]` | Challenge detail: prompt, versions, media, leaderboard, runs | public (buttons admin) |
 | `…/[cSlug]/edit` | Edit challenge (prompt changes force version bump + note) | admin |
 | `…/[cSlug]/add-result` | Record a manual session (turns, artifacts, media uploads) | admin |
-| `…/[cSlug]/arena` | **The Arena** — frame fan-out recording tool (see §6) | admin |
+| `…/[cSlug]/arena` | **The Arena** — frame fan-out recording tool (see §6). Publicly: `?session=<id>` shows that published round read-only, side by side | admin; public read-only |
 | `…/[cSlug]/arena/history` | Past fan-outs; "Open in arena" restores a session | admin |
 | `…/[cSlug]/headtohead` | **Head-to-head** — two completed runs blind side by side, pick a winner or tie, live Elo standings (`src/lib/elo.ts`) | admin |
 | `…/[cSlug]/takes` | **Takes** — sampler challenges: one model per page, its N independent takes side by side (`?run=<id>`, ←/→ between models); draws missing takes. The Arena fills all N takes per column | admin |

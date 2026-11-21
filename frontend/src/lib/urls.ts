@@ -61,6 +61,12 @@ export function roundPath(r: RoundRef, fromVideo?: string): string {
   return fromVideo ? `${base}?v=${encodeURIComponent(fromVideo)}` : base;
 }
 
+/** A round opened in the arena: its answers in columns, side by side. Read-only
+ * on the public site; noindex there, with the round page as its canonical. */
+export function arenaSessionPath(benchmark: string, challenge: string, session: string): string {
+  return `/benchmarks/${benchmark}/challenges/${challenge}/arena?session=${encodeURIComponent(session)}`;
+}
+
 // ─── Videos ────────────────────────────────────────────────────────────────
 
 /** A video's page. The slug comes from scripts/build-video-index.py, which

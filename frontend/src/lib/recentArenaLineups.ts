@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/db";
+import { formatDay } from "@/lib/models";
+import { arenaSessionPath } from "@/lib/urls";
 
 // "Recent Arena Lineups" on the home page: the fan-outs worth going back to,
 // most recently *changed* first.
@@ -96,13 +98,17 @@ export type LineupFilter = {
   /** Set on a model page: only rounds this model was a column in — and, per the
       note above, dated and ranked by when it joined them. */
   model?: string;
+  /** The public site: labels are the UTC day alone, like the round pages. Its
+      pages are cached for a day and rendered in UTC, so a time of day would be
+      a UTC clock reading with no zone on it. */
+  datesOnly?: boolean;
 };
 
 export async function loadRecentArenaLineups(
   take: number,
   filter: LineupFilter = {}
 ): Promise<ArenaLineupCard[]> {
-  const { benchmarkSlug, model: forModel, withinHours } = filter;
+  const { benchmarkSlug, model: forModel, withinHours, datesOnly } = filter;
 
   const scope = {
     arenaSessionId: { not: null },
@@ -242,20 +248,20 @@ export async function loadRecentArenaLineups(
 
     // Against `datedAt`, not `lastAddedAt`: the hint exists to say the shown
     // date is not the round's start, so it has to compare the shown date.
-    const grewOverTime = dateOnly(s.startedAt) !== dateOnly(datedAt);
+    const grewOverTime = datesOnly
+      ? formatDay(s.startedAt) !== formatDay(datedAt)
+      : dateOnly(s.startedAt) !== dateOnly(datedAt);
 
     return {
       card: {
         sessionId: s.id,
-        href:
-          `/benchmarks/${s.challenge.benchmark.slug}/challenges/${s.challenge.slug}` +
-          `/arena?session=${encodeURIComponent(s.id)}`,
+        href: arenaSessionPath(s.challenge.benchmark.slug, s.challenge.slug, s.id),
         challengeTitle: s.challenge.title,
         benchmarkTitle: s.challenge.benchmark.title,
         benchmarkColor: s.challenge.benchmark.color,
-        lastAddedLabel: dateAndTime(datedAt),
-        lastAddedShort: shortDateAndTime(datedAt),
-        startedLabel: grewOverTime ? dateOnly(s.startedAt) : null,
+        lastAddedLabel: datesOnly ? formatDay(datedAt) : dateAndTime(datedAt),
+        lastAddedShort: datesOnly ? formatDay(datedAt) : shortDateAndTime(datedAt),
+        startedLabel: grewOverTime ? (datesOnly ? formatDay(s.startedAt) : dateOnly(s.startedAt)) : null,
         models,
         done,
         failed,

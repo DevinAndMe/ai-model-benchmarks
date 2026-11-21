@@ -29,12 +29,14 @@ export const metadata = pageMetadata({
 });
 
 export default async function HomePage() {
-  // The arena and its history 404 on the public deploy, so the section that
-  // links into them is not fetched there either — no query, no dead links.
-  const lineups = isAdminMode()
+  // Locally: every round from the last RECENT_LINEUP_HOURS, with times. On the
+  // public site (read-only arena) the newest RECENT_LINEUPS, dated by day: this
+  // page is cached for a day, so "the last 12 hours" would not stay true.
+  const admin = isAdminMode();
+  const lineups = admin
     ? await loadRecentArenaLineups(RECENT_LINEUPS, { withinHours: RECENT_LINEUP_HOURS })
-    : [];
-  // Same gate: the decks are admin-only.
+    : await loadRecentArenaLineups(RECENT_LINEUPS, { datesOnly: true });
+  // Admin only: every row opens a Round Review deck, and the decks are not deployed.
   const reviews = isAdminMode()
     ? await loadRecentRoundReviews(undefined, { completedOnly: true })
     : [];
@@ -113,7 +115,7 @@ export default async function HomePage() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
-      <RecentArenaLineups lineups={lineups} tilesForHours={RECENT_LINEUP_HOURS} />
+      <RecentArenaLineups lineups={lineups} tilesForHours={admin ? RECENT_LINEUP_HOURS : undefined} />
       <RecentRoundReviews reviews={reviews} allHref="/reviews" />
       <ReviewPaceNotice />
 

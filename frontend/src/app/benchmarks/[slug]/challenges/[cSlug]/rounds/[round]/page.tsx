@@ -9,7 +9,7 @@ import { VideoCard } from "@/components/VideoCard";
 import type { RoundEntrant } from "./RoundEntrants";
 import { RoundEntrantsFromVideo, RoundVideos } from "./FromVideo";
 import { formatDay } from "@/lib/models";
-import { roundPath, roundSlug } from "@/lib/urls";
+import { arenaSessionPath, roundPath, roundSlug } from "@/lib/urls";
 import { pickSession, roundSessionFilter } from "@/lib/rounds";
 import { OG_SIZE, pageMetadata } from "@/lib/seo";
 
@@ -166,6 +166,13 @@ export default async function RoundPage({ params }: Params) {
           <span>
             {entrants.length} model{entrants.length === 1 ? "" : "s"}
           </span>
+          <Link
+            href={arenaSessionPath(slug, cSlug, sessionId)}
+            className="text-purple-300 hover:text-purple-200"
+            title="The same answers in columns, side by side"
+          >
+            View side by side
+          </Link>
         </div>
         <h1 className="text-3xl font-bold">{challenge.title}</h1>
         <p className="mt-1 max-w-3xl text-zinc-400">{challenge.description}</p>

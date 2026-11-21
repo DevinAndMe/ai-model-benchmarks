@@ -47,6 +47,7 @@ import { ModelBadge } from "@/components/ModelBadge";
 import { Markdown } from "@/components/Markdown";
 import { CopyButton } from "@/components/CopyButton";
 import { PagePreview } from "@/components/PagePreview";
+import { modelPath } from "@/lib/urls";
 import { DEFAULT_MAX_TOKENS, MAX_TOKENS_CEILING, MIN_MAX_TOKENS } from "@/lib/tokenBudget";
 import {
   NONE_WARNING,
@@ -158,6 +159,7 @@ export function ArenaView({
   reviewReasoningEffort,
   samplerTakes = null,
   initialSession = null,
+  readOnly = false,
 }: {
   benchmarkSlug: string;
   challengeId: string;
@@ -206,6 +208,15 @@ export function ArenaView({
    */
   samplerTakes?: number | null;
   initialSession?: RestoredSession | null;
+  /**
+   * The public site's arena: a restored round to read, nothing more. No control
+   * rail, no run/rerun/retry, no rating or regrade, no publish toggles, no Round
+   * Review, and none of the admin fetches on mount (catalog, judge catalog,
+   * saved preset, latest clip). Those endpoints are stripped from the deploy, so
+   * a control left on here would be a dead button, not a hole; but each one is
+   * still switched off by this flag rather than left to fail.
+   */
+  readOnly?: boolean;
 }) {
   // The judge catalog is loaded separately from the entrant catalog and must
   // stay that way — see judgeCatalogQuery. On an image challenge the entrants
@@ -403,6 +414,7 @@ export function ArenaView({
   // result view reads.
   const catalogQuery = arenaCatalogQuery(challengeType, clipKind);
   useEffect(() => {
+    if (readOnly) return;
     fetch(`/api/admin/models?${catalogQuery}&limit=1000`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then(
@@ -458,24 +470,26 @@ export function ArenaView({
       .catch(() => {
         /* picker still works by typing ids; preset is preselected */
       });
-  }, [catalogQuery]);
+  }, [catalogQuery, readOnly]);
 
   // Models that can both take this challenge's input and write back a review.
   // An empty list (fetch failed, or nothing qualifies) makes the panel fall
   // back to showing the configured judge alone rather than claiming it's wrong.
   const judgeQuery = judgeCatalogQuery(challengeType, clipKind);
   useEffect(() => {
+    if (readOnly) return;
     fetch(`/api/admin/models?${judgeQuery}&limit=1000`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((data: Array<{ id: string; name: string }>) =>
         setJudgeCatalog(data.map((m) => ({ id: m.id, name: m.name })))
       )
       .catch(() => setJudgeCatalog([]));
-  }, [judgeQuery]);
+  }, [judgeQuery, readOnly]);
 
   // Load the user-saved preset for this bucket (if any). On failure the built-in
   // fallback stays in place — the button still works, it just restores defaults.
   useEffect(() => {
+    if (readOnly) return;
     fetch(`/api/admin/arena-preset?bucket=${presetBucket}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { lineup?: string[] | null } | null) => {
@@ -486,7 +500,7 @@ export function ArenaView({
       .catch(() => {
         /* no saved preset — keep the fallback */
       });
-  }, [presetBucket]);
+  }, [presetBucket, readOnly]);
 
   // "Save": the current selection becomes the preset lineup *for this bucket*,
   // persisted on disk so it survives reloads and other browsers (dev-only app).
@@ -765,7 +779,7 @@ export function ArenaView({
   // after you alt-tab back from stopping a recording, and by then a mount-time
   // fetch is already stale.
   const peekLatestClip = useCallback(() => {
-    if (challengeType !== "vision-clip") return;
+    if (readOnly || challengeType !== "vision-clip") return;
     fetch("/api/admin/latest-clip")
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { dir?: string; clip?: typeof latestPeek } | null) => {
@@ -776,7 +790,7 @@ export function ArenaView({
       .catch(() => {
         /* folder unreadable — the button still works, it just can't preview */
       });
-  }, [challengeType]);
+  }, [challengeType, readOnly]);
 
   useEffect(() => {
     peekLatestClip();
@@ -1499,7 +1513,11 @@ export function ArenaView({
             </Link>
           </h1>
           <p className="text-zinc-400 mt-1 text-sm">
-            {inputMode === "clip"
+            {readOnly
+              ? `One round of this challenge: every model got the same prompt${
+                  needsInput ? ` and the same ${inputNoun}` : ""
+                }, and their answers are side by side. Open an answer to read it large.`
+              : inputMode === "clip"
               ? "Send a whole clip — motion, and the soundtrack too if the model can hear — to every selected model at once. Same prompt, same file, side by side."
               : inputMode === "video"
               ? "Grab a frame, fan it out to every selected model at once, watch the answers race in. Same prompt, same image, side by side — nothing to copy-paste on camera."
@@ -1508,12 +1526,23 @@ export function ArenaView({
                 : "Fan the locked prompt out to every selected model at once, watch the answers race in. Same prompt, side by side — nothing to copy-paste on camera."}
           </p>
         </div>
-        <Link
-          href={`/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}/arena/history`}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-white"
-        >
-          <History className="h-4 w-4" /> History
-        </Link>
+        {readOnly ? (
+          // The public stand-in for History: the challenge page lists every
+          // published round. (arena/history is admin-only and not deployed.)
+          <Link
+            href={`/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}`}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-white"
+          >
+            <History className="h-4 w-4" /> All rounds
+          </Link>
+        ) : (
+          <Link
+            href={`/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}/arena/history`}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-white"
+          >
+            <History className="h-4 w-4" /> History
+          </Link>
+        )}
       </div>
 
       {/* Paging (page.tsx). Above everything else in the round, so a viewer
@@ -1524,6 +1553,7 @@ export function ArenaView({
           session={initialSession}
           arenaHref={`/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}/arena`}
           onPage={new Set(resultIds)}
+          allowShowAll={!readOnly}
         />
       )}
 
@@ -1533,7 +1563,7 @@ export function ArenaView({
         </div>
       )}
 
-      {restoredNotice && initialSession && (
+      {restoredNotice && initialSession && !readOnly && (
         <div className="mb-4 flex flex-wrap items-center gap-2 rounded-md border border-blue-500/30 bg-blue-500/10 p-3 text-sm text-blue-200">
           <History className="h-4 w-4 shrink-0" />
           <span>
@@ -1558,8 +1588,9 @@ export function ArenaView({
           descendants. Without it the right-hand track grew to fit the longest
           line in the round, took the page into horizontal scroll, and told the
           container query below a width the window never had. */}
-      <div className="grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-6">
+      <div className={`grid grid-cols-1 gap-6 ${readOnly ? "" : "lg:grid-cols-[420px_1fr]"}`}>
         {/* ─── Left: controls ─────────────────────────────────────────── */}
+        {!readOnly && (
         <div className="min-w-0 space-y-4">
           {/* Input source — only for challenges that send an image with the
               prompt. Video-based challenges get the full load/scrub/grab UI;
@@ -2271,6 +2302,7 @@ export function ArenaView({
             </section>
           )}
         </div>
+        )}
 
         {/* ─── Right: frame + prompt + columns ─────────────────────────── */}
         <div className="min-w-0 space-y-4">
@@ -2372,6 +2404,10 @@ export function ArenaView({
                     </Link>
                   )}
                 </div>
+              ) : readOnly ? (
+                // Only reachable by a `?models=` pick that names no model in
+                // this round; the pager above lists the ones that are.
+                <>None of the picked models answered in this round. Pick from the models listed above.</>
               ) : (
                 <>Results will stream in here, one column per model.</>
               )}
@@ -2398,6 +2434,11 @@ export function ArenaView({
               <div
                 className={`grid gap-4 ${
                   resultIds.length >= 2 ? "grid-cols-1 @3xl:grid-cols-2" : "grid-cols-1"
+                } ${
+                  // Read-only has no rail, so the container is the whole page
+                  // width and a third column is ~420px, not the 340px sliver
+                  // described above.
+                  readOnly && resultIds.length >= 3 ? "@7xl:grid-cols-3" : ""
                 }`}
               >
                 {resultIds.map((id) => (
@@ -2421,8 +2462,9 @@ export function ArenaView({
                       onSetVisibility={(v) => setRunsVisibility([id], v)}
                       onRerun={() => rerunOne(id)}
                       onScore={(payload) => scoreResult(id, payload)}
+                      readOnly={readOnly}
                       takesHref={
-                        results.get(id)!.runId && samplerTakes && samplerTakes > 1
+                        !readOnly && results.get(id)!.runId && samplerTakes && samplerTakes > 1
                           ? `/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}/takes?run=${results.get(id)!.runId}`
                           : undefined
                       }
@@ -2435,6 +2477,7 @@ export function ArenaView({
         </div>
       </div>
 
+      {!readOnly && (
       <ModelBrowserModal
         open={browserOpen}
         onClose={() => setBrowserOpen(false)}
@@ -2445,6 +2488,7 @@ export function ArenaView({
         onSetSelected={(ids) => setSelected(new Set(ids))}
         presetLineup={preset}
       />
+      )}
 
       {largeResult && results.get(largeResult) && (
         <LargeResultModal
@@ -2472,6 +2516,7 @@ export function ArenaView({
           onScore={(payload) => scoreResult(largeResult, payload)}
           onSetVisibility={(v) => setRunsVisibility([largeResult], v)}
           onClose={() => setLargeResult(null)}
+          readOnly={readOnly}
         />
       )}
 
@@ -2902,6 +2947,7 @@ function ResultColumn({
   onRerun,
   takesHref,
   onScore,
+  readOnly = false,
 }: {
   model: string;
   /** Names saved pages, so a folder of them says which challenge they answered. */
@@ -2921,13 +2967,15 @@ function ResultColumn({
   takesHref?: string;
   /** Saves a grade picked in the grade window (a hand grade). */
   onScore: (payload: { finalScore: number | null; scoreLabel: string | null; scoreNotes?: string | null }) => Promise<void>;
+  /** Public view: no publish toggle, rerun, regrade or OpenRouter activity link. */
+  readOnly?: boolean;
 }) {
   const canExpand = result.status === "done";
   // Memoized because every column re-renders whenever any other column patches
   // (they share one `results` Map), and this parses the whole answer.
   const textSections = useMemo(() => splitVerdictSections(result.text ?? ""), [result.text]);
   const json = useJsonView(result.text);
-  const empty = result.status === "done" ? emptyAnswerNote(result) : null;
+  const empty = result.status === "done" ? emptyAnswerNote(result, readOnly) : null;
 
   // Long answers are cut off at ANSWER_CLAMP with a "More" that opens the large
   // view, rather than given their own scrollbar.
@@ -3004,14 +3052,14 @@ function ResultColumn({
                 the large view), this is one glanceable bit of state, and the
                 header's double-click-to-focus gesture already ignores clicks
                 that land on a button. */}
-            {result.runId && result.status === "done" && (
+            {!readOnly && result.runId && result.status === "done" && (
               <PublishToggle visibility={result.visibility ?? "private"} onSet={onSetVisibility} />
             )}
             {/* Re-run just this model. Offered on finished columns too, not only
                 failed ones: an empty or fumbled answer is exactly the column you
                 want back, and before this the only remedy was re-running the
                 whole lineup. */}
-            {result.status !== "running" && (
+            {!readOnly && result.status !== "running" && (
               <button
                 onClick={onRerun}
                 title="Run this model again — replaces this column in the same round"
@@ -3044,7 +3092,7 @@ function ResultColumn({
                   runId={result.runId}
                   model={model}
                   size="sm"
-                  onRegrade={onScore}
+                  onRegrade={readOnly ? undefined : onScore}
                 />
               )}
               {result.durationMs != null && <span>{(result.durationMs / 1000).toFixed(1)}s</span>}
@@ -3072,9 +3120,13 @@ function ResultColumn({
                 <span
                   className="text-amber-400"
                   title={
-                    result.maxTokensUsed
-                      ? `Stopped at the ${result.maxTokensUsed.toLocaleString()}-token ceiling — raise Max tokens (or the challenge's budget) and run again`
-                      : "Stopped at the output ceiling — raise Max tokens and run again"
+                    readOnly
+                      ? result.maxTokensUsed
+                        ? `Stopped at the ${result.maxTokensUsed.toLocaleString()}-token output ceiling`
+                        : "Stopped at the output ceiling"
+                      : result.maxTokensUsed
+                        ? `Stopped at the ${result.maxTokensUsed.toLocaleString()}-token ceiling — raise Max tokens (or the challenge's budget) and run again`
+                        : "Stopped at the output ceiling — raise Max tokens and run again"
                   }
                 >
                   ⚠ cut off{result.maxTokensUsed ? ` at ${result.maxTokensUsed.toLocaleString()}` : ""}
@@ -3083,10 +3135,14 @@ function ResultColumn({
               {runHref && (
                 <Link
                   href={runHref}
-                  title="This result is already persisted — opens the run detail page"
+                  title={
+                    readOnly
+                      ? "Open the run page: the full answer, its tokens and its cost"
+                      : "This result is already persisted — opens the run detail page"
+                  }
                   className="text-emerald-500/90 hover:text-emerald-400"
                 >
-                  saved ✓
+                  {readOnly ? "run page" : "saved ✓"}
                 </Link>
               )}
               {result.takes && (
@@ -3107,7 +3163,9 @@ function ResultColumn({
                   compare takes →
                 </Link>
               )}
-              {result.openrouterId && (
+              {/* Opens the operator's own OpenRouter activity log; nothing a
+                  visitor can follow. */}
+              {!readOnly && result.openrouterId && (
                 <a
                   href="https://openrouter.ai/activity"
                   target="_blank"
@@ -3472,7 +3530,15 @@ function JsonBlock({
  * chose. The distinction is the whole point: one of these is a model failing, and
  * three of them are the harness needing a bigger budget.
  */
-function emptyAnswerNote(result: RunResult): { headline: string; detail: string } | null {
+/**
+ * `readOnly` (the public arena) drops the operator's next step ("raise Max
+ * tokens and run this column again", "worth a retry"): a visitor cannot do
+ * either, and the facts before it say what happened.
+ */
+function emptyAnswerNote(
+  result: RunResult,
+  readOnly = false
+): { headline: string; detail: string } | null {
   const hasMedia = Boolean(
     result.images?.length || result.videos?.length || result.audio?.length || result.pages?.length
   );
@@ -3504,14 +3570,18 @@ function emptyAnswerNote(result: RunResult): { headline: string; detail: string 
     return {
       headline: `Ran out of room before it answered — the ${budget} ceiling went on thinking.`,
       detail: reasoned
-        ? `${reasoned.toLocaleString()} reasoning tokens, no answer. Raise Max tokens and run this column again; nothing here is the model's verdict.`
-        : `${spent.toLocaleString()} output tokens, none of them answer text. Raise Max tokens and run this column again.`,
+        ? readOnly
+          ? `${reasoned.toLocaleString()} reasoning tokens, no answer. Nothing here is the model's verdict.`
+          : `${reasoned.toLocaleString()} reasoning tokens, no answer. Raise Max tokens and run this column again; nothing here is the model's verdict.`
+        : readOnly
+          ? `${spent.toLocaleString()} output tokens, none of them answer text.`
+          : `${spent.toLocaleString()} output tokens, none of them answer text. Raise Max tokens and run this column again.`,
     };
   }
   if (reasoned > 0) {
     return {
       headline: "Thought, then returned an empty answer.",
-      detail: `${reasoned.toLocaleString()} reasoning tokens and no text, with finish reason "${result.finishReason ?? "unknown"}" — a provider fault rather than a budget one. Worth a retry.`,
+      detail: `${reasoned.toLocaleString()} reasoning tokens and no text, with finish reason "${result.finishReason ?? "unknown"}" — a provider fault rather than a budget one.${readOnly ? "" : " Worth a retry."}`,
     };
   }
   return {
@@ -3720,6 +3790,7 @@ function LargeResultModal({
   onScore,
   onSetVisibility,
   onClose,
+  readOnly = false,
 }: {
   model: string;
   /** Names saved pages — see ResultColumn. */
@@ -3741,6 +3812,8 @@ function LargeResultModal({
   }) => Promise<void>;
   onSetVisibility: (v: Visibility) => Promise<void>;
   onClose: () => void;
+  /** Public view: no rating, regrade or publish; the badge links to the model page. */
+  readOnly?: boolean;
 }) {
   // When true, the input frame temporarily takes over the whole modal (Back
   // returns to the answer). Not a nested modal — just a swapped-in view, so the
@@ -3756,9 +3829,9 @@ function LargeResultModal({
   // Same opportunistic split as the column, at TV size (see VerdictPanes).
   const textSections = useMemo(() => splitVerdictSections(result.text ?? ""), [result.text]);
   const json = useJsonView(result.text);
-  const empty = result.status === "done" ? emptyAnswerNote(result) : null;
+  const empty = result.status === "done" ? emptyAnswerNote(result, readOnly) : null;
   // One rating state for both surfaces (bottom bar + rating sidebar).
-  const rating = useRatingControls({ result, scoringMethod, onScore });
+  const rating = useRatingControls({ result, scoringMethod, onScore, readOnly });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -3773,7 +3846,7 @@ function LargeResultModal({
       }
       // R toggles the big rating sidebar — the one control you reach for with the
       // mouse off-camera. Ignored while typing a note (same guard as keys 1–6).
-      if (e.key === "r" || e.key === "R") {
+      if (!readOnly && (e.key === "r" || e.key === "R")) {
         const el = e.target as HTMLElement | null;
         if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA")) return;
         if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -3783,7 +3856,7 @@ function LargeResultModal({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, frameZoomed, infoOpen, onToggleBigRating]);
+  }, [onClose, frameZoomed, infoOpen, onToggleBigRating, readOnly]);
 
   return (
     <div
@@ -3799,6 +3872,19 @@ function LargeResultModal({
             {/* The badge is the handle for the model info card — on stream you
                 rarely have the release date / price / blurb memorised, and
                 leaving for the models page would drop the whole board. */}
+            {/* The info card reads the admin catalog, which the public site
+                does not have; there the badge goes to the model's own page. */}
+            {readOnly ? (
+              <Link
+                href={modelPath(model.replace(/:free$/, ""))}
+                title="Open this model's page"
+                className="inline-flex items-center rounded-md px-1 py-0.5 hover:bg-zinc-900"
+              >
+                <div className="origin-left" style={{ zoom: 1.25 }}>
+                  <ModelBadge model={model} />
+                </div>
+              </Link>
+            ) : (
             <button
               type="button"
               onClick={() => setInfoOpen((v) => !v)}
@@ -3817,6 +3903,7 @@ function LargeResultModal({
                 }`}
               />
             </button>
+            )}
             {result.score != null && (
               <GradePill
                 score={result.score}
@@ -3825,12 +3912,12 @@ function LargeResultModal({
                 runId={result.runId}
                 model={model}
                 size="sm"
-                onRegrade={onScore}
+                onRegrade={readOnly ? undefined : onScore}
               />
             )}
             {/* Publish state lives with the other verdict chips: rating and
                 "does this go in the video" are the same pass over the board. */}
-            {result.runId && result.status === "done" && (
+            {!readOnly && result.runId && result.status === "done" && (
               <PublishToggle
                 visibility={result.visibility ?? "private"}
                 onSet={onSetVisibility}
@@ -4282,8 +4369,11 @@ function useRatingControls({
   result,
   scoringMethod,
   onScore,
+  readOnly = false,
 }: {
   result: RunResult;
+  /** Public view: canScore is false, so no bar, no sidebar and no 1–6 keys. */
+  readOnly?: boolean;
   scoringMethod: "numeric" | "subjective";
   onScore: (payload: {
     finalScore: number | null;
@@ -4297,7 +4387,7 @@ function useRatingControls({
   const [justSaved, setJustSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const canScore = Boolean(result.runId) && result.status === "done";
+  const canScore = !readOnly && Boolean(result.runId) && result.status === "done";
   // The label currently on the run — either stored, or derived from a numeric
   // score set elsewhere (the run detail page writes both).
   const currentLabel: string | null =
