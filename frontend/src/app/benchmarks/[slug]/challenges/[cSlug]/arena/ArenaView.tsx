@@ -1526,23 +1526,13 @@ export function ArenaView({
                 : "Fan the locked prompt out to every selected model at once, watch the answers race in. Same prompt, side by side — nothing to copy-paste on camera."}
           </p>
         </div>
-        {readOnly ? (
-          // The public stand-in for History: the challenge page lists every
-          // published round. (arena/history is admin-only and not deployed.)
-          <Link
-            href={`/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}`}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-white"
-          >
-            <History className="h-4 w-4" /> All rounds
-          </Link>
-        ) : (
-          <Link
-            href={`/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}/arena/history`}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-white"
-          >
-            <History className="h-4 w-4" /> History
-          </Link>
-        )}
+        {/* Publicly the same page lists the published rounds, read-only. */}
+        <Link
+          href={`/benchmarks/${benchmarkSlug}/challenges/${challengeSlug}/arena/history`}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800 hover:text-white"
+        >
+          <History className="h-4 w-4" /> {readOnly ? "All rounds" : "History"}
+        </Link>
       </div>
 
       {/* Paging (page.tsx). Above everything else in the round, so a viewer

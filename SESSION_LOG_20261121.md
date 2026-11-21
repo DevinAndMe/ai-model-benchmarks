@@ -77,3 +77,22 @@ other write. Watch server load on the public deploy.
 ### Pending
 - Not deployed. Needs `pnpm publish-deploy` (no schema change, so no Turso
   migration this time), then the updated checklist items in DEPLOY_DETAILS.md.
+
+## Arena history: loaded as needed, and public
+
+User asked whether the history page could load items as needed instead of
+being kept admin-only.
+- Old page: up to 500 runs with all artifacts and every first-turn response, for
+  a 360-char snippet per round; rounds past run 500 silently dropped.
+- New `arena/history/page.tsx`: payload-free index of every arena run on the
+  challenge → rounds; 10 per page (`?page=N`, clamped); thumbnail + snippet only
+  for the page's rounds, snippet `substr`-cut in SQL from ≤3 completed runs per
+  round (pattern from `/publish`). Public: "Every round", no publish counts,
+  UTC day dates, noindex, 404 on wrong benchmark or no rounds; `unstable_cache`
+  with the deployment id, like the arena. Admin reads dev.db fresh.
+- Arena header "All rounds" (public) now links to the history page.
+- `publish-deploy.mjs`: `arena/history/` no longer stripped.
+- Rehearsal (public.db, production build, loading.tsx set aside then restored):
+  stream-audit-consultant 27 rounds → 3 pages, 20–40 ms warm, ~84 KB; wrong
+  benchmark 404; `?page=999`/`abc` clamp; headless Chrome: no admin strings, no
+  API requests, no errors. Admin dev: 10/10/7 cards with publish counts.

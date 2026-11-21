@@ -569,9 +569,9 @@ upstream 400.
   endpoint the arena's controls call (`/api/runs*`, `/api/admin/*`,
   `/api/publish`, `/api/reviews*`, `/api/runs/:id/reasoning`) is stripped from
   the deploy by `scripts/publish-deploy.mjs`.
-- `history/`, `loading.tsx` and this doc are stripped from the deploy too
-  (history reads 500 full responses per visit; a loading boundary turns a 404
-  into a soft 200).
+- `loading.tsx` and this doc are stripped from the deploy (a loading boundary
+  turns a 404 into a soft 200). `history/` ships as the public "Every round"
+  list (§8aa).
 - Keep any new "run/spend/write" surface behind the same gates **and** behind
   `readOnly`: a control that renders publicly calls an endpoint that does not
   exist there, which is a dead button on the public site.
@@ -2653,6 +2653,17 @@ build, admin off): 60–80 ms warm per arena request, no `/api/*` requests from
 the page, missing rounds a real 404 once `loading.tsx` is out.
 
 ### Entry points
+### History, loaded as needed
+`history/page.tsx` used to read up to 500 runs with every first-turn response
+(whole HTML pages on coding rounds) to show one 360-character snippet per round,
+and dropped rounds past the 500th run. It now reads a payload-free index of every
+arena run on the challenge (model, status, visibility, date), pages the rounds
+10 at a time (`?page=N`, clamped), and loads the input thumbnail and a snippet
+for the rounds on the page only; the snippet is `substr`-cut in SQL from at most
+three completed runs per round. Publicly it is "Every round" (no publish counts,
+dates by UTC day, noindex), cached like the arena; the public arena's header
+links to it as "All rounds".
+
 Recent Arena Lineups on the home, benchmark and model pages (public now; dates
 only, newest 12, see `lib/recentArenaLineups.ts` `datesOnly`), a "side by side"
 link on each row of the challenge page's Rounds list, and "View side by side" on

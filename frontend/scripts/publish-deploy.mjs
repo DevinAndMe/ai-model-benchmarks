@@ -110,14 +110,12 @@ const EXCLUDE_PATTERNS = [
   // The arena ships since 2026-11-21: publicly it is a read-only view of one
   // published round (ArenaView `readOnly`; arena/page.tsx explains the caching).
   // Every endpoint its admin controls call is stripped above, so a control
-  // that slipped through would be a dead button. Still stripped from it:
-  // - history/: admin-only, and it reads 500 runs' full responses per visit;
-  //   the public "all rounds" list is the challenge page's Rounds section.
+  // that slipped through would be a dead button. history/ ships too: it pages
+  // its rounds and cuts snippets in SQL (history/page.tsx). Still stripped:
   // - loading.tsx: a loading boundary streams a 200 before notFound() runs,
   //   which makes a missing round a soft 404 (DEPLOY_DETAILS.md, "Caching").
   //   Locally the admin arena keeps its spinner.
   // - the feature doc, which is notes for whoever edits the arena.
-  /^src\/app\/benchmarks\/\[slug\]\/challenges\/\[cSlug\]\/arena\/history\//,
   /^src\/app\/benchmarks\/\[slug\]\/challenges\/\[cSlug\]\/arena\/loading\.tsx$/,
   /^src\/app\/benchmarks\/\[slug\]\/challenges\/\[cSlug\]\/arena\/[^/]+\.md$/,
   // Admin-only recording/curation surfaces (also 404 at runtime via

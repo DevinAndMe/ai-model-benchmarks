@@ -309,6 +309,9 @@ are cached with ISR instead of rendering per request:
   limit. Measured on the 2026-11-21 rehearsal: 60–80 ms warm per request,
   against ~6 ms for a cached round page. The page is `noindex` with the round
   page as its canonical.
+- The public **arena history** (`…/arena/history?page=N`, "Every round") uses
+  the same cache scheme: a payload-free round index, then thumbnails and
+  SQL-cut snippets for the 10 rounds on the page only. Rehearsal: 20–40 ms warm.
 - The **Recent Arena Lineups** sections (home, benchmark, model pages) are
   public since 2026-11-21. They render inside those ISR pages, so they cost
   nothing per visit; publicly they show the newest 12 rounds dated by UTC day
@@ -377,9 +380,10 @@ into Bing Webmaster Tools (Bing feeds Copilot and DuckDuckGo).
       `curl -i -X POST https://<domain>/api/runs -H 'content-type: application/json' -d '{}'`
 - [ ] `POST /api/challenges`, `PATCH /api/runs/<id>`, `/api/ingest`,
       `/api/uploads/start`, `POST /api/publish` all return 404.
-- [ ] `/publish`, `/benchmarks/<b>/challenges/<c>/arena` (no `?session=`) and
-      `…/arena/history` return 404. `…/arena?session=<id>` of a published round
-      returns 200 and shows no Run / Publish / Rate / rerun controls.
+- [ ] `/publish` and `/benchmarks/<b>/challenges/<c>/arena` (no `?session=`)
+      return 404. `…/arena?session=<id>` of a published round returns 200 and
+      shows no Run / Publish / Rate / rerun controls; `…/arena/history` lists
+      the published rounds with no "N/M public" counts.
 - [ ] A made-up `…/arena?session=…` returns a real 404, not a 200 (it means
       `arena/loading.tsx` reached the deploy).
 - [ ] No private run is visible (spot-check a run you kept private).
