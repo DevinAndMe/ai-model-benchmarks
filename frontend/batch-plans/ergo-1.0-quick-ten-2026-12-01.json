@@ -1,0 +1,18 @@
+{
+  "name": "Small Models: Amazon Ergo 1.0 on all four Quick Ten topics",
+  "comment": "Same sessions, temperature 0.7 and 32,000 per-answer limit (the challenges' defaultMaxTokens) as every other pinned row. Bedrock does not support temperature, so OpenRouter drops the 0.7. No thinking field: host default. Host Amazon Bedrock, the only one. 30 calls per run; uncapped worst case per run would be 30 x 32,000 x $3/M = $2.88. Measured usage of 8 larger models was 8,512-169,584 output tokens per topic ($0.03-$0.51 at this price), so maxUsdPerRun $0.75 stops a run before an outlier gets expensive; --fill finishes a capped run.",
+  "challenges": ["python-quick-ten", "tailwind-quick-ten", "rust-quick-ten", "aws-quick-ten"],
+  "sessions": {
+    "python-quick-ten": "a89fe7fb-6594-49f2-9e10-c5dddf48ed66",
+    "tailwind-quick-ten": "1f65e908-fc9d-41e3-82b5-5f81c9ae6013",
+    "rust-quick-ten": "61354456-d12b-480f-85d5-92f413697d0b",
+    "aws-quick-ten": "31db831f-6589-4664-a5ce-6dfe9b74c0d5"
+  },
+  "temperature": 0.7,
+  "maxSpendUsd": 3.0,
+  "maxUsdPerRun": 0.75,
+  "concurrency": 2,
+  "entrants": [
+    { "model": "amazon/ergo-1.0", "host": "amazon-bedrock/global" }
+  ]
+}

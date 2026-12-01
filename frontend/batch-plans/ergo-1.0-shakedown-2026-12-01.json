@@ -1,0 +1,23 @@
+{
+  "name": "Amazon Ergo 1.0 joins cybertruck-rally and umbrella-in-high-wind (sync)",
+  "settings__comment": "131,072 ceiling (the model's catalog max completion), provider-default reasoning, synchronous. One host (Amazon Bedrock), no :batch variant. Temperature 0.3 as in every other coding plan, but Bedrock does not list temperature as supported, so OpenRouter drops it.",
+  "budget__comment": "$1/$3 per M. Worst case $0.39 per item at the cap, $0.79 total.",
+  "maxSpendUsd": 1.0,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "CODING · cybertruck-rally — Ergo 1.0 joins",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": ["amazon/ergo-1.0"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · umbrella-in-high-wind — Ergo 1.0 joins",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": ["amazon/ergo-1.0"],
+      "maxTokens": 131072
+    }
+  ],
+  "retries__comment": "Never retry: a run that errors after its tokens were billed would be paid for twice, outside the per-item spend check."
+}
