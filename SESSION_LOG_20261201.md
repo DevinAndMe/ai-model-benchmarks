@@ -58,6 +58,12 @@ mid-to-higher-end open weights models." Follow-up: "if it's not too expensive, t
   - aws 100.0%, written. Only GLM-5.3-Flash and Muse Spark Open also have 100 on aws.
   - python and rust NOT graded: Docker Desktop is not running ("Docker image python:3.13-slim is not available").
     Pending: start Docker Desktop, then `pnpm check-composite python-quick-ten --new --write` and the same for rust.
+  - User started Docker Desktop. python 96.7% (add_months 2 of 3 takes, rest 3 of 3), rust 100.0%. Both written.
+  - Quick Ten average 99.2 (100 / 100 / 96.7 / 100), 188 s over the four topics, $0.64. Peers' averages:
+    Muse Spark Open 99.2 ($1.56, 497 s), ERNIE 5.5 Flash free 97.5, GLM-5.3-Flash 94.2, Nex-N2.6 94.2,
+    Nemotron 3 Ultra free 93.4, Inkling 91.7, Beam 1.0 91.7.
+  - No Round Review on Quick Ten (mechanically graded, no judge). The "excellent" label the user saw on aws is
+    the UI label for the 100 score.
 - Spend today: shakedown $0.34 + coding rest $1.96 + reviews $1.20 + Quick Ten $0.64 = $4.14.
 - Follow-up plans written and dry-run (NOT started; gated on the shakedown answering):
   - `batch-plans/ergo-1.0-coding-rest-2026-12-01.json`: the other 10 rounds (escalator, bird, slinky, 2 KB, cat,
