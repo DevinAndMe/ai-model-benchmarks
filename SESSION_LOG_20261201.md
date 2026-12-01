@@ -46,7 +46,19 @@ mid-to-higher-end open weights models." Follow-up: "if it's not too expensive, t
   - Speed slide (wall time) ranks Ergo 7th of 12 on cybertruck (203 s) and 4th of 11 on umbrella (143 s). By tok/s
     Ergo is 1st in both decks (313 and 353), and it writes 4-6x the tokens of the fastest wall-time entrants
     (Nemotron 3 Ultra 11k, Mistral Large 4 9-11k vs Ergo 50-64k). The deck has no tok/s chart.
-- Coding rest continued: cat stop 2m28s $0.1596; unicorn stop 3m36s $0.2378; stadium stop 1m55s $0.1468.
+- Coding rest continued: cat stop 2m28s $0.1596; unicorn stop 3m36s $0.2378; stadium stop 1m55s $0.1468;
+  tablecloth stop 3m22s $0.2542; hose stop 2m39s $0.2119; contradictory spec stop 3m53s $0.2070 (71,999 chars).
+- Coding rest plan finished: 10 rounds, $1.96, 29m20s. All 12 Ergo coding runs `stop` with a closing </html>
+  (2 KB excepted by format). Ergo coding total $2.31.
+- Started Quick Ten (`pnpm composite-run batch-plans/ergo-1.0-quick-ten-2026-12-01.json --yes`).
+- Quick Ten done 13:40-13:43: 4 x 30 answers, 0 empty, 0 cut off, 0 unanswered. $0.64 total.
+  python $0.28 76 s (86,440 reasoning tok); tailwind $0.0667 29 s; rust $0.22 58 s; aws $0.0753 28 s.
+- Grading (`pnpm check-composite <slug> --new --write`, one topic at a time; CPU 28%, 42.6 GB free before):
+  - tailwind 100.0% (10 of 10 questions, 3 of 3 takes each), written.
+  - aws 100.0%, written. Only GLM-5.3-Flash and Muse Spark Open also have 100 on aws.
+  - python and rust NOT graded: Docker Desktop is not running ("Docker image python:3.13-slim is not available").
+    Pending: start Docker Desktop, then `pnpm check-composite python-quick-ten --new --write` and the same for rust.
+- Spend today: shakedown $0.34 + coding rest $1.96 + reviews $1.20 + Quick Ten $0.64 = $4.14.
 - Follow-up plans written and dry-run (NOT started; gated on the shakedown answering):
   - `batch-plans/ergo-1.0-coding-rest-2026-12-01.json`: the other 10 rounds (escalator, bird, slinky, 2 KB, cat,
     unicorn, stadium, tablecloth, hose, contradictory spec). Worst case $3.94 (10 x $0.39), maxSpendUsd 4.2.
