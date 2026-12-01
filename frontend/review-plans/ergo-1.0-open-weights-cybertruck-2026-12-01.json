@@ -1,0 +1,22 @@
+{
+  "name": "Ergo 1.0 vs mid-to-higher-end open-weight models — cybertruck-rally (sync)",
+  "comment": "Speed comparison. Open-weight models (catalog huggingFaceId set) with a complete (stop) answer in this round. Left out: qwen3.8-2.4t-a95b (finish error), deepseek-v4.1-flash-1017 (cut off at length), tencent/hy4 (empty, looping), small/free models (granite 8b, qwen3.8-27b/flash, ripple 65b, flint, nemotron :free twins).",
+  "transport": "sync",
+  "focusModels": [
+    "amazon/ergo-1.0",
+    "moonshotai/kimi-k3.1-pro",
+    "meta/muse-spark-open",
+    "thinkingmachines/inkling",
+    "nvidia/nemotron-3-ultra-550b-a55b",
+    "mistralai/mistral-large-4-0",
+    "reflection/beam-1.0-501b-a23b",
+    "baidu/ernie-5.5-flash-preview",
+    "deepseek/deepseek-v4.1-flash",
+    "z-ai/glm-5.3-flash",
+    "nex-agi/nex-n2.6",
+    "minimax/minimax-m3"
+  ],
+  "rounds": [
+    { "label": "cybertruck-rally", "session": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15" }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "Ergo 1.0 vs mid-to-higher-end open-weight models — umbrella-in-high-wind (sync)",
+  "comment": "Speed comparison. Open-weight models (catalog huggingFaceId set) with a complete (stop) answer in this round. Left out: tencent/hy4 (looping), small/free models (ripple 65b, flint, nemotron :free twins). MiniMax M3 and Qwen3.8 2.4T have no umbrella answer.",
+  "transport": "sync",
+  "focusModels": [
+    "amazon/ergo-1.0",
+    "moonshotai/kimi-k3.1-pro",
+    "meta/muse-spark-open",
+    "thinkingmachines/inkling",
+    "nvidia/nemotron-3-ultra-550b-a55b",
+    "mistralai/mistral-large-4-0",
+    "reflection/beam-1.0-501b-a23b",
+    "baidu/ernie-5.5-flash-preview",
+    "deepseek/deepseek-v4.1-flash-1017",
+    "z-ai/glm-5.3-flash",
+    "nex-agi/nex-n2.6"
+  ],
+  "rounds": [
+    { "label": "umbrella-in-high-wind", "session": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9" }
+  ]
+}
