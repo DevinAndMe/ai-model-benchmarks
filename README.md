@@ -90,6 +90,11 @@ pnpm publish-deploy             # filtered copy → deploy repo → push → Ver
 
 ## How it was built
 
+Work happens in a private repository, in daily commits since April 2026. The
+public repository is generated from it with the same commits and dates; the
+build removes credentials, local databases, two unpublished benchmarks and
+local machine paths from every commit.
+
 Most of the code was written with Claude Code; those commits carry a
 `Co-Authored-By: Claude` line. Every working day has a
 log in `docs/session-logs/`, written while the work happened: what was asked,
