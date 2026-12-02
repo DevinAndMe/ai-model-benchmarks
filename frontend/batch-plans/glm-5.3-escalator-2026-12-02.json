@@ -1,0 +1,17 @@
+{
+  "name": "GLM 5.3 joins escalator-reversal-disaster (sync) for the GLM 5.4 round review",
+  "settings__comment": "Same settings as the GLM 5.4 coding runs: 131,072 ceiling, provider-default reasoning, synchronous, temperature 0.3, no host pin (GLM 5.4 ran on Modal in this round).",
+  "budget__comment": "Catalog $0.07/$1.40 per M. Worst case ~$0.18 at the cap.",
+  "maxSpendUsd": 0.25,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "CODING · escalator-reversal-disaster — GLM 5.3 joins",
+      "extendSession": "51fe8136-1cce-4d0b-803e-d01d201e9863",
+      "add": ["z-ai/glm-5.3"],
+      "maxTokens": 131072
+    }
+  ],
+  "retries__comment": "Never retry: a run that errors after its tokens were billed would be paid for twice, outside the per-item spend check."
+}

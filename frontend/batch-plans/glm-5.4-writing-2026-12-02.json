@@ -1,0 +1,23 @@
+{
+  "name": "GLM 5.4 joins two writing rounds: the email you don't want to send, the weekend found-footage movie (sync)",
+  "why__comment": "User: people say GLM 5.4 is bad at writing. Both rounds already hold a GLM 5.3 answer for the direct comparison.",
+  "settings__comment": "Challenge-default token budgets (24,000 email, 32,000 found footage), the same allowance every other entrant got; no maxTokens override. Provider-default reasoning, synchronous, host Modal (same as the coding rest). The largest earlier found-footage answer used 31,685 of 32,000.",
+  "budget__comment": "$1.40/$4.40 per M. Worst case $0.11 + $0.14 = $0.25.",
+  "maxSpendUsd": 0.3,
+  "retries": 0,
+  "items": [
+    {
+      "label": "WRITING · the-email-you-dont-want-to-send — GLM 5.4 joins",
+      "extendSession": "f73d02f0-8e8d-4e2a-bbf2-db7bc196595d",
+      "add": ["z-ai/glm-5.4"],
+      "hostPin": "modal"
+    },
+    {
+      "label": "WRITING · the-weekend-found-footage-movie — GLM 5.4 joins",
+      "extendSession": "4a088f8d-f0a2-4470-b863-f82ee744dfe0",
+      "add": ["z-ai/glm-5.4"],
+      "hostPin": "modal"
+    }
+  ],
+  "retries__comment": "Never retry: a run that errors after its tokens were billed would be paid for twice, outside the per-item spend check."
+}

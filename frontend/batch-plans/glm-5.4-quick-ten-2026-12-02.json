@@ -1,0 +1,18 @@
+{
+  "name": "Small Models: GLM 5.4 on all four Quick Ten topics",
+  "comment": "Same sessions, temperature 0.7 and 32,000 per-answer limit as every other pinned row (copied from ergo-1.0-quick-ten-2026-12-01.json). No thinking field: host default. Host Modal, same as the coding rest. 30 calls per run; uncapped worst case per run would be 30 x 32,000 x $4.40/M = $4.22. Ergo spent $0.07-0.28 per topic at $3/M; the largest measured topic (169,584 output tokens) would be $0.75 at this price, so maxUsdPerRun $0.80 and a plan ceiling of $2.40 (the user wants to cut if total spend heads toward $8); --fill finishes a capped run.",
+  "challenges": ["python-quick-ten", "tailwind-quick-ten", "rust-quick-ten", "aws-quick-ten"],
+  "sessions": {
+    "python-quick-ten": "a89fe7fb-6594-49f2-9e10-c5dddf48ed66",
+    "tailwind-quick-ten": "1f65e908-fc9d-41e3-82b5-5f81c9ae6013",
+    "rust-quick-ten": "61354456-d12b-480f-85d5-92f413697d0b",
+    "aws-quick-ten": "31db831f-6589-4664-a5ce-6dfe9b74c0d5"
+  },
+  "temperature": 0.7,
+  "maxSpendUsd": 2.4,
+  "maxUsdPerRun": 0.8,
+  "concurrency": 2,
+  "entrants": [
+    { "model": "z-ai/glm-5.4", "host": "modal" }
+  ]
+}

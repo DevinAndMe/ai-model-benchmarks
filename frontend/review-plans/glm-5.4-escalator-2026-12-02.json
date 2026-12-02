@@ -1,0 +1,21 @@
+{
+  "name": "GLM 5.4 vs GLM 5.3, recent open-weight and closed models — escalator-reversal-disaster (sync)",
+  "comment": "Focus picked for the GLM 5.4 video. Open weights released since October, high-mid to large, all ran synchronously in this round: Ergo 1.0, Kimi K3.1 Pro, Muse Spark Open (816B), Mistral Large 4 (1T), Beam 1.0 (501B). GLM 5.3 is superseded by 5.4 and kept as the direct comparison (added to the round by glm-5.3-escalator-2026-12-02.json). Closed: GPT-6.2 Sol Pro (sync; 6.1 Sol Pro superseded, left out), GPT-6.1 Terra (sync; no 6.2 Terra exists, Terra Pro ran batch), Gemini 4 Argon (sync), Gemini 4 Neon (newest Gemini, batch run: no wall time, batch price). Left out: Gemini 4 Hydrogen/Carbon (batch), Qwen4 Max (closed, not asked for), ERNIE 5.5 Flash preview (retired), small/free/stealth models, cut-off answers.",
+  "transport": "sync",
+  "focusModels": [
+    "z-ai/glm-5.4",
+    "z-ai/glm-5.3",
+    "amazon/ergo-1.0",
+    "moonshotai/kimi-k3.1-pro",
+    "meta/muse-spark-open",
+    "mistralai/mistral-large-4-0",
+    "reflection/beam-1.0-501b-a23b",
+    "openai/gpt-6.2-sol-pro",
+    "openai/gpt-6.1-terra",
+    "google/gemini-4-argon",
+    "google/gemini-4-neon"
+  ],
+  "rounds": [
+    { "label": "escalator-reversal-disaster", "session": "51fe8136-1cce-4d0b-803e-d01d201e9863" }
+  ]
+}
