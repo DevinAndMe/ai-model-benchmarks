@@ -81,3 +81,17 @@ except GLM 5.3.
 - `review-plans/glm-5.4-escalator-2026-12-02.json`: 11 focus models, sync; picks and exclusions in its comment.
   Gemini 4 Neon is a batch run (no wall time, batch price). Order: coding rest -> GLM 5.3 escalator -> review ->
   Quick Ten (one DB writer at a time).
+
+## Public site publish (user request: "publish all the latest model results")
+
+- Last deploy before today: deploy repo 4ceb006, 2026-11-21 (source 062cef8). 31 source commits since, no new
+  migrations.
+- Private runs since 2026-11-16: 34 on Dec 1-2 (Ergo 1.0 x16, GLM 5.4 x17, GLM 5.3 escalator x1) and 15 on
+  Nov 16-18 (Qwen4 Max x7, GPT-6.2 Astra x5, Astra Pro + Sol Pro escalator, Gemini 4 Neon escalator) that the
+  Nov 21 publish left out. User chose to publish both sets. The 3 Nov 19 runs on
+  `escalator-reversal-disaster-detailed-prompt` stay private (challenge is private).
+- Backed up dev.db to `[local path]`, then set `Run.visibility='public'` on the 49 runs
+  (createdAt >= 2026-11-16, public non-keepPrivate challenge).
+- `pnpm db:publish-snapshot`: schema already current; 1,499 runs, 5,091 turns, 949 artifacts, 20 session reviews
+  (41 withheld by the all-entrants-public rule), 88 challenges.
+- `pnpm publish-deploy`: source c007dfa -> deploy repo a3fb67f, 198 files, 48 stripped.
