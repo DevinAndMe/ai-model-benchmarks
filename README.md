@@ -36,7 +36,7 @@ The app you run locally is the **admin instance**: it spends OpenRouter credits,
 executes models, uploads media. The deployed site is read-only browsing of
 published results, with the admin surface suppressed three independent ways
 (runtime gate, UI gate, and physically stripped from the deploy build). See
-`DEPLOY_DETAILS.md`.
+`docs/DEPLOY_DETAILS.md`.
 
 ## Getting it running
 
@@ -89,9 +89,9 @@ pnpm publish-deploy             # filtered copy → deploy repo → push → Ver
 |---|---|
 | `DOCUMENTATION.md` | always — the reference for this project |
 | `AGENTS.md` / `CLAUDE.md` | always — modified-Next.js warning |
-| `DEPLOY_DETAILS.md` | deploying, publishing, env vars, the safety model |
-| `ABOUT_SCORING_AND_COMPARING_MODELS.md` | touching scoring, leaderboards, comparisons |
+| `docs/DEPLOY_DETAILS.md` | deploying, publishing, env vars, the safety model |
+| `docs/ABOUT_SCORING_AND_COMPARING_MODELS.md` | touching scoring, leaderboards, comparisons |
 | `frontend/src/app/…/arena/ARENA_FEATURE_DOCUMENTATION.md` | modifying the Arena |
-| `20260801_CHINESE_IMAGE_MODELS_AND_SCRIPT_BACKED_PROVIDERS.md` | script-backed (`script/…`) image providers |
+| `docs/design/20260801_CHINESE_IMAGE_MODELS_AND_SCRIPT_BACKED_PROVIDERS.md` | script-backed (`script/…`) image providers |
 | `20260619_*.md` | the car-identification vision challenge |
-| `20260428_*`, `EXPANDING_TO_ALLOW_MORE_MANUAL_CHALLENGES.md`, `RETRIEVE_ALL_OPENROUTER_MODELS.md` | historical design notes; partially outdated |
+| `20260428_*`, `docs/EXPANDING_TO_ALLOW_MORE_MANUAL_CHALLENGES.md`, `docs/RETRIEVE_ALL_OPENROUTER_MODELS.md` | historical design notes; partially outdated |

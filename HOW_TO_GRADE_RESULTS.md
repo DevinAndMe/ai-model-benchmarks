@@ -1,6 +1,6 @@
 # How to grade results
 
-Read this with the `grade-round` skill (`.claude/skills/grade-round/SKILL.md`). The skill holds the procedure and the label table. This file holds what went wrong while grading 44 coding pages for the Ripple vs. U.S. open-weight comparison on 2026-11-06, and what to do instead. Full history: `SESSION_LOG_20261105.md`, `SESSION_LOG_20261106.md`.
+Read this with the `grade-round` skill (`.claude/skills/grade-round/SKILL.md`). The skill holds the procedure and the label table. This file holds what went wrong while grading 44 coding pages for the Ripple vs. U.S. open-weight comparison on 2026-11-06, and what to do instead. Full history: `docs/session-logs/SESSION_LOG_20261105.md`, `docs/session-logs/SESSION_LOG_20261106.md`.
 
 ## Order of work
 

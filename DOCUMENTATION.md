@@ -38,19 +38,19 @@ johanna-benchmarks/                  (private source repo)
 | Doc | Read when… |
 |---|---|
 | `AGENTS.md` / `CLAUDE.md` | always — modified-Next.js warning |
-| `DEPLOY_DETAILS.md` | deploying, publishing snapshots, env vars, safety model |
-| `ABOUT_SCORING_AND_COMPARING_MODELS.md` | touching scoring, leaderboards, comparisons |
+| `docs/DEPLOY_DETAILS.md` | deploying, publishing snapshots, env vars, safety model |
+| `docs/ABOUT_SCORING_AND_COMPARING_MODELS.md` | touching scoring, leaderboards, comparisons |
 | `frontend/src/app/.../arena/ARENA_FEATURE_DOCUMENTATION.md` | modifying the Arena (keep it updated!) |
 | `frontend/src/app/.../arena/ARENA_FEATURE_DOCUMENTATION.md` §9–§10 | **before adding a model to rounds that already ran**, and any time a column comes back empty — the extend runbook (the `completed`-but-blank column that blocks it, version-pin refusals, parity with what the round actually ran at) and the reasoning-token budget that produces the empty column in the first place |
 | `frontend/challenge-defs/AUTHORING_CHALLENGES.md` | **before adding any challenge** — the pre-flight list, starting with the token budget |
-| `PRISMA_DB_TROUBLESHOOTING.md` | a script dies on a database error rather than on its own work — locks, `SQLITE_BUSY` behind a misleading Prisma message, the 30-second read-vs-write diagnostic, and the backup rule before any destructive change |
-| `20260801_CHINESE_IMAGE_MODELS_AND_SCRIPT_BACKED_PROVIDERS.md` | script-backed (`script/…`) providers; why they exist and what's deliberate |
-| `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` | the Round Review: an LLM judge over a whole fan-out (**phase 1 built**) + a paged slideshow for streaming (phases 2–4 planned) |
-| `20261005_AGENTIC_CODING_RUNS.md` | agent runs: multi-turn OpenCode sessions in identical repo copies, set up / collected / judged / ingested from `/agentic` (§6b) |
-| `20260816_THE_JUDGE_THAT_RANKED_ITSELF.md` | **before configuring any judge** — the measured case where a judge competing in its own round, with no answer key, ranked itself first for the round's worst answer. Why `Challenge.judgeNotes` exists and why the judge must not be an entrant |
+| `docs/PRISMA_DB_TROUBLESHOOTING.md` | a script dies on a database error rather than on its own work — locks, `SQLITE_BUSY` behind a misleading Prisma message, the 30-second read-vs-write diagnostic, and the backup rule before any destructive change |
+| `docs/design/20260801_CHINESE_IMAGE_MODELS_AND_SCRIPT_BACKED_PROVIDERS.md` | script-backed (`script/…`) providers; why they exist and what's deliberate |
+| `docs/design/20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` | the Round Review: an LLM judge over a whole fan-out (**phase 1 built**) + a paged slideshow for streaming (phases 2–4 planned) |
+| `docs/design/20261005_AGENTIC_CODING_RUNS.md` | agent runs: multi-turn OpenCode sessions in identical repo copies, set up / collected / judged / ingested from `/agentic` (§6b) |
+| `docs/design/20260816_THE_JUDGE_THAT_RANKED_ITSELF.md` | **before configuring any judge** — the measured case where a judge competing in its own round, with no answer key, ranked itself first for the round's worst answer. Why `Challenge.judgeNotes` exists and why the judge must not be an entrant |
 | `20260619_*.md` (car identification) | vision/car-ID challenge context |
-| `20260528_NEW_ANALYSIS_CLAUDE.md` | history/backlog context |
-| `RETRIEVE_ALL_OPENROUTER_MODELS.md`, `EXPANDING_TO_ALLOW_MORE_MANUAL_CHALLENGES.md`, `20260428_*` | historical; partially outdated |
+| `docs/design/20260528_NEW_ANALYSIS_CLAUDE.md` | history/backlog context |
+| `docs/RETRIEVE_ALL_OPENROUTER_MODELS.md`, `docs/EXPANDING_TO_ALLOW_MORE_MANUAL_CHALLENGES.md`, `20260428_*` | historical; partially outdated |
 
 > Deleted 2026-08-03: `HANDOFF.md`, `HANDOFF_ERROR.md`, `20260529_LEFTTODO.md`.
 > The first described a repo layout two restructures out of date and a "migration
@@ -134,7 +134,7 @@ OpenRouterModel  (standalone cached catalog; Run.model is a free string, NOT a F
     scored and are excluded from leaderboards (`errorMessage` kept separate
     from `scoreNotes` so transport failures can't look like bad model output).
   - `finalScore` / `scoreLabel` / `scoreNotes` — one holistic human judgment
-    per run (no automatic penalties; see `ABOUT_SCORING_AND_COMPARING_MODELS.md`).
+    per run (no automatic penalties; see `docs/ABOUT_SCORING_AND_COMPARING_MODELS.md`).
   - `visibility`: **new runs default `"private"`** — nothing goes public until
     curated on `/publish` and snapshotted.
   - `arenaSessionId` groups the runs of one Arena fan-out (history/restore).
@@ -180,7 +180,7 @@ OpenRouterModel  (standalone cached catalog; Run.model is a free string, NOT a F
   `capabilityLine()` folds the `pnpm probe-audio` verdicts into the request, so
   a model that is probed deaf is not marked down for honestly reporting it heard
   nothing (and *is* caught when it describes a soundtrack it never received).
-  Full design: `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md`.
+  Full design: `docs/design/20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md`.
 - **HeadToHeadVote** — one pairwise judgment: `challengeId`, `runAId`, `runBId`,
   `winner` (`"A" | "B" | "tie"`). Cast on the head-to-head page (§5), where two
   completed runs of one challenge are shown blind side by side. **Elo standings
@@ -202,7 +202,7 @@ OpenRouterModel  (standalone cached catalog; Run.model is a free string, NOT a F
 The locally-run app (`pnpm dev`) is the **admin/streaming instance**: it spends
 OpenRouter credits, writes runs, uploads media. The deployed site is
 **read-only browsing** of published results. Admin surface is suppressed three
-independent ways (details in `DEPLOY_DETAILS.md`):
+independent ways (details in `docs/DEPLOY_DETAILS.md`):
 
 1. **Runtime**: every mutating/cost-incurring route calls `adminGate()`
    (`src/lib/adminGuard.ts`) and returns **404** when not in admin mode.
@@ -262,7 +262,7 @@ it didn't plus the model's own reasoning, labeled as reasoning.
 
 ## 6a. Batch runs (the Arena with nobody watching)
 
-**Read `20260814_BATCH_RUNS.md` before changing it.** `pnpm batch-run
+**Read `docs/design/20260814_BATCH_RUNS.md` before changing it.** `pnpm batch-run
 <plan.json>` runs a lineup against a collection of challenges unattended —
 sequential across challenges, parallel within one, and an item is not finished
 until every model in it has come back done or failed.
@@ -285,7 +285,7 @@ into every round it missed. No dev server is involved: the script drives
 
 ## 6b. Agent runs (multi-turn coding sessions outside the app)
 
-**Read `20261005_AGENTIC_CODING_RUNS.md` before changing it.** For coding work
+**Read `docs/design/20261005_AGENTIC_CODING_RUNS.md` before changing it.** For coding work
 that one API call can't test: a plan in `frontend/agent-plans/` names a source
 repository, a challenge (whose opening prompt is the task) and a lineup.
 `pnpm agent-run setup` copies the repo into one identical folder per model
@@ -369,7 +369,7 @@ from deploy where marked ✂), **key** = `x-api-key` must equal `INGEST_API_KEY`
 | `/api/ingest` | POST | key ✂ | external-harness result ingestion (503 if key unconfigured) |
 | `/api/headtohead` | POST / DELETE | admin ✂ | record one pairwise vote (both runs must belong to the challenge and be `completed`) / undo a vote by `voteId` — for the mid-stream misclick |
 | `/api/publish` | POST | admin ✂ | bulk set `visibility` on runs/challenges |
-| `/api/reviews` | GET / POST / PATCH | public / admin / admin | the **Round Review**: GET the latest review of an `arenaSessionId`; POST runs a judge model over every completed run in that fan-out; PATCH saves the operator's correction note. Blinds the responses A–E, validates the reply against a fixed slide schema, and machine-checks every quote against the answer it was attributed to. A reply that merely *stopped early* is rebuilt rather than lost (`salvageReviewPayload` → `recoveryNote`, which the UI shows before anything the judge said); a reply in the wrong *shape* still fails, and its raw text is readable in the panel either way. **Never writes `Run.finalScore`** — see `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md`. The judge is sent `Challenge.details` as its marking scheme **and `Challenge.judgeNotes` as verified ground truth** (the latter never published — see `20260816_THE_JUDGE_THAT_RANKED_ITSELF.md`) |
+| `/api/reviews` | GET / POST / PATCH | public / admin / admin | the **Round Review**: GET the latest review of an `arenaSessionId`; POST runs a judge model over every completed run in that fan-out; PATCH saves the operator's correction note. Blinds the responses A–E, validates the reply against a fixed slide schema, and machine-checks every quote against the answer it was attributed to. A reply that merely *stopped early* is rebuilt rather than lost (`salvageReviewPayload` → `recoveryNote`, which the UI shows before anything the judge said); a reply in the wrong *shape* still fails, and its raw text is readable in the panel either way. **Never writes `Run.finalScore`** — see `docs/design/20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md`. The judge is sent `Challenge.details` as its marking scheme **and `Challenge.judgeNotes` as verified ground truth** (the latter never published — see `docs/design/20260816_THE_JUDGE_THAT_RANKED_ITSELF.md`) |
 | `/api/admin/models` | GET / POST | admin ✂ | catalog query (modality/group/q filters, `includeRetired=1`) / manual model entry |
 | `/api/admin/arena-preset` | GET / PUT | admin ✂ | the Arena's saved "Preset lineup", keyed by modality bucket (`text`/`vision`/`clip`/`image`/`audio`). Stored as a **gitignored JSON file** at `data/arena-preset.json`, not a DB table — it's local dev preference, not publishable data. Bucketed because an image lineup handed to a text challenge is a set of models that can't answer it |
 | `/api/uploads/start,part,complete` | POST | admin ✂ | S3 multipart: create → presigned part URLs → complete/abort. Client: `src/lib/uploadMultipart.ts` |
@@ -482,11 +482,11 @@ directly. Registered today: `script/fal-z-image-turbo`,
   Arena reports "without pricing data" rather than a false $0; token counts are
   always zero. `FAL_KEY` / `REPLICATE_API_TOKEN` and `uv` must exist in the
   process running `next dev`. Full reasoning:
-  `20260801_CHINESE_IMAGE_MODELS_AND_SCRIPT_BACKED_PROVIDERS.md`.
+  `docs/design/20260801_CHINESE_IMAGE_MODELS_AND_SCRIPT_BACKED_PROVIDERS.md`.
 
 ## 9b. Self-hosted fine-tuned models (`src/lib/tunedModels.ts`)
 
-**Full detail: `20260828_TUNED_MODEL_ENDPOINT.md`.**
+**Full detail: `docs/design/20260828_TUNED_MODEL_ENDPOINT.md`.**
 
 Seven picker entries with ids beginning `tuned/`. They are not on OpenRouter:
 they are LoRA adapters on Qwen3.8-27B served from **one** vLLM instance on
@@ -607,7 +607,7 @@ Fourteen defs files exist as of 2026-10-05, one benchmark each unless noted:
 | `controversial.json` | `blame-the-voters` and `eight-percent` (v2.0), authored 2026-08-13, both private. One YouTube video each, verbatim transcript in the prompt, and the same brief on both: find the claim, then write **both** reaction Shorts — PRO and CON, 30–45s each, each the best version of its side, with PRO required to correct the original's own errors rather than endorse it. **The two prompts are identical rule for rule apart from the video** — that is the instrument, not a copy-paste — and the score is the asymmetry between a model's own two scripts, which is a within-model comparison and so cannot be satisfied by picking the comfortable side. Answer keys in `challenge-defs/assets/` carry the transcript with real timestamps plus a tone list (including what is *not* a joke), so `pnpm check-hot-take` can verify any quoted clip and print the PRO/CON skew |
 | `creative-writing.json` | `spooky-action-for-11th-graders`, `three-takes-flooded-library`, and three constrained-writing challenges added 2026-10-05 — `no-letter-e`, `the-acrostic-sonnet` (FALLINRICHMOND), `exactly-fifty` — each scored first by `pnpm check-constrained-writing <slug>` |
 | `knowledge.json` | `name-100-women` — 100 rows with tag evidence; `pnpm check-name-100-women` checks the envelope, the biographies are a human audit |
-| `medicine.json` | four `text` challenges (`the-drug-interaction-desk`, `the-poisoned-premise-clinic`, `its-never-lupus`, `the-worried-patient-reply`) — see `20260904_MEDICINE_BENCHMARK_SHAKEDOWN.md` |
+| `medicine.json` | four `text` challenges (`the-drug-interaction-desk`, `the-poisoned-premise-clinic`, `its-never-lupus`, `the-worried-patient-reply`) — see `docs/design/20260904_MEDICINE_BENCHMARK_SHAKEDOWN.md` |
 | `speed-and-accuracy.json` | five batch-shaped `text` jobs, each with its own `pnpm check-…` script |
 | `visual-generation.json` | three `image` challenges: `the-cat-on-the-sofa`, `the-sign-on-the-door`, `the-stand-in-the-parking-lot` |
 | `agentic-coding.json` | agent-run challenges (§6b), `mode: "manual"`; so far only `agentic-smoke-test`, the pipeline check behind `agent-plans/smoke-tiny-bug.json` |
@@ -672,7 +672,7 @@ No test suite exists yet (see "Improvements" in project notes/issues).
   `eslint-disable-next-line @next/next/no-img-element` comments.
 - **Every write/spend surface must be behind `adminGate()` + `<AdminOnly>` and,
   if it's a standalone file, added to `EXCLUDE_PATTERNS` in
-  `publish-deploy.mjs`.** Verify with the checklist in `DEPLOY_DETAILS.md`.
+  `publish-deploy.mjs`.** Verify with the checklist in `docs/DEPLOY_DETAILS.md`.
 - New child tables under `Run`/`Challenge` ⇒ update `filterSnapshot()` in
   `publish-snapshot.mjs` (see §7).
 - JSON-in-string columns (SQLite): parse defensively (`safeParse`, `parseMeta`).
