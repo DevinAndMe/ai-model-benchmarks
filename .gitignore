@@ -1,3 +1,6 @@
+# Env files of any kind, in any folder. Credentials never go in git.
+.env*
+
 # OS / editor
 .DS_Store
 Thumbs.db
