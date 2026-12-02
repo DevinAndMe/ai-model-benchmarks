@@ -1,0 +1,23 @@
+{
+  "name": "GLM 5.4 joins cybertruck-rally and umbrella-in-high-wind (sync)",
+  "settings__comment": "131,072 ceiling (max completion on the Z.AI and PrimeIntellect hosts; the other five list 262k-944k), provider-default reasoning, synchronous, temperature 0.3 as in every other coding plan.",
+  "budget__comment": "Catalog $1.40/$4.40 per M. Worst case $0.58 per item at the cap, $1.16 total. PrimeIntellect lists $0.40/$2.464, so routing can come in under catalog.",
+  "maxSpendUsd": 1.25,
+  "retries": 0,
+  "temperature": 0.3,
+  "items": [
+    {
+      "label": "CODING · cybertruck-rally — GLM 5.4 joins",
+      "extendSession": "b4d77d6c-ccbc-42e0-b9ec-dbf69c118e15",
+      "add": ["z-ai/glm-5.4"],
+      "maxTokens": 131072
+    },
+    {
+      "label": "CODING · umbrella-in-high-wind — GLM 5.4 joins",
+      "extendSession": "8d40774d-4e59-4d6a-a0b2-03b1e5a86ba9",
+      "add": ["z-ai/glm-5.4"],
+      "maxTokens": 131072
+    }
+  ],
+  "retries__comment": "Never retry: a run that errors after its tokens were billed would be paid for twice, outside the per-item spend check."
+}
