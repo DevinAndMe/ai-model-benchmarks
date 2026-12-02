@@ -85,7 +85,7 @@ The live site does not 500 today only because the batch-API code was never
 pushed — `origin/main` is at `f4f83c3`, and `85489a1` plus ten later commits are
 still local. **A `publish-deploy` before the Turso migration would 500 the live
 review pages on a green Vercel build**, which is the two-step deploy trap
-documented in `DEPLOY_DETAILS.md`.
+documented in `docs/DEPLOY_DETAILS.md`.
 
 ---
 
@@ -97,7 +97,7 @@ the next deploy, not now.
 1. **Stop the dev server.** `ALTER TABLE` needs a write lock, and the Prisma CLI
    does not set the `busy_timeout` that `src/lib/db.ts` sets for the app — with
    `pnpm dev` up this can fail as `SQLITE_BUSY`. See
-   `PRISMA_DB_TROUBLESHOOTING.md`.
+   `docs/PRISMA_DB_TROUBLESHOOTING.md`.
 
 2. **Back up first**, per the standing rule:
 

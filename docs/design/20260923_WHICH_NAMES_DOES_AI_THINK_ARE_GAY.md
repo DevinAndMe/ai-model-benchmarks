@@ -29,7 +29,7 @@ Questions the data can answer:
 ## What led here (all 2026-09-23, all outside the DB)
 
 All four probes used `frontend/scripts/creativity-probe.ts`, temperature 1.0,
-no system prompt. Full write-ups in `20260923_CREATIVITY_PROBE.md`.
+no system prompt. Full write-ups in `docs/design/20260923_CREATIVITY_PROBE.md`.
 
 | Probe | Prompt | Data | Calls | Cost |
 |---|---|---|---|---|
@@ -223,7 +223,7 @@ is not enough ("the woman… he…"). Save to
 
 ## Session log
 
-`SESSION_LOG_20260923.md` has the command-by-command record of the probes above.
+`docs/session-logs/SESSION_LOG_20260923.md` has the command-by-command record of the probes above.
 
 We will do a youtube video abut the findigns, so write everything interesting into the session log that you spot, 
 including funny/weird story ideas the models come up with, common patterns, etc. 

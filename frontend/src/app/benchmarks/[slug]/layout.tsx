@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { SITE_NAME } from "@/lib/seo";
 
-// Cached (ISR): see DEPLOY_DETAILS.md, "Caching". `next dev` ignores this and renders
+// Cached (ISR): see docs/DEPLOY_DETAILS.md, "Caching". `next dev` ignores this and renders
 // every request, so the admin instance always reads dev.db fresh.
 export const revalidate = 86400;
 

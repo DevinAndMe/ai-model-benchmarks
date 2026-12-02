@@ -31,7 +31,7 @@ function createPrisma() {
   // longer than any statement here and shorter than anyone's patience.
   //
   // Full writeup, including the lock probe that looks like it clears this and
-  // does not: PRISMA_DB_TROUBLESHOOTING.md at the repo root.
+  // does not: docs/PRISMA_DB_TROUBLESHOOTING.md at the repo root.
   //
   // file: URLs only. Turso serves the remote ones and has no such lock.
   if (url.startsWith("file:")) {

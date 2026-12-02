@@ -3,7 +3,7 @@
 **Date:** 2026-08-09
 **Status:** **done.** The punch list below was worked through the same day. The
 deck is now its own route, on paper, in a drawn hand, and legible on stream.
-**Parent doc:** `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` — §6.2 records
+**Parent doc:** `docs/design/20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` — §6.2 records
 what shipped, §6.5 records the authority rule the redesign made mechanical.
 
 This file is kept as the record of *why* each thing changed, because most of the

@@ -1,7 +1,7 @@
 # Agent plans
 
 One JSON file per agent run. The file name (without `.json`) is the plan's id and
-the name of its run folder. Design and workflow: `20261005_AGENTIC_CODING_RUNS.md`
+the name of its run folder. Design and workflow: `docs/design/20261005_AGENTIC_CODING_RUNS.md`
 at the repo root. Run them from `/agentic` in the app, or from `frontend/`:
 
 ```sh
@@ -60,7 +60,7 @@ pnpm agent-run status  agent-plans/<plan>.json
   // attached to the Run: HTML renders live, Markdown and text inline, images via S3.
   "outputs": ["REPORT.md", "dist/index.html", "screenshots/*.png"],
   // Optional. Default: Challenge.reviewModel → Benchmark.reviewModel → fallback.
-  // Never an entrant (20260816_THE_JUDGE_THAT_RANKED_ITSELF.md).
+  // Never an entrant (docs/design/20260816_THE_JUDGE_THAT_RANKED_ITSELF.md).
   "judge": "anthropic/claude-opus-5.5",
   "judgeMaxTokens": 32000,
   "judgeEffort": "medium",

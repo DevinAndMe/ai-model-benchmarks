@@ -24,7 +24,7 @@
 // hang. dev:tuned probes /v1/models first, warms it with a progress line, and
 // prints what is actually being served.
 //
-// FULL DOCS: 20260828_TUNED_MODEL_ENDPOINT.md in the repo root, and §9b of
+// FULL DOCS: docs/design/20260828_TUNED_MODEL_ENDPOINT.md in the repo root, and §9b of
 // DOCUMENTATION.md. Deploy script and its gotchas:
 // [local path] and
 // [local path]

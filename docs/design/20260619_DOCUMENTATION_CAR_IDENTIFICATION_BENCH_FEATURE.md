@@ -54,7 +54,7 @@ just the first use.
    answers don't truncate.
 6. **Auto-resampling** — frames/stills are downscaled client-side before upload.
 7. **Friendlier errors** — upstream 429/404/402/etc. become readable messages.
-8. **OpenRouter vision-model report** — `20260619_CAR_ID_VISION_MODELS.md`
+8. **OpenRouter vision-model report** — `docs/design/20260619_CAR_ID_VISION_MODELS.md`
    (live catalog pull, pricing, recommended lineup, real test results).
 
 ---
@@ -142,8 +142,8 @@ reasoning tokens**; the old 1,500 cap truncated answers.
 - `frontend/src/app/benchmarks/[slug]/challenges/[cSlug]/arena/ArenaView.tsx` — the whole Arena UI.
 - `frontend/src/app/benchmarks/[slug]/challenges/[cSlug]/arena/ModelBrowserModal.tsx` — rich model picker.
 - `frontend/scripts/_explore-vision.ts` — throwaway utility: pulls + filters the live vision catalog → `_vision-models.json`.
-- `20260619_CAR_ID_VISION_MODELS.md` — model report.
-- `20260619_DOCUMENTATION_CAR_IDENTIFICATION_BENCH_FEATURE.md` — this file.
+- `docs/design/20260619_CAR_ID_VISION_MODELS.md` — model report.
+- `docs/design/20260619_DOCUMENTATION_CAR_IDENTIFICATION_BENCH_FEATURE.md` — this file.
 
 **Changed**
 - `frontend/src/lib/openrouter.ts` — `inputImages` on `RunModelParams`; multimodal

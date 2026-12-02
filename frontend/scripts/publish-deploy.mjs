@@ -113,7 +113,7 @@ const EXCLUDE_PATTERNS = [
   // that slipped through would be a dead button. history/ ships too: it pages
   // its rounds and cuts snippets in SQL (history/page.tsx). Still stripped:
   // - loading.tsx: a loading boundary streams a 200 before notFound() runs,
-  //   which makes a missing round a soft 404 (DEPLOY_DETAILS.md, "Caching").
+  //   which makes a missing round a soft 404 (docs/DEPLOY_DETAILS.md, "Caching").
   //   Locally the admin arena keeps its spinner.
   // - the feature doc, which is notes for whoever edits the arena.
   /^src\/app\/benchmarks\/\[slug\]\/challenges\/\[cSlug\]\/arena\/loading\.tsx$/,

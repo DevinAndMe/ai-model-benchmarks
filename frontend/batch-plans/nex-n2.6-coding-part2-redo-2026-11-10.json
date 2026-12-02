@@ -41,5 +41,5 @@
     }
   ],
   "split__comment": "nex-n2.6-coding-11 split three ways so the parts run in parallel; items in one plan run one after another (~23 min each on umbrella).",
-  "redo__comment": "Part 2 was stopped at 07:50 after it held an open write transaction on dev.db (see SESSION_LOG_20261110.md). Same 4 items, one process, started while only part 1 is running."
+  "redo__comment": "Part 2 was stopped at 07:50 after it held an open write transaction on dev.db (see docs/session-logs/SESSION_LOG_20261110.md). Same 4 items, one process, started while only part 1 is running."
 }

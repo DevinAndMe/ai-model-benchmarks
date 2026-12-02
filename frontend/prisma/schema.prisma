@@ -22,7 +22,7 @@ model Benchmark {
   // having to know any slugs.
   sortOrder   Int      @default(0)
 
-  // Default judge for the Round Review (20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md).
+  // Default judge for the Round Review (docs/design/20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md).
   // Benchmark-level because "Opus judges coding, a Google model judges vision"
   // is a benchmark-shaped statement; Challenge.reviewModel overrides per case.
   reviewModel String?
@@ -191,7 +191,7 @@ model Challenge {
   // deck is the failure that costs a segment (see reviewMaxTokens above).
   reviewReasoningEffort String?
 
-  // Round Review config (20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md).
+  // Round Review config (docs/design/20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md).
   // reviewModel overrides Benchmark.reviewModel for this challenge; null falls
   // back. autoReview arms the Arena to fire a review the moment the last column
   // settles — off by default because a judge reading nine full answers is a real
@@ -473,7 +473,7 @@ model TagOnRun {
 
 // One meta-evaluation of one Arena fan-out: a strong model reads the prompt and
 // every response in the session and returns commentary + a slide deck.
-// See 20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md.
+// See docs/design/20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md.
 //
 // Deliberately NOT a Run. It is a model call with cost and provenance, and Run
 // carries all of that — but a Run lands in leaderboards and the model matrix,
@@ -481,7 +481,7 @@ model TagOnRun {
 //
 // Nothing here ever writes back to Run.finalScore. The ranking is a prediction;
 // the gap between it and the human score is the point (see
-// ABOUT_SCORING_AND_COMPARING_MODELS.md on why retryPenaltyPct was removed).
+// docs/ABOUT_SCORING_AND_COMPARING_MODELS.md on why retryPenaltyPct was removed).
 //
 // Re-running inserts a new row rather than updating, so the history of what the
 // judge said *before* you retried the failed columns survives.

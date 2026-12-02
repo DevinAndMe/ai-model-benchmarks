@@ -24,7 +24,7 @@ import {
   isReasoningEffort,
 } from "@/lib/reasoningEffort";
 
-// Cached (ISR): see DEPLOY_DETAILS.md, "Caching". `next dev` ignores this and renders
+// Cached (ISR): see docs/DEPLOY_DETAILS.md, "Caching". `next dev` ignores this and renders
 // every request, so the admin instance always reads dev.db fresh.
 export const revalidate = 86400;
 // No paths at build time: each page renders on its first visit, then is cached.
@@ -321,7 +321,7 @@ export default async function RunDetailPage({
         {run.finishReason && <MetaCard label="Finish Reason" value={run.finishReason} />}
         {run.openrouterId && <MetaCard label="Generation ID" value={run.openrouterId} />}
       </div>
-      {/* An agent run (20261005_AGENTIC_CODING_RUNS.md): the session happened in
+      {/* An agent run (docs/design/20261005_AGENTIC_CODING_RUNS.md): the session happened in
           OpenCode, so its shape is in externalMeta rather than in the turns. */}
       {agent && (
         <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4">

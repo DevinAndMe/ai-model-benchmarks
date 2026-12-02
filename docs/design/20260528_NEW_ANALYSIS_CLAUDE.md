@@ -26,12 +26,12 @@ changed. Summary:
 - **C2 ✅** — `ScoreForm` + `ContinueChainButtons` wrapped in `<AdminOnly>`.
 - **C3 ✅** — `dev.db` untracked + gitignored; stray empty `prisma/dev.db` removed.
 - **C4 ✅** — iframe artifact sandbox dropped `allow-same-origin`.
-- **Deploy ✅** — `scripts/publish-deploy.mjs` + `DEPLOY_DETAILS.md` added, mirroring johanna-showcase; admin routes/pages physically stripped from the deploy. Three-layer admin suppression (runtime gate + UI gating + build-time strip).
+- **Deploy ✅** — `scripts/publish-deploy.mjs` + `docs/DEPLOY_DETAILS.md` added, mirroring johanna-showcase; admin routes/pages physically stripped from the deploy. Three-layer admin suppression (runtime gate + UI gating + build-time strip).
 - **H2 🟡** — record-not-found now → 404 on delete/patch routes; full schema validation still open.
 - **H3 ✅** — `?runs=` scoped to the benchmark; CompareView warns (banner + per-chip version labels) when the selection mixes prompt versions or challenges.
 - **H5 🟡** — separate dev/prod model: local dev on `file:./dev.db`, Turso updated by explicit snapshot publish. Turso is **created, migrated, and published** (`pnpm db:publish-snapshot`). Remaining: set runtime `DATABASE_URL`/`DATABASE_AUTH_TOKEN` in Vercel.
 - **M1 ✅, M2 ✅, M3 ✅, L1 ✅, L6 ✅** — see inline notes.
-- **H1 ✅** — retry penalty deleted (field/helper/seed/forms/docs); scoring is now purely the scorer's holistic judgment, with turn count surfaced as context. See `ABOUT_SCORING_AND_COMPARING_MODELS.md`.
+- **H1 ✅** — retry penalty deleted (field/helper/seed/forms/docs); scoring is now purely the scorer's holistic judgment, with turn count surfaced as context. See `docs/ABOUT_SCORING_AND_COMPARING_MODELS.md`.
 - **Still open:** H4 (turn-number race), M4–M8, L2/L3/L4/L5/L7/L8.
 
 ---
@@ -138,7 +138,7 @@ Per the HTML spec, `allow-scripts` + `allow-same-origin` together effectively di
 > holistic judgment; the turn/sample count is surfaced as context instead (run
 > header `ChainBadge`, a new Turns/Samples metadata card, and the challenge
 > config panel). Rationale + the full scoring/comparison model are written up in
-> `ABOUT_SCORING_AND_COMPARING_MODELS.md`.
+> `docs/ABOUT_SCORING_AND_COMPARING_MODELS.md`.
 `calculateFinalScore(rawScore, turnNumber, retryPenaltyPct)` (`src/lib/scoring.ts:28`) is defined and exported but **never called** (verified by grep). The schema documents `retryPenaltyPct` ("percentage deducted per turn beyond the first, chat mode only"), the seed sets per-challenge values (15/20/10), and the chain-mode docs lean on it — but `ScoreForm.tsx:28` saves `finalScore = score` (the raw slider) with no penalty applied.
 
 So a model that needed 3 chat turns scores identically to one that nailed it in one. The headline differentiator of "chat" vs "single" mode isn't reflected in the score.
@@ -192,7 +192,7 @@ Low risk for a solo dev tool; real once the endpoints are reachable by others (a
 > and passes it to the libSQL adapter, so pointing `DATABASE_URL` at a
 > `libsql://…turso.io` DB works with no code change. The default fallback was
 > also corrected to `file:./dev.db` (was the empty `prisma/dev.db`). The deploy
-> playbook (`DEPLOY_DETAILS.md`) documents the Turso model (local dev writes,
+> playbook (`docs/DEPLOY_DETAILS.md`) documents the Turso model (local dev writes,
 > Vercel reads the same remote DB).
 >
 > **Update (2026-05-29):** Settled on a **separate dev/prod** model: local dev
@@ -213,7 +213,7 @@ Low risk for a solo dev tool; real once the endpoints are reachable by others (a
 > env vars, kept separate from the app's runtime `DATABASE_URL` /
 > `DATABASE_AUTH_TOKEN` so a publish can't hit local. **Still on you:** set the
 > runtime `DATABASE_URL` + `DATABASE_AUTH_TOKEN` in Vercel. Full workflow in
-> `DEPLOY_DETAILS.md`.
+> `docs/DEPLOY_DETAILS.md`.
 `schema.prisma` hardcodes `provider = "sqlite"`; `db.ts` wires the libSQL **file** adapter (`file:./dev.db`). On serverless hosts (Vercel/Lambda — the natural deploy for a Next app, and there's an `aws/` SAM dir) the filesystem is ephemeral and effectively read-only, so:
 - Writes are lost between invocations or fail outright.
 - A file-based SQLite DB can't be the shared source of truth for a public site.
@@ -287,7 +287,7 @@ Switching `chainMode` to `chat`/`sampler` doesn't bump `maxTurns` off its `singl
 
 - **L1. ✅** `prisma/dev.db` (0 bytes) — deleted (see M1).
 - **L2.** `numericToSubjective` thresholds (`scoring.ts:18`) aren't the inverse of `SUBJECTIVE_SCALE` (e.g. excellent=95 but the band starts at ≥90). Probably intentional banding, but worth a comment so it's not "fixed" later by mistake.
-- **L3.** Lots of stale handoff/planning markdown at both repo root and in `frontend/` (`HANDOFF.md`, `HANDOFF_ERROR.md`, `ATTEMPT_TO_TURN.md`, `CHANGES_20260421.md`, `PROMPT_ALLOW_MULTITURN_CHAT_FOR_BENCHMARKS.md`, `RETRIEVE_ALL_OPENROUTER_MODELS.md`, etc.). Consider moving to a `docs/` folder so the working tree stays legible.
+- **L3.** Lots of stale handoff/planning markdown at both repo root and in `frontend/` (`HANDOFF.md`, `HANDOFF_ERROR.md`, `docs/design/ATTEMPT_TO_TURN.md`, `docs/design/CHANGES_20260421.md`, `docs/design/PROMPT_ALLOW_MULTITURN_CHAT_FOR_BENCHMARKS.md`, `docs/RETRIEVE_ALL_OPENROUTER_MODELS.md`, etc.). Consider moving to a `docs/` folder so the working tree stays legible.
 - **L4.** `{{variable}}` interpolation is referenced as TODO in the schema and `runs/route.ts:118` but unimplemented — placeholders in a prompt are sent literally. Either implement or drop the promise from the comments.
 - **L5.** `openrouter.ts` defaults `temperature: 0.7` even for image/tts requests; some image models reject `temperature`. Consider omitting it for non-text modalities.
 - **L6. ✅ (partial)** `next.config.ts` was empty. Now sets `poweredByHeader:
@@ -323,11 +323,11 @@ Switching `chainMode` to `chat`/`sampler` doesn't bump `maxTurns` off its `singl
 6. ~~**H3**~~ ✅ done. **H4**, then the remaining Medium/Low items as time allows.
 
 ### Deploy pipeline (new, 2026-05-28)
-`scripts/publish-deploy.mjs` + `DEPLOY_DETAILS.md` mirror the johanna-showcase
+`scripts/publish-deploy.mjs` + `docs/DEPLOY_DETAILS.md` mirror the johanna-showcase
 setup. The deploy repo gets the app minus admin routes/pages. `package.json`
 `build` is now `prisma generate && next build` so Vercel can build the Prisma
 client (its output dir is gitignored). Remaining one-time steps (deploy repo,
-Vercel project, Turso DB) are in `DEPLOY_DETAILS.md`.
+Vercel project, Turso DB) are in `docs/DEPLOY_DETAILS.md`.
 
 > **Verify before first deploy:** run `pnpm build` once locally against the
 > production target to confirm the modified Next 16 + `prisma generate` chain

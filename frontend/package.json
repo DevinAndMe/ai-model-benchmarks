@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev -p 3058",
     "dev:tuned": "tsx scripts/dev-tuned.ts",
-    "dev:tuned__comment": "next dev, but probe the self-hosted fine-tuned vLLM endpoint first and warm it if it is cold. TUNED_LLM_BASE_URL is already in .env so plain `pnpm dev` also works - what this adds is finding out BEFORE you click Run that the Modal app has idle-scaled to zero, because a cold start is ~215s and in the Arena that looks like a hang. Prints the served model list. `-- --check` probes and exits; `-- --no-warm` skips the wait. See 20260828_TUNED_MODEL_ENDPOINT.md.",
+    "dev:tuned__comment": "next dev, but probe the self-hosted fine-tuned vLLM endpoint first and warm it if it is cold. TUNED_LLM_BASE_URL is already in .env so plain `pnpm dev` also works - what this adds is finding out BEFORE you click Run that the Modal app has idle-scaled to zero, because a cold start is ~215s and in the Arena that looks like a hang. Prints the served model list. `-- --check` probes and exits; `-- --no-warm` skips the wait. See docs/design/20260828_TUNED_MODEL_ENDPOINT.md.",
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
@@ -41,7 +41,7 @@
     "batch-retry__comment": "creates separate batch retry plan to run, for leftovers that did not succeed. Run that afterwards. The columns a plan still has not got, as a plan you can run. Re-running the original file does NOT do this: naming a model the round already answered is a refusal, --force downgrades it to a skip, and an item where every model answered then resolves to nothing to add - which aborts the whole plan because of the items that WORKED. This writes <plan>-retry.json holding only the outstanding columns, carrying every plan- and item-level setting across so the repair answers under the same budget, rung and version pin. --run runs it; --retries N gives the repair pass more passes than the original had, which is the lever for a provider that is 429ing.",
     "batch-retry-example-sep16": " pnpm batch-run batch-plans/stealth-union-alpha-2026-09-16-retry.json",
     "agent-run": "tsx scripts/agent-run.ts",
-    "agent-run__comment": "Agent runs: multi-turn coding sessions in OpenCode, one identical repo copy per model, set up / collected / judged / ingested from here. pnpm agent-run <setup|launch|collect|judge|ingest|finish|status> agent-plans/<plan>.json [--model id] [--dry-run] [--force]. Same buttons on /agentic. Doc: 20261005_AGENTIC_CODING_RUNS.md",
+    "agent-run__comment": "Agent runs: multi-turn coding sessions in OpenCode, one identical repo copy per model, set up / collected / judged / ingested from here. pnpm agent-run <setup|launch|collect|judge|ingest|finish|status> agent-plans/<plan>.json [--model id] [--dry-run] [--force]. Same buttons on /agentic. Doc: docs/design/20261005_AGENTIC_CODING_RUNS.md",
     "batch-poll": "tsx scripts/batch-poll.ts",
     "batch-stop": "tsx scripts/batch-stop.ts",
     "run-recover": "tsx scripts/run-recover.ts",

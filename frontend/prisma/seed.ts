@@ -72,7 +72,7 @@ async function main() {
   });
 
   // Default Round Review judge per suite
-  // (20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md §3.1).
+  // (docs/design/20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md §3.1).
   //
   // Set here rather than in the upserts above because `update: {}` deliberately
   // leaves existing rows alone, and because this must also cover benchmarks
@@ -90,7 +90,7 @@ async function main() {
   // stale lineup. The Gemini three moved 3.7 → 3.8 Flash on 2026-09-03, in step
   // with the arena lineups, which is what keeps the deliberate judge-is-also-an-
   // entrant overlap on car-identification and where-was-this actually overlapping
-  // (20260816_THE_JUDGE_THAT_RANKED_ITSELF.md — that conflict is wanted, so the
+  // (docs/design/20260816_THE_JUDGE_THAT_RANKED_ITSELF.md — that conflict is wanted, so the
   // judge has to move whenever the lineup does).
   //
   // The three text benchmarks moved claude-opus-5 → claude-opus-5.5 on

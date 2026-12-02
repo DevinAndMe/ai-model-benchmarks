@@ -182,5 +182,5 @@ its extracted palette printed as swatches underneath.
   recent example of a plan that runs several challenges on a fixed lineup.
 - Shake it down on one model before assembling a lineup. That pass is what caught
   the tier-definition defect in `the-worried-patient-reply`; see
-  `20260904_MEDICINE_BENCHMARK_SHAKEDOWN.md` for what the exercise looks like and
+  `docs/design/20260904_MEDICINE_BENCHMARK_SHAKEDOWN.md` for what the exercise looks like and
   what it is for.

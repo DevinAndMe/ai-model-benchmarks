@@ -441,7 +441,7 @@ buttons actually restore is the `preset` state: user-editable via the **Save**
 button next to "Preset lineup", persisted to the gitignored
 `frontend/data/arena-preset.json` through `/api/admin/arena-preset` (filesystem
 is fine — dev-only app). Ids are just selected; an id not in the synced catalog
-is still selectable/runnable. See `20260619_CAR_ID_VISION_MODELS.md` (referenced
+is still selectable/runnable. See `docs/design/20260619_CAR_ID_VISION_MODELS.md` (referenced
 in code).
 
 **A stale id here is not cosmetic, and "only until someone hits Save" was
@@ -705,7 +705,7 @@ Third pass, same day — sessions, history, setup persistence, cost:
     number input can't submit `max_tokens: 0`.
 14. Related, outside this folder: `Run.visibility` publish curation (`/publish`
     screen, `POST /api/publish`, filtered `db:publish-snapshot`) — new arena
-    runs default to **private** until published. See `DEPLOY_DETAILS.md`.
+    runs default to **private** until published. See `docs/DEPLOY_DETAILS.md`.
 
 ---
 
@@ -1638,7 +1638,7 @@ Two decisions worth keeping:
   button appearing in production because someone forgot an `<AdminOnly>` is
   exactly the failure worth designing out. In a production build the compiled
   gate is `"true" === process.env.NEXT_PUBLIC_ADMIN_MODE`, which
-  `DEPLOY_DETAILS.md` forbids setting — so it renders `null`.
+  `docs/DEPLOY_DETAILS.md` forbids setting — so it renders `null`.
 
 ### 2. `PagePreview` / `PageActions` (`src/components/PagePreview.tsx`)
 
@@ -1847,7 +1847,7 @@ half price, up to 24 hours. It stays synchronous only when the judge is being
 shown the entrants' own media (the Batch API is text-only), when the judge has no
 `:batch` catalog row, or when it is 10:00–17:00 Eastern *and* the round projects
 under $0.10. The rule and its numbers are §14 of
-`20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md`.
+`docs/design/20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md`.
 
 What that means for this panel:
 
@@ -1876,7 +1876,7 @@ that offers the control says so.
 ## 8u. Recent changes (2026-08-14) — the same rounds, run unattended
 
 `pnpm batch-run <plan.json>` runs a lineup against a collection of challenges
-with nobody watching. Full notes in **`20260814_BATCH_RUNS.md`** (repo root);
+with nobody watching. Full notes in **`docs/design/20260814_BATCH_RUNS.md`** (repo root);
 what matters from the Arena's side:
 
 - **A batch item is an arena round.** Same `Run.arenaSessionId` stamping, so
@@ -2167,7 +2167,7 @@ A model lists on OpenRouter on a Wednesday; four rounds were recorded on the
 Tuesday. This is the procedure for getting the newcomer into **those** rounds
 rather than into a fifth session that compares against nothing.
 
-The mechanics are §8s (the Arena's button) and `20260814_BATCH_RUNS.md` §5 (the
+The mechanics are §8s (the Arena's button) and `docs/design/20260814_BATCH_RUNS.md` §5 (the
 batch runner's `extendSession`). This section is the part neither of those
 covers: **what goes wrong, in the order it goes wrong.** Everything below is
 from rounds that actually failed.
@@ -2297,7 +2297,7 @@ So, before adding anything to a round:
   clicking Add. In a plan, state both on the item.
 
 An override is still a thumb on the scale when it *diverges* from the round —
-`20260814_BATCH_RUNS.md` §5 is right about that. But matching the round is not an
+`docs/design/20260814_BATCH_RUNS.md` §5 is right about that. But matching the round is not an
 override, it is the correction; and the Arena's defaults are what quietly
 diverge.
 
@@ -2576,7 +2576,7 @@ of the same prompt. The Arena used to ignore that and record one take per model.
 ## 8z. Recent changes (2026-10-06) — video generation
 
 `video` challenges (prompt → clip) run end to end. Research and prices:
-`20261006_VIDEO_GENERATION_RESEARCH.md` at the repo root.
+`docs/design/20261006_VIDEO_GENERATION_RESEARCH.md` at the repo root.
 
 - **Settings are app-wide**, in `lib/videoGeneration.ts`: `VIDEO_DEFAULTS` = 3 s,
   720p, 16:9, audio off. `resolveVideoSettings(spec)` is strict on duration (a

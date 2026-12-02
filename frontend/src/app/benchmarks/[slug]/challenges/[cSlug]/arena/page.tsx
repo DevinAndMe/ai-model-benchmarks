@@ -46,7 +46,7 @@ export const dynamic = "force-dynamic";
 // does not store entries over 2MB; an all-33-column coding round is ~2MB).
 //
 // The deployment id is part of every key: ISR pages start empty on each deploy
-// ("a deploy is the refresh", DEPLOY_DETAILS.md), and the data cache can outlive
+// ("a deploy is the refresh", docs/DEPLOY_DETAILS.md), and the data cache can outlive
 // a deploy, so without it a re-published round would stay stale for a day.
 
 /** Columns a restored round shows by default, and how many each page back adds. */

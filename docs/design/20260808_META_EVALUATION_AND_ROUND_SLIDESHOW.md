@@ -3,7 +3,7 @@
 **Date:** 2026-08-08 (phase 2 and the tone reversal: 2026-08-09; cross-round
 review and the empty-slide fixes: 2026-08-14 — see §12 and §13)
 **Status:** phases 1 and 2 built and run live. Phases 3–4 planned.
-**Companion docs:** `ABOUT_SCORING_AND_COMPARING_MODELS.md` (why the judge must
+**Companion docs:** `docs/ABOUT_SCORING_AND_COMPARING_MODELS.md` (why the judge must
 stay out of `finalScore`), `frontend/src/app/.../arena/ARENA_FEATURE_DOCUMENTATION.md`
 (the fan-out this hangs off), `[local path]` (house style for
 the phase-4 animated recap).
@@ -56,7 +56,7 @@ Its ranking is a **prediction**, and the gap between it and your score is the
 segment. This is not just staging — it's what keeps the feature from quietly
 corrupting the dataset.
 
-`ABOUT_SCORING_AND_COMPARING_MODELS.md` already settled the general question. The
+`docs/ABOUT_SCORING_AND_COMPARING_MODELS.md` already settled the general question. The
 `retryPenaltyPct` field was removed because an automatic input "double-counts...
 and strips the scorer's nuance", and the doc closes by saying that when a real
 signal needs capturing, the right design is *a separate deliberate metric, not
@@ -778,7 +778,7 @@ The first version met the schema and the constraints and skipped the part that
 makes it worth putting on camera — it rendered as system-font text on a flat
 cream background with plain rectangular bars, and read as a spreadsheet. The
 redesign is §6.2; the record of what changed and why is
-`20260809_ROUND_REVIEW_DECK_REDESIGN_HANDOFF.md`.
+`docs/design/20260809_ROUND_REVIEW_DECK_REDESIGN_HANDOFF.md`.
 
 Two things learned in the build:
 

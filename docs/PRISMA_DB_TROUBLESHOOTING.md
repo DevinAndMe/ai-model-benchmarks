@@ -203,7 +203,7 @@ That can only ever remove a row with no runs. See
 
 - **Deploying is two steps** — `publish-deploy` ships code only; the Turso
   migration is separate, and skipping it 500s the live site on a green Vercel
-  build. `DEPLOY_DETAILS.md`.
+  build. `docs/DEPLOY_DETAILS.md`.
 - **A prompt has two homes**, and the app's copy is often the newer one. Run
   `pnpm check-prompt-drift` before `create-challenges --update`.
   `challenge-defs/AUTHORING_CHALLENGES.md` §8.

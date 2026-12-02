@@ -5,7 +5,7 @@
 //
 // Why this is generated rather than downloaded: the deck's chart colours are
 // validated against a known surface (#faf7f0), and constraint §4.2 of
-// 20260809_ROUND_REVIEW_DECK_REDESIGN_HANDOFF.md says that validation has to be
+// docs/design/20260809_ROUND_REVIEW_DECK_REDESIGN_HANDOFF.md says that validation has to be
 // re-run if the texture changes the effective surface. A stock paper JPEG makes
 // that unanswerable — you cannot say what surface the text is actually on. A
 // generated tile can be *measured*, and this script prints the measurement it

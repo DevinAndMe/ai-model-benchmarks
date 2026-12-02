@@ -5,7 +5,7 @@
 // is asked for and what that is expected to cost. The fetch itself lives in
 // lib/videoModels.ts (server only).
 //
-// Background and measurements: 20261006_VIDEO_GENERATION_RESEARCH.md.
+// Background and measurements: docs/design/20261006_VIDEO_GENERATION_RESEARCH.md.
 
 /** One row of GET /api/v1/videos/models, narrowed to what this app reads. */
 export type VideoModelSpec = {

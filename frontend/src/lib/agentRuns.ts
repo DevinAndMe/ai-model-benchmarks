@@ -1,5 +1,5 @@
 // Agent runs: long, multi-turn coding sessions run OUTSIDE this app, set up and
-// judged from inside it. Design doc: 20261005_AGENTIC_CODING_RUNS.md (repo root).
+// judged from inside it. Design doc: docs/design/20261005_AGENTIC_CODING_RUNS.md (repo root).
 //
 // The one-shot code challenges ask a model for a whole page in one API call.
 // The frontier models have mostly stopped failing those. An agent run instead

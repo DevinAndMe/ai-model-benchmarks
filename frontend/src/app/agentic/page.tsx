@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 // Agent runs: long multi-turn coding sessions in OpenCode, one identical repo
 // copy per model. Set up, collected, judged and ingested from here; the
 // sessions themselves are run by hand. Admin-only and stripped from the
-// deploy. See 20261005_AGENTIC_CODING_RUNS.md.
+// deploy. See docs/design/20261005_AGENTIC_CODING_RUNS.md.
 export default function AgenticPage() {
   if (!isAdminMode()) notFound();
   return (

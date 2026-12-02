@@ -2,7 +2,7 @@ import { prisma } from "@/lib/db";
 
 // Cross-round review — letting one Round Review cover entrants from more than
 // one fan-out of the same challenge.
-// Design: 20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md §12.
+// Design: docs/design/20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md §12.
 //
 // The problem it solves is a scheduling one. A challenge gets run, then a month
 // later three interesting models exist that did not exist then, and they get run

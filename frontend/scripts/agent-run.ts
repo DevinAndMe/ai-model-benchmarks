@@ -1,6 +1,6 @@
 // Agent runs: set up, collect, judge and ingest long multi-turn coding sessions
 // that happen OUTSIDE this app, in OpenCode. Design doc at the repo root:
-// 20261005_AGENTIC_CODING_RUNS.md. Plan files live in agent-plans/.
+// docs/design/20261005_AGENTIC_CODING_RUNS.md. Plan files live in agent-plans/.
 //
 //   pnpm agent-run setup   agent-plans/<plan>.json   # one identical folder per model
 //   pnpm agent-run launch  agent-plans/<plan>.json --model <id>   # open a terminal on it
@@ -1062,7 +1062,7 @@ async function judge(ctx: Ctx) {
 
   const judgeModel = ctx.plan.judge ?? resolveJudgeModel(challenge.reviewModel, challenge.benchmark.reviewModel);
   if ([...ctx.entrants.values()].some((e) => e.recordAs === judgeModel)) {
-    log(`⚠ the judge ${judgeModel} is also an entrant — see 20260816_THE_JUDGE_THAT_RANKED_ITSELF.md`);
+    log(`⚠ the judge ${judgeModel} is also an entrant — see docs/design/20260816_THE_JUDGE_THAT_RANKED_ITSELF.md`);
   }
   const maxTokens = ctx.plan.judgeMaxTokens ?? DEFAULT_JUDGE_MAX_TOKENS;
   const effort = ctx.plan.judgeEffort && isReasoningEffort(ctx.plan.judgeEffort) ? ctx.plan.judgeEffort : null;

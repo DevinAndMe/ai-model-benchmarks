@@ -20,7 +20,7 @@ import { videosForSession } from "@/lib/videos";
 import { arenaSessionPath, roundPath, videoPath } from "@/lib/urls";
 import { OG_SIZE, pageMetadata } from "@/lib/seo";
 
-// Cached (ISR): see DEPLOY_DETAILS.md, "Caching". `next dev` ignores this and renders
+// Cached (ISR): see docs/DEPLOY_DETAILS.md, "Caching". `next dev` ignores this and renders
 // every request, so the admin instance always reads dev.db fresh.
 export const revalidate = 86400;
 // No paths at build time: each page renders on its first visit, then is cached.

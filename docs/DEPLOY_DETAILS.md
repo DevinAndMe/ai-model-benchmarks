@@ -397,8 +397,8 @@ into Bing Webmaster Tools (Bing feeds Copilot and DuckDuckGo).
 
 - **Cross-version & cross-benchmark compare** (analysis H3) is addressed with an
   advisory warning, not hard grouping — tracked in
-  `20260528_NEW_ANALYSIS_CLAUDE.md`. The **retry penalty** (H1) has been removed
-  entirely; scoring is holistic (see `ABOUT_SCORING_AND_COMPARING_MODELS.md`).
+  `docs/design/20260528_NEW_ANALYSIS_CLAUDE.md`. The **retry penalty** (H1) has been removed
+  entirely; scoring is holistic (see `docs/ABOUT_SCORING_AND_COMPARING_MODELS.md`).
 - **Data freshness is by design:** dev runs on `file:./dev.db`; the public site
   shows whatever you last pushed with `pnpm db:publish-snapshot`. There is no
   live link — publishing is always an explicit choice (and only rows marked

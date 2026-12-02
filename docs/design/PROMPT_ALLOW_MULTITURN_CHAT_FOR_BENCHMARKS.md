@@ -85,7 +85,7 @@ benchmarks.
   — this is where the turn-by-turn UI plugs in.
 - `frontend/prisma/schema.prisma` — add `messages String?` on `Attempt`,
   or bump manualNotes to allow JSON semantics.
-- This file plus `CHANGES_20260421.md` at the frontend root capture what
+- This file plus `docs/design/CHANGES_20260421.md` at the frontend root capture what
   just shipped. Read both before designing the follow-up so back-compat
   assumptions are grounded.
 

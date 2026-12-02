@@ -32,7 +32,7 @@ import {
 } from "@/lib/reasoningEffort";
 
 // The Round Review panel — the Arena's own meta-evaluation surface.
-// Design: 20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md
+// Design: docs/design/20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md
 //
 // The surface is split in two, and the split is the point. The sidebar keeps
 // only what you touch *before* a review exists — fire it, arm it, choose who
@@ -47,7 +47,7 @@ import {
 //     pointers are navigation and land immediately; the ranking is a prediction
 //     to be revealed *after* you've committed, so reading it can't anchor you.
 //     This is the same reasoning that removed retryPenaltyPct — see
-//     ABOUT_SCORING_AND_COMPARING_MODELS.md.
+//     docs/ABOUT_SCORING_AND_COMPARING_MODELS.md.
 //   • A quote the server couldn't find in the response it was attributed to is
 //     shown as a *finding*, not hidden. A judge that fabricates is news.
 //   • The judge named on screen is the model that actually judged, read off the

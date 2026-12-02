@@ -29,7 +29,7 @@ export const dynamic = "force-dynamic";
 // Agent runs from the browser: list the plans in agent-plans/, show each one's
 // manifest and its latest job, and start `scripts/agent-run.ts` as a child
 // process. The script does all the work; this route only starts it and reads
-// what it wrote. See 20261005_AGENTIC_CODING_RUNS.md.
+// what it wrote. See docs/design/20261005_AGENTIC_CODING_RUNS.md.
 //
 // Local only, like everything under /api/admin: the app runs in dev on the
 // machine that holds the repos, and the work is file copies, git and OpenCode

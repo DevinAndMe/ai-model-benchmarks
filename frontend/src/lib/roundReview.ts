@@ -3,7 +3,7 @@ import { audioClaim, type AudioVerdict } from "@/lib/models";
 import { parseJsonLoose } from "@/lib/jsonSalvage";
 
 // The Round Review — one strong model reads a whole Arena fan-out and reports
-// back. See 20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md for the design and
+// back. See docs/design/20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md for the design and
 // the reasons behind the constraints below; the short version:
 //
 //   • The judge is a contestant, not an oracle. Nothing here writes to

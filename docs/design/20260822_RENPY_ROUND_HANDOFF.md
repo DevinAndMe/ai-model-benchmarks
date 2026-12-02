@@ -9,7 +9,7 @@ run of `rosebud-2045`, which has never been run against anything. Take that one
 result all the way through, show it to Johanna, and stop. The full rounds do not
 begin until she says so.
 
-The companion doc is `20260819_RENPY_VISUAL_NOVEL_PIPELINE.md`, which is the
+The companion doc is `docs/design/20260819_RENPY_VISUAL_NOVEL_PIPELINE.md`, which is the
 long-form reference. This one is the operating manual: what to run, in what
 order, and which traps have already cost time.
 

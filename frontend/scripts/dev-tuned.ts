@@ -27,7 +27,7 @@
 // So this asks /v1/models first, prints what is being served, and offers to
 // eat the cold start up front where there is a progress line to watch.
 //
-// See 20260828_TUNED_MODEL_ENDPOINT.md in the repo root for the whole setup.
+// See docs/design/20260828_TUNED_MODEL_ENDPOINT.md in the repo root for the whole setup.
 
 import { spawn } from "child_process";
 import fs from "fs";
@@ -115,7 +115,7 @@ async function main(): Promise<void> {
         "    TUNED_LLM_BASE_URL=https://<workspace>--tuned-persona-llm-serve.modal.run/v1\n\n" +
         "  Deploy the endpoint first if it does not exist:\n" +
         "    modal deploy src_ServeTunedLoRAs/step20_deploy_multilora.py\n\n" +
-        "  See 20260828_TUNED_MODEL_ENDPOINT.md in the repo root.\n"
+        "  See docs/design/20260828_TUNED_MODEL_ENDPOINT.md in the repo root.\n"
     );
     process.exit(1);
   }

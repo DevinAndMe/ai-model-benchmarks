@@ -653,7 +653,7 @@ Four things it is worth knowing that it does:
   appears in a leaderboard. Most reviews land without this script being run at
   all, because `GET /api/reviews` collects on the Arena panel's own poll; this
   catches the ones fired and then walked away from. See §14 of
-  `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` for when a review batches.
+  `docs/design/20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` for when a review batches.
 - **A batch it cannot fetch is left queued.** Failing rows over a network blip
   would lose answers already paid for.
 - **A `failed` / `expired` / `cancelled` batch fails its runs**, with the batch's

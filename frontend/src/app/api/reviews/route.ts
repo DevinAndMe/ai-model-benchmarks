@@ -8,7 +8,7 @@ import { collectQueuedReview } from "@/lib/roundReviewRun";
 import { fireReview } from "@/lib/fireReview";
 
 // The Round Review — one judge model reads a whole Arena fan-out.
-// Design: 20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md
+// Design: docs/design/20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md
 //
 // GET   /api/reviews?arenaSessionId=…  → the latest review for that fan-out
 // POST  /api/reviews                   → run a new one (lib/fireReview.ts)

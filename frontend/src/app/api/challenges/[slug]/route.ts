@@ -176,7 +176,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
         ...effortPatch,
         // Round Review config. Metadata, like the fields above it: which model
         // judges a fan-out doesn't change what the challenge asked, so it must
-        // not bump the version (20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md).
+        // not bump the version (docs/design/20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md).
         ...(body.reviewModel !== undefined ? { reviewModel: body.reviewModel } : {}),
         ...(body.autoReview !== undefined ? { autoReview: Boolean(body.autoReview) } : {}),
         // Matrix curation — presentation only, so it doesn't bump the version

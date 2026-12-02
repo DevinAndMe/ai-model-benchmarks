@@ -1,7 +1,7 @@
 // The Round Review deck's visual language.
 //
-// Design: 20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md §6.2, and the redesign
-// punch list in 20260809_ROUND_REVIEW_DECK_REDESIGN_HANDOFF.md §3.1.
+// Design: docs/design/20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md §6.2, and the redesign
+// punch list in docs/design/20260809_ROUND_REVIEW_DECK_REDESIGN_HANDOFF.md §3.1.
 //
 // Two things this file exists to make non-negotiable.
 //

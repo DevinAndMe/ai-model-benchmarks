@@ -7,7 +7,7 @@ import { modelPath, roundPath, videoPath } from "@/lib/urls";
 // Built with the deploy (Vercel's build reads the published Turso snapshot).
 // A local `pnpm build` reads dev.db, private rows included, but that build
 // never ships: Vercel builds from the deploy repo.
-// Cached (ISR): see DEPLOY_DETAILS.md, "Caching". `next dev` ignores this and renders
+// Cached (ISR): see docs/DEPLOY_DETAILS.md, "Caching". `next dev` ignores this and renders
 // every request, so the admin instance always reads dev.db fresh.
 export const revalidate = 86400;
 

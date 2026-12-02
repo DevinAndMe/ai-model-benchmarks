@@ -6,7 +6,7 @@ import type { AudioVerdict } from "@/lib/models";
 import { VIDEO_LINEUP, type VideoModelSpec } from "@/lib/videoGeneration";
 import type { ImageRunHistory } from "@/lib/imageRunHistory";
 
-// Fallback preset lineup (see 20260619_CAR_ID_VISION_MODELS.md): three Western
+// Fallback preset lineup (see docs/design/20260619_CAR_ID_VISION_MODELS.md): three Western
 // frontier labs + two Chinese challengers. Only used until a preset has been
 // saved from the Arena UI ("Save" next to "Preset lineup"), which persists to
 // data/arena-preset.json via /api/admin/arena-preset — that file wins once it

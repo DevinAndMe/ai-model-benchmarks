@@ -5,8 +5,8 @@
 has been implemented. No images have been generated and no code has been
 touched. The idea survives; the shape of it needs more thought, and the reason
 is in §2.
-**Related:** `20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` (the deck's
-design), `20260809_ROUND_REVIEW_DECK_REDESIGN_HANDOFF.md` (the paper-and-ink
+**Related:** `docs/design/20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md` (the deck's
+design), `docs/design/20260809_ROUND_REVIEW_DECK_REDESIGN_HANDOFF.md` (the paper-and-ink
 redesign, and the authority rule this feature collides with).
 
 ---

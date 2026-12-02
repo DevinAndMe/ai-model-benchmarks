@@ -134,6 +134,6 @@ just that column, and the plan can carry a higher ceiling on the retry.
 
 ## Related
 
-- `20260814_BATCH_RUNS.md` — the plan format and the run lifecycle
+- `docs/design/20260814_BATCH_RUNS.md` — the plan format and the run lifecycle
 - `frontend/scripts/batch-run.ts` — `estimateItem()`, line 777
 - `frontend/src/lib/openrouterBatch.ts` — `shouldBatch()`, line 143

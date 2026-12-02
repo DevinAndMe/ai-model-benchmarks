@@ -12,7 +12,7 @@
 // Hard spend cap: refuses to start another call once the file's recorded cost
 // reaches BUDGET_USD (override with --budget). Used to pick a prompt and a
 // lineup for the three-takes-flooded-library challenge (see
-// ../20260923_CREATIVITY_PROBE.md).
+// ../docs/design/20260923_CREATIVITY_PROBE.md).
 
 import "dotenv/config";
 import fs from "node:fs";

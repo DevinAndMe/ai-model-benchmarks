@@ -9,7 +9,7 @@
 //
 // `extendSession` already does the right thing per item: it adds the models the
 // round is missing and re-attempts a model whose only run FAILED, because that
-// is a repair (see 20260814_BATCH_RUNS.md §5). So the obvious way to pick up a
+// is a repair (see docs/design/20260814_BATCH_RUNS.md §5). So the obvious way to pick up a
 // half-finished plan is to run the same file again.
 //
 // That does not work, and the reason is worth stating because it looks like it

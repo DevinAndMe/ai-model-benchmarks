@@ -33,8 +33,8 @@ import {
 } from "./deckTheme";
 import { InkBar, InkBox, InkCircleNum, InkRule, InkUnderline, InkVRule } from "./ink";
 
-// The Round Review deck. Design: 20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md
-// §6.2, redesigned per 20260809_ROUND_REVIEW_DECK_REDESIGN_HANDOFF.md §3.
+// The Round Review deck. Design: docs/design/20260808_META_EVALUATION_AND_ROUND_SLIDESHOW.md
+// §6.2, redesigned per docs/design/20260809_ROUND_REVIEW_DECK_REDESIGN_HANDOFF.md §3.
 //
 // Four things here are decisions rather than styling, and each has cost a bug or
 // an on-camera failure at least once:

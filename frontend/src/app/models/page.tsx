@@ -5,7 +5,7 @@ import { pageMetadata } from "@/lib/seo";
 import { AdminOnly } from "@/components/AdminOnly";
 import { isAdminMode } from "@/lib/adminMode";
 
-// Cached like every public page (DEPLOY_DETAILS.md, "Caching"): the list is computed once
+// Cached like every public page (docs/DEPLOY_DETAILS.md, "Caching"): the list is computed once
 // per deploy, from the answers in the published snapshot.
 export const revalidate = 86400;
 
