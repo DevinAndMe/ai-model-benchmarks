@@ -6,9 +6,14 @@ many models at once via OpenRouter (or record manual sessions with
 ChatGPT/Claude/etc.), score the results by hand, and publish a curated,
 read-only snapshot to a public site.
 
-It is deliberately **not** an automated eval harness. Scores are one holistic
-human judgment per run — the interesting part is watching models answer the same
-prompt side by side on camera, not a number a rubric produced.
+It is not an automated eval harness. Each run's score is a human judgment.
+Measurement scripts (the `check-*` entries in `frontend/package.json`),
+screenshot grading of coding pages and an LLM-written Round Review feed that
+judgment; none of them writes a score until a person approves it. The videos
+show the models answering the same prompt side by side.
+
+- Videos: [youtube.com/@johannahendrix](https://www.youtube.com/@johannahendrix)
+- Published results: [benchmarks.johannahendrix.com](https://benchmarks.johannahendrix.com)
 
 > **📖 The real documentation is [`DOCUMENTATION.md`](DOCUMENTATION.md).**
 > This file is just the orientation. Read that one before changing anything.
@@ -21,7 +26,7 @@ prompt side by side on camera, not a number a rubric produced.
 johanna-benchmarks/
 ├── frontend/     ← the Next.js app. Everything runs from in here.
 ├── aws/          ← SAM templates (S3 assets bucket)
-└── *.md          ← design docs & feature write-ups (never deployed)
+└── docs/         ← guides, dated design docs, session logs (never deployed)
 ```
 
 Two databases, on purpose:
@@ -55,7 +60,7 @@ run a model. The full env-var table is §11 of `DOCUMENTATION.md`.
 
 | | |
 |---|---|
-| **The Arena** | The centrepiece. Load a local video, scrub to a frame, fan that frame out to N models at once and watch the answers fill side-by-side columns. Everything auto-persists as runs. `frontend/src/app/benchmarks/[slug]/challenges/[cSlug]/arena/` |
+| **The Arena** | The centerpiece. Load a local video, scrub to a frame, fan that frame out to N models at once and watch the answers fill side-by-side columns. Everything auto-persists as runs. `frontend/src/app/benchmarks/[slug]/challenges/[cSlug]/arena/` |
 | **Head-to-head** | Blind pairwise judging of two completed runs, with live Elo standings. |
 | **Compare** | Side-by-side / overlay / table views of any set of runs. |
 | **Publish** | Curate which runs and challenges are public, then snapshot to Turso. |
@@ -83,6 +88,28 @@ pnpm publish-deploy             # filtered copy → deploy repo → push → Ver
 3. **Touching the Arena?** Read `ARENA_FEATURE_DOCUMENTATION.md` in the arena
    folder — and update it after.
 
+## How it was built
+
+Most of the code was written with Claude Code; those commits carry a
+`Co-Authored-By: Claude` line. Every working day has a
+log in `docs/session-logs/`, written while the work happened: what was asked,
+commands and counts, decisions, and what the model got wrong. Larger pieces of
+work have a dated design doc in `docs/design/`. Three of them:
+
+- [`20260528_NEW_ANALYSIS_CLAUDE.md`](docs/design/20260528_NEW_ANALYSIS_CLAUDE.md):
+  a code review of the app at six weeks: 17 findings by severity, 9 marked
+  fixed and 2 partly fixed, each with a note on the fix. The first critical
+  finding was that API routes which spend OpenRouter credits were reachable on
+  the public deploy.
+- [`20260816_THE_JUDGE_THAT_RANKED_ITSELF.md`](docs/design/20260816_THE_JUDGE_THAT_RANKED_ITSELF.md):
+  an LLM judge reviewing a round it had also competed in ranked its own wrong
+  answer first, while holding the answer key.
+- [`HOW_TO_GRADE_RESULTS.md`](HOW_TO_GRADE_RESULTS.md): the measurement traps
+  found while grading 44 model-written coding pages from screenshots.
+
+CI runs the typecheck, ESLint and the tests on every push
+(`.github/workflows/ci.yml`).
+
 ## Doc map
 
 | Doc | Read when… |
@@ -93,5 +120,5 @@ pnpm publish-deploy             # filtered copy → deploy repo → push → Ver
 | `docs/ABOUT_SCORING_AND_COMPARING_MODELS.md` | touching scoring, leaderboards, comparisons |
 | `frontend/src/app/…/arena/ARENA_FEATURE_DOCUMENTATION.md` | modifying the Arena |
 | `docs/design/20260801_CHINESE_IMAGE_MODELS_AND_SCRIPT_BACKED_PROVIDERS.md` | script-backed (`script/…`) image providers |
-| `20260619_*.md` | the car-identification vision challenge |
-| `20260428_*`, `docs/EXPANDING_TO_ALLOW_MORE_MANUAL_CHALLENGES.md`, `docs/RETRIEVE_ALL_OPENROUTER_MODELS.md` | historical design notes; partially outdated |
+| `docs/design/20260619_*.md` | the car-identification vision challenge |
+| `docs/design/20260428_*`, `docs/EXPANDING_TO_ALLOW_MORE_MANUAL_CHALLENGES.md`, `docs/RETRIEVE_ALL_OPENROUTER_MODELS.md` | historical design notes; partially outdated |

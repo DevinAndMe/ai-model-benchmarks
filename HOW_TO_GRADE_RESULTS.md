@@ -4,7 +4,7 @@ Read this with the `grade-round` skill (`.claude/skills/grade-round/SKILL.md`). 
 
 ## Order of work
 
-1. Start or append to `SESSION_LOG_<yyyyMMdd>.md`.
+1. Start or append to `docs/session-logs/SESSION_LOG_<yyyyMMdd>.md`.
 2. Query `dev.db` for coverage before planning: which models have answers, grades and scores on which rounds. Do not rely on the log alone.
 3. Price new runs from live endpoints and recorded tokens, and get approval when the user has set a limit (see "Cost estimates").
 4. Copy `grades.json` and `sheet.png` to `_before-<name>/` in each round's grading folder.
