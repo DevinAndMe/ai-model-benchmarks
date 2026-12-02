@@ -21,11 +21,37 @@ const arg = (n: string) => {
 const MODE = argv[0]!;
 const WITH = arg("with") ?? "plain";
 const DIR = path.resolve(process.cwd(), "../fingerprint-probe");
+
+// One line of ../fingerprint-probe/<mode>.jsonl as fingerprint-probe.ts writes
+// it, typed the way this report reads it. input and echo rows carry string,
+// copies (input only), expected (echo only) and reading; content rows carry
+// prompt and take. promptTokens is null on a failed call, and the input table
+// skips rows without a positive count.
+type ProbeRow = {
+  key: string;
+  ok: boolean;
+  model: string;
+  with: string | null;
+  provider: string | null;
+  content: string;
+  toolCalls: unknown;
+  promptTokens: number;
+  completionTokens: number;
+  reasoningTokens: number | null;
+  ms: number;
+  string: string;
+  copies: number;
+  expected?: string;
+  reading: number;
+  prompt: string;
+  take: number;
+};
+
 const allRows = fs
   .readFileSync(path.join(DIR, `${MODE}.jsonl`), "utf8")
   .split("\n")
   .filter(Boolean)
-  .map((l) => JSON.parse(l))
+  .map((l) => JSON.parse(l) as ProbeRow)
   .filter((r) => r.ok && (r.with ?? "plain") === WITH);
 // A model re-run pinned to one provider (key has "|p=") supersedes its unpinned rows.
 const pinned = new Set(allRows.filter((r) => String(r.key).includes("|p=")).map((r) => r.model));
@@ -42,7 +68,7 @@ function tokenTable(): Map<string, Map<string, number | string>> {
     cols.get(col)!.set(id, v);
   };
   if (MODE === "input") {
-    const by = new Map<string, any>();
+    const by = new Map<string, ProbeRow>();
     for (const r of rows) by.set(`${r.model}|${r.string}|${r.copies}|${r.reading}|${r.provider}`, r);
     for (const r of rows.filter((r) => r.copies === 1)) {
       const three = by.get(`${r.model}|${r.string}|3|${r.reading}|${r.provider}`);

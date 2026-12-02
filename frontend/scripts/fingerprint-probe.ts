@@ -137,6 +137,19 @@ const rows = readRows();
 const done = new Set(rows.filter((r) => r.ok).map((r) => r.key));
 let spent = rows.reduce((s, r) => s + (Number(r.cost) || 0), 0);
 
+// The parts of an OpenRouter chat-completions response this probe reads.
+type CompletionResponse = {
+  error?: { message?: string };
+  provider?: string;
+  choices?: { message?: { content?: string; tool_calls?: unknown }; finish_reason?: string }[];
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    completion_tokens_details?: { reasoning_tokens?: number };
+    cost?: number;
+  };
+};
+
 async function call(model: string, text: string, opts: { maxTokens: number; temperature?: number }) {
   const content =
     WITH === "image"
@@ -160,8 +173,8 @@ async function call(model: string, text: string, opts: { maxTokens: number; temp
     headers: { authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`, "content-type": "application/json" },
     body: JSON.stringify(body),
   });
-  const json = (await res.json().catch(() => ({}))) as any;
-  const usage = json.usage ?? {};
+  const json = (await res.json().catch(() => ({}))) as CompletionResponse;
+  const usage: NonNullable<CompletionResponse["usage"]> = json.usage ?? {};
   return {
     status: res.status,
     error: json.error?.message ?? null,
