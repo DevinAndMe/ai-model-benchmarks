@@ -171,8 +171,8 @@ connections the same way and is easier to forget about.
   its connections. That is the lock clearing, not the cache.
 - **Retrying the command.** With `busy_timeout` at 0 this is a coin flip that
   bills real money when it lands mid-run.
-- **`prisma generate`.** Needed after a schema change (see the `db:migrate__comment`
-  in `package.json`), and irrelevant to lock errors.
+- **`prisma generate`.** Needed after a schema change (see `pnpm db:migrate`
+  in `frontend/scripts/README.md`), and irrelevant to lock errors.
 
 ---
 

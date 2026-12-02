@@ -262,7 +262,7 @@ And grep for the old **title** as well as the old slug; prose quotes titles.
 - Anything else named after it: `challenge-defs/judge-notes/<slug>.md`,
   `challenge-defs/assets/<slug>.json`.
 - `scripts/check-<slug>.ts` — the filename, its `CHALLENGE_SLUG` constant, **and**
-  both `package.json` entries (`check-<slug>` and the `__comment` beside it).
+  the `check-<slug>` entry in `package.json` and its section in `scripts/README.md`.
 - `batch-plans/*.json` — every `"challenge": "<old-slug>"`. A plan left pointing at
   a slug that no longer exists fails at the lookup, which is the cheap outcome. A
   plan pointing at an orphaned duplicate row is the expensive one: it runs, it
