@@ -56,6 +56,15 @@ of `docs/session-logs/SESSION_LOG_20261201.md`).
 - Review done: 11/11 judged, gpt-6.1-terra-pro, sync, $0.5814, 165 s. Deck
   `/review/cmx660gea00001cunycapbzeo`. Ledger `data/review-runs/glm-5.4-escalator-2026-12-02.json`.
 - Balance before Quick Ten: $367.00 - $363.06 = $3.94. Started Quick Ten (dry run: $0.80 per topic, ceiling $2.40).
+- Quick Ten done 08:35-08:36, Modal: tailwind $0.0613 17 s; python $0.10 29 s; rust $0.23 55 s; aws $0.12 34 s
+  with 2 answers refused by OpenRouter 402 ("would exceed your available credits given your current in-flight
+  requests": in-flight calls are reserved at the 32,000 cap, ~$4.22 for 30 parallel vs ~$3.43 balance).
+  `--fill` answered both, $0.0128. Quick Ten total $0.52.
+- Grading: tailwind 100.0%, aws 96.7% (question 8: 2 of 3 takes), both written. python and rust NOT graded:
+  Docker Desktop not running. Pending: start Docker, then `pnpm check-composite python-quick-ten --new --write`
+  and the same for rust-quick-ten.
+- Spend today: shakedown $0.48 + coding rest $2.34 + GLM 5.3 escalator $0.18 + writing $0.14 + review $0.58 +
+  Quick Ten $0.52 = $4.24.
 
 ### Escalator round review (user request mid-run)
 
