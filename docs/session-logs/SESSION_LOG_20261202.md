@@ -63,6 +63,10 @@ of `docs/session-logs/SESSION_LOG_20261201.md`).
 - Grading: tailwind 100.0%, aws 96.7% (question 8: 2 of 3 takes), both written. python and rust NOT graded:
   Docker Desktop not running. Pending: start Docker, then `pnpm check-composite python-quick-ten --new --write`
   and the same for rust-quick-ten.
+- User started Docker. python 100.0%, rust 96.7% (question 9: 2 of 3 takes). Both written.
+  Quick Ten average 98.3 (python 100 / tailwind 100 / rust 96.7 / aws 96.7), $0.52, 135 s over the four topics.
+  Peers (from the Ergo log): Ergo 1.0 99.2 ($0.64), Muse Spark Open 99.2 ($1.56), ERNIE 5.5 Flash free 97.5,
+  GLM-5.3-Flash 94.2, Nex-N2.6 94.2, Nemotron 3 Ultra free 93.4, Inkling 91.7, Beam 1.0 91.7.
 - Spend today: shakedown $0.48 + coding rest $2.34 + GLM 5.3 escalator $0.18 + writing $0.14 + review $0.58 +
   Quick Ten $0.52 = $4.24.
 
