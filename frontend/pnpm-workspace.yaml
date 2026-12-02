@@ -1,3 +1,10 @@
-ignoredBuiltDependencies:
-  - sharp
-  - unrs-resolver
+# pnpm 12 fails an install (ERR_PNPM_IGNORED_BUILDS) when a dependency's build
+# script is neither allowed nor denied, and it no longer reads
+# ignoredBuiltDependencies. None of these five scripts ran in the working
+# install either: node_modules/.modules.yaml listed all of them as ignored builds.
+allowBuilds:
+  '@prisma/engines': false
+  esbuild: false
+  prisma: false
+  sharp: false
+  unrs-resolver: false
